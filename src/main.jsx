@@ -1,3 +1,5 @@
+import { Gallery, Work, Transparency } from './community'
+import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -44,8 +46,10 @@ import {
 import { Detail, NewPost, Account, Profile, Login, Help } from './panels'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
+import './round.css'
 const nav = [
   ['explore', Compass, '探索广场', 'Explore'],
+  ['gallery', Images, '成果展厅', 'Showcase'],
   ['mine', PanelsTopLeft, '我的协作', 'Workspace'],
   ['saved', Bookmark, '我的收藏', 'Saved'],
 ]
@@ -63,7 +67,7 @@ const sorts = [
 const states = [
   ['', '全部状态', 'All statuses'],
   ['open', '开放中', 'Open'],
-  ['done', '已采纳', 'Accepted'],
+  ['done', '已结束', 'Closed'],
   ['cancelled', '已取消', 'Cancelled'],
 ]
 const methods = [
@@ -78,13 +82,21 @@ const preferences = (() => {
     return {}
   }
 })()
+const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
+function currentRoute() {
+  return (
+    location.hash.slice(1) ||
+    location.pathname.match(/^\/(?:zh|en)\/((?:post|work|user)\/\d+)$/)?.[1] ||
+    ''
+  )
+}
 function App() {
-  const [en, setEn] = useState(preferences.lang === 'en'),
+  const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
     t = (zh, eng) => (en ? eng : zh)
   const [home, setHome] = useState(),
     [err, setError] = useState(''),
     [revision, revise] = useState(0)
-  const [route, setRoute] = useState(location.hash.slice(1)),
+  const [route, setRoute] = useState(currentRoute()),
     [scope, setScope] = useState('explore')
   const [menu, open] = useState(''),
     [q, search] = useState(''),
@@ -98,7 +110,10 @@ function App() {
   const refresh = () => revise((n) => n + 1)
   const go = (hash) => {
     open('')
-    location.hash = hash
+    if (!hash) {
+      if (location.pathname !== '/' || location.hash) history.pushState(null, '', '/')
+      setRoute('')
+    } else location.hash = hash
   }
   const close = () => go('')
   const notify = (message) => {
@@ -128,7 +143,7 @@ function App() {
   }
   useEffect(() => {
     const change = () => {
-      setRoute(location.hash.slice(1))
+      setRoute(currentRoute())
       open('')
       show('')
     }
@@ -143,6 +158,7 @@ function App() {
       if (e.key === 'Escape') open('')
     }
     window.addEventListener('hashchange', change)
+    window.addEventListener('popstate', change)
     document.addEventListener('click', click)
     document.addEventListener('keydown', keyboard)
     const tick = setInterval(() => {
@@ -150,6 +166,7 @@ function App() {
     }, 30000)
     return () => {
       removeEventListener('hashchange', change)
+      removeEventListener('popstate', change)
       document.removeEventListener('click', click)
       document.removeEventListener('keydown', keyboard)
       clearInterval(tick)
@@ -158,7 +175,7 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
     preferences.lang = en ? 'en' : 'zh'
-    document.title = t('OWQ.ai · 开放协作社区', 'OWQ.ai · Open collaboration')
+    if (!initial) document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
   }, [en])
   useEffect(() => {
     let valid = true
@@ -205,6 +222,13 @@ function App() {
     )
   const { me, inbox, demo } = home
   const panels = {
+    gallery: (
+      <Dialog wide title={t('成果展厅', 'Showcase')}>
+        <Gallery />
+      </Dialog>
+    ),
+    transparency: <Transparency />,
+    work: <Work id={id} Detail={Detail} />,
     post: <Detail id={id} />,
     new: me ? <NewPost /> : <Login />,
     help: <Help />,
@@ -227,16 +251,22 @@ function App() {
       <div className={busy ? 'busy' : ''}>
         <header>
           <div className="container header row">
-            <a href="#" className="brand" onClick={() => navigate('explore')}>
-              <img width="37" src="/mark.svg" alt="" />
-              OWQ<span>.ai</span>
+            <a
+              href="/"
+              className="brand"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('explore')
+              }}
+            >
+              <img width="88" src="/mark.svg" alt="OwQ" />
             </a>
             <nav>
               {nav.map(([key, Icon, zh, eng]) => (
                 <button
                   key={key}
                   className={scope === key ? 'selected' : ''}
-                  onClick={() => navigate(key)}
+                  onClick={() => (key === 'gallery' ? go(key) : navigate(key))}
                 >
                   <Icon size={18} />
                   {t(zh, eng)}
@@ -301,6 +331,10 @@ function App() {
                     <SlidersHorizontal size={16} />
                     {t('账户设置', 'Account settings')}
                   </a>
+                  <a href="#transparency">
+                    <ChartNoAxesColumn size={16} />
+                    {t('透明度中心', 'Transparency')}
+                  </a>
                   <a href="#help">
                     <CircleHelp size={16} />
                     {t('协作指南', 'How it works')}
@@ -324,17 +358,17 @@ function App() {
               <h1>
                 {t(
                   <>
-                    用 <em>AI</em> 协作，让想法落地
+                    有个想法？<em>一起做吧！</em>
                   </>,
                   <>
-                    Build together with <em>AI</em>
+                    Got an idea? <em>Let’s build!</em>
                   </>,
                 )}
               </h1>
               <p>
                 {t(
-                  '发布需求，贡献你的 AI 技能，与全球创作者一起解决问题。',
-                  'Post requests, share your AI skills and solve problems together.',
+                  '分享你的难题，和世界各地的人一起用 AI 解决它。',
+                  'Share a challenge. Help each other solve it with AI.',
                 )}
               </p>
               <div className="row">
@@ -378,6 +412,7 @@ function App() {
           <div className="grid">
             <Feed key={scope + tag} scope={scope} q={q} tag={tag} />
             <aside>
+              <Gallery short />
               <section className="panel">
                 <div className="row sideHead">
                   <Activity size={19} />
@@ -410,7 +445,10 @@ function App() {
                 </section>
               )}
               <footer>
-                © OWQ.ai · <a href="#help">{t('协作指南', 'How it works')}</a>
+                <a className="link" href="#transparency">
+                  {t('透明度中心', 'Transparency')}
+                </a>{' '}
+                · © OwQ · <a href="#help">{t('协作指南', 'How it works')}</a>
                 {demo && t(' · 演示环境', ' · Demo')}
               </footer>
             </aside>
@@ -606,6 +644,12 @@ function Card({ p }) {
         <span>·</span>
         <When at={p.created} />
         <State p={p} />
+        {p.recognized > 0 && (
+          <span className="ok">
+            {p.recognized}
+            {t(' 份采纳', ' accepted')}
+          </span>
+        )}
         <div className="row end">
           <Reward p={p} />
           <Save p={p} />

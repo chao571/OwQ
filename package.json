@@ -1,6 +1,6 @@
 {
   "name": "owq",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,10 +12,12 @@
     "start": "node server/web.js",
     "payments": "node server/payments.js",
     "test": "node --test test/*.test.js",
-    "e2e": "node test/browser.js"
+    "e2e": "node test/browser.js",
+    "pretest": "npm run build"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
+    "aws4fetch": "^1.0.20",
     "ethers": "^6.17.0",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
@@ -23,6 +25,7 @@
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

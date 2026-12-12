@@ -150,19 +150,28 @@ export async function pull(user, post, number, author = true) {
   return result
 }
 export async function assist(action, data, language) {
+  const low = action === 'classify'
+  const key = low ? env.DECISION_KEY : env.AI_KEY
+  const base = low ? env.DECISION_BASE : env.AI_BASE || 'https://api.openai.com/v1'
+  const model = low ? env.DECISION_MODEL : env.AI_MODEL || 'gpt-4.1-mini'
   const goal = {
+    classify:
+      'Classify the request, compare with peers and assess spam risk. Return only JSON {"tags":["short topic"],"risk":"low" or "review","related":peer id or null,"duplicate":boolean}.',
+    summary: 'Summarize the discussion and unresolved questions. Cite event ids.',
+    dispute:
+      'Identify evidence and missing information for human review. Do not assign blame, payment or penalties.',
     translate: 'Translate the request faithfully.',
     review: 'Compare the submissions with requirements. Flag gaps and moderation risks. No decisions.',
     plan: 'Summarize, classify, flag moderation risks and suggest how participants can divide the work.',
   }[action]
-  check(goal && env.AI_KEY, 'AI disabled', 503)
-  const r = await fetch((env.AI_BASE || 'https://api.openai.com/v1') + '/chat/completions', {
+  check(goal && key && base && model, 'AI disabled', 503)
+  const r = await fetch(base + '/chat/completions', {
     method: 'POST',
     signal: AbortSignal.timeout(20000),
-    headers: { Authorization: 'Bearer ' + env.AI_KEY, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: env.AI_MODEL || 'gpt-4.1-mini',
-      max_tokens: 650,
+      model,
+      max_tokens: low ? 180 : 650,
       messages: [
         {
           role: 'system',

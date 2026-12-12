@@ -76,6 +76,13 @@ export function When({ at }) {
 }
 export function Reward({ p }) {
   const { t } = useApp()
+  if (p.awarded === undefined && p.accepted && p.price)
+    return (
+      <span className="reward free">
+        {t('已分配', 'Assigned')} ${p.price}
+      </span>
+    )
+  if (p.state === 'cancelled') return null
   return p.mode === 'free' ? (
     <span className="reward free">
       <HeartHandshake size={16} />
@@ -98,7 +105,7 @@ export function State({ p }) {
       {!!p.private && <LockKeyhole size={15} />}{' '}
       {p.state !== 'open' && (
         <span className="tag">
-          {p.state === 'done' ? t('已采纳', 'Accepted') : t('已取消', 'Cancelled')}
+          {p.state === 'done' ? t('已结束', 'Closed') : t('已取消', 'Cancelled')}
         </span>
       )}
     </>
@@ -156,6 +163,9 @@ export function Dialog({ title, children, wide = false }) {
   )
 }
 export const eventsText = {
+  close: ['结束了协作', 'closed collaboration'],
+  award: ['指定了悬赏归属', 'assigned the bounty'],
+  remove: ['移除了成员', 'removed a member'],
   post: ['发布了需求', 'posted a request'],
   join: ['参与了协作', 'joined'],
   submit: ['提交了成果', 'submitted work'],

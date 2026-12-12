@@ -43,7 +43,7 @@ export const activity = (
     time,
     dest,
   ).lastInsertRowid
-export const access = `(p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?))`
+export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
 export function summary(p, u) {
   const { owner, refund, decision, orderId, payMode, ...post } = p
@@ -60,7 +60,45 @@ export function summary(p, u) {
     owner: person(owner),
     people,
     comments,
+    recognized: one(
+      'select count(*) n from recognition r join events e on e.id=r.event where e.post=? and e.redacted=0',
+      p.id,
+    ).n,
     saved: !!one('select 1 from saves where post=? and user=?', p.id, u),
     pending: !!decision && p.state === 'open',
   }
+}
+
+// v2 keeps the v1 accepted pointer for the single bounty recipient only.
+exec(`
+create table if not exists recognition(event integer primary key references events, at integer not null);
+create table if not exists reports(id integer primary key,post integer references posts, event integer default 0, reporter integer references users,reason text,created integer,status text default 'open',reviewed integer,unique(post,event,reporter));
+create table if not exists flags(post integer references posts, event integer, reason text, primary key(post,event,reason));
+create table if not exists work(post integer references posts,kind text, due integer, attempts integer default 0, primary key(post,kind));
+create table if not exists insights(post integer references posts,kind text,value text,primary key(post,kind));
+create table if not exists deliveries(id text primary key, at integer);
+create index if not exists event_kind on events(kind,created);
+`)
+export function migrate() {
+  atomic(() => {
+    for (const [table, fields] of Object.entries({
+      posts: ['terms text', 'hidden integer default 0'],
+      events: [
+        'parent integer references events',
+        'stage text',
+        'fingerprint text',
+        'redacted integer default 0',
+      ],
+      files: ['objectKey text', 'thumb blob'],
+    })) {
+      const existing = all('pragma table_info(' + table + ')')
+      for (const field of fields)
+        if (!existing.some((c) => field.startsWith(c.name + ' ')))
+          exec('alter table ' + table + ' add column ' + field)
+    }
+    exec(`create index if not exists fingerprints on events(fingerprint);
+ insert or ignore into recognition select e.id,coalesce((select max(created) from events where post=p.id and kind='accept'),e.created) from posts p join events e on p.accepted=e.id and p.id=e.post where e.kind='submit';
+ update posts set accepted=null where mode='free' and state='done';
+ update posts set terms=body where price>0 and terms is null;`)
+  })
 }

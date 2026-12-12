@@ -26,6 +26,7 @@ try {
   await fill(a, 'body', '完整的测试描述')
   await a.locator('select[name=mode]').selectOption('escrow')
   await fill(a, 'price', '45')
+  await fill(a, 'terms', '报告通过测试')
   await a.locator('dialog button[type=submit]').click()
   await click(a, '创建测试订单')
   await click(a, '模拟入金')
@@ -43,10 +44,20 @@ try {
   await b.getByText('report.txt').waitFor()
   await a.reload()
   await click(a, '采纳成果')
+  await click(a, '指定悬赏 $45')
   await a.getByText(/模拟担保.*已支付/).waitFor()
   await b.reload()
   await b.locator('.entry.accepted').waitFor()
-  await b.locator('.entry.accepted .person').click()
+  await click(b, '接着完善')
+  await b.locator('dialog [name=stage]').selectOption('step')
+  await fill(b, 'body', '新增可复用的测试用例')
+  await click(b, '确认提交')
+  await b.getByText('新增可复用的测试用例').waitFor()
+  await a.reload()
+  await click(a, '采纳成果')
+  await a.waitForFunction(() => document.querySelectorAll('.entry.accepted').length === 2)
+  assert.equal(await a.getByText(/指定悬赏/).count(), 0)
+  await b.locator('.entry.accepted .person').first().click()
   await b.getByText('次采纳').waitFor()
   await click(b, '关闭')
   await click(b, '我的协作')
@@ -66,6 +77,50 @@ try {
       assert.ok(gap <= 1, 'overflow ' + gap + ' at ' + width)
       await b.locator('.tools button').first().click()
     }
+  }
+  await a.goto(app.url)
+  await click(a, '成果展厅')
+  await a.locator('dialog .piece').first().click()
+  await a.waitForURL(/\/zh\/work\/\d+$/)
+  await a.reload()
+  await a.locator('dialog .entry').waitFor()
+  await click(a, '关闭')
+  await a.locator('footer a').first().click()
+  await a.getByText('社区如何运作').waitFor()
+  // Exercise the hosted preview in a cross-site frame without contacting an external site.
+  const embedded = await start(4100, { DEMO: '1', CLOUD_PREVIEW: '1' })
+  try {
+    const page = await browser.newPage()
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('https://chatgpt.com/**', (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: '<iframe src="https://owq.test/" width="1100" height="800"></iframe>',
+      }),
+    )
+    await page.route('https://owq.test/**', async (r) => {
+      const req = r.request(),
+        headers = await req.allHeaders()
+      delete headers['accept-encoding']
+      delete headers.host
+      const res = await fetch(req.url().replace('https://owq.test', embedded.url), {
+        method: req.method(),
+        body: req.postData(),
+        headers,
+      })
+      await r.fulfill({
+        status: res.status,
+        headers: Object.fromEntries(res.headers),
+        body: Buffer.from(await res.arrayBuffer()),
+      })
+    })
+    await page.goto('https://chatgpt.com/test')
+    const frame = page.frameLocator('iframe')
+    await frame.locator('article').first().waitFor({ timeout: 6000 })
+    assert.equal(await frame.locator('.avatarButton').count(), 1)
+    await page.close()
+  } finally {
+    await embedded.stop()
   }
   assert.deepEqual(errors, [])
   console.log(

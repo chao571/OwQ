@@ -1,3 +1,17 @@
+import { Report, Trust } from './community'
+import { useEffect } from 'react'
+function useAddress(path, title) {
+  const { en } = useApp()
+  useEffect(() => {
+    if (path && title) {
+      history.replaceState(null, '', '/' + (en ? 'en' : 'zh') + '/' + path)
+      document.title = title + ' · OwQ'
+      return () => {
+        document.title = 'OwQ'
+      }
+    }
+  }, [path, title, en])
+}
 import React, { useState } from 'react'
 import {
   ExternalLink,
@@ -132,10 +146,15 @@ export function NewPost() {
             )}
           />
         </label>
-        <label>
-          {t('标签', 'Tags')}
-          <input name="tags" placeholder={t('用逗号分隔，最多 6 个', 'Up to 6 comma-separated tags')} />
-        </label>
+        <details>
+          <summary>{t('添加标签', 'Add tags')}</summary>
+          <label>
+            <input
+              name="tags"
+              placeholder={t('用逗号分隔，最多 6 个', 'Up to 6 comma-separated tags')}
+            />
+          </label>
+        </details>
         <Extras create />
         <div className={mode === 'free' ? '' : 'pair'}>
           <label>
@@ -153,6 +172,24 @@ export function NewPost() {
             </label>
           )}
         </div>
+        {mode !== 'free' && (
+          <label>
+            {t('悬赏条件', 'Reward criteria')}
+            <textarea
+              name="terms"
+              required
+              rows={2}
+              maxLength={500}
+              placeholder={t(
+                '哪一份成果可以获得全部悬赏？',
+                'What qualifies one result for the full bounty?',
+              )}
+            />
+            <small>
+              {t('可采纳多份，只给其中一份全部悬赏。', 'Accept many, award the full bounty to one.')}
+            </small>
+          </label>
+        )}
         {mode === 'direct' && (
           <small>
             {t(
@@ -188,6 +225,14 @@ export function NewPost() {
             )}
           </small>
         )}
+        {!priv && (home.ai || home.decision) && (
+          <small>
+            {t(
+              '公开文本可能由 AI 自动分类、翻译或总结。私有需求不调用远程模型。',
+              'Public text may be classified, translated or summarized automatically. Private requests are excluded.',
+            )}
+          </small>
+        )}
         <button className="primary" type="submit">
           <Plus size={18} />
           {t('发布需求', 'Post request')}
@@ -206,7 +251,7 @@ export function Login() {
     })
   }
   return (
-    <Dialog title={signup ? t('创建账户', 'Create account') : t('登录 OWQ.ai', 'Sign in to OWQ.ai')}>
+    <Dialog title={signup ? t('创建账户', 'Create account') : t('登录 OwQ', 'Sign in to OwQ')}>
       <form className="flow" onSubmit={(e) => login(signup ? 'register' : 'login', values(e))}>
         <label>
           {t('用户名', 'Username')}
@@ -269,6 +314,52 @@ export function Account() {
     <Dialog title={t('账户设置', 'Account settings')}>
       <div className="flow">
         <Person user={me} size={42} />
+        {me.registered && (
+          <details>
+            <summary>{t('修改密码', 'Change password')}</summary>
+            <form
+              className="flow"
+              onSubmit={(e) => {
+                const form = e.currentTarget,
+                  f = values(e)
+                run(
+                  async () => {
+                    await api('security/password', f)
+                    form.reset()
+                  },
+                  t('密码已更新，其他设备已退出', 'Password updated. Other sessions ended.'),
+                )
+              }}
+            >
+              <label>
+                {t('原密码', 'Current password')}
+                <input type="password" name="old" autoComplete="current-password" required />
+              </label>
+              <label>
+                {t('新密码（至少 10 个字符）', 'New password (10+ characters)')}
+                <input
+                  type="password"
+                  name="next"
+                  autoComplete="new-password"
+                  required
+                  minLength={10}
+                  maxLength={128}
+                />
+              </label>
+              <button className="primary" type="submit">
+                {t('保存', 'Save')}
+              </button>
+            </form>
+          </details>
+        )}
+        <button
+          className="outline"
+          onClick={() =>
+            run(() => api('security/sessions', {}), t('其他设备已退出', 'Other sessions signed out'))
+          }
+        >
+          {t('退出其他设备', 'Sign out other sessions')}
+        </button>
         {home.demo && me.name.startsWith('Mika_') && (
           <div className="hint">
             {t(
@@ -350,6 +441,7 @@ export function Account() {
 export function Profile({ id }) {
   const { t } = useApp(),
     { data: d, error } = useData('users/' + encodeURIComponent(id))
+  useAddress('user/' + id, d?.user.name)
   return (
     <Dialog title={t('贡献记录', 'Contributions')}>
       {d ? (
@@ -374,19 +466,15 @@ export function Profile({ id }) {
               {t('次采纳', 'accepted')}
             </span>
           </div>
-          <small>
-            {t(
-              '仅统计你有权查看的成果。金额为约定回报，到账情况以订单为准。',
-              'Only visible work is counted. Amounts are agreed rewards. Check orders for settlement.',
-            )}
-          </small>
+          <Trust d={d} />
           {d.results.map((r, i) => (
-            <a key={i} className="entry" href={'#post/' + r.id}>
+            <a key={i} className="entry" href={r.private ? '#post/' + r.id : '#work/' + r.result}>
               <b>{r.title}</b>
+              <p>{r.excerpt}</p>
               <div className="row">
                 <When at={r.created} />
                 {!!r.accepted && <span className="ok">{t('已采纳', 'Accepted')}</span>}
-                {!!r.accepted && <Reward p={r} />}
+                {!!r.awarded && <Reward p={r} />}
               </div>
             </a>
           ))}
@@ -418,8 +506,8 @@ export function Help() {
           </li>
           <li>
             {t(
-              '发布者可采纳一份成果，所有贡献会保留在个人记录中。采纳不自动合并 PR。',
-              'The author selects one result. All submissions remain on profiles. Acceptance does not merge a PR.',
+              '采纳多份成果后仍可继续协作。悬赏单独指定给一份已采纳成果，采纳不自动合并 PR。',
+              'Accept multiple results and keep collaborating. Assign a bounty separately to one accepted result. Pull requests are never auto-merged.',
             )}
           </li>
         </ol>
@@ -546,9 +634,15 @@ function Ledger({ p, act, owner }) {
     </div>
   )
 }
-function Compose({ p, act, owner, joined }) {
+function Compose({ p, act, owner, joined, base, setBase }) {
   const { t, run, auth } = useApp()
   const [sub, mode] = useState(false)
+  useEffect(() => {
+    if (base) {
+      mode(true)
+      document.querySelector('dialog form.box')?.scrollIntoView({ block: 'center' })
+    }
+  }, [base])
   function submit(e) {
     const form = e.currentTarget,
       f = values(e)
@@ -558,10 +652,12 @@ function Compose({ p, act, owner, joined }) {
         await act(sub ? 'submit' : 'comment', {
           ...f,
           pr: f.pr ? Number(f.pr) : undefined,
+          parent: sub && base ? base : undefined,
           file: await readFile(f.file),
         })
         form.reset()
         mode(false)
+        setBase(null)
       },
       sub ? t('成果已提交', 'Submitted') : t('已发送', 'Sent'),
     )
@@ -600,6 +696,22 @@ function Compose({ p, act, owner, joined }) {
           </>
         )}
       </div>
+      {sub && (
+        <div className="flow compact">
+          <label>
+            {t('成果类型', 'Type')}
+            <select name="stage">
+              <option value="solution">{t('完整方案', 'Solution')}</option>
+              <option value="step">{t('阶段成果', 'Milestone')}</option>
+            </select>
+          </label>
+          {base && (
+            <button type="button" className="subtle" onClick={() => setBase(null)}>
+              {t('基于成果', 'Based on')} #{base} ×
+            </button>
+          )}
+        </div>
+      )}
       <textarea
         key={String(sub)}
         name="body"
@@ -655,22 +767,42 @@ function AI({ act }) {
     </details>
   ) : null
 }
-export function Detail({ id }) {
+export function Detail({ id, selected }) {
   const { t } = useApp(),
     { data: p, error } = useData('posts/' + encodeURIComponent(id))
+  useAddress(p && !p.private ? (selected ? 'work/' + selected : 'post/' + id) : null, p?.title)
   return (
-    <Dialog title={t('需求详情', 'Request') + ' #' + id} wide>
-      {p ? <Thread p={p} /> : <Status error={error} />}
+    <Dialog
+      title={
+        (selected ? t('贡献成果', 'Contribution') : t('需求详情', 'Request')) + ' #' + (selected || id)
+      }
+      wide
+    >
+      {p ? <Thread p={p} selected={selected} /> : <Status error={error} />}
     </Dialog>
   )
 }
-function Thread({ p }) {
-  const { t, auth, home, run, notify } = useApp()
+function Thread({ p, selected }) {
+  const { t, en, auth, home, run, notify } = useApp()
+  const lang = en ? 'en' : 'zh'
+  const translation = p.insights[lang]
+  useEffect(() => {
+    if (
+      home.me &&
+      home.ai &&
+      !p.private &&
+      !selected &&
+      !translation &&
+      en === /[\u4e00-\u9fff]/.test(p.title)
+    )
+      api('posts/' + p.id + '/translate', { en }).catch(() => {})
+  }, [lang, p.id])
   const act = (a, data = {}) => api('posts/' + p.id + '/' + a, data)
   const owner = p.owner.id === home.me?.id,
     joined = p.people.some((u) => u.id === home.me?.id)
   const active = p.state === 'open' && !p.pending
   const [fork, setFork] = useState('')
+  const [base, setBase] = useState(null)
   function invite(e) {
     const form = e.currentTarget,
       v = values(e)
@@ -680,6 +812,8 @@ function Thread({ p }) {
     })
   }
   const messages = p.events.filter((e) => ['submit', 'comment'].includes(e.kind)).reverse()
+  const recipient = p.events.find((e) => e.id === p.accepted)
+  if (selected) messages.sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
   return (
     <div className="flow">
       <div className="row meta">
@@ -702,9 +836,24 @@ function Thread({ p }) {
           <Share2 size={17} />
         </button>
         <Save p={p} />
+        <Report act={act} />
       </div>
-      <h2>{p.title}</h2>
-      <p>{p.body}</p>
+      {selected ? (
+        <a className="link" href={'#post/' + p.id}>
+          ↗ {p.title}
+        </a>
+      ) : (
+        <>
+          <h2>{p.title}</h2>
+          <p>{p.body}</p>
+        </>
+      )}
+      {translation && !selected && (
+        <details open className="hint">
+          <summary>{t('AI 译文', 'AI translation')}</summary>
+          <p>{translation}</p>
+        </details>
+      )}
       <div className="wrap tags">
         {p.tags.map((s) => (
           <span key={s} className="tag">
@@ -735,6 +884,37 @@ function Thread({ p }) {
           )}
         </div>
       )}
+      {!selected && p.price > 0 && (
+        <div className="hint flow compact">
+          <b>
+            {t('悬赏条件', 'Reward criteria')} · ${p.price}
+          </b>
+          <p>{p.terms}</p>
+          {recipient ? (
+            <div className="row">
+              {t('悬赏归属', 'Assigned to')}
+              <Person user={recipient.user} /> #{recipient.id}
+            </div>
+          ) : (
+            <span>
+              {p.state === 'cancelled'
+                ? t('已取消', 'Cancelled')
+                : t(
+                    '采纳不转账。发布者单独指定一份已采纳成果获得全部悬赏。',
+                    'Acceptance does not pay. The owner assigns the full bounty to one accepted result.',
+                  )}
+            </span>
+          )}
+          {p.mode === 'escrow' && !recipient && !home.me?.wallet && (
+            <a href="#account">
+              {t(
+                '请先验证收款钱包再提交，否则该份成果不能获奖。',
+                'Verify a wallet before submitting to be eligible.',
+              )}
+            </a>
+          )}
+        </div>
+      )}
       {p.mode === 'direct' && (
         <small>
           {t(
@@ -749,7 +929,20 @@ function Thread({ p }) {
           <b>{t('私有成员', 'Private members')}</b>
           <div className="wrap">
             {p.members.map((u) => (
-              <Person key={u.id} user={u} size={24} />
+              <span className="row" key={u.id}>
+                <Person user={u} size={24} />
+                {owner && (
+                  <button
+                    className="danger"
+                    onClick={() =>
+                      confirm(t('确认移除此成员？', 'Remove this member?')) &&
+                      run(() => act('remove', { id: u.id }))
+                    }
+                  >
+                    {t('移除', 'Remove')}
+                  </button>
+                )}
+              </span>
             ))}
           </div>
           {owner && (
@@ -760,7 +953,26 @@ function Thread({ p }) {
           )}
         </div>
       )}
-      {!p.private && <AI act={act} />}
+      {!p.private && !selected && (
+        <>
+          {p.insights.related && (
+            <a className="link" href={'#post/' + p.insights.related}>
+              {t('相关需求', 'Related request')} #{p.insights.related}
+            </a>
+          )}
+          {Object.entries(p.insights)
+            .filter(([k]) => ['summary', 'review', 'dispute'].includes(k))
+            .map(([k, v]) => (
+              <details key={k} className="hint">
+                <summary>
+                  AI · {t({ summary: '讨论摘要', review: '成果分析', dispute: '争议参考' }[k], k)}
+                </summary>
+                <p>{v}</p>
+              </details>
+            ))}
+          <AI act={act} />
+        </>
+      )}
       {!!p.people.length && (
         <div className="wrap">
           <small>
@@ -772,58 +984,122 @@ function Thread({ p }) {
           ))}
         </div>
       )}
-      {active && <Compose p={p} act={act} owner={owner} joined={joined} />}
+      {active && !selected && (
+        <Compose p={p} act={act} owner={owner} joined={joined} base={base} setBase={setBase} />
+      )}
       <h3>
-        {t('讨论与成果', 'Discussion & results')} · {messages.length}
+        {selected
+          ? t('成果详情', 'Work')
+          : t('讨论与成果', 'Discussion & results') + ' · ' + messages.length}
       </h3>
-      {messages.map((e) => (
-        <div className={'entry flow compact ' + (e.id === p.accepted ? 'accepted' : '')} key={e.id}>
-          <div className="row meta">
-            <Person user={e.user} />
-            <When at={e.created} />
-            {e.kind === 'submit' && <b className="on">{t('成果', 'Result')}</b>}
-            {e.id === p.accepted && (
-              <b className="row end ok">
-                <Check size={16} />
-                {t('已采纳', 'Accepted')}
-              </b>
-            )}
-          </div>
-          <p>{e.body}</p>
-          <div className="wrap">
-            <Resources p={p} e={e} />
-          </div>
-          {e.pr && (
-            <div className="wrap hint">
-              <GitPullRequest size={16} />
-              <External url={'https://github.com/' + p.repo + '/pull/' + e.pr.number}>
-                #{e.pr.number}
-              </External>
-              {e.pr.state} · CI {e.pr.ci} · {e.pr.sha.slice(0, 7)} <When at={e.pr.at} />
-              <button className="link" onClick={() => auth() && run(() => act('sync', { id: e.id }))}>
-                <RefreshCw size={15} />
-                {t('同步', 'Sync')}
-              </button>
+      {messages
+        .filter((e) => !selected || e.id === selected)
+        .map((e) => (
+          <div className={'entry flow compact ' + (e.recognized ? 'accepted' : '')} key={e.id}>
+            <div className="row meta">
+              <Person user={e.user} />
+              <When at={e.created} />
+              {e.kind === 'submit' && (
+                <b className="on">
+                  {e.stage === 'step' ? t('阶段成果', 'Milestone') : t('成果', 'Result')} #{e.id}
+                </b>
+              )}
+              {!!e.recognized && (
+                <b className="row end ok">
+                  <Check size={16} />
+                  {t('已采纳', 'Accepted')}
+                </b>
+              )}
             </div>
-          )}
-          {e.kind === 'submit' && owner && active && (
-            <button
-              className="primary small end"
-              disabled={p.mode === 'escrow' && p.order?.state !== 'funded'}
-              onClick={() =>
-                confirm(
-                  t(
-                    '确认采纳并关闭需求？担保金额将结算给此贡献者。',
-                    'Accept and close? Escrow will go to this contributor.',
-                  ),
-                ) && run(() => act('accept', { id: e.id }), t('已采纳', 'Accepted'))
-              }
-            >
-              {t('采纳成果', 'Accept result')}
-            </button>
-          )}
-        </div>
-      ))}
+            {!!e.parent && (
+              <a className="link" href={p.private ? '#post/' + p.id : '#work/' + e.parent}>
+                {t('基于成果', 'Based on')} #{e.parent} ·{' '}
+                {p.events.find((x) => x.id === e.parent)?.user.name}
+              </a>
+            )}
+            {p.files
+              .filter((f) => f.event === e.id && f.preview)
+              .map((f) => (
+                <img key={f.id} className="workArt" src={'/api/preview/' + f.id} alt={f.name} />
+              ))}
+            {e.art && <img className="workArt" src={'/' + e.art + '.svg'} alt="" />}
+            <p>{e.body}</p>
+            <div className="wrap">
+              {e.kind === 'submit' && !e.redacted && (
+                <>
+                  {!p.private && !selected && (
+                    <a className="link" href={'#work/' + e.id}>
+                      {t('独立页面', 'Permalink')} ↗
+                    </a>
+                  )}
+                  {active && !owner && !selected && (
+                    <button className="link" onClick={() => auth() && setBase(e.id)}>
+                      {t('接着完善', 'Build on this')}
+                    </button>
+                  )}
+                  {p.accepted === e.id && (
+                    <b className="ok">
+                      {t('获奖', 'Awarded')} ${p.price}
+                    </b>
+                  )}
+                </>
+              )}
+              <Report act={act} id={e.id} />
+            </div>
+            <div className="wrap">
+              <Resources p={p} e={e} />
+            </div>
+            {e.pr && (
+              <div className="wrap hint">
+                <GitPullRequest size={16} />
+                <External url={'https://github.com/' + p.repo + '/pull/' + e.pr.number}>
+                  #{e.pr.number}
+                </External>
+                {e.pr.state} · CI {e.pr.ci} · {e.pr.sha.slice(0, 7)} <When at={e.pr.at} />
+                <button className="link" onClick={() => auth() && run(() => act('sync', { id: e.id }))}>
+                  <RefreshCw size={15} />
+                  {t('同步', 'Sync')}
+                </button>
+              </div>
+            )}
+            {e.kind === 'submit' &&
+              owner &&
+              active &&
+              !e.redacted &&
+              (!e.recognized ? (
+                <button
+                  className="primary small end"
+                  onClick={() =>
+                    run(
+                      () => act('accept', { id: e.id }),
+                      t('已采纳，可继续协作', 'Accepted. Work can continue.'),
+                    )
+                  }
+                >
+                  {t('采纳成果', 'Accept result')}
+                </button>
+              ) : (
+                !!p.price &&
+                !p.accepted && (
+                  <button
+                    className="primary small end"
+                    disabled={p.mode === 'escrow' && p.order?.state !== 'funded'}
+                    onClick={() =>
+                      confirm(
+                        t('确认将全部悬赏指定给 ', 'Assign the entire reward to ') +
+                          e.user.name +
+                          ' · $' +
+                          p.price +
+                          '?',
+                      ) && run(() => act('award', { id: e.id }))
+                    }
+                  >
+                    {t('指定悬赏', 'Assign bounty')} ${p.price}
+                  </button>
+                )
+              ))}
+          </div>
+        ))}
       <details>
         <summary>{t('协作时间线', 'Activity log')}</summary>
         {p.events.map((e) => (
@@ -834,7 +1110,18 @@ function Thread({ p }) {
           </div>
         ))}
       </details>
-      {owner && active && (
+      {owner && active && (!p.price || !!p.accepted) && (
+        <button
+          className="outline end"
+          onClick={() =>
+            confirm(t('结束后将不再接收提交。', 'Stop accepting submissions?')) &&
+            run(() => act('close'))
+          }
+        >
+          {t('结束协作', 'Close request')}
+        </button>
+      )}
+      {owner && active && !!p.price && !p.accepted && (
         <button
           className="danger end"
           onClick={() =>

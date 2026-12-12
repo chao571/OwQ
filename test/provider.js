@@ -1,11 +1,29 @@
+const objects = new Map()
 // No live credentials or upstream network calls in tests.
 const original = global.fetch
 const payouts = new Map()
 global.fetch = async (input, opts = {}) => {
-  const url = new URL(input)
+  const url = new URL(input.url || input)
   if (url.hostname === '127.0.0.1') return original(input, opts)
   const json = (data) => Response.json(data)
   const fn = url.pathname
+  if (url.hostname === 'decision.test')
+    return json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({ tags: ['Design'], risk: 'low', related: null, duplicate: false }),
+          },
+        },
+      ],
+    })
+  if (
+    url.hostname === 'bucket.test' &&
+    input.headers.get('authorization')?.startsWith('AWS4-HMAC-SHA256')
+  ) {
+    if (input.method === 'PUT') objects.set(fn, await input.arrayBuffer())
+    return new Response(objects.get(fn))
+  }
   if (url.hostname === 'ai.test' && fn === '/v1/chat/completions')
     return json({ choices: [{ message: { content: 'Plan' } }] })
   if (url.hostname === 'github.com' && fn === '/login/oauth/access_token')

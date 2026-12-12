@@ -12,6 +12,7 @@ export async function start(port, options = {}) {
     PAY_MODE: 'sandbox',
     PAY_SECRET: randomBytes(32).toString('hex'),
     DATA_DIR: dir,
+    XDG_CACHE_HOME: dir,
     PORT: port,
     PAY_PORT: port + 1,
     PAY_URL: 'http://127.0.0.1:' + (port + 1),

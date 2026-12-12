@@ -144,6 +144,16 @@ app.use(
   },
   express.json(),
 )
+// The public statistics projection never returns addresses, transaction hashes or private notes.
+app.post('/internal/statuses', (req, res) => {
+  const ids = z.array(z.string().uuid()).max(500).parse(req.body.ids)
+  res.json(
+    all(
+      `select id,state,exists(select 1 from entries e where e.id=o.id and ref='dispute') disputed,exists(select 1 from entries e where e.id=o.id and ref like 'resolved-%') resolved from orders o where id in (select value from json_each(?))`,
+      JSON.stringify(ids),
+    ),
+  )
+})
 const wallet = z
   .string()
   .refine((s) => (sandbox ? /^sandbox-\d+$/.test(s) : isAddress(s) && !/^0x0{40}$/i.test(s)))

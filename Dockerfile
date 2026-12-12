@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN --mount=type=secret,id=proxy_ca if [ -f /run/secrets/proxy_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca; fi && npm ci --no-audit
 COPY . .
-RUN npm run build && npm prune --omit=dev --offline --no-audit
+RUN --mount=type=secret,id=proxy_ca if [ -f /run/secrets/proxy_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca; fi && node --use-env-proxy server/font-build.js && npm run build && npm prune --omit=dev --offline --no-audit
 
 FROM node:24-bookworm-slim AS base
 ENV NODE_ENV=production DATA_DIR=/data
@@ -20,7 +20,9 @@ ENV PAY_HOST=0.0.0.0
 CMD ["node","server/payments.js"]
 
 FROM base AS web
-COPY --chown=node:node server/web.js server/connect.js server/store.js server/seed.js ./server/
+ENV XDG_CACHE_HOME=/tmp
+COPY --from=build /app/NotoSansCJKsc-Regular.otf /app/server/OFL.txt /usr/local/share/fonts/
+COPY --chown=node:node server/web.js server/connect.js server/store.js server/seed.js server/public.js server/storage.js server/automation.js server/moderate.js server/showcase.js ./server/
 COPY --chown=node:node --from=build /app/dist ./dist
 ENV HOST=0.0.0.0
 CMD ["node","server/web.js"]
