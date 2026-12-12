@@ -18,9 +18,11 @@ import {
   LogOut,
   UserRound,
   CircleHelp,
-  Inbox,
+  Compass,
+  PanelsTopLeft,
 } from 'lucide-react'
 import {
+  OwQ,
   Context,
   RequestBody,
   api,
@@ -100,7 +102,8 @@ function App() {
     [busy, lock] = useState(false)
   const timer = useRef(),
     pending = useRef(false),
-    input = useRef()
+    input = useRef(),
+    draft = useRef()
   const [view, id] = route.split('/')
   const refresh = () => revise((n) => n + 1)
   const go = (hash) => {
@@ -153,9 +156,18 @@ function App() {
       if (!e.target.closest('.dropdown')) open('')
     }
     const keyboard = (e) => {
-      if (e.key === '/' && !e.target.closest('input,textarea,select,dialog')) {
+      if (
+        e.key === '/' &&
+        !e.isComposing &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.target.closest('input,textarea,select,dialog')
+      ) {
         e.preventDefault()
-        input.current?.focus()
+        open('')
+        const target = scope === 'home' ? draft : input
+        target.current?.focus()
       }
       if (e.key === 'Escape') open('')
     }
@@ -250,16 +262,19 @@ function App() {
     <Context.Provider value={ctx}>
       <div className={busy ? 'shell busy' : 'shell'}>
         <header className="mast row">
-          <a
-            href="/"
-            aria-label={t('OwQ 首页', 'OwQ home')}
-            onClick={(e) => {
-              e.preventDefault()
-              navigate('home')
-            }}
-          >
-            <img width="71" src="/mark.svg" alt="OwQ" />
-          </a>
+          {scope !== 'home' && (
+            <a
+              className="home-link"
+              href="/"
+              aria-label={t('OwQ 首页', 'OwQ home')}
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('home')
+              }}
+            >
+              <img width="72" src="/mark.svg" alt="OwQ" />
+            </a>
+          )}
           <nav>
             {nav
               .filter(([key]) => key === 'explore' || key === 'mine')
@@ -269,6 +284,7 @@ function App() {
                   aria-current={scope === key ? 'page' : undefined}
                   onClick={() => navigate(key)}
                 >
+                  {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
                   {t(zh, eng)}
                 </button>
               ))}
@@ -330,7 +346,7 @@ function App() {
           </div>
         </header>
         <main className="landing" hidden={scope !== 'home'}>
-          <Composer />
+          <Composer input={draft} />
         </main>
         {scope !== 'home' && (
           <main className="directory">
@@ -374,7 +390,17 @@ function App() {
                 <X size={15} />
               </button>
             )}
-            <Feed key={scope + tag} scope={scope} q={q} tag={tag} />
+            <Feed
+              key={scope + tag}
+              scope={scope}
+              q={q}
+              tag={tag}
+              navigate={navigate}
+              onClear={() => {
+                search('')
+                filterTag('')
+              }}
+            />
           </main>
         )}
         {err && <small role="alert">{err}</small>}
@@ -427,7 +453,7 @@ function Drop({ name, label, children, className = '' }) {
     </div>
   )
 }
-function Feed({ scope, q, tag }) {
+function Feed({ scope, q, tag, navigate, onClear }) {
   const { t } = useApp()
   const [tab, setTab] = useState(''),
     [sort, order] = useState(''),
@@ -445,6 +471,14 @@ function Feed({ scope, q, tag }) {
   const { data, error } = useData(
     'posts?' + new URLSearchParams({ tab: method || tab, sort, status, offset, q: term, tag, scope }),
   )
+  const filtered = term || tag || tab || status || method
+  function resetFilters() {
+    setTab('')
+    state('')
+    setMethod('')
+    page(0)
+    onClear()
+  }
   function choices(list, current, setter) {
     return list.map(([key, zh, en]) => (
       <button
@@ -527,9 +561,27 @@ function Feed({ scope, q, tag }) {
             <Card key={p.id} p={p} />
           ))}
           {!data.items.length && (
-            <div className="empty panel">
-              <Inbox size={30} />
-              {t('暂无符合条件的需求', 'No requests here yet')}
+            <div className="empty">
+              <OwQ expression="rest" />
+              {filtered ? (
+                <>
+                  {t('没找到符合条件的需求', 'No matches for this search')}
+                  <button className="outline small" onClick={resetFilters}>
+                    {t('清除筛选', 'Clear filters')}
+                  </button>
+                </>
+              ) : scope === 'explore' ? (
+                t('发布社区的第一条需求吧', 'Be the first to post a request')
+              ) : (
+                <>
+                  {scope === 'mine'
+                    ? t('你还没有参与协作', 'No collaborations yet')
+                    : t('你还没有收藏需求', 'No saved requests yet')}
+                  <button className="outline small" onClick={() => navigate('explore')}>
+                    {t('去探索', 'Explore requests')}
+                  </button>
+                </>
+              )}
             </div>
           )}
           {(data.more || offset > 0) && (

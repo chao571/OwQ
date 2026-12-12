@@ -24,13 +24,21 @@ try {
   const fill = (p, name, v) => p.locator('dialog [name="' + name + '"]').fill(v)
   const draft = a.locator('.composer textarea')
   await a.evaluate(async () => {
-    const fonts = await document.fonts.load('500 36px "OwQ Sans"', '今天想完成什么？')
+    const fonts = await document.fonts.load('500 36px "OwQ Sans"', '今天想一起做什么？')
     if (!fonts.length) throw new Error('Missing heading font')
-    await document.querySelector('.symbol').decode()
+    const logo = new Image()
+    logo.src = '/mark.svg'
+    await logo.decode()
   })
   assert.equal(await a.locator('.landscape, .dawn').count(), 0)
   assert.equal(await a.locator('.audience .avatar').count(), 3)
-  assert.equal(await a.locator('.intro h1').innerText(), '今天想完成什么？')
+  assert.equal(await a.locator('.intro h1').innerText(), '今天想一起做什么？')
+  const face = a.locator('.hero-face')
+  await a.waitForFunction(() => document.querySelector('.hero-face use')?.getBBox().width > 145)
+  assert.equal(await face.getAttribute('data-expression'), 'idle')
+  await a.keyboard.press('/')
+  assert.ok(await draft.evaluate((el) => el === document.activeElement))
+  assert.equal(await face.getAttribute('data-expression'), 'writing')
   const transfer = await a.evaluateHandle(() => {
     const items = new DataTransfer()
     items.items.add(new File(['example'], 'example.txt', { type: 'text/plain' }))
@@ -38,6 +46,7 @@ try {
   })
   await draft.dispatchEvent('dragover', { dataTransfer: transfer })
   await a.locator('.drop-target').waitFor()
+  assert.equal(await face.getAttribute('data-expression'), 'attentive')
   await draft.dispatchEvent('drop', { dataTransfer: transfer })
   await a.locator('.attachments button').filter({ hasText: 'example.txt' }).click()
   await draft.evaluate(
@@ -54,6 +63,12 @@ try {
   await draft.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await click(a, '探索')
   await a.locator('article').first().waitFor()
+  await a.keyboard.press('/')
+  await a.keyboard.insertText('zero_match_case_owq_88762')
+  await a.locator('.empty .owq-face').waitFor()
+  await click(a, '清除筛选')
+  await a.locator('article').first().waitFor()
+  assert.equal(await a.locator('.search input').inputValue(), '')
   await click(a, '发布需求')
   assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿')
   await draft.press('Enter')
@@ -139,6 +154,7 @@ try {
       await b.locator('.foot button').click()
     }
   }
+  await b.emulateMedia({ reducedMotion: 'reduce' })
   await click(b, '公开')
   await click(b, '私有，仅邀请成员')
   await b
@@ -147,6 +163,13 @@ try {
     .waitFor()
   assert.equal(await b.locator('.audience .avatar').count(), 0)
   await b.locator('.composer textarea').fill('私有附件测试')
+  assert.equal(await b.locator('.hero-face').getAttribute('data-expression'), 'private')
+  assert.equal(await b.locator('.hero-face .gaze').evaluate((el) => getComputedStyle(el).opacity), '0')
+  assert.equal(await b.locator('.hero-face .lids').evaluate((el) => getComputedStyle(el).opacity), '1')
+  assert.equal(
+    await b.locator('.hero-face .gaze').evaluate((el) => getComputedStyle(el).transitionDuration),
+    '0s',
+  )
   await b
     .locator('.composer input[type=file]')
     .setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
@@ -194,6 +217,7 @@ try {
     const frame = page.frameLocator('iframe')
     await frame.locator('.composer textarea').waitFor({ timeout: 6000 })
     assert.equal(await frame.locator('.avatarButton').count(), 1)
+    await frame.locator('.hero-face use').first().waitFor({ state: 'visible', timeout: 6000 })
     await page.close()
   } finally {
     await embedded.stop()

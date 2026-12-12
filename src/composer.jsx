@@ -12,7 +12,7 @@ import {
   X,
   Coins,
 } from 'lucide-react'
-import { Avatar, Dialog, api, useApp, readFile } from './common'
+import { OwQ, Avatar, Dialog, api, useApp, readFile } from './common'
 
 function autoTitle(text) {
   const first = text.split(/\n|(?<=[。！？])|(?<=[.!?])\s/, 1)[0].trim()
@@ -207,7 +207,7 @@ function Audience({ priv }) {
   )
 }
 
-export function Composer() {
+export function Composer({ input }) {
   const { t, home, auth, menu, open, run, busy, go, notify } = useApp()
   const [body, write] = useState(''),
     [priv, protect] = useState(false),
@@ -215,8 +215,15 @@ export function Composer() {
   const [edit, setEdit] = useState(''),
     [options, setOptions] = useState({})
   const [dragging, setDragging] = useState(false)
-  const input = useRef(),
-    picker = useRef()
+  const [writing, setWriting] = useState(false)
+  const [gaze, setGaze] = useState(0)
+  function look(e) {
+    if (e.pointerType !== 'mouse' || priv || writing || dragging) return
+    const { left, width } = e.currentTarget.getBoundingClientRect()
+    setGaze(Math.round(((e.clientX - left) / width - 0.5) * 8))
+  }
+  const expression = priv ? 'private' : dragging ? 'attentive' : writing ? 'writing' : 'idle'
+  const picker = useRef()
   const { links = {}, meta = {}, reward = {} } = options
   const Visibility = priv ? LockKeyhole : Globe
   const toggle = (name) => open(menu === name ? '' : name)
@@ -270,12 +277,17 @@ export function Composer() {
   }
   return (
     <>
-      <div className="intro">
-        <img src="/symbol.svg" className="symbol" width="68" height="51" alt="" />
-        <h1>{t('今天想完成什么？', 'What can we do together?')}</h1>
+      <div className="intro" onPointerMove={look} onPointerLeave={() => setGaze(0)}>
+        <OwQ hero expression={expression} gaze={gaze} />
+        <h1>{t('今天想一起做什么？', 'What can we do together?')}</h1>
       </div>
       <div
         className={'composer' + (dragging ? ' dragging' : '')}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) input.current.focus()
+        }}
+        onPointerMove={look}
+        onPointerLeave={() => setGaze(0)}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes('Files')) return
           e.preventDefault()
@@ -332,11 +344,17 @@ export function Composer() {
             }
           }}
           onKeyDown={keydown}
+          onFocus={() => {
+            setWriting(true)
+            setGaze(0)
+          }}
+          onBlur={() => setWriting(false)}
+          aria-keyshortcuts="/"
           disabled={busy}
           maxLength={8000}
           aria-describedby="audience"
           aria-label={t('需求描述', 'Your request')}
-          placeholder={t('描述你的需求…', 'Describe what you need…')}
+          placeholder={t('写下你需要的帮助…', 'Describe what you need help with…')}
         />
         <div className="actions row">
           <input
@@ -384,7 +402,7 @@ export function Composer() {
           </button>
           <div className="dropdown end">
             <button
-              className="visibility"
+              className={priv ? 'visibility private' : 'visibility'}
               onClick={() => toggle('privacy')}
               aria-expanded={menu === 'privacy'}
             >
@@ -423,20 +441,22 @@ export function Composer() {
           <Audience priv={priv} />
         </div>
         <span className="keyboard-note">
-          {t('Enter 发布 · Shift + Enter 换行', 'Enter to post · Shift + Enter for a new line')}
+          {t(
+            'Enter 公开发布 · Shift + Enter 换行',
+            'Enter to post publicly · Shift + Enter for a new line',
+          )}
         </span>
       </div>
-      {priv ? (
+      {priv && (links.link || links.repo) && (
         <small>{t('外部链接需单独设置访问权限。', 'Protect external links at the source.')}</small>
-      ) : (
-        (home.ai || home.decision) && (
-          <small>
-            {t(
-              '公开文本可能由 AI 自动分类、翻译或总结。',
-              'AI may classify, translate or summarize public text.',
-            )}
-          </small>
-        )
+      )}
+      {!priv && (home.ai || home.decision) && (
+        <small>
+          {t(
+            '公开文本可能由 AI 自动分类、翻译或总结。',
+            'AI may classify, translate or summarize public text.',
+          )}
+        </small>
       )}
       {edit && (
         <Options

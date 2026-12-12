@@ -1,6 +1,6 @@
 # 素材来源
 
-OwQ 字标、四环图形和示例成果使用项目绘制的 SVG。首页和公开分享图使用纯色底。所有图像由本站提供。
+OwQ 表情字标、Q 形网站图标和示例成果使用本项目绘制的 SVG。首页的眼睛、嘴巴和公开分享图共用 `public/mark.svg`。首页和公开分享图使用纯色底。所有图像由本站提供。
 
 中文标题使用 [Noto Sans CJK SC Medium](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2014–2021 Adobe，遵循 [SIL Open Font License 1.1](public/heading-LICENSE.txt)。
 

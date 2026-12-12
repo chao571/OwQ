@@ -31,6 +31,33 @@ export function useData(path) {
   }, [path, revision])
   return result.path === path ? result : {}
 }
+// The same letterforms are used in the header, composer and public share cards.
+export function OwQ({ expression = 'idle', gaze = 0, hero = false }) {
+  return (
+    <svg
+      className={hero ? 'owq-face hero-face' : 'owq-face'}
+      viewBox="0 0 168 72"
+      role={hero ? 'img' : undefined}
+      aria-label={hero ? 'OwQ' : undefined}
+      aria-hidden={hero ? undefined : true}
+      data-expression={expression}
+    >
+      <use href="/mark.svg#frame" />
+      <g className="gaze" style={{ '--gaze': gaze + 'px' }}>
+        <use href="/mark.svg#pupils" />
+      </g>
+      <path
+        className="lids"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="5.5"
+        strokeLinecap="round"
+        d="M19 33q9 10 18 0m94 0q9 10 18 0"
+      />
+    </svg>
+  )
+}
+
 export function Status({ error }) {
   const { t } = useApp()
   return (

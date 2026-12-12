@@ -242,10 +242,7 @@ export function publicPages(app) {
         .set('Cache-Control', 'public,max-age=600')
         .send(
           await sharp(Buffer.from(svg))
-            .composite([
-              { input: 'dist/symbol.svg', left: 58, top: 36 },
-              { input: 'dist/mark.svg', left: 188, top: 51 },
-            ])
+            .composite([{ input: 'dist/mark.svg', left: 66, top: 48 }])
             .png()
             .toBuffer(),
         )

@@ -1,9 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 157 58" fill="#19191a">
-  <defs>
-    <path id="eye" fill-rule="evenodd" d="M26 2C10.9 2 1 12.6 1 28s9.9 26 25 26 25-10.6 25-26S41.1 2 26 2Zm0 9.6c8.7 0 13.8 6.2 13.8 16.4S34.7 44.4 26 44.4 12.2 38.2 12.2 28 17.3 11.6 26 11.6Z"/>
-  </defs>
-  <use href="#eye"/>
-  <path d="M53 17h10l5.8 23.6L75 17h7l6.3 23.6L94 17h10L93.5 53h-10L78.5 33.5 73 53h-10Z"/>
-  <use href="#eye" x="105"/>
-  <path d="M125 33h11.4l19.1 24H144z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="72" viewBox="0 0 168 72">
+  <g id="frame" fill="none" stroke="#4945e9" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5">
+    <ellipse cx="28" cy="33" rx="21.5" ry="23"/>
+    <ellipse cx="140" cy="33" rx="21.5" ry="23"/>
+    <path d="M61 35c-1 26 22 26 23 4 1 22 24 22 23-4"/>
+    <path d="m148 49 14 15"/>
+  </g>
+  <g id="pupils" fill="#4945e9">
+    <ellipse cx="30" cy="32" rx="7.5" ry="9"/>
+    <ellipse cx="138" cy="32" rx="7.5" ry="9"/>
+  </g>
 </svg>

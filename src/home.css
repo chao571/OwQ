@@ -5,7 +5,9 @@
   font-weight: 500;
 }
 :root {
-  --control: #525253;
+  --brand: #4945e9;
+  --brand-soft: #efefff;
+  --control: #494951;
   --soft: #f2f2f2;
 }
 .shell {
@@ -22,7 +24,6 @@
   display: block;
 }
 .mast nav {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 30px;
@@ -38,21 +39,14 @@
 }
 .mast nav button:is(:hover, [aria-current]),
 .browse button:hover {
-  color: #111;
+  color: var(--brand);
 }
 .mast nav button[aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 7px;
+  font-weight: 550;
 }
 .mast .tools {
-  margin-left: 0;
-  gap: 17px;
-}
-.mast .tools:before {
-  content: '';
-  height: 18px;
-  width: 1px;
-  background: #dededc;
+  margin-left: auto;
+  gap: 18px;
 }
 .mast .avatarButton {
   margin: 0;
@@ -67,7 +61,7 @@
   border-radius: 50%;
 }
 .mast .bell i {
-  background: #277264;
+  background: var(--brand);
 }
 .mast svg,
 .actions svg {
@@ -96,27 +90,69 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px 0 max(72px, 12svh);
-  width: min(732px, calc(100% - 40px));
+  padding: 18px 0 max(72px, 12svh);
+  width: min(728px, calc(100% - 40px));
   margin: 0 auto;
   text-align: center;
 }
 .intro {
   margin-bottom: 30px;
 }
-.symbol {
+.owq-face {
   display: block;
-  margin: 0 auto 19px;
+  width: 75px;
+  height: auto;
+  color: var(--brand);
+}
+.hero-face {
+  width: 136px;
+  margin: 0 auto 21px;
+}
+.owq-face .lids {
+  opacity: 0;
+  stroke-width: 5.5px;
+}
+.owq-face .gaze {
+  transform: translateX(var(--gaze));
+  transform-origin: 84px 32px;
+}
+.owq-face[data-expression='writing'] .gaze {
+  transform: translate(-1px, 4px);
+}
+.owq-face[data-expression='attentive'] .gaze {
+  transform: translateY(2px) scaleY(1.2);
+}
+.owq-face:is([data-expression='private'], [data-expression='rest']) .gaze {
+  transform: scaleY(0.08);
+  opacity: 0;
+}
+.owq-face:is([data-expression='private'], [data-expression='rest']) .lids {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .owq-face .gaze {
+    transition:
+      transform 0.19s ease-out,
+      opacity 0.13s;
+  }
+  .owq-face .lids {
+    transition: opacity 0.13s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .owq-face[data-expression='idle'] .gaze {
+    transform: none;
+  }
 }
 .intro h1,
 .pageTitle h1 {
   font-family: 'Inter Variable', 'OwQ Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-weight: 500;
   line-height: 1.35;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
 }
 .intro h1 {
-  font-size: clamp(32px, 2.65vw, 40px);
+  font-size: clamp(30px, 2.45vw, 36px);
   padding-left: 0.5em;
 }
 html[lang='en'] .intro h1 {
@@ -129,11 +165,11 @@ html[lang='en'] .intro h1 {
   position: relative;
   width: 100%;
   padding: 19px 14px 13px;
-  border: 1px solid #dededc;
+  border: 1px solid #dedee4;
   box-shadow:
-    0 1px 2px #17150e04,
-    0 3px 6px #17150e04,
-    0 12px 28px -10px #17150e10;
+    0 1px 2px #14183504,
+    0 3px 6px #14183504,
+    0 12px 28px -10px #14183510;
   border-radius: 24px;
   background: #fff;
   transition:
@@ -141,14 +177,15 @@ html[lang='en'] .intro h1 {
     border-color 0.2s;
 }
 .composer:focus-within {
-  border-color: #bfbfbd;
+  border-color: #a5a3ed;
   box-shadow:
-    0 1px 3px #17150e06,
-    0 10px 32px -10px #17150e17;
+    0 0 0 3px #4945e90a,
+    0 10px 32px -10px #14183517;
 }
 .composer > textarea {
   display: block;
   field-sizing: content;
+  caret-color: var(--brand);
   resize: none;
   min-height: 65px;
   max-height: 32dvh;
@@ -196,9 +233,9 @@ html[lang='en'] .intro h1 {
   color: var(--ink);
 }
 .actions .send {
-  width: 39px;
-  height: 39px;
-  background: #242425;
+  width: 40px;
+  height: 40px;
+  background: var(--brand);
   color: white;
   padding: 0;
   transition:
@@ -210,20 +247,20 @@ html[lang='en'] .intro h1 {
 }
 .actions .send:hover {
   transform: translateY(-1px);
-  background: #000;
+  background: #3632c7;
   color: #fff;
 }
 .actions .send:active {
   transform: scale(0.94);
 }
 .actions .bounty.active {
-  background: var(--soft);
-  color: var(--ink);
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 .context {
   position: relative;
   width: 100%;
-  margin-top: 22px;
+  margin-top: 24px;
   font-size: 14px;
   line-height: 24px;
   color: #6b6b6e;
@@ -239,10 +276,10 @@ html[lang='en'] .intro h1 {
   text-wrap: balance;
 }
 .portraits {
-  padding-left: 8px;
+  padding-left: 7px;
 }
 .portraits .avatar {
-  margin-left: -8px;
+  margin-left: -7px;
   outline: 2px solid var(--paper);
 }
 .keyboard-note {
@@ -326,7 +363,7 @@ html[lang='en'] .intro h1 {
   border-color: var(--line);
 }
 .browse .search:focus-within {
-  outline-color: #cdcbc4;
+  outline-color: #b2b0f4;
 }
 .directory .card {
   background: none;
@@ -345,17 +382,17 @@ html[lang='en'] .intro h1 {
   text-underline-offset: 4px;
 }
 .tabs button.selected:after {
-  background: var(--ink);
+  background: var(--brand);
   height: 2px;
 }
 .primary {
-  background: #222220;
+  background: var(--brand);
   color: white;
   border-radius: 20px;
   box-shadow: none;
 }
 .primary:hover {
-  background: #474743;
+  background: #3632c7;
 }
 .outline:hover {
   border-color: #aaa9a2;
@@ -381,7 +418,7 @@ dialog::backdrop {
 }
 .pageTitle h1 {
   font-size: 34px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.022em;
 }
 @media (max-width: 760px) {
   .mast {
@@ -461,8 +498,8 @@ dialog::backdrop {
     font-size: 13px;
     margin-top: 19px;
   }
-  .symbol {
-    width: 62px;
+  .hero-face {
+    width: 114px;
     height: auto;
     margin-bottom: 16px;
   }
@@ -472,15 +509,16 @@ dialog::backdrop {
     padding: 0 17px;
     gap: 18px;
   }
+  .mast nav {
+    gap: 21px;
+  }
   .mast img {
     width: 61px;
   }
-  .mast nav {
-    gap: 16px;
+  .mast .home-link + nav {
+    gap: 12px;
   }
-  .mast .tools:before {
-    display: none;
-  }
+
   .mast nav button {
     font-size: 13px;
     letter-spacing: 0;
@@ -498,7 +536,7 @@ dialog::backdrop {
     padding: 0 12px;
     gap: 12px;
   }
-  .mast nav,
+  .mast .home-link + nav,
   .mast .tools {
     gap: 9px;
   }
@@ -507,7 +545,7 @@ dialog::backdrop {
     font-size: 12px;
   }
   .mast img {
-    width: 54px;
+    width: 50px;
   }
   .landing:not([hidden]) {
     width: calc(100% - 24px);
@@ -523,8 +561,12 @@ dialog::backdrop {
   .mast {
     height: 64px;
   }
+  .hero-face {
+    width: 102px;
+    margin-bottom: 12px;
+  }
   .intro h1 {
-    font-size: min(7.4vw, 36px);
+    font-size: min(7.4vw, 30px);
   }
   .intro {
     margin-bottom: 22px;
@@ -540,8 +582,9 @@ dialog::backdrop {
   }
 }
 @media (max-height: 500px) {
-  .symbol {
-    display: none;
+  .hero-face {
+    width: 84px;
+    margin-bottom: 8px;
   }
   .landing:not([hidden]) {
     padding: 12px 0;
@@ -559,7 +602,7 @@ dialog::backdrop {
 
 .mast a:focus-visible,
 button:focus-visible {
-  outline: 2px solid #444;
+  outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
 
@@ -596,9 +639,30 @@ dialog {
 .dialogHead {
   background: #fff;
 }
-dialog .primary:hover {
-  background: var(--ink);
+.menu button.on,
+.save.active,
+.tabs button.selected {
+  color: var(--brand);
 }
+.ico.save.active {
+  background: var(--brand-soft);
+}
+.actions .visibility[aria-expanded='true'],
+.actions .visibility.private {
+  color: var(--brand);
+}
+.home-link {
+  margin-right: 6px;
+}
+@media (max-width: 640px) {
+  .home-link {
+    margin-right: 0;
+  }
+  .home-link + nav svg {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes appear {
     from {
