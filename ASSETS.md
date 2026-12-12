@@ -1,6 +1,6 @@
 # 素材来源
 
-OwQ 字标、抱信封的小猫、云层、纸飞机和示例成果均由本项目使用 SVG 绘制。导航和公开分享图使用 `public/mark.svg`。首页和站点图标共用 `public/courier.svg`，角色表情由 React 和 CSS 控制。背景使用 `public/cloudbank.svg`。首页气泡使用可交互的网页文字。所有图像由本站提供。仓库截图和动图来自本地 Chromium，不打包进站点。
+首页、导航和公开分享图共用 `public/mark.svg`。颜文字的 O 和 Q 是两个留白的圆圈，w 是嘴巴，CSS 控制眼圈开合。站点图标使用 `public/symbol.svg`。背景气泡为可点选的网页文字。字标、图标和示例成果插图均为项目自绘 SVG。仓库截图和动图来自本地 Chromium，不打包进站点。
 
 中文标题使用 [Noto Sans CJK SC Medium](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2014–2021 Adobe，遵循 [SIL Open Font License 1.1](public/heading-LICENSE.txt)。
 

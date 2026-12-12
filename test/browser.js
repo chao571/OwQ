@@ -30,12 +30,33 @@ try {
     logo.src = '/mark.svg'
     await logo.decode()
   })
-  assert.equal(await a.locator('.landscape, .dawn').count(), 0)
+  assert.equal(
+    await a.locator('.landing img:not(.avatar), .intro svg:not(.hero-face), .float-slot svg').count(),
+    0,
+  )
+  assert.equal(await a.locator('.hero-face use').first().getAttribute('href'), '/mark.svg#frame')
   assert.equal(await a.locator('.audience .avatar').count(), 3)
   assert.equal(await a.locator('.intro h1').innerText(), '今天想一起做什么？')
   const face = a.locator('.hero-face')
   await a.waitForFunction(() => document.querySelector('.hero-face use')?.getBBox().width > 145)
   assert.equal(await face.getAttribute('data-expression'), 'idle')
+  const mark = await a.request.get(app.url + '/mark.svg')
+  assert.deepEqual(
+    await a.evaluate(
+      (svg) => {
+        const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+        return [...doc.querySelectorAll('circle,ellipse')].map((el) => [
+          el.getAttribute('r'),
+          el.parentNode.getAttribute('fill'),
+        ])
+      },
+      await mark.text(),
+    ),
+    [
+      ['22.5', 'white'],
+      ['22.5', 'white'],
+    ],
+  )
   await a.keyboard.press('/')
   assert.ok(await draft.evaluate((el) => el === document.activeElement))
   assert.equal(await face.getAttribute('data-expression'), 'writing')
@@ -181,10 +202,10 @@ try {
   assert.equal(await b.locator('.audience .avatar').count(), 0)
   await b.locator('.composer textarea').fill('私有附件测试')
   assert.equal(await b.locator('.hero-face').getAttribute('data-expression'), 'private')
-  assert.equal(await b.locator('.hero-face .gaze').evaluate((el) => getComputedStyle(el).opacity), '0')
+  assert.equal(await b.locator('.hero-face .rings').evaluate((el) => getComputedStyle(el).opacity), '0')
   assert.equal(await b.locator('.hero-face .lids').evaluate((el) => getComputedStyle(el).opacity), '1')
   assert.equal(
-    await b.locator('.hero-face .gaze').evaluate((el) => getComputedStyle(el).transitionDuration),
+    await b.locator('.hero-face .rings').evaluate((el) => getComputedStyle(el).transitionDuration),
     '0s',
   )
   await b
@@ -261,10 +282,15 @@ try {
     )
     await guest.locator('button.slot-0').click()
     assert.equal(await text.inputValue(), '帮我画一张旅行海报')
+    await guest.locator('.slot-0').waitFor({ state: 'hidden' })
+    await text.fill('')
+    await guest.locator('.slot-0').waitFor()
+
     const picker = guest.locator('.composer input[type=file]')
     const mockFile = (name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('Example ' + name) })
     for (const name of ['first.txt', 'second.txt']) await picker.setInputFiles(mockFile(name))
     assert.equal(await guest.locator('.attachments button').count(), 2)
+    await guest.locator('.slot-0').waitFor({ state: 'hidden' })
     await text.fill('保留输入内容')
     await text.press('Enter')
     assert.equal(await text.inputValue(), '保留输入内容\n')

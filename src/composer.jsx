@@ -1,5 +1,5 @@
 import { Files, useFiles } from './files'
-import { Sky, Flight } from './sky'
+import { Bubbles } from './bubbles'
 import React, { useRef, useState } from 'react'
 import {
   Plus,
@@ -217,12 +217,6 @@ export function Composer({ input, visible }) {
     [options, setOptions] = useState({})
   const [dragging, setDragging] = useState(false)
   const [writing, setWriting] = useState(false)
-  const [gaze, setGaze] = useState(0)
-  function look(e) {
-    if (e.pointerType !== 'mouse' || priv || writing || dragging) return
-    const { left, width } = e.currentTarget.getBoundingClientRect()
-    setGaze(Math.round(((e.clientX - left) / width - 0.5) * 8))
-  }
   const expression = priv ? 'private' : dragging ? 'attentive' : writing ? 'writing' : 'idle'
   const picker = useRef()
   const { links = {}, meta = {}, reward = {} } = options
@@ -274,7 +268,7 @@ export function Composer({ input, visible }) {
   return (
     <>
       {visible && (
-        <Sky
+        <Bubbles
           suggest={(title) => {
             const next = body ? body + '\n' + title : title
             if (next.length > 8000) return notify(t('内容过长', 'Request too long'))
@@ -283,9 +277,8 @@ export function Composer({ input, visible }) {
           }}
         />
       )}
-      <div className="intro" onPointerMove={look} onPointerLeave={() => setGaze(0)}>
-        <Flight />
-        <OwQ hero expression={expression} gaze={gaze} />
+      <div className="intro">
+        <OwQ hero expression={expression} />
         <h1>{t('今天想一起做什么？', 'What can we do together?')}</h1>
       </div>
       <div
@@ -293,8 +286,6 @@ export function Composer({ input, visible }) {
         onClick={(e) => {
           if (e.target === e.currentTarget) input.current.focus()
         }}
-        onPointerMove={look}
-        onPointerLeave={() => setGaze(0)}
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes('Files')) return
           e.preventDefault()
@@ -345,10 +336,7 @@ export function Composer({ input, visible }) {
             }
           }}
           onKeyDown={keydown}
-          onFocus={() => {
-            setWriting(true)
-            setGaze(0)
-          }}
+          onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
           aria-keyshortcuts="/"
           disabled={busy}

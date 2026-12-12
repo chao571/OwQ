@@ -20,7 +20,6 @@ import {
   CircleHelp,
   Compass,
   PanelsTopLeft,
-  Send,
 } from 'lucide-react'
 import {
   OwQ,
@@ -45,8 +44,8 @@ import './style.css'
 import './round.css'
 import { Composer } from './composer'
 import './home.css'
-import './sky.css'
-import { Motion } from './sky'
+import './bubbles.css'
+import { Motion } from './bubbles'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -265,33 +264,29 @@ function App() {
   }
   return (
     <Context.Provider value={ctx}>
-      <div className={(busy ? 'shell busy' : 'shell') + (scope === 'home' ? ' welcome' : '')}>
+      <div className={busy ? 'shell busy' : 'shell'}>
         <header className="mast row">
-          <a
-            className="home-link"
-            href="/"
-            aria-label={t('OwQ 首页', 'OwQ home')}
-            onClick={(e) => {
-              e.preventDefault()
-              navigate('home')
-            }}
-          >
-            <img width="72" src="/mark.svg" alt="OwQ" />
-          </a>
+          {scope !== 'home' && (
+            <a
+              className="home-link"
+              href="/"
+              aria-label={t('OwQ 首页', 'OwQ home')}
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('home')
+              }}
+            >
+              <img width="72" src="/mark.svg" alt="OwQ" />
+            </a>
+          )}
           <nav aria-label={t('主要导航', 'Main navigation')}>
-            {[nav[0], ['home', '发布', 'Create'], nav[1]].map(([key, zh, eng]) => (
+            {nav.slice(0, 2).map(([key, zh, eng]) => (
               <button
                 key={key}
                 aria-current={scope === key ? 'page' : undefined}
                 onClick={() => navigate(key)}
               >
-                {key === 'explore' ? (
-                  <Compass size={18} />
-                ) : key === 'home' ? (
-                  <Send size={17} />
-                ) : (
-                  <PanelsTopLeft size={18} />
-                )}
+                {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
                 {t(zh, eng)}
               </button>
             ))}

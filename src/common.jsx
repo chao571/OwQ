@@ -31,32 +31,26 @@ export function useData(path) {
   }, [path, revision])
   return result.path === path ? result : {}
 }
-export function OwQ({ expression = 'idle', gaze = 0, hero = false }) {
+export function OwQ({ expression = 'idle', hero = false }) {
   return (
     <svg
       className={hero ? 'owq-face hero-face' : 'owq-face'}
-      viewBox="0 0 246 178"
+      viewBox="0 0 168 72"
       role={hero ? 'img' : undefined}
       aria-label={hero ? 'OwQ' : undefined}
       aria-hidden={!hero}
       data-expression={expression}
     >
-      <use href="/courier.svg#kitten" />
-      <g className="wings">
-        <use href="/courier.svg#wing" />
-        <use href="/courier.svg#wing" transform="translate(246) scale(-1 1)" />
-      </g>
-      <g className="gaze" style={{ '--gaze': gaze + 'px' }}>
-        <use href="/courier.svg#face" />
-      </g>
+      <use className="rings" href="/mark.svg#frame" />
+      <use href="/mark.svg#mouth" />
+      <use href="/mark.svg#blush" />
       <path
         className="lids"
         fill="none"
-        stroke="#34375c"
+        stroke="currentColor"
         strokeLinecap="round"
-        d="M76 78q11 11 22 0m50 0q11 11 22 0"
+        d="M10 32q19 19 38 0m72 0q19 19 38 0"
       />
-      <use href="/courier.svg#mail" />
     </svg>
   )
 }

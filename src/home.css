@@ -91,7 +91,7 @@
   align-items: center;
   justify-content: center;
   padding: 18px 0 max(72px, 12svh);
-  width: min(728px, calc(100% - 40px));
+  width: min(680px, calc(100% - 40px));
   margin: 0 auto;
   text-align: center;
 }
@@ -105,24 +105,23 @@
   color: var(--brand);
 }
 .hero-face {
-  width: 136px;
+  width: 152px;
   margin: 0 auto 21px;
 }
 .owq-face .lids {
   opacity: 0;
-  stroke-width: 5.5px;
+  stroke-width: 7.5px;
 }
-.owq-face .gaze {
-  transform: translateX(var(--gaze));
-  transform-origin: 84px 32px;
+.owq-face .rings {
+  transform-origin: 84px 30px;
 }
-.owq-face[data-expression='writing'] .gaze {
-  transform: translate(-1px, 4px);
+.owq-face[data-expression='writing'] .rings {
+  transform: translateY(3px) scaleY(0.88);
 }
-.owq-face[data-expression='attentive'] .gaze {
-  transform: translateY(2px) scaleY(1.2);
+.owq-face[data-expression='attentive'] .rings {
+  transform: scale(1.025);
 }
-.owq-face:is([data-expression='private'], [data-expression='rest']) .gaze {
+.owq-face:is([data-expression='private'], [data-expression='rest']) .rings {
   transform: scaleY(0.08);
   opacity: 0;
 }
@@ -130,18 +129,13 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .owq-face .gaze {
+  .owq-face .rings {
     transition:
       transform 0.19s ease-out,
       opacity 0.13s;
   }
   .owq-face .lids {
     transition: opacity 0.13s;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .owq-face[data-expression='idle'] .gaze {
-    transform: none;
   }
 }
 .intro h1,
@@ -499,7 +493,7 @@ dialog::backdrop {
     margin-top: 19px;
   }
   .hero-face {
-    width: 114px;
+    width: 126px;
     height: auto;
     margin-bottom: 16px;
   }
@@ -680,4 +674,32 @@ dialog {
   .shell *::after {
     transition: none;
   }
+}
+
+.collection input[type='search'] {
+  margin-bottom: 20px;
+}
+.attachments:empty {
+  display: none;
+}
+.box .attachments {
+  margin: 0;
+}
+.box .attachments button {
+  background: white;
+}
+.reward.unverified,
+.directory .reward.unverified {
+  background: transparent;
+  color: #5a6687;
+}
+.directory .meta {
+  flex-wrap: wrap;
+}
+.box .row button.on {
+  color: var(--brand);
+  font-weight: 600;
+}
+.box .row button:not(.primary, .subtle) {
+  min-height: 36px;
 }

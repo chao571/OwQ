@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="168" height="72" viewBox="0 0 168 72">
-  <g id="frame" fill="none" stroke="#4945e9" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.5">
-    <ellipse cx="28" cy="33" rx="21.5" ry="23"/>
-    <ellipse cx="140" cy="33" rx="21.5" ry="23"/>
-    <path d="M61 35c-1 26 22 26 23 4 1 22 24 22 23-4"/>
-    <path d="m148 49 14 15"/>
+  <g id="frame" fill="white" stroke="#4945e9" stroke-width="8" stroke-linecap="round">
+    <circle cx="29" cy="30" r="22.5"/>
+    <circle cx="139" cy="30" r="22.5"/>
+    <path d="m154 47 9 11"/>
   </g>
-  <g id="pupils" fill="#4945e9">
-    <ellipse cx="30" cy="32" rx="7.5" ry="9"/>
-    <ellipse cx="138" cy="32" rx="7.5" ry="9"/>
-  </g>
+  <path id="mouth" d="M63 34c-1 21 21 21 21 4 0 17 22 17 21-4" fill="none" stroke="#4945e9" stroke-width="8" stroke-linecap="round"/>
+  <path id="blush" d="M19 60l-2 5m10-4-2 5m111-6-2 5m10-4-2 5" fill="none" stroke="#ff95a9" stroke-linecap="round" stroke-width="4"/>
 </svg>
