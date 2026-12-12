@@ -68,6 +68,7 @@ test('private request and attachment permissions across list, notifications and 
   await bob(path + '/submit', { body: 'solution' })
   assert.equal((await guest('users/2')).count, 0)
   assert.equal((await guest('home')).recent.length, 0)
+  assert.deepEqual((await alice('home')).bubbles,[])
   assert.equal((await alice('home')).inbox.length, 1)
 })
 test('all three paths, non-exclusive participation, duplicate clicks and reward records', async () => {

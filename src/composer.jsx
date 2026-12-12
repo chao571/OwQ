@@ -1,3 +1,5 @@
+import { Files, useFiles } from './files'
+import { Sky, Flight } from './sky'
 import React, { useRef, useState } from 'react'
 import {
   Plus,
@@ -9,7 +11,6 @@ import {
   Paperclip,
   Link2,
   Tags,
-  X,
   Coins,
 } from 'lucide-react'
 import { OwQ, Avatar, Dialog, api, useApp, readFile } from './common'
@@ -82,8 +83,8 @@ function Options({ kind, details, save, dismiss }) {
             </label>
             <small>
               {t(
-                '可以采纳多份成果，全额悬赏只给其中一份。',
-                'Accept many results, award the full bounty to one.',
+                '可采纳多份成果，最后一次性分配悬赏。',
+                'Accept multiple results and assign the bounty once.',
               )}
             </small>
             <div className="hint">
@@ -207,11 +208,11 @@ function Audience({ priv }) {
   )
 }
 
-export function Composer({ input }) {
+export function Composer({ input, visible }) {
   const { t, home, auth, menu, open, run, busy, go, notify } = useApp()
   const [body, write] = useState(''),
     [priv, protect] = useState(false),
-    [file, attach] = useState()
+    [files, attach] = useState([])
   const [edit, setEdit] = useState(''),
     [options, setOptions] = useState({})
   const [dragging, setDragging] = useState(false)
@@ -227,12 +228,7 @@ export function Composer({ input }) {
   const { links = {}, meta = {}, reward = {} } = options
   const Visibility = priv ? LockKeyhole : Globe
   const toggle = (name) => open(menu === name ? '' : name)
-  function addFile(f) {
-    if (!f) return
-    if (f.size === 0 || f.size > 2097152)
-      return notify(t('附件须在 1 B 到 2 MB 之间', 'File size must be 1 B to 2 MB'))
-    attach(f)
-  }
+  const addFiles = useFiles(files, attach)
   function publish() {
     const text = body.trim()
     if (text.length < 2) {
@@ -251,14 +247,14 @@ export function Composer({ input }) {
           .map((x) => x.trim())
           .filter(Boolean),
         ...links,
-        file: await readFile(file),
+        files: await Promise.all(files.map(readFile)),
         mode: reward.mode || 'free',
         price: Number(reward.price || 0),
         terms: reward.terms,
       })
       write('')
       setOptions({})
-      attach()
+      attach([])
       protect(false)
       go('post/' + p.id)
     })
@@ -269,7 +265,7 @@ export function Composer({ input }) {
       !e.nativeEvent.isComposing &&
       e.keyCode !== 229 &&
       !e.shiftKey &&
-      (e.ctrlKey || e.metaKey || !matchMedia('(pointer: coarse)').matches)
+      (e.ctrlKey || e.metaKey)
     ) {
       e.preventDefault()
       publish()
@@ -277,7 +273,18 @@ export function Composer({ input }) {
   }
   return (
     <>
+      {visible && (
+        <Sky
+          suggest={(title) => {
+            const next = body ? body + '\n' + title : title
+            if (next.length > 8000) return notify(t('内容过长', 'Request too long'))
+            write(next)
+            input.current.focus()
+          }}
+        />
+      )}
       <div className="intro" onPointerMove={look} onPointerLeave={() => setGaze(0)}>
+        <Flight />
         <OwQ hero expression={expression} gaze={gaze} />
         <h1>{t('今天想一起做什么？', 'What can we do together?')}</h1>
       </div>
@@ -300,23 +307,17 @@ export function Composer({ input }) {
           if (!e.dataTransfer.files.length) return
           e.preventDefault()
           setDragging(false)
-          addFile(e.dataTransfer.files[0])
+          addFiles(e.dataTransfer.files)
         }}
       >
         {dragging && (
           <div className="drop-target">
             <Paperclip size={19} />
-            {t('松开添加附件，最大 2 MB', 'Drop a file up to 2 MB')}
+            {t('松开添加附件，最多 8 个，合计 2 MiB', 'Drop up to 8 files, 2 MiB combined')}
           </div>
         )}
         <div className="attachments wrap">
-          {file && (
-            <button onClick={() => attach()} title={t('移除附件', 'Remove attachment')}>
-              <Paperclip size={14} />
-              <span>{file.name}</span>
-              <X size={14} />
-            </button>
-          )}
+          <Files files={files} setFiles={attach} />
           {(links.link || links.repo) && (
             <button onClick={() => setEdit('links')}>
               <Link2 size={15} />
@@ -340,7 +341,7 @@ export function Composer({ input }) {
             const file = e.clipboardData?.files?.[0]
             if (file && !e.clipboardData.getData('text/plain')) {
               e.preventDefault()
-              addFile(file)
+              addFiles(e.clipboardData.files)
             }
           }}
           onKeyDown={keydown}
@@ -360,9 +361,10 @@ export function Composer({ input }) {
           <input
             hidden
             ref={picker}
+            multiple
             type="file"
             onChange={(e) => {
-              addFile(e.target.files[0])
+              addFiles(e.target.files)
               e.target.value = ''
             }}
           />
@@ -380,7 +382,7 @@ export function Composer({ input }) {
                 <button onClick={() => picker.current.click()}>
                   <Paperclip size={16} />
                   {t('上传附件', 'Upload file')}
-                  <small>≤ 2 MB</small>
+                  <small>≤ 2 MiB</small>
                 </button>
                 <button onClick={() => setEdit('links')}>
                   <Link2 size={16} />
@@ -427,7 +429,7 @@ export function Composer({ input }) {
           </div>
           <button
             className="send"
-            aria-keyshortcuts="Enter"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
             disabled={busy}
             title={t('发布需求', 'Post request')}
             onClick={publish}
@@ -442,8 +444,8 @@ export function Composer({ input }) {
         </div>
         <span className="keyboard-note">
           {t(
-            'Enter 公开发布 · Shift + Enter 换行',
-            'Enter to post publicly · Shift + Enter for a new line',
+            'Ctrl / ⌘ + Enter 公开发布 · Enter 换行',
+            'Ctrl / ⌘ + Enter to post publicly · Enter for a new line',
           )}
         </span>
       </div>

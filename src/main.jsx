@@ -20,6 +20,7 @@ import {
   CircleHelp,
   Compass,
   PanelsTopLeft,
+  Send,
 } from 'lucide-react'
 import {
   OwQ,
@@ -44,6 +45,8 @@ import './style.css'
 import './round.css'
 import { Composer } from './composer'
 import './home.css'
+import './sky.css'
+import { Motion } from './sky'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -124,9 +127,10 @@ function App() {
     show(message)
     timer.current = setTimeout(() => show(''), 3400)
   }
-  function auth() {
+  const [prompt, ask] = useState(null)
+  function auth(resume) {
     if (home.me) return true
-    go('login')
+    ask({ resume, route })
     return false
   }
   async function run(fn, message) {
@@ -146,6 +150,7 @@ function App() {
   }
   useEffect(() => {
     const change = () => {
+      ask(null)
       setRoute(currentRoute())
       open('')
       show('')
@@ -210,7 +215,7 @@ function App() {
     }
   }, [revision])
   function navigate(key) {
-    if (['mine', 'saved'].includes(key) && !auth()) return
+    if (['mine', 'saved'].includes(key) && !auth(() => go(key))) return
     search('')
     filterTag('')
     go(key)
@@ -237,7 +242,7 @@ function App() {
   const panels = {
     gallery: (
       <Dialog wide title={t('成果展厅', 'Showcase')}>
-        <Gallery />
+        <Gallery initial={q} />
       </Dialog>
     ),
     transparency: <Transparency />,
@@ -260,34 +265,36 @@ function App() {
   }
   return (
     <Context.Provider value={ctx}>
-      <div className={busy ? 'shell busy' : 'shell'}>
+      <div className={(busy ? 'shell busy' : 'shell') + (scope === 'home' ? ' welcome' : '')}>
         <header className="mast row">
-          {scope !== 'home' && (
-            <a
-              className="home-link"
-              href="/"
-              aria-label={t('OwQ 首页', 'OwQ home')}
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('home')
-              }}
-            >
-              <img width="72" src="/mark.svg" alt="OwQ" />
-            </a>
-          )}
-          <nav>
-            {nav
-              .filter(([key]) => key === 'explore' || key === 'mine')
-              .map(([key, zh, eng]) => (
-                <button
-                  key={key}
-                  aria-current={scope === key ? 'page' : undefined}
-                  onClick={() => navigate(key)}
-                >
-                  {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
-                  {t(zh, eng)}
-                </button>
-              ))}
+          <a
+            className="home-link"
+            href="/"
+            aria-label={t('OwQ 首页', 'OwQ home')}
+            onClick={(e) => {
+              e.preventDefault()
+              navigate('home')
+            }}
+          >
+            <img width="72" src="/mark.svg" alt="OwQ" />
+          </a>
+          <nav aria-label={t('主要导航', 'Main navigation')}>
+            {[nav[0], ['home', '发布', 'Create'], nav[1]].map(([key, zh, eng]) => (
+              <button
+                key={key}
+                aria-current={scope === key ? 'page' : undefined}
+                onClick={() => navigate(key)}
+              >
+                {key === 'explore' ? (
+                  <Compass size={18} />
+                ) : key === 'home' ? (
+                  <Send size={17} />
+                ) : (
+                  <PanelsTopLeft size={18} />
+                )}
+                {t(zh, eng)}
+              </button>
+            ))}
           </nav>
           <div className="tools row end">
             {me && (
@@ -346,7 +353,7 @@ function App() {
           </div>
         </header>
         <main className="landing" hidden={scope !== 'home'}>
-          <Composer input={draft} />
+          <Composer input={draft} visible={scope === 'home'} />
         </main>
         {scope !== 'home' && (
           <main className="directory">
@@ -404,6 +411,7 @@ function App() {
           </main>
         )}
         {err && <small role="alert">{err}</small>}
+        {scope === 'home' && <Motion />}
         <footer className="foot">
           <a href="#help">{t('协作指南', 'How it works')}</a>
           <a href="#transparency">{t('透明度中心', 'Transparency')}</a>
@@ -413,6 +421,15 @@ function App() {
           </button>
         </footer>
         {Object.hasOwn(panels, view) && <React.Fragment key={route}>{panels[view]}</React.Fragment>}
+        {prompt && prompt.route === route && !me && (
+          <Login
+            dismiss={() => ask(null)}
+            done={() => {
+              ask(null)
+              prompt.resume?.()
+            }}
+          />
+        )}
         {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>

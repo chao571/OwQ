@@ -1,45 +1,70 @@
 import React from 'react'
 import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
 import { useApp, useData, Dialog, Status, Person, When } from './common'
-export function Gallery() {
+export function Gallery({ initial = '' }) {
   const { t } = useApp()
   const [offset, page] = React.useState(0)
-  const { data, error } = useData('gallery?offset=' + offset)
-  if (!data) return <Status error={error} />
+  const [q, search] = React.useState(initial)
+  const [term, apply] = React.useState(initial)
+  React.useEffect(() => {
+    const id = setTimeout(() => {
+      apply(q)
+      page(0)
+    }, 220)
+    return () => clearTimeout(id)
+  }, [q])
+  const { data, error } = useData('gallery?offset=' + offset + '&q=' + encodeURIComponent(term))
   return (
     <section className="collection">
-      <div className="portfolio">
-        {data.items.map((e) => (
-          <a className="piece" key={e.id} href={'#work/' + e.id}>
-            {e.preview ? (
-              <img src={'/api/preview/' + e.preview} alt="" />
-            ) : e.art ? (
-              <img src={'/' + e.art + '.svg'} alt="" />
-            ) : (
-              <div className={'initial c' + (e.user.id % 5)}>{e.user.name[0]}</div>
-            )}
-            <div>
-              <strong>{e.body.split('\n')[0]}</strong>
-              <p>{e.title}</p>
-              <small>
-                {e.user.name} {e.recognized ? ' · ' + t('已采纳', 'Accepted') : ''}
-              </small>
+      <input
+        type="search"
+        placeholder={t('搜索成果、方法或提示词', 'Search work, methods and prompts')}
+        maxLength={120}
+        value={q}
+        onChange={(e) => search(e.target.value)}
+      />
+      {!data ? (
+        <Status error={error} />
+      ) : (
+        <>
+          <div className="portfolio">
+            {data.items.map((e) => (
+              <a className="piece" key={e.id} href={'#work/' + e.id}>
+                {e.preview ? (
+                  <img src={'/api/preview/' + e.preview} alt="" />
+                ) : e.art ? (
+                  <img src={'/' + e.art + '.svg'} alt="" />
+                ) : (
+                  <div className={'initial c' + (e.user.id % 5)}>{e.user.name[0]}</div>
+                )}
+                <div>
+                  <strong>{e.body.split('\n')[0]}</strong>
+                  <p>{e.title}</p>
+                  <small>
+                    {e.user.name} {e.recognized ? ' · ' + t('已采纳', 'Accepted') : ''}
+                  </small>
+                </div>
+              </a>
+            ))}
+          </div>
+          {!data.items.length && (
+            <div className="empty">
+              {term
+                ? t('没有匹配的成果', 'No results')
+                : t('这里将展示公开贡献', 'Public work will appear here.')}
             </div>
-          </a>
-        ))}
-      </div>
-      {!data.items.length && (
-        <div className="empty">{t('这里将展示公开贡献', 'Public work will appear here.')}</div>
-      )}
-      {(data.more || offset > 0) && (
-        <div className="paging row">
-          <button disabled={!offset} onClick={() => page(offset - 12)}>
-            {t('上一页', 'Previous')}
-          </button>
-          <button disabled={!data.more} onClick={() => page(offset + 12)}>
-            {t('下一页', 'Next')}
-          </button>
-        </div>
+          )}
+          {(data.more || offset > 0) && (
+            <div className="paging row">
+              <button disabled={!offset} onClick={() => page(offset - 12)}>
+                {t('上一页', 'Previous')}
+              </button>
+              <button disabled={!data.more} onClick={() => page(offset + 12)}>
+                {t('下一页', 'Next')}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   )
@@ -47,7 +72,7 @@ export function Gallery() {
 export function Work({ id, Detail }) {
   const { data, error } = useData('work/' + encodeURIComponent(id))
   return data ? (
-    <Detail id={data.post} selected={data.id} />
+    <Detail id={data.post} selected={data.id} derived={data.derived} />
   ) : (
     <Dialog title="OwQ">
       <Status error={error} />
@@ -146,8 +171,8 @@ export function Transparency() {
           </h3>
           <p>
             {t(
-              '平台费率 0%。自主交易由双方结算。每笔担保只奖励一份已采纳成果，其他采纳不转账。争议暂停结算，人工复核后才可恢复。',
-              '0% platform fee. Direct payments are independent. Each escrow rewards one accepted result. A dispute freezes settlement until human review.',
+              '平台费率 0%。自主交易由双方结算。每笔担保可奖励多份已采纳成果，未分配余额退回。争议暂停结算，人工复核后才可恢复。',
+              '0% platform fee. Direct payments are independent. Escrow may fund multiple accepted results and refunds any remainder. A dispute freezes settlement until human review.',
             )}
           </p>
           <small>

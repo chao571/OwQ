@@ -426,7 +426,7 @@ dialog::backdrop {
     padding: 0 22px;
     gap: 22px;
   }
-  .mast img {
+  .mast .home-link img {
     width: 68px;
   }
   .mast nav {
@@ -512,7 +512,7 @@ dialog::backdrop {
   .mast nav {
     gap: 21px;
   }
-  .mast img {
+  .mast .home-link img {
     width: 61px;
   }
   .mast .home-link + nav {
@@ -544,7 +544,7 @@ dialog::backdrop {
   .browse button {
     font-size: 12px;
   }
-  .mast img {
+  .mast .home-link img {
     width: 50px;
   }
   .landing:not([hidden]) {

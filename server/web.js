@@ -315,8 +315,14 @@ app.post('/api/wallet', (req, res) => {
   res.json({ address })
 })
 const feed =
-  `select e.user,e.kind,e.created,e.post,p.title from events e join posts p on e.post=p.id where e.redacted=0 and ` +
-  access
+  `select e.user,e.kind,e.created,e.post,p.title,p.private,
+    case when e.kind='submit' then e.id else target.id end as result,
+    target.user as recipient,a.cents
+    from events e join posts p on e.post=p.id
+    left join events target on e.kind in ('accept','award') and target.id=cast(e.body as integer)
+      and target.kind='submit' and target.post=p.id and target.redacted=0
+    left join awards a on e.kind='award' and a.event=target.id
+    where e.redacted=0 and ` + access
 const hydrate = (rows) => {
   const users = new Map(
     all(
@@ -365,6 +371,9 @@ app.get('/api/home', (req, res) => {
     ai: !!env.AI_KEY,
     decision: !!env.DECISION_KEY,
     recent,
+    bubbles: all(
+      "select id,title from posts where hidden=0 and private=0 and state='open' order by created desc,id desc limit 6",
+    ),
     inbox,
     tags: [...tags].sort((a, b) => b[1] - a[1]).slice(0, 10),
   })

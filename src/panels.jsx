@@ -1,3 +1,5 @@
+import { AwardPlan, Assignments, dollars } from './awards'
+import { Files, useFiles } from './files'
 import { Report, Trust } from './community'
 import { useEffect } from 'react'
 function useAddress(path, title) {
@@ -48,8 +50,9 @@ function values(e) {
   e.preventDefault()
   return Object.fromEntries(new FormData(e.currentTarget))
 }
-function Extras({ repo }) {
+function Extras({ repo, draft, change }) {
   const { t } = useApp()
+  const add = useFiles(draft.files, (files) => change({ files }))
   return (
     <details>
       <summary>
@@ -58,34 +61,104 @@ function Extras({ repo }) {
       </summary>
       <div className="flow compact">
         <label>
-          {t('附件（最多 2 MB）', 'Attachment (2 MB max)')}
-          <input name="file" type="file" />
+          {t('最多 8 个附件，共 2 MiB', 'Up to 8 files, 2 MiB combined')}
+          <input
+            type="file"
+            multiple
+            onChange={(e) => {
+              add(e.target.files)
+              e.target.value = ''
+            }}
+          />
         </label>
         <label>
           {t('项目或文件链接', 'Project or file link')}
-          <input name="link" type="url" pattern="https://.*" placeholder="https://" maxLength={800} />
+          <input
+            name="link"
+            value={draft.link || ''}
+            onChange={(e) => change({ link: e.target.value })}
+            type="url"
+            pattern="https://.*"
+            placeholder="https://"
+            maxLength={800}
+          />
         </label>
         {repo && (
           <label>
             {t('本仓库的 PR 编号', 'Pull request number')}
-            <input name="pr" type="number" min={1} placeholder="42" />
+            <input name="pr" defaultValue={draft.pr} type="number" min={1} placeholder="42" />
           </label>
         )}
       </div>
     </details>
   )
 }
-export function Login() {
+export function Login({ dismiss, done }) {
   const { t, run, close, home } = useApp(),
-    [signup, set] = useState(false)
+    [signup, set] = useState(false),
+    [recover, reset] = useState(false)
+  if (recover)
+    return (
+      <Dialog onClose={dismiss} title={t('找回账户', 'Recover account')}>
+        <form
+          className="flow"
+          onSubmit={(e) => {
+            const data = values(e)
+            run(
+              async () => {
+                await api('auth/recover', data)
+                reset(false)
+              },
+              t('已重设密码，请重新登录', 'Password reset. Please sign in.'),
+            )
+          }}
+        >
+          <small>
+            {t(
+              '需要此前保存的恢复码。重设后所有设备将退出，GitHub 需重新授权。',
+              'Use a previously saved recovery code. All sessions will end and GitHub will need reconnecting.',
+            )}
+          </small>
+          <label>
+            {t('用户名', 'Username')}
+            <input name="name" required autoComplete="username" maxLength={30} />
+          </label>
+          <label>
+            {t('恢复码', 'Recovery code')}
+            <input name="code" type="password" required autoComplete="off" />
+          </label>
+          <label>
+            {t('新密码（至少 10 个字符）', 'New password (10+ characters)')}
+            <input
+              name="next"
+              type="password"
+              required
+              minLength={10}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </label>
+          <button type="submit" className="primary">
+            {t('重设密码', 'Reset password')}
+          </button>
+          <button type="button" onClick={() => reset(false)}>
+            {t('返回登录', 'Back to sign in')}
+          </button>
+        </form>
+      </Dialog>
+    )
   function login(action, data) {
     run(async () => {
       await api('auth/' + action, data)
-      close()
+      if (done) done()
+      else close()
     })
   }
   return (
-    <Dialog title={signup ? t('创建账户', 'Create account') : t('登录 OwQ', 'Sign in to OwQ')}>
+    <Dialog
+      onClose={dismiss}
+      title={signup ? t('创建账户', 'Create account') : t('登录 OwQ', 'Sign in to OwQ')}
+    >
       <form className="flow" onSubmit={(e) => login(signup ? 'register' : 'login', values(e))}>
         <label>
           {t('用户名', 'Username')}
@@ -118,6 +191,11 @@ export function Login() {
             ? t('已有账户？登录', 'Already registered? Sign in')
             : t('没有账户？注册', 'Create an account')}
         </button>
+        {!signup && (
+          <button type="button" onClick={() => reset(true)}>
+            {t('使用恢复码找回账户', 'Use a recovery code')}
+          </button>
+        )}
         {home.demo && (
           <button type="button" onClick={() => login('demo', {})}>
             {t('使用临时体验账户', 'Use a temporary demo account')}
@@ -127,6 +205,50 @@ export function Login() {
     </Dialog>
   )
 }
+function Recovery() {
+  const { t, run } = useApp()
+  const [code, setCode] = useState('')
+  return (
+    <details
+      onToggle={(e) => {
+        if (!e.currentTarget.open) setCode('')
+      }}
+    >
+      <summary>{t('账户恢复码', 'Recovery code')}</summary>
+      <small>
+        {t(
+          '仅显示一次，请离线保存。重新生成或改密会使旧码失效。',
+          'Shown once. Store offline. Regenerating or changing your password invalidates the previous code.',
+        )}
+      </small>
+      {code ? (
+        <p className="code">{code}</p>
+      ) : (
+        <form
+          className="flow compact"
+          onSubmit={(e) => {
+            const form = e.currentTarget
+            const data = values(e)
+            run(async () => {
+              const r = await api('security/recovery', data)
+              form.reset()
+              setCode(r.code)
+            })
+          }}
+        >
+          <label>
+            {t('当前密码', 'Current password')}
+            <input type="password" name="password" autoComplete="current-password" required />
+          </label>
+          <button type="submit" className="outline">
+            {t('生成新的恢复码', 'Generate a new code')}
+          </button>
+        </form>
+      )}
+    </details>
+  )
+}
+
 export function Account() {
   const { t, run, home } = useApp(),
     { me, sandbox, githubEnabled, install } = home
@@ -148,6 +270,7 @@ export function Account() {
     <Dialog title={t('账户设置', 'Account settings')}>
       <div className="flow">
         <Person user={me} size={42} />
+        {me.registered && <Recovery />}
         {me.registered && (
           <details>
             <summary>{t('修改密码', 'Change password')}</summary>
@@ -340,8 +463,8 @@ export function Help() {
           </li>
           <li>
             {t(
-              '采纳多份成果后仍可继续协作。悬赏单独指定给一份已采纳成果，采纳不自动合并 PR。',
-              'Accept multiple results and keep collaborating. Assign a bounty separately to one accepted result. Pull requests are never auto-merged.',
+              '采纳多份成果后仍可继续协作。可为多份已采纳成果分别指定奖励，采纳不自动合并 PR。',
+              'Accept multiple results and keep collaborating. Assign a bounty separately to accepted results. Pull requests are never auto-merged.',
             )}
           </li>
         </ol>
@@ -409,7 +532,7 @@ function Ledger({ p, act, owner }) {
   return (
     <div className="hint flow compact">
       <b className="row">
-        <ShieldCheck size={17} />
+        {o?.state === 'funded' && <ShieldCheck size={17} />}
         {home.sandbox
           ? t('模拟担保 · 无真实资金', 'Sandbox escrow · simulated')
           : t('SHKeeper 测试网', 'SHKeeper testnet')}{' '}
@@ -457,7 +580,14 @@ function Ledger({ p, act, owner }) {
               {new Date(e.at).toLocaleString()} · {t(...ledgerStates[e.state])}
             </p>
           ))}
-          {o.tx && <p>TX · {o.tx}</p>}
+          {o.payouts?.map((x) => (
+            <p key={x.event || 'refund'}>
+              {x.event ? '#' + x.event : t('退款', 'Refund')} · {dollars(x.cents)} ·{' '}
+              {x.confirmed ? t('已确认', 'Confirmed') : t('待确认', 'Pending')}
+              {x.tx && <span> · TX {x.tx}</span>}
+            </p>
+          ))}
+          {!o.payouts?.length && o.tx && <p>TX · {o.tx}</p>}
         </details>
       )}
       {owner && p.pending && (
@@ -471,6 +601,11 @@ function Ledger({ p, act, owner }) {
 function Compose({ p, act, owner, joined, base, setBase }) {
   const { t, run, auth } = useApp()
   const [sub, mode] = useState(false)
+  const [drafts, setDrafts] = useState({})
+  const kind = sub ? 'submit' : 'comment'
+  const draft = drafts[kind] || { files: [] }
+  const change = (fields) =>
+    setDrafts((old) => ({ ...old, [kind]: { files: [], ...old[kind], ...fields } }))
   useEffect(() => {
     if (base) {
       mode(true)
@@ -483,21 +618,37 @@ function Compose({ p, act, owner, joined, base, setBase }) {
     if (!auth()) return
     run(
       async () => {
-        await act(sub ? 'submit' : 'comment', {
-          ...f,
+        const knowledge = sub
+          ? Object.fromEntries(
+              ['method', 'prompt', 'lessons'].filter((k) => f[k]?.trim()).map((k) => [k, f[k].trim()]),
+            )
+          : {}
+        await act(kind, {
+          body: f.body,
+          link: f.link,
+          stage: f.stage,
+          knowledge: Object.keys(knowledge).length ? knowledge : undefined,
           pr: f.pr ? Number(f.pr) : undefined,
           parent: sub && base ? base : undefined,
-          file: await readFile(f.file),
+          files: await Promise.all(draft.files.map(readFile)),
         })
         form.reset()
+        setDrafts((old) => ({ ...old, [kind]: undefined }))
         mode(false)
-        setBase(null)
+        if (sub) setBase(null)
       },
       sub ? t('成果已提交', 'Submitted') : t('已发送', 'Sent'),
     )
   }
   return (
-    <form className="flow compact box" onSubmit={submit}>
+    <form
+      className="flow compact box"
+      onSubmit={submit}
+      onChange={(e) => {
+        const { name, value } = e.target
+        if (name && name !== 'link' && name !== 'body') change({ [name]: value })
+      }}
+    >
       <div className="row">
         <button type="button" className={!sub ? 'on' : ''} onClick={() => mode(false)}>
           {t('参与讨论', 'Discuss')}
@@ -508,7 +659,7 @@ function Compose({ p, act, owner, joined, base, setBase }) {
               type="button"
               className={sub ? 'on' : ''}
               onClick={() => {
-                if (auth()) mode(true)
+                if (auth(() => mode(true))) mode(true)
               }}
             >
               {t('提交成果', 'Submit work')}
@@ -534,7 +685,7 @@ function Compose({ p, act, owner, joined, base, setBase }) {
         <div className="flow compact">
           <label>
             {t('成果类型', 'Type')}
-            <select name="stage">
+            <select name="stage" defaultValue={draft.stage}>
               <option value="solution">{t('完整方案', 'Solution')}</option>
               <option value="step">{t('阶段成果', 'Milestone')}</option>
             </select>
@@ -547,7 +698,9 @@ function Compose({ p, act, owner, joined, base, setBase }) {
         </div>
       )}
       <textarea
-        key={String(sub)}
+        key={kind}
+        value={draft.body || ''}
+        onChange={(e) => change({ body: e.target.value })}
         name="body"
         placeholder={
           sub
@@ -558,7 +711,39 @@ function Compose({ p, act, owner, joined, base, setBase }) {
         rows={sub ? 4 : 2}
         maxLength={8000}
       />
-      <Extras repo={sub && p.repo} />
+      {sub && (
+        <details>
+          <summary>{t('分享方法或提示词（可选）', 'Share methods or prompts (optional)')}</summary>
+          <div className="flow compact">
+            <small>
+              {t(
+                '与成果可见范围相同，请勿填写密钥或个人信息。',
+                'Same audience as your result. Leave out keys and personal data.',
+              )}
+            </small>
+            {['method', 'prompt', 'lessons'].map((k, i) => (
+              <label key={k}>
+                {t(['工作方法', '提示词', '经验与注意事项'][i], ['Method', 'Prompt', 'Lessons'][i])}
+                <textarea name={k} maxLength={i === 1 ? 3000 : 2000} defaultValue={draft[k]} />
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
+      <Extras key={kind + '-extras'} repo={sub && p.repo} draft={draft} change={change} />
+      <div className="attachments wrap">
+        <Files files={draft.files} setFiles={(files) => change({ files })} />
+        {draft.link && (
+          <button
+            type="button"
+            onClick={() => {
+              change({ link: '' })
+            }}
+          >
+            <span>{draft.link}</span> ×
+          </button>
+        )}
+      </div>
       <button className="primary small end" type="submit">
         <Send size={15} />
         {sub ? t('确认提交', 'Submit result') : t('发送', 'Send')}
@@ -601,7 +786,7 @@ function AI({ act }) {
     </details>
   ) : null
 }
-export function Detail({ id, selected }) {
+export function Detail({ id, selected, derived }) {
   const { t } = useApp(),
     { data: p, error } = useData('posts/' + encodeURIComponent(id))
   useAddress(p && !p.private ? (selected ? 'work/' + selected : 'post/' + id) : null, p?.title)
@@ -612,11 +797,11 @@ export function Detail({ id, selected }) {
       }
       wide
     >
-      {p ? <Thread p={p} selected={selected} /> : <Status error={error} />}
+      {p ? <Thread p={p} selected={selected} derived={derived} /> : <Status error={error} />}
     </Dialog>
   )
 }
-function Thread({ p, selected }) {
+function Thread({ p, selected, derived }) {
   const { t, en, auth, home, run, notify } = useApp()
   const lang = en ? 'en' : 'zh'
   const translation = p.insights[lang]
@@ -646,7 +831,8 @@ function Thread({ p, selected }) {
     })
   }
   const messages = p.events.filter((e) => ['submit', 'comment'].includes(e.kind)).reverse()
-  const recipient = p.events.find((e) => e.id === p.accepted)
+  const multiple = messages.filter((e) => e.recognized && !e.redacted).length > 1
+  const payouts = new Map(p.awards.map((x) => [x.id, x.cents]))
   if (selected) messages.sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
   return (
     <div className="flow">
@@ -669,7 +855,7 @@ function Thread({ p, selected }) {
         >
           <Share2 size={17} />
         </button>
-        <Save p={p} />
+        <Save p={p} label={selected ? t('收藏原需求', 'Save request') : undefined} />
         <Report act={act} />
       </div>
       {selected ? (
@@ -688,15 +874,17 @@ function Thread({ p, selected }) {
           <p>{translation}</p>
         </details>
       )}
-      <div className="wrap tags">
-        {p.tags.map((s) => (
-          <span key={s} className="tag">
-            {s}
-          </span>
-        ))}
-        <Resources p={p} />
-      </div>
-      {p.project && (
+      {!selected && (
+        <div className="wrap tags">
+          {p.tags.map((s) => (
+            <span key={s} className="tag">
+              {s}
+            </span>
+          ))}
+          <Resources p={p} />
+        </div>
+      )}
+      {!selected && p.project && (
         <div className="row box">
           <Git />
           <External url={'https://github.com/' + p.repo}>{p.repo}</External>
@@ -724,22 +912,19 @@ function Thread({ p, selected }) {
             {t('悬赏条件', 'Reward criteria')} · ${p.price}
           </b>
           <p>{p.terms}</p>
-          {recipient ? (
-            <div className="row">
-              {t('悬赏归属', 'Assigned to')}
-              <Person user={recipient.user} /> #{recipient.id}
-            </div>
+          {p.accepted ? (
+            <Assignments p={p} />
           ) : (
             <span>
               {p.state === 'cancelled'
                 ? t('已取消', 'Cancelled')
                 : t(
-                    '采纳不转账。发布者单独指定一份已采纳成果获得全部悬赏。',
-                    'Acceptance does not pay. The owner assigns the full bounty to one accepted result.',
+                    '采纳不转账。发布者可一次性奖励一份或多份已采纳成果。',
+                    'Acceptance does not pay. The owner assigns the full bounty to accepted results.',
                   )}
             </span>
           )}
-          {p.mode === 'escrow' && !recipient && !home.me?.wallet && (
+          {p.mode === 'escrow' && !p.accepted && !home.sandbox && !home.me?.wallet && (
             <a href="#account">
               {t(
                 '请先验证收款钱包再提交，否则该份成果不能获奖。',
@@ -749,7 +934,8 @@ function Thread({ p, selected }) {
           )}
         </div>
       )}
-      {p.mode === 'direct' && (
+      {owner && !selected && active && !!p.price && !p.accepted && <AwardPlan p={p} act={act} />}
+      {!selected && p.mode === 'direct' && (
         <small>
           {t(
             '自主交易 · 双方自行结算，平台不托管资金。',
@@ -757,7 +943,7 @@ function Thread({ p, selected }) {
           )}
         </small>
       )}
-      {p.mode === 'escrow' && <Ledger p={p} owner={owner} act={act} />}
+      {!selected && p.mode === 'escrow' && <Ledger p={p} owner={owner} act={act} />}
       {!!p.private && (
         <div className="flow compact hint">
           <b>{t('私有成员', 'Private members')}</b>
@@ -807,7 +993,7 @@ function Thread({ p, selected }) {
           <AI act={act} />
         </>
       )}
-      {!!p.people.length && (
+      {!selected && !!p.people.length && (
         <div className="wrap">
           <small>
             {p.people.length}
@@ -858,6 +1044,36 @@ function Thread({ p, selected }) {
               ))}
             {e.art && <img className="workArt" src={'/' + e.art + '.svg'} alt="" />}
             <p>{e.body}</p>
+            {e.knowledge && (
+              <details className="hint">
+                <summary>{t('方法与提示词', 'Methods and prompts')}</summary>
+                {['method', 'prompt', 'lessons', 'tools'].map(
+                  (k, i) =>
+                    e.knowledge[k] && (
+                      <div key={k}>
+                        <b>
+                          {t(
+                            ['工作方法', '提示词', '经验', '工具'][i],
+                            ['Method', 'Prompt', 'Lessons', 'Tools'][i],
+                          )}
+                        </b>
+                        <p>{k === 'tools' ? e.knowledge[k].join(' · ') : e.knowledge[k]}</p>
+                      </div>
+                    ),
+                )}
+              </details>
+            )}
+            {e.sources
+              ?.filter((source) => source.id !== e.parent)
+              .map((source) => (
+                <a
+                  key={source.id}
+                  className="link"
+                  href={p.private && source.post === p.id ? '#post/' + p.id : '#work/' + source.id}
+                >
+                  {t('引用成果', 'Source')} #{source.id}
+                </a>
+              ))}
             <div className="wrap">
               {e.kind === 'submit' && !e.redacted && (
                 <>
@@ -867,13 +1083,13 @@ function Thread({ p, selected }) {
                     </a>
                   )}
                   {active && !owner && !selected && (
-                    <button className="link" onClick={() => auth() && setBase(e.id)}>
+                    <button className="link" onClick={() => auth(() => setBase(e.id)) && setBase(e.id)}>
                       {t('接着完善', 'Build on this')}
                     </button>
                   )}
-                  {p.accepted === e.id && (
+                  {payouts.has(e.id) && (
                     <b className="ok">
-                      {t('获奖', 'Awarded')} ${p.price}
+                      {t('获奖', 'Awarded')} {dollars(payouts.get(e.id))}
                     </b>
                   )}
                 </>
@@ -898,6 +1114,7 @@ function Thread({ p, selected }) {
             )}
             {e.kind === 'submit' &&
               owner &&
+              !selected &&
               active &&
               !e.redacted &&
               (!e.recognized ? (
@@ -913,6 +1130,8 @@ function Thread({ p, selected }) {
                   {t('采纳成果', 'Accept result')}
                 </button>
               ) : (
+                !multiple &&
+                !selected &&
                 !!p.price &&
                 !p.accepted && (
                   <button
@@ -934,6 +1153,16 @@ function Thread({ p, selected }) {
               ))}
           </div>
         ))}
+      {!!derived?.length && (
+        <div className="wrap">
+          {t('继续完善了这份成果', 'Built on this work')}
+          {derived.map((d) => (
+            <a key={d.id} className="link" href={'#work/' + d.id}>
+              #{d.id}
+            </a>
+          ))}
+        </div>
+      )}
       <details>
         <summary>{t('协作时间线', 'Activity log')}</summary>
         {p.events.map((e) => (
@@ -944,7 +1173,7 @@ function Thread({ p, selected }) {
           </div>
         ))}
       </details>
-      {owner && active && (!p.price || !!p.accepted) && (
+      {!selected && owner && active && (!p.price || !!p.accepted) && (
         <button
           className="outline end"
           onClick={() =>
@@ -955,7 +1184,7 @@ function Thread({ p, selected }) {
           {t('结束协作', 'Close request')}
         </button>
       )}
-      {owner && active && !!p.price && !p.accepted && (
+      {!selected && owner && active && !!p.price && !p.accepted && (
         <button
           className="danger end"
           onClick={() =>

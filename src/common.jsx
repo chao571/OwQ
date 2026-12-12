@@ -31,29 +31,32 @@ export function useData(path) {
   }, [path, revision])
   return result.path === path ? result : {}
 }
-// The same letterforms are used in the header, composer and public share cards.
 export function OwQ({ expression = 'idle', gaze = 0, hero = false }) {
   return (
     <svg
       className={hero ? 'owq-face hero-face' : 'owq-face'}
-      viewBox="0 0 168 72"
+      viewBox="0 0 246 178"
       role={hero ? 'img' : undefined}
       aria-label={hero ? 'OwQ' : undefined}
-      aria-hidden={hero ? undefined : true}
+      aria-hidden={!hero}
       data-expression={expression}
     >
-      <use href="/mark.svg#frame" />
+      <use href="/courier.svg#kitten" />
+      <g className="wings">
+        <use href="/courier.svg#wing" />
+        <use href="/courier.svg#wing" transform="translate(246) scale(-1 1)" />
+      </g>
       <g className="gaze" style={{ '--gaze': gaze + 'px' }}>
-        <use href="/mark.svg#pupils" />
+        <use href="/courier.svg#face" />
       </g>
       <path
         className="lids"
         fill="none"
-        stroke="currentColor"
-        strokeWidth="5.5"
+        stroke="#34375c"
         strokeLinecap="round"
-        d="M19 33q9 10 18 0m94 0q9 10 18 0"
+        d="M76 78q11 11 22 0m50 0q11 11 22 0"
       />
+      <use href="/courier.svg#mail" />
     </svg>
   )
 }
@@ -102,26 +105,34 @@ export function When({ at }) {
   )
 }
 export function Reward({ p }) {
-  const { t } = useApp()
-  if (p.awarded === undefined && p.accepted && p.price)
+  const { t, home } = useApp()
+  if (p.state === 'cancelled') return null
+  if (p.mode === 'free')
     return (
       <span className="reward free">
-        {t('已分配', 'Assigned')} ${p.price}
+        <HeartHandshake size={16} />
+        {t('免费协作', 'Volunteer')}
       </span>
     )
-  if (p.state === 'cancelled') return null
-  return p.mode === 'free' ? (
-    <span className="reward free">
-      <HeartHandshake size={16} />
-      {t('免费协作', 'Volunteer')}
-    </span>
-  ) : (
-    <span
-      className="reward"
-      title={p.mode === 'direct' ? t('自主交易', 'Direct') : t('担保测试', 'Test escrow')}
-    >
-      {p.mode === 'direct' ? <Coins size={16} /> : <ShieldCheck size={16} />} $
-      {p.price.toLocaleString('en-US')}
+  const escrow = p.mode === 'escrow'
+  const label = escrow
+    ? home.sandbox
+      ? t('模拟', 'Sandbox')
+      : t('测试网', 'Testnet')
+    : t('自主结算', 'Direct')
+  if (p.awarded || (p.accepted && p.awarded === undefined)) {
+    const amount = p.awarded ? p.price : p.awards?.reduce((sum, x) => sum + x.cents, 0) / 100
+    return (
+      <span className="reward free">
+        {label} · {t('已分配', 'Assigned')} {amount > 0 ? '$' + amount : ''}
+      </span>
+    )
+  }
+  return (
+    <span className={'reward' + (escrow && p.order?.state !== 'funded' ? ' unverified' : '')}>
+      {escrow && p.order?.state === 'funded' ? <ShieldCheck size={16} /> : <Coins size={16} />}$
+      {p.price.toLocaleString('en-US')} · {label}
+      {escrow && !('order' in p) && t(' · 见详情', ' · Details')}
     </span>
   )
 }
@@ -138,12 +149,12 @@ export function State({ p }) {
     </>
   )
 }
-export function Save({ p }) {
+export function Save({ p, label }) {
   const { t, run, auth } = useApp()
   return (
     <button
       className={'ico save ' + (p.saved ? 'active' : '')}
-      title={p.saved ? t('取消收藏', 'Unsave') : t('收藏', 'Save')}
+      title={p.saved ? t('取消收藏', 'Unsave') : label || t('收藏', 'Save')}
       aria-pressed={p.saved}
       onClick={() =>
         auth() &&
@@ -159,7 +170,8 @@ export function Save({ p }) {
 }
 export function Dialog({ title, children, wide = false, onClose }) {
   const ref = useRef(null),
-    { close, t } = useApp()
+    { close: exit, t } = useApp()
+  const close = onClose || exit
   useEffect(() => {
     const el = ref.current
     el.showModal()
@@ -203,7 +215,7 @@ export const eventsText = {
   hold: ['暂停了结算', 'paused settlement'],
 }
 export function Stream({ rows }) {
-  const { t } = useApp()
+  const { t, home } = useApp()
   return (
     <div className="stream">
       {!rows.length && <div className="empty">{t('暂无动态', 'No updates yet')}</div>}
@@ -212,9 +224,19 @@ export function Stream({ rows }) {
           <Person user={e.user} size={32} only />
           <div>
             <div className="actor">
-              <a href={'#user/' + e.user.id}>{e.user.name}</a> {t(...eventsText[e.kind])}
+              <a href={'#user/' + e.user.id}>{e.user.name}</a>{' '}
+              {e.recipient && e.recipient === home.me?.id
+                ? e.kind === 'accept'
+                  ? t('采纳了你的成果', 'accepted your work')
+                  : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
+                : t(...eventsText[e.kind])}
+              {e.result ? ' #' + e.result : ''}
+              {e.cents ? ' · $' + e.cents / 100 : ''}
             </div>
-            <a className="subject" href={'#post/' + e.post}>
+            <a
+              className="subject"
+              href={e.result && !e.private ? '#work/' + e.result : '#post/' + e.post}
+            >
               {e.title}
             </a>
             <When at={e.created} />

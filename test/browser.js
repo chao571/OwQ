@@ -72,6 +72,8 @@ try {
   await click(a, '发布需求')
   assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿')
   await draft.press('Enter')
+  assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿\n')
+  await draft.press('Control+Enter')
   await a.locator('dialog h2').getByText('帮我把这张照片变成黑白线稿').waitFor()
   assert.equal(
     await a.locator('dialog').getByText('帮我把这张照片变成黑白线稿', { exact: true }).count(),
@@ -150,6 +152,21 @@ try {
             document.querySelector('.send').getBoundingClientRect().bottom <= innerHeight,
         ),
         'home size ' + width,
+      )
+      assert.ok(
+        await b.locator('.float-slot:visible').evaluateAll(
+          (elements) =>
+            elements.length > 0 &&
+            elements.every((el) => {
+              const rect = el.getBoundingClientRect()
+              return (
+                document
+                  .elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+                  ?.closest('button') === el
+              )
+            }),
+        ),
+        'blocked bubble ' + width,
       )
       await b.locator('.foot button').click()
     }
@@ -233,6 +250,21 @@ try {
     guest.setDefaultTimeout(5000)
     await guest.goto(fresh.url)
     const text = guest.locator('.composer textarea')
+    // Templates never publish. Files selected in separate batches survive signing up.
+    await guest.locator('.motion').click()
+    assert.equal(
+      await guest
+        .locator('.question')
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationPlayState),
+      'paused',
+    )
+    await guest.locator('button.slot-0').click()
+    assert.equal(await text.inputValue(), '帮我画一张旅行海报')
+    const picker = guest.locator('.composer input[type=file]')
+    const mockFile = (name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('Example ' + name) })
+    for (const name of ['first.txt', 'second.txt']) await picker.setInputFiles(mockFile(name))
+    assert.equal(await guest.locator('.attachments button').count(), 2)
     await text.fill('保留输入内容')
     await text.press('Enter')
     assert.equal(await text.inputValue(), '保留输入内容\n')
@@ -245,10 +277,108 @@ try {
     assert.equal(await text.inputValue(), '保留输入内容\n')
     await click(guest, '发布需求')
     await guest.locator('dialog h2').getByText('保留输入内容').waitFor()
+    for (const name of ['first.txt', 'second.txt'])
+      await guest.locator('dialog').getByText(name).waitFor()
+    const visitor = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+    })
+    visitor.setDefaultTimeout(6000)
+    visitor.on('pageerror', (e) => errors.push(e.message))
+    await visitor.goto(fresh.url)
+    await visitor.locator('button.slot-0').click()
+    await visitor.waitForURL(/\/zh\/post\/1$/)
+    await click(visitor, '提交成果')
+    await click(visitor, '没有账户？注册')
+    await fill(visitor, 'name', 'guest_contributor')
+    await fill(visitor, 'password', 'visitor-test-password')
+    await click(visitor, '注册')
+    await visitor.getByRole('button', { name: '确认提交' }).waitFor()
+    await fill(visitor, 'body', '我的成果草稿')
+    await visitor.locator('dialog summary').filter({ hasText: '附件' }).click()
+    await visitor
+      .locator('dialog input[type=file]')
+      .setInputFiles([mockFile('draft.txt'), mockFile('second-draft.txt')])
+    await fill(visitor, 'link', 'https://example.com/for-submission-only')
+    await visitor.locator('dialog summary').filter({ hasText: '附件' }).click()
+    await click(visitor, '参与讨论')
+    assert.equal(await visitor.locator('dialog [name=body]').inputValue(), '')
+    assert.equal(await visitor.locator('dialog [name=link]').inputValue(), '')
+    assert.equal(await visitor.locator('dialog .attachments button').count(), 0)
+    await fill(visitor, 'body', '先问一下交稿格式')
+    const commenting = visitor.waitForRequest((r) => r.url().endsWith('/comment'))
+    await click(visitor, '发送')
+    const sent = (await commenting).postDataJSON()
+    assert.deepEqual(sent.files, [])
+    assert.equal(sent.link, '')
+    await visitor.locator('dialog .entry').getByText('先问一下交稿格式').waitFor()
+    await click(visitor, '提交成果')
+    assert.equal(await visitor.locator('dialog [name=body]').inputValue(), '我的成果草稿')
+    assert.equal(await visitor.locator('dialog .attachments button').count(), 3)
+    await visitor.locator('dialog summary').filter({ hasText: '分享方法' }).click()
+    await fill(visitor, 'method', '使用校验表逐项复核')
+    await click(visitor, '确认提交')
+    await visitor.locator('dialog .entry').getByText('draft.txt', { exact: true }).waitFor()
+    await click(visitor, '关闭')
+    await click(visitor, '探索')
+    await visitor.locator('.search input').fill('校验表')
+    await click(visitor, '成果展厅')
+    await visitor.locator('dialog .piece').getByText('我的成果草稿').waitFor()
+    await visitor.close()
     await guest.close()
   } finally {
     await fresh.stop()
   }
+  // Two contributors, one final decision, an exact partial refund in the sandbox.
+  const buyer = await browser.newPage()
+  buyer.on('dialog', (dialog) => dialog.accept())
+  buyer.on('pageerror', (e) => errors.push(e.message))
+  buyer.setDefaultTimeout(6000)
+  await buyer.goto(app.url)
+  await buyer.locator('.avatarButton').waitFor()
+  const post = async (page, path, data = {}) => {
+    const response = await page.request.post(app.url + '/api/' + path, {
+      headers: { 'X-OWQ': '1' },
+      data,
+    })
+    assert.ok(response.ok(), await response.text())
+    return response.json()
+  }
+  const { id: project } = await post(buyer, 'posts', {
+    title: '多人分配测试',
+    body: '一起校对',
+    terms: '校对完成',
+    mode: 'escrow',
+    price: 12,
+  })
+  const thread = 'posts/' + project
+  await post(buyer, thread + '/invoice')
+  await post(buyer, thread + '/simulate')
+  await post(a, thread + '/submit', { body: '完成第一段校对' })
+  await post(b, thread + '/submit', { body: '完成第二段校对' })
+  await buyer.goto(app.url + '/zh/post/' + project)
+  for (const n of [1, 2]) {
+    await buyer.getByRole('button', { name: '采纳成果' }).first().click()
+    await buyer
+      .locator('.entry.accepted')
+      .nth(n - 1)
+      .waitFor()
+  }
+  await buyer.getByText('分配给多人或部分奖励').click()
+  await click(buyer, '按成果均分')
+  const amounts = buyer.locator('dialog input[type=number]')
+  assert.equal(await amounts.first().inputValue(), '6')
+  await amounts.first().fill('9')
+  assert.ok(await buyer.getByRole('button', { name: '核对分配' }).isDisabled())
+  await amounts.first().fill('3.05')
+  await amounts.last().fill('6.12')
+  await buyer.getByText('退回发布者 · $2.83').waitFor()
+  await click(buyer, '核对分配')
+  await buyer.getByText('获奖 $3.05').waitFor()
+  await buyer.getByText('获奖 $6.12').waitFor()
+  await buyer.getByText('订单账本').click()
+  await buyer.getByText('退款 · $2.83 · 已确认', { exact: false }).waitFor()
+  await buyer.close()
   assert.deepEqual(errors, [])
   console.log(
     'PASS · desktop + mobile, two sessions, posting → funding → collaboration → attachment → acceptance → receipt → search and saved, viewport sweep',

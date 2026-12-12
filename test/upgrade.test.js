@@ -59,6 +59,9 @@ test('multiple rewards conserve cents, reject conflicts and restrict transaction
   await a(path + '/cancel', {}, 409)
   const detail = await guest(path)
   assert.deepEqual(detail.awards, awards)
+  const notes = (await b('home')).inbox
+  assert.equal(notes.find((e) => e.kind === 'award' && e.result === x).cents, 305)
+  assert.equal(notes.find((e) => e.kind === 'accept' && e.result === y).recipient, 3)
   assert.equal(detail.order.state, 'paid')
   assert.deepEqual(
     detail.order.payouts.map((x) => x.cents),
