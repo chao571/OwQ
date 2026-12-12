@@ -211,7 +211,7 @@ export function publicPages(app) {
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
         : { post: '协作需求', work: '社区成果', user: '创作者' }
       const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#ffe894"/><g font-family="sans-serif" fill="#152038" font-weight="bold"><text x="74" y="205" font-size="34" fill="#315bef">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fdfcf9"/><g font-family="sans-serif" fill="#20201e" font-weight="bold"><text x="74" y="205" font-size="34" fill="#cc5324">' +
         label[kind] +
         '  #' +
         raw +

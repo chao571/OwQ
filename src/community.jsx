@@ -1,26 +1,15 @@
 import React from 'react'
-import { ArrowRight, Sparkles, ShieldCheck, Flag, ExternalLink } from 'lucide-react'
+import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
 import { useApp, useData, Dialog, Status, Person, When } from './common'
-export function Gallery({ short = false }) {
+export function Gallery() {
   const { t } = useApp()
   const [offset, page] = React.useState(0)
   const { data, error } = useData('gallery?offset=' + offset)
   if (!data) return <Status error={error} />
-  if (!data.items.length && short) return null
   return (
-    <section className={short ? 'panel highlights' : 'collection'}>
-      {short && (
-        <div className="row sideHead">
-          <Sparkles size={20} />
-          <h3>{t('成果精选', 'Highlights')}</h3>
-          <a href="#gallery" className="end row">
-            {t('全部', 'All')}
-            <ArrowRight size={15} />
-          </a>
-        </div>
-      )}
+    <section className="collection">
       <div className="portfolio">
-        {data.items.slice(0, short ? 3 : 12).map((e) => (
+        {data.items.map((e) => (
           <a className="piece" key={e.id} href={'#work/' + e.id}>
             {e.preview ? (
               <img src={'/api/preview/' + e.preview} alt="" />
@@ -31,7 +20,7 @@ export function Gallery({ short = false }) {
             )}
             <div>
               <strong>{e.body.split('\n')[0]}</strong>
-              {!short && <p>{e.title}</p>}
+              <p>{e.title}</p>
               <small>
                 {e.user.name} {e.recognized ? ' · ' + t('已采纳', 'Accepted') : ''}
               </small>
@@ -39,10 +28,10 @@ export function Gallery({ short = false }) {
           </a>
         ))}
       </div>
-      {!short && !data.items.length && (
+      {!data.items.length && (
         <div className="empty">{t('这里将展示公开贡献', 'Public work will appear here.')}</div>
       )}
-      {!short && (data.more || offset > 0) && (
+      {(data.more || offset > 0) && (
         <div className="paging row">
           <button disabled={!offset} onClick={() => page(offset - 12)}>
             {t('上一页', 'Previous')}

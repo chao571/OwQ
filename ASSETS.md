@@ -1,6 +1,6 @@
 # 素材来源
 
-品牌标记、耳机伙伴和示例成果插画使用本项目绘制的 SVG。Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
+品牌标记、纸飞机协作插画和示例成果插画使用本项目绘制的 SVG。Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
 
 演示头像来自 [Unsplash](https://unsplash.com/license)，本地保存为小尺寸 JPEG。示例姓名与活动均为虚构，照片人物与站点无关。下列编号对应 public/faces 下的文件名。
 

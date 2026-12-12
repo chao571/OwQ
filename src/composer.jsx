@@ -1,0 +1,405 @@
+import React, { useRef, useState } from 'react'
+import {
+  Plus,
+  Globe,
+  LockKeyhole,
+  Check,
+  ArrowUp,
+  ChevronDown,
+  Paperclip,
+  Link2,
+  Tags,
+  X,
+  Gift,
+} from 'lucide-react'
+import { Dialog, api, useApp, readFile } from './common'
+
+function autoTitle(text) {
+  const first = text.split(/\n|(?<=[。！？])|(?<=[.!?])\s/, 1)[0].trim()
+  if (first.length >= 2 && first.length <= 90) return first
+  const line = text.replace(/\s+/g, ' ')
+  if (line.length <= 90) return line
+  return Array.from(line).slice(0, 58).join('').trimEnd() + '…'
+}
+
+function Options({ kind, details, save, dismiss }) {
+  const { t, home } = useApp()
+  const [mode, choose] = useState(details.mode || 'direct')
+  const reward = kind === 'reward'
+  function submit(e) {
+    e.preventDefault()
+    const fields = Object.fromEntries(new FormData(e.currentTarget))
+    save(fields)
+  }
+  return (
+    <Dialog
+      title={
+        reward
+          ? t('设置悬赏', 'Set a bounty')
+          : kind === 'links'
+            ? t('添加链接', 'Add a link')
+            : t('标题与标签', 'Title and tags')
+      }
+      onClose={dismiss}
+    >
+      <form className="flow" onSubmit={submit}>
+        {reward ? (
+          <>
+            <label>
+              {t('悬赏方式', 'Payment')}
+              <select name="mode" value={mode} onChange={(e) => choose(e.target.value)}>
+                <option value="direct">{t('自主交易', 'Direct payment')}</option>
+                <option value="escrow">{t('平台担保（测试）', 'Escrow (test)')}</option>
+              </select>
+            </label>
+            <label>
+              {t('悬赏金额（美元）', 'Bounty (USD)')}
+              <input
+                autoFocus
+                name="price"
+                type="number"
+                required
+                min="1"
+                max="100000"
+                defaultValue={details.price}
+              />
+            </label>
+            <label>
+              {t('悬赏条件', 'Reward criteria')}
+              <textarea
+                name="terms"
+                required
+                rows="3"
+                maxLength={500}
+                defaultValue={details.terms}
+                placeholder={t('成果需要满足哪些条件？', 'What qualifies for the bounty?')}
+                onChange={(e) =>
+                  e.target.setCustomValidity(
+                    e.target.value.trim() ? '' : t('请填写悬赏条件', 'Enter your criteria'),
+                  )
+                }
+              />
+            </label>
+            <small>
+              {t(
+                '可以采纳多份成果，全额悬赏只给其中一份。',
+                'Accept many results, award the full bounty to one.',
+              )}
+            </small>
+            <div className="hint">
+              {mode === 'direct' ? (
+                t(
+                  '双方自行结算，平台仅记录约定金额。',
+                  'Arrange payment directly. We record the agreed amount.',
+                )
+              ) : home.sandbox ? (
+                t(
+                  '沙盒模拟担保，不涉及真实资金。发布后可模拟入金。',
+                  'Sandbox only. Simulate funding after posting.',
+                )
+              ) : home.me?.wallet ? (
+                t('测试网退款钱包将锁定为 ', 'Test refund address ') + home.me.wallet
+              ) : (
+                <a href="#account" onClick={dismiss}>
+                  {t('先验证退款钱包', 'Verify a refund wallet first')}
+                </a>
+              )}
+            </div>
+          </>
+        ) : kind === 'links' ? (
+          <>
+            <label>
+              {t('项目或文件链接', 'Project or file link')}
+              <input
+                autoFocus
+                name="link"
+                placeholder="https://"
+                type="url"
+                pattern="https://.*"
+                maxLength={800}
+                defaultValue={details.link}
+              />
+            </label>
+            {home.me?.login ? (
+              <label>
+                GitHub
+                <input
+                  name="repo"
+                  placeholder="owner/repo"
+                  maxLength={140}
+                  defaultValue={details.repo}
+                />
+              </label>
+            ) : (
+              <small>
+                {t('关联 GitHub 后可绑定仓库。', 'Connect GitHub to attach a repository.')}{' '}
+                <a className="link" href="#account" onClick={dismiss}>
+                  {t('账户设置', 'Settings')}
+                </a>
+              </small>
+            )}
+          </>
+        ) : (
+          <>
+            <label>
+              {t('标题', 'Title')}
+              <input
+                autoFocus
+                name="title"
+                minLength={2}
+                maxLength={120}
+                placeholder={t('留空时自动从正文提取', 'Leave blank to use your opening line')}
+                defaultValue={details.title}
+              />
+            </label>
+            <label>
+              {t('标签', 'Tags')}
+              <input
+                name="tags"
+                placeholder={t('用逗号分隔，最多 6 个', 'Up to 6 comma-separated tags')}
+                defaultValue={details.tags}
+              />
+            </label>
+          </>
+        )}
+        <div className="row">
+          {reward && details.mode && (
+            <button type="button" className="outline" onClick={() => save({})}>
+              {t('取消悬赏', 'Remove bounty')}
+            </button>
+          )}
+          <button type="submit" className="primary end">
+            {t('保存', 'Save')}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+export function Composer() {
+  const { t, home, auth, menu, open, run, busy, go, notify } = useApp()
+  const [body, write] = useState(''),
+    [priv, protect] = useState(false),
+    [file, attach] = useState()
+  const [edit, setEdit] = useState(''),
+    [options, setOptions] = useState({})
+  const input = useRef(),
+    picker = useRef()
+  const { links = {}, meta = {}, reward = {} } = options
+  const Visibility = priv ? LockKeyhole : Globe
+  const toggle = (name) => open(menu === name ? '' : name)
+  function addFile(f) {
+    if (!f) return
+    if (f.size === 0 || f.size > 2097152)
+      return notify(t('附件须在 1 B 到 2 MB 之间', 'File size must be 1 B to 2 MB'))
+    attach(f)
+  }
+  function publish() {
+    const text = body.trim()
+    if (text.length < 2) {
+      input.current.focus()
+      if (text) notify(t('请至少写两个字', 'Write at least two characters'))
+      return
+    }
+    if (!auth()) return
+    run(async () => {
+      const p = await api('posts', {
+        body: text,
+        title: meta.title?.trim() || autoTitle(text),
+        private: priv,
+        tags: (meta.tags || '')
+          .split(/[,，]/)
+          .map((x) => x.trim())
+          .filter(Boolean),
+        ...links,
+        file: await readFile(file),
+        mode: reward.mode || 'free',
+        price: Number(reward.price || 0),
+        terms: reward.terms,
+      })
+      write('')
+      setOptions({})
+      attach()
+      protect(false)
+      go('post/' + p.id)
+    })
+  }
+  function keydown(e) {
+    if (
+      e.key === 'Enter' &&
+      !e.nativeEvent.isComposing &&
+      e.keyCode !== 229 &&
+      !e.shiftKey &&
+      (e.ctrlKey || e.metaKey || !matchMedia('(pointer: coarse)').matches)
+    ) {
+      e.preventDefault()
+      publish()
+    }
+  }
+  return (
+    <>
+      <div className="intro">
+        <img src="/friends.svg" className="flight" alt="" />
+        <h1>{t('想请大家帮你做什么？', 'What do you need help with?')}</h1>
+        <p>
+          {priv
+            ? t('只有你邀请的人能看到这条需求。', 'Only people you invite can see this request.')
+            : t('把你的需求发给擅长使用 AI 的人。', 'Reach people who are skilled with AI.')}
+        </p>
+      </div>
+      <div
+        className="composer"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          addFile(e.dataTransfer.files[0])
+        }}
+      >
+        <div className="attachments wrap">
+          {file && (
+            <button onClick={() => attach()} title={t('移除附件', 'Remove attachment')}>
+              <Paperclip size={14} />
+              <span>{file.name}</span>
+              <X size={14} />
+            </button>
+          )}
+          {(links.link || links.repo) && (
+            <button onClick={() => setEdit('links')}>
+              <Link2 size={15} />
+              <span>{[links.link, links.repo].filter(Boolean).join(' · ')}</span>
+            </button>
+          )}
+          {(meta.title || meta.tags) && (
+            <button onClick={() => setEdit('meta')}>
+              <Tags size={15} />
+              <span>{[meta.title, meta.tags].filter(Boolean).join(' · ')}</span>
+            </button>
+          )}
+        </div>
+        <textarea
+          ref={input}
+          rows={2}
+          name="body"
+          value={body}
+          onChange={(e) => write(e.target.value)}
+          onKeyDown={keydown}
+          disabled={busy}
+          maxLength={8000}
+          aria-label={t('需求描述', 'Your request')}
+          placeholder={t('描述你想完成的事…', 'Describe what you’d like to get done…')}
+        />
+        <div className="actions row">
+          <input
+            hidden
+            ref={picker}
+            type="file"
+            onChange={(e) => {
+              addFile(e.target.files[0])
+              e.target.value = ''
+            }}
+          />
+          <div className="dropdown">
+            <button
+              className="add"
+              title={t('添加附件、链接或标签', 'Add files, links or tags')}
+              aria-expanded={menu === 'extra'}
+              onClick={() => toggle('extra')}
+            >
+              <Plus size={21} />
+            </button>
+            {menu === 'extra' && (
+              <div className="menu extra" onClick={() => open('')}>
+                <button onClick={() => picker.current.click()}>
+                  <Paperclip size={16} />
+                  {t('上传附件', 'Upload file')}
+                  <small>≤ 2 MB</small>
+                </button>
+                <button onClick={() => setEdit('links')}>
+                  <Link2 size={16} />
+                  {t('链接或 GitHub', 'Link or GitHub')}
+                </button>
+                <button onClick={() => setEdit('meta')}>
+                  <Tags size={16} />
+                  {t('标题与标签', 'Title and tags')}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            className={'bounty' + (reward.mode ? ' active' : '')}
+            onClick={() => setEdit('reward')}
+          >
+            <Gift size={17} />
+            {reward.mode ? '$' + reward.price : t('添加悬赏', 'Bounty')}
+          </button>
+          <div className="dropdown end">
+            <button
+              className="visibility"
+              onClick={() => toggle('privacy')}
+              aria-expanded={menu === 'privacy'}
+            >
+              <Visibility size={16} />
+              {priv ? t('私有', 'Private') : t('公开', 'Public')}
+              <ChevronDown size={14} />
+            </button>
+            {menu === 'privacy' && (
+              <div className="menu privacy" onClick={() => open('')}>
+                <button onClick={() => protect(false)}>
+                  <Globe size={16} />
+                  {t('公开，所有人可见', 'Public · Everyone')}
+                  {!priv && <Check size={15} className="end" />}
+                </button>
+                <button onClick={() => protect(true)}>
+                  <LockKeyhole size={16} />
+                  {t('私有，仅邀请成员', 'Private · Invite only')}
+                  {priv && <Check size={15} className="end" />}
+                </button>
+              </div>
+            )}
+          </div>
+          <button
+            className="send"
+            aria-keyshortcuts="Enter"
+            disabled={busy}
+            title={t('发布需求', 'Post request')}
+            onClick={publish}
+          >
+            <ArrowUp size={23} />
+          </button>
+        </div>
+        <span className="keyboard-note">
+          {t('Enter 发布 · Shift + Enter 换行', 'Enter to post · Shift + Enter for a new line')}
+        </span>
+      </div>
+      {priv ? (
+        <small>
+          {t(
+            '发布后按用户名邀请成员。外部链接需单独设置权限。',
+            'Invite members after posting. Protect external links at the source.',
+          )}
+        </small>
+      ) : (
+        (home.ai || home.decision) && (
+          <small>
+            {t(
+              '公开文本可能由 AI 自动分类、翻译或总结。',
+              'AI may classify, translate or summarize public text.',
+            )}
+          </small>
+        )
+      )}
+      {edit && (
+        <Options
+          kind={edit}
+          details={options[edit] || {}}
+          dismiss={() => setEdit('')}
+          save={(v) => {
+            setOptions({ ...options, [edit]: v })
+            setEdit('')
+          }}
+        />
+      )}
+    </>
+  )
+}

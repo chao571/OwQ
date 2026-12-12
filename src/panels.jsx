@@ -4,7 +4,7 @@ function useAddress(path, title) {
   const { en } = useApp()
   useEffect(() => {
     if (path && title) {
-      history.replaceState(null, '', '/' + (en ? 'en' : 'zh') + '/' + path)
+      history.replaceState(history.state, '', '/' + (en ? 'en' : 'zh') + '/' + path)
       document.title = title + ' · OwQ'
       return () => {
         document.title = 'OwQ'
@@ -23,7 +23,6 @@ import {
   Share2,
   Send,
   Plus,
-  LockKeyhole,
   Sparkles,
   Wallet,
   ShieldCheck,
@@ -42,28 +41,20 @@ import {
   Git,
   Status,
   eventsText,
+  readFile,
+  RequestBody,
 } from './common'
 function values(e) {
   e.preventDefault()
   return Object.fromEntries(new FormData(e.currentTarget))
 }
-async function readFile(input) {
-  if (!input?.name) return
-  if (!input.size || input.size > 2097152) throw Error('1 B – 2 MB')
-  const reader = new FileReader()
-  return new Promise((resolve, reject) => {
-    reader.onload = () => resolve({ name: input.name, data: reader.result.split(',')[1] })
-    reader.onerror = () => reject(Error('File error'))
-    reader.readAsDataURL(input)
-  })
-}
-function Extras({ repo, create = false }) {
-  const { t, home } = useApp()
+function Extras({ repo }) {
+  const { t } = useApp()
   return (
     <details>
       <summary>
         {t('附件、外部链接', 'Attachments & links')}
-        {create ? ' / GitHub' : repo ? ' / PR' : ''}
+        {repo ? ' / PR' : ''}
       </summary>
       <div className="flow compact">
         <label>
@@ -74,20 +65,6 @@ function Extras({ repo, create = false }) {
           {t('项目或文件链接', 'Project or file link')}
           <input name="link" type="url" pattern="https://.*" placeholder="https://" maxLength={800} />
         </label>
-        {create &&
-          (home.me.login ? (
-            <label>
-              GitHub
-              <input name="repo" placeholder="owner/repo" />
-            </label>
-          ) : (
-            <div className="hint">
-              {t(
-                '在账户设置中关联 GitHub 后，可绑定仓库。',
-                'Connect GitHub in account settings to attach a repository.',
-              )}
-            </div>
-          ))}
         {repo && (
           <label>
             {t('本仓库的 PR 编号', 'Pull request number')}
@@ -98,156 +75,13 @@ function Extras({ repo, create = false }) {
     </details>
   )
 }
-export function NewPost() {
-  const { t, home, run, go } = useApp()
-  const [mode, choose] = useState('free'),
-    [priv, change] = useState(false)
-  const submit = (e) => {
-    const f = values(e)
-    run(async () => {
-      const p = await api('posts', {
-        ...f,
-        private: priv,
-        tags: f.tags
-          .split(/[,，]/)
-          .map((x) => x.trim())
-          .filter(Boolean),
-        price: Number(f.price || 0),
-        file: await readFile(f.file),
-      })
-      go('post/' + p.id)
-    })
-  }
-  return (
-    <Dialog title={t('发布需求', 'Post a request')}>
-      <form className="flow" onSubmit={submit}>
-        <label>
-          {t('需求标题', 'Title')}
-          <input
-            autoFocus
-            required
-            name="title"
-            minLength={2}
-            maxLength={120}
-            placeholder={t('你想解决什么问题？', 'What do you need help with?')}
-          />
-        </label>
-        <label>
-          {t('需求描述', 'Description')}
-          <textarea
-            required
-            name="body"
-            minLength={2}
-            maxLength={8000}
-            rows={4}
-            placeholder={t(
-              '描述背景、期望成果和验收方式…',
-              'Describe the context, deliverable and acceptance criteria…',
-            )}
-          />
-        </label>
-        <details>
-          <summary>{t('添加标签', 'Add tags')}</summary>
-          <label>
-            <input
-              name="tags"
-              placeholder={t('用逗号分隔，最多 6 个', 'Up to 6 comma-separated tags')}
-            />
-          </label>
-        </details>
-        <Extras create />
-        <div className={mode === 'free' ? '' : 'pair'}>
-          <label>
-            {t('协作方式', 'Payment')}
-            <select name="mode" value={mode} onChange={(e) => choose(e.target.value)}>
-              <option value="free">{t('免费协作', 'Volunteer')}</option>
-              <option value="direct">{t('自主交易', 'Direct payment')}</option>
-              <option value="escrow">{t('平台担保（测试）', 'Escrow (test)')}</option>
-            </select>
-          </label>
-          {mode !== 'free' && (
-            <label>
-              {t('悬赏金额（美元）', 'Bounty (USD)')}
-              <input name="price" required min={1} max={100000} type="number" placeholder="100" />
-            </label>
-          )}
-        </div>
-        {mode !== 'free' && (
-          <label>
-            {t('悬赏条件', 'Reward criteria')}
-            <textarea
-              name="terms"
-              required
-              rows={2}
-              maxLength={500}
-              placeholder={t(
-                '哪一份成果可以获得全部悬赏？',
-                'What qualifies one result for the full bounty?',
-              )}
-            />
-            <small>
-              {t('可采纳多份，只给其中一份全部悬赏。', 'Accept many, award the full bounty to one.')}
-            </small>
-          </label>
-        )}
-        {mode === 'direct' && (
-          <small>
-            {t(
-              '双方自行约定支付，平台仅记录采纳与约定金额。',
-              'Arrange payment directly. We record acceptance and the agreed amount.',
-            )}
-          </small>
-        )}
-        {mode === 'escrow' && (
-          <div className="hint">
-            {home.sandbox ? (
-              t(
-                '沙盒模拟担保，不涉及真实资金。发布后请点击模拟入金。',
-                'Sandbox only. Simulate funding after posting.',
-              )
-            ) : home.me.wallet ? (
-              t('测试网退款钱包将锁定为 ', 'Test refund address ') + home.me.wallet
-            ) : (
-              <a href="#account">{t('先验证退款钱包', 'Verify a refund wallet first')}</a>
-            )}
-          </div>
-        )}
-        <label className="check">
-          <input type="checkbox" checked={priv} onChange={(e) => change(e.target.checked)} />
-          <LockKeyhole size={16} />
-          {t('私有需求，仅邀请成员可见', 'Private, invited members only')}
-        </label>
-        {priv && (
-          <small>
-            {t(
-              '发布后可通过用户名邀请。外部链接需在原平台设置权限。',
-              'Invite by username after posting. Protect external links at the source.',
-            )}
-          </small>
-        )}
-        {!priv && (home.ai || home.decision) && (
-          <small>
-            {t(
-              '公开文本可能由 AI 自动分类、翻译或总结。私有需求不调用远程模型。',
-              'Public text may be classified, translated or summarized automatically. Private requests are excluded.',
-            )}
-          </small>
-        )}
-        <button className="primary" type="submit">
-          <Plus size={18} />
-          {t('发布需求', 'Post request')}
-        </button>
-      </form>
-    </Dialog>
-  )
-}
 export function Login() {
   const { t, run, close, home } = useApp(),
     [signup, set] = useState(false)
   function login(action, data) {
     run(async () => {
       await api('auth/' + action, data)
-      if (location.hash !== '#new') close()
+      close()
     })
   }
   return (
@@ -845,7 +679,7 @@ function Thread({ p, selected }) {
       ) : (
         <>
           <h2>{p.title}</h2>
-          <p>{p.body}</p>
+          <RequestBody p={p} />
         </>
       )}
       {translation && !selected && (

@@ -17,17 +17,35 @@ try {
     p.on('pageerror', (e) => errors.push(e.message))
     p.on('dialog', (d) => d.accept())
     await p.goto(app.url)
-    await p.locator('article').first().waitFor()
+    await p.locator('.composer textarea').waitFor()
+    assert.equal(await p.locator('article').count(), 0)
   }
   const click = (p, s) => p.getByRole('button', { name: s, exact: true }).click()
   const fill = (p, name, v) => p.locator('dialog [name="' + name + '"]').fill(v)
+  const draft = a.locator('.composer textarea')
+  await draft.fill('帮我把这张照片变成黑白线稿')
+  await draft.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  await click(a, '探索')
+  await a.locator('article').first().waitFor()
   await click(a, '发布需求')
-  await fill(a, 'title', '协作测试项目')
-  await fill(a, 'body', '完整的测试描述')
+  assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿')
+  await draft.press('Enter')
+  await a.locator('dialog h2').getByText('帮我把这张照片变成黑白线稿').waitFor()
+  assert.equal(
+    await a.locator('dialog').getByText('帮我把这张照片变成黑白线稿', { exact: true }).count(),
+    1,
+  )
+  await click(a, '关闭')
+  assert.equal(await draft.inputValue(), '')
+  await draft.fill('协作测试项目')
+  await draft.press('Shift+Enter')
+  await draft.pressSequentially('Test description')
+  await click(a, '添加悬赏')
   await a.locator('select[name=mode]').selectOption('escrow')
   await fill(a, 'price', '45')
   await fill(a, 'terms', '报告通过测试')
-  await a.locator('dialog button[type=submit]').click()
+  await click(a, '保存')
+  await click(a, '发布需求')
   await click(a, '创建测试订单')
   await click(a, '模拟入金')
   await a.getByText(/模拟担保.*已托管/).waitFor()
@@ -38,7 +56,7 @@ try {
   await fill(b, 'body', '验证成功，附上报告')
   await b.locator('dialog summary').filter({ hasText: '附件' }).click()
   await b
-    .locator('input[type=file]')
+    .locator('dialog input[type=file]')
     .setInputFiles({ name: 'report.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
   await click(b, '确认提交')
   await b.getByText('report.txt').waitFor()
@@ -64,6 +82,7 @@ try {
   await b.getByText('协作测试项目', { exact: true }).first().waitFor()
   await click(a, '关闭')
   await a.locator('dialog').waitFor({ state: 'detached' })
+  await click(a, '探索')
   await a.locator('.search input').fill('协作测试项目')
   await a.waitForFunction(() => document.querySelectorAll('article').length === 1)
   await a.locator('article .save').click()
@@ -75,17 +94,42 @@ try {
     for (let i = 0; i < 2; i++) {
       const gap = await b.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       assert.ok(gap <= 1, 'overflow ' + gap + ' at ' + width)
-      await b.locator('.tools button').first().click()
+      await b.locator('.foot button').click()
     }
   }
+  await click(b, '发布需求')
+  for (const width of [320, 360, 390, 768, 1366]) {
+    await b.setViewportSize({ width, height: width < 370 ? 640 : 810 })
+    for (let i = 0; i < 2; i++) {
+      assert.ok(
+        await b.evaluate(
+          () =>
+            document.documentElement.scrollWidth <= innerWidth &&
+            document.querySelector('.send').getBoundingClientRect().bottom <= innerHeight,
+        ),
+        'home size ' + width,
+      )
+      await b.locator('.foot button').click()
+    }
+  }
+  await click(b, '公开')
+  await click(b, '私有，仅邀请成员')
+  await b.locator('.composer textarea').fill('私有附件测试')
+  await b
+    .locator('.composer input[type=file]')
+    .setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
+  await click(b, '发布需求')
+  await b.locator('dialog').getByText('sample.txt').waitFor()
+  await b.locator('dialog .lucide-lock-keyhole').first().waitFor()
   await a.goto(app.url)
+  await click(a, '探索')
   await click(a, '成果展厅')
   await a.locator('dialog .piece').first().click()
   await a.waitForURL(/\/zh\/work\/\d+$/)
   await a.reload()
   await a.locator('dialog .entry').waitFor()
   await click(a, '关闭')
-  await a.locator('footer a').first().click()
+  await a.locator('footer a[href="#transparency"]').click()
   await a.getByText('社区如何运作').waitFor()
   // Exercise the hosted preview in a cross-site frame without contacting an external site.
   const embedded = await start(4100, { DEMO: '1', CLOUD_PREVIEW: '1' })
@@ -116,11 +160,38 @@ try {
     })
     await page.goto('https://chatgpt.com/test')
     const frame = page.frameLocator('iframe')
-    await frame.locator('article').first().waitFor({ timeout: 6000 })
+    await frame.locator('.composer textarea').waitFor({ timeout: 6000 })
     assert.equal(await frame.locator('.avatarButton').count(), 1)
     await page.close()
   } finally {
     await embedded.stop()
+  }
+  const fresh = await start(4110)
+  try {
+    const guest = await browser.newPage({
+      viewport: { width: 320, height: 680 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    guest.on('pageerror', (e) => errors.push(e.message))
+    guest.setDefaultTimeout(5000)
+    await guest.goto(fresh.url)
+    const text = guest.locator('.composer textarea')
+    await text.fill('保留输入内容')
+    await text.press('Enter')
+    assert.equal(await text.inputValue(), '保留输入内容\n')
+    await click(guest, '发布需求')
+    await click(guest, '没有账户？注册')
+    await fill(guest, 'name', 'new_user')
+    await fill(guest, 'password', 'fresh-test-password')
+    await click(guest, '注册')
+    await guest.locator('.avatarButton').waitFor()
+    assert.equal(await text.inputValue(), '保留输入内容\n')
+    await click(guest, '发布需求')
+    await guest.locator('dialog h2').getByText('保留输入内容').waitFor()
+    await guest.close()
+  } finally {
+    await fresh.stop()
   }
   assert.deepEqual(errors, [])
   console.log(

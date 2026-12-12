@@ -130,7 +130,7 @@ export function Save({ p }) {
     </button>
   )
 }
-export function Dialog({ title, children, wide = false }) {
+export function Dialog({ title, children, wide = false, onClose }) {
   const ref = useRef(null),
     { close, t } = useApp()
   useEffect(() => {
@@ -203,4 +203,27 @@ export function Git({ size = 18 }) {
       <path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.8-.25.8-.56v-2.17c-3.24.71-3.92-1.37-3.92-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.26 3.39.96.1-.76.4-1.27.74-1.56-2.59-.3-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19 1.86-.52 3.92-.52 5.8 0 2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.47-2.72 5.45-5.32 5.74.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z" />
     </svg>
   )
+}
+
+export async function readFile(input) {
+  if (!input?.name) return
+  if (!input.size || input.size > 2097152) throw Error('1 B – 2 MB')
+  const reader = new FileReader()
+  return new Promise((resolve, reject) => {
+    reader.onload = () => resolve({ name: input.name, data: reader.result.split(',')[1] })
+    reader.onerror = () => reject(Error('File error'))
+    reader.readAsDataURL(input)
+  })
+}
+
+export function RequestBody({ p }) {
+  const body = p.body.trim()
+  const rest =
+    body.startsWith(p.title) &&
+    (body.length === p.title.length ||
+      /^\s/.test(body.slice(p.title.length)) ||
+      /[。！？]$/.test(p.title))
+      ? body.slice(p.title.length).trim()
+      : body
+  return rest ? <p>{rest}</p> : null
 }

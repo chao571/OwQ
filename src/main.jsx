@@ -11,18 +11,15 @@ import {
   Bell,
   Globe,
   ChevronDown,
-  ArrowUpRight,
   MessageCircle,
   ArrowDownWideNarrow,
   SlidersHorizontal,
   Activity,
-  Flame,
   X,
   Check,
   Layers,
   Coins,
   HeartHandshake,
-  ArrowRight,
   LogOut,
   UserRound,
   CircleHelp,
@@ -30,6 +27,7 @@ import {
 } from 'lucide-react'
 import {
   Context,
+  RequestBody,
   api,
   useData,
   useApp,
@@ -43,13 +41,14 @@ import {
   Dialog,
   Stream,
 } from './common'
-import { Detail, NewPost, Account, Profile, Login, Help } from './panels'
+import { Detail, Account, Profile, Login, Help } from './panels'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 import './round.css'
+import { Composer } from './composer'
+import './home.css'
 const nav = [
-  ['explore', Compass, '探索广场', 'Explore'],
-  ['gallery', Images, '成果展厅', 'Showcase'],
+  ['explore', Compass, '探索', 'Explore'],
   ['mine', PanelsTopLeft, '我的协作', 'Workspace'],
   ['saved', Bookmark, '我的收藏', 'Saved'],
 ]
@@ -82,6 +81,7 @@ const preferences = (() => {
     return {}
   }
 })()
+const isPage = (key) => nav.some(([name]) => name === key)
 const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
 function currentRoute() {
   return (
@@ -97,7 +97,7 @@ function App() {
     [err, setError] = useState(''),
     [revision, revise] = useState(0)
   const [route, setRoute] = useState(currentRoute()),
-    [scope, setScope] = useState('explore')
+    scope = isPage(route) ? route : isPage(history.state?.scope) ? history.state.scope : 'home'
   const [menu, open] = useState(''),
     [q, search] = useState(''),
     [tag, filterTag] = useState(''),
@@ -110,12 +110,17 @@ function App() {
   const refresh = () => revise((n) => n + 1)
   const go = (hash) => {
     open('')
+    if (hash === 'home') hash = ''
     if (!hash) {
       if (location.pathname !== '/' || location.hash) history.pushState(null, '', '/')
       setRoute('')
-    } else location.hash = hash
+    } else {
+      const page = isPage(hash)
+      history.pushState({ scope: page ? hash : scope }, '', '/#' + hash)
+      setRoute(hash)
+    }
   }
-  const close = () => go('')
+  const close = () => go(scope)
   const notify = (message) => {
     clearTimeout(timer.current)
     show(message)
@@ -146,6 +151,8 @@ function App() {
       setRoute(currentRoute())
       open('')
       show('')
+      if (location.hash && !history.state?.scope && !isPage(currentRoute()))
+        history.replaceState({ scope }, '', location.href)
     }
     const click = (e) => {
       if (!e.target.closest('.dropdown')) open('')
@@ -171,7 +178,7 @@ function App() {
       document.removeEventListener('keydown', keyboard)
       clearInterval(tick)
     }
-  }, [])
+  }, [scope])
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
     preferences.lang = en ? 'en' : 'zh'
@@ -196,11 +203,10 @@ function App() {
     }
   }, [revision])
   function navigate(key) {
-    if (key !== 'explore' && !auth()) return
-    setScope(key)
+    if (['mine', 'saved'].includes(key) && !auth()) return
     search('')
     filterTag('')
-    close()
+    go(key)
     window.scrollTo(0, 0)
   }
   function tagClick(s) {
@@ -230,7 +236,6 @@ function App() {
     transparency: <Transparency />,
     work: <Work id={id} Detail={Detail} />,
     post: <Detail id={id} />,
-    new: me ? <NewPost /> : <Login />,
     help: <Help />,
     account: me ? <Account /> : <Login />,
     user: <Profile id={id} />,
@@ -248,51 +253,34 @@ function App() {
   }
   return (
     <Context.Provider value={ctx}>
-      <div className={busy ? 'busy' : ''}>
-        <header>
-          <div className="container header row">
-            <a
-              href="/"
-              className="brand"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('explore')
-              }}
-            >
-              <img width="88" src="/mark.svg" alt="OwQ" />
-            </a>
-            <nav>
-              {nav.map(([key, Icon, zh, eng]) => (
+      <div className={busy ? 'shell busy' : 'shell'}>
+        <header className="mast row">
+          <a
+            href="/"
+            aria-label={t('OwQ 首页', 'OwQ home')}
+            onClick={(e) => {
+              e.preventDefault()
+              navigate('home')
+            }}
+          >
+            <img width="78" src="/mark.svg" alt="OwQ" />
+          </a>
+          <nav className="end">
+            {nav
+              .filter(([key]) => key === 'explore' || key === 'mine')
+              .map(([key, Icon, zh, eng]) => (
                 <button
                   key={key}
-                  className={scope === key ? 'selected' : ''}
-                  onClick={() => (key === 'gallery' ? go(key) : navigate(key))}
+                  aria-current={scope === key ? 'page' : undefined}
+                  onClick={() => navigate(key)}
                 >
                   <Icon size={18} />
                   {t(zh, eng)}
                 </button>
               ))}
-            </nav>
-            <label className="search row">
-              <Search size={17} />
-              <input
-                type="search"
-                ref={input}
-                value={q}
-                maxLength={120}
-                placeholder={t('搜索需求、标签…', 'Search requests…')}
-                onChange={(e) => search(e.target.value)}
-              />
-              {!q && <kbd>/</kbd>}
-            </label>
-            <div className="tools row">
-              <button
-                className="ico"
-                title={t('切换到 English', '切换到中文')}
-                onClick={() => setEn(!en)}
-              >
-                <Globe size={20} />
-              </button>
+          </nav>
+          <div className="tools row">
+            {me && (
               <button
                 className="ico bell"
                 title={t('通知', 'Notifications')}
@@ -306,154 +294,105 @@ function App() {
                 <Bell size={20} />
                 {inbox.some((e) => e.created > me?.seen) && <i />}
               </button>
-              {me ? (
-                <Drop
-                  name="account"
-                  className="avatarButton"
-                  label={
-                    <>
-                      <Avatar size={34} user={me} />
-                      <ChevronDown size={15} />
-                    </>
-                  }
-                >
-                  <div className="menuTitle">
-                    {me.name}
-                    {demo && me.name.startsWith('Mika_') && (
-                      <small>{t('临时体验账户', 'Temporary demo')}</small>
-                    )}
-                  </div>
-                  <a href={'#user/' + me.id}>
-                    <UserRound size={16} />
-                    {t('贡献记录', 'Contributions')}
-                  </a>
-                  <a href="#account">
-                    <SlidersHorizontal size={16} />
-                    {t('账户设置', 'Account settings')}
-                  </a>
-                  <a href="#transparency">
-                    <ChartNoAxesColumn size={16} />
-                    {t('透明度中心', 'Transparency')}
-                  </a>
-                  <a href="#help">
-                    <CircleHelp size={16} />
-                    {t('协作指南', 'How it works')}
-                  </a>
-                  <button onClick={() => run(logout)}>
-                    <LogOut size={16} />
-                    {t('退出登录', 'Sign out')}
-                  </button>
-                </Drop>
-              ) : (
-                <button className="primary small" onClick={() => go('login')}>
-                  {t('登录', 'Sign in')}
+            )}
+            {me ? (
+              <Drop name="account" className="avatarButton" label={<Avatar size={34} user={me} />}>
+                <div className="menuTitle">
+                  {me.name}
+                  {demo && me.name.startsWith('Mika_') && (
+                    <small>{t('临时体验账户', 'Temporary demo')}</small>
+                  )}
+                </div>
+                <a href={'#user/' + me.id}>
+                  <UserRound size={16} />
+                  {t('贡献记录', 'Contributions')}
+                </a>
+                <button onClick={() => navigate('saved')}>
+                  <Bookmark size={16} />
+                  {t('我的收藏', 'Saved')}
                 </button>
-              )}
-            </div>
+                <a href="#account">
+                  <SlidersHorizontal size={16} />
+                  {t('账户设置', 'Account settings')}
+                </a>
+                <a href="#transparency">
+                  <ChartNoAxesColumn size={16} />
+                  {t('透明度中心', 'Transparency')}
+                </a>
+                <a href="#help">
+                  <CircleHelp size={16} />
+                  {t('协作指南', 'How it works')}
+                </a>
+                <button onClick={() => run(logout)}>
+                  <LogOut size={16} />
+                  {t('退出登录', 'Sign out')}
+                </button>
+              </Drop>
+            ) : (
+              <button className="primary small" onClick={() => go('login')}>
+                {t('登录', 'Sign in')}
+              </button>
+            )}
           </div>
         </header>
-        <main className="container">
-          {scope === 'explore' && !q && !tag ? (
-            <section className="hero">
-              <h1>
-                {t(
-                  <>
-                    有个想法？<em>一起做吧！</em>
-                  </>,
-                  <>
-                    Got an idea? <em>Let’s build!</em>
-                  </>,
-                )}
-              </h1>
-              <p>
-                {t(
-                  '分享你的难题，和世界各地的人一起用 AI 解决它。',
-                  'Share a challenge. Help each other solve it with AI.',
-                )}
-              </p>
-              <div className="row">
-                <button className="primary" onClick={() => go('new')}>
-                  <Plus size={19} />
-                  {t('发布需求', 'Post request')}
-                </button>
-                <a href="#help">
-                  {t('如何运作', 'How it works')}
-                  <ArrowUpRight size={16} />
-                </a>
-              </div>
-            </section>
-          ) : (
-            <div className="pageTitle row">
-              <h2>
-                {q
-                  ? t('搜索结果', 'Search results')
-                  : tag
-                    ? '# ' + tag
-                    : t(...nav.find((n) => n[0] === scope).slice(2))}
-              </h2>
-              {(q || tag) && (
-                <button
-                  className="ico"
-                  onClick={() => {
-                    search('')
-                    filterTag('')
-                  }}
-                >
-                  <X size={17} />
-                </button>
-              )}
-              <button className="primary end" onClick={() => go('new')}>
-                <Plus size={18} />
+        <main className="landing" hidden={scope !== 'home'}>
+          <Composer />
+        </main>
+        {scope !== 'home' && (
+          <main className="directory">
+            <div className="row pageTitle">
+              <h1>{t(...nav.find((n) => n[0] === scope).slice(2))}</h1>
+              <button className="primary end" onClick={() => navigate('home')}>
+                <Plus size={17} />
                 {t('发布需求', 'Post request')}
               </button>
             </div>
-          )}
-          {err && <small>{err}</small>}
-          <div className="grid">
-            <Feed key={scope + tag} scope={scope} q={q} tag={tag} />
-            <aside>
-              <Gallery short />
-              <section className="panel">
-                <div className="row sideHead">
-                  <Activity size={19} />
-                  <h3>{t('社区动态', 'Community activity')}</h3>
-                  <i className="pulse end" />
-                </div>
-                <Stream
-                  rows={home.recent
-                    .filter((e, i, rows) => rows.findIndex((r) => r.post === e.post) === i)
-                    .slice(0, 4)}
+            <div className="row browse">
+              <label className="search row">
+                <Search size={17} />
+                <input
+                  type="search"
+                  ref={input}
+                  value={q}
+                  maxLength={120}
+                  placeholder={t('搜索需求、标签…', 'Search requests…')}
+                  onChange={(e) => search(e.target.value)}
                 />
-                <a className="all" href="#recent">
-                  {t('查看全部动态', 'All activity')} <ArrowRight size={15} />
-                </a>
-              </section>
-              {home.tags.length > 0 && (
-                <section className="panel">
-                  <div className="row sideHead">
-                    <Flame size={19} />
-                    <h3>{t('热门标签', 'Popular tags')}</h3>
-                  </div>
-                  <div className="wrap hot">
-                    {home.tags.map(([s]) => (
-                      <button key={s} onClick={() => tagClick(s)}>
-                        <span>#</span>
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-              <footer>
-                <a className="link" href="#transparency">
-                  {t('透明度中心', 'Transparency')}
-                </a>{' '}
-                · © OwQ · <a href="#help">{t('协作指南', 'How it works')}</a>
-                {demo && t(' · 演示环境', ' · Demo')}
-              </footer>
-            </aside>
-          </div>
-        </main>
+                {!q && <kbd>/</kbd>}
+              </label>
+
+              <button onClick={() => go('gallery')}>
+                <Images size={17} />
+                {t('成果展厅', 'Showcase')}
+              </button>
+              <button onClick={() => go('recent')}>
+                <Activity size={17} />
+                {t('社区动态', 'Activity')}
+              </button>
+              <button onClick={() => navigate('saved')}>
+                <Bookmark size={17} />
+                {t('我的收藏', 'Saved')}
+              </button>
+            </div>
+            {tag && (
+              <button className="tag" onClick={() => filterTag('')}>
+                # {tag}
+                <X size={15} />
+              </button>
+            )}
+            <Feed key={scope + tag} scope={scope} q={q} tag={tag} />
+          </main>
+        )}
+        {err && <small role="alert">{err}</small>}
+        <footer className="foot">
+          <a href="#help">{t('协作指南', 'How it works')}</a>
+          <a href="#transparency">{t('透明度中心', 'Transparency')}</a>
+          <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
+            <Globe size={15} />
+            {t('简体中文', 'English')}
+            <ChevronDown size={13} />
+          </button>
+        </footer>
         {Object.hasOwn(panels, view) && <React.Fragment key={route}>{panels[view]}</React.Fragment>}
         {toast && <Notice message={toast} />}
       </div>
@@ -658,7 +597,7 @@ function Card({ p }) {
       <h2>
         <a href={'#post/' + p.id}>{p.title}</a>
       </h2>
-      <p>{p.body}</p>
+      <RequestBody p={p} />
       <div className="row base">
         <div className="wrap tags">
           {p.tags.map((tag) => (
