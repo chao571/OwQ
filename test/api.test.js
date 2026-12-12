@@ -7,6 +7,7 @@ import { start } from './helpers.js'
 let app
 before(async () => {
   app = await start(4060, {
+    TEST_PR: 'yes',
     GH_WEBHOOK_SECRET: 'test-signature',
     AI_KEY: 'test',
     AI_BASE: 'https://ai.test/v1',
@@ -170,6 +171,11 @@ test('GitHub OAuth state, repository, fork, PR ownership and checks with test pr
   const e = (await alice(path)).events.at(-1)
   assert.equal(e.pr.ci, 'success')
   await bob(path + '/sync', { id: e.id })
+  const versions = (await bob(path)).events.at(-1).versions
+  assert.deepEqual(
+    versions.map((v) => v.sha),
+    ['b'.repeat(40), 'a'.repeat(40)],
+  )
   const body = JSON.stringify({ repository: { id: 33 }, number: 42 })
   const send = (sig) =>
     fetch(app.url + '/hooks/github', {

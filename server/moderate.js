@@ -7,15 +7,23 @@ if (action === 'list') {
   console.log(
     JSON.stringify({
       reports: all("select * from reports where status='open' order by id limit 100"),
-      appeals:all("select * from appeals where status='open' order by id limit 100"),
+      appeals: all("select * from appeals where status='open' order by id limit 100"),
       signals: all('select * from flags order by rowid desc limit 100'),
     }),
   )
 } else
   atomic(() => {
     const report = one('select * from reports where id=?', id)
-    if(action==='uphold'){
-      check(report?.status==='redact' && run("update appeals set status='upheld',reviewed=? where report=? and status='open'",Date.now(),id).changes,'Open appeal required')
+    if (action === 'uphold') {
+      check(
+        report?.status === 'redact' &&
+          run(
+            "update appeals set status='upheld',reviewed=? where report=? and status='open'",
+            Date.now(),
+            id,
+          ).changes,
+        'Open appeal required',
+      )
       return
     }
     check(
@@ -50,7 +58,11 @@ if (action === 'list') {
           p.id,
         )
       run('delete from meta where key=?', key)
-      run("update appeals set status='restored',reviewed=? where report=? and status='open'",Date.now(),report.id)
+      run(
+        "update appeals set status='restored',reviewed=? where report=? and status='open'",
+        Date.now(),
+        report.id,
+      )
     } else {
       check(report.status === 'open')
       if (action === 'redact') {
@@ -72,9 +84,9 @@ if (action === 'list') {
             p.id,
           )
         run('delete from insights where post=?', p.id)
-        run('delete from ai_cache where post=?',p.id)
-        run('delete from work where post=?',p.id)
-        if(!event)run("delete from insights where kind='related' and value=?",String(p.id))
+        run('delete from ai_cache where post=?', p.id)
+        run('delete from work where post=?', p.id)
+        if (!event) run("delete from insights where kind='related' and value=?", String(p.id))
       }
     }
     run('update reports set status=?,reviewed=? where id=?', action, Date.now(), report.id)

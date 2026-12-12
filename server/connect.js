@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { env, check, token } from './common.js'
-import { one, run, atomic,activeSession,visible } from './store.js'
+import { one, run, atomic, activeSession, visible } from './store.js'
 export const githubEnabled = !!(
   env.GH_CLIENT &&
   env.GH_SECRET &&
@@ -75,12 +75,13 @@ export function oauth(app) {
         redirect_uri: redirect,
         code,
       }),
-      redirect:'error',signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
     })
     const data = await r.json()
     check(data.access_token, 'GitHub authorization failed')
     const me = await gh(null, '/user', 'GET', data.access_token)
-    check(activeSession(req),'Session expired',401)
+    check(activeSession(req), 'Session expired', 401)
     check(
       !one('select id from users where github=? and id!=?', String(me.id), req.uid),
       'Already linked',
@@ -116,12 +117,18 @@ export async function pull(user, post, number, author = true) {
   const r = await gh(user, '/repos/' + post.repo + '/pulls/' + number)
   const owner = one('select github from users where id=?', user)
   check(
-    (!r.base.repo.private || post.private) && /^[a-f0-9]{40}$/i.test(r.head.sha) && r.base.repo.id === JSON.parse(post.project).id && (!author || String(r.user.id) === owner.github),
+    r.base?.repo &&
+      r.head &&
+      r.user &&
+      (!r.base.repo.private || post.private) &&
+      /^[a-f0-9]{40}$/i.test(r.head.sha) &&
+      r.base.repo.id === JSON.parse(post.project).id &&
+      (!author || String(r.user.id) === owner.github),
     'Check PR author and repository / 请提交本人在该仓库的 PR',
   )
   const result = {
     number,
-    authorId:String(r.user.id),
+    authorId: String(r.user.id),
     sha: r.head.sha,
     state: r.merged ? 'merged' : r.state,
     ci: 'unknown',
@@ -152,16 +159,27 @@ export async function pull(user, post, number, author = true) {
   return result
 }
 
-export async function syncPull(e,p,req){
- const old=JSON.parse(e.pr)
- const user=req?.uid||e.user
- check(visible(p.id,user),'Not found',404)
- const info=await pull(user,p,old.number,false)
- check(!old.authorId || old.authorId===info.authorId,'Author changed',409)
- atomic(()=>{
-  check(visible(p.id,user) && (!req || activeSession(req)),'Not found',404)
-  if(!run('update events set pr=? where id=? and redacted=0 and pr=?',JSON.stringify(info),e.id,e.pr).changes)return
-  if(old.sha!==info.sha || old.ci!==info.ci || old.state!==info.state)
-    run('insert or ignore into pr_history values(?,?,?,?,?)',e.id,info.sha,info.state,info.ci,info.at)
- })
+export async function syncPull(e, p, req) {
+  const old = JSON.parse(e.pr)
+  const user = req?.uid || e.user
+  check(visible(p.id, user), 'Not found', 404)
+  const info = await pull(user, p, old.number, false)
+  check(!old.authorId || old.authorId === info.authorId, 'Author changed', 409)
+  atomic(() => {
+    check(visible(p.id, user) && (!req || activeSession(req)), 'Not found', 404)
+    if (
+      !run('update events set pr=? where id=? and redacted=0 and pr=?', JSON.stringify(info), e.id, e.pr)
+        .changes
+    )
+      return
+    if (old.sha !== info.sha || old.ci !== info.ci || old.state !== info.state)
+      run(
+        'insert or ignore into pr_history values(?,?,?,?,?)',
+        e.id,
+        info.sha,
+        info.state,
+        info.ci,
+        info.at,
+      )
+  })
 }

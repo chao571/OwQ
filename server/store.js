@@ -52,10 +52,16 @@ export function summary(p, u) {
     p.id,
     owner,
   )
-  const comments = one("select count(*) n from events where post=? and kind='comment' and redacted=0", p.id).n
+  const comments = one(
+    "select count(*) n from events where post=? and kind='comment' and redacted=0",
+    p.id,
+  ).n
   return {
     ...post,
-    awards: all('select a.event id,a.cents from awards a join events e on a.event=e.id where a.post=? and e.redacted=0 order by a.event',p.id),
+    awards: all(
+      'select a.event id,a.cents from awards a join events e on a.event=e.id where a.post=? and e.redacted=0 order by a.event',
+      p.id,
+    ),
     tags: p.tags.split(',').filter(Boolean),
     project: JSON.parse(p.project),
     owner: person(owner),
@@ -87,12 +93,13 @@ export function migrate() {
       work: ['generation integer default 0'],
       posts: ['terms text', 'hidden integer default 0'],
       events: [
-        'parent integer references events','knowledge text',
+        'parent integer references events',
+        'knowledge text',
         'stage text',
         'fingerprint text',
         'redacted integer default 0',
       ],
-      files: ['objectKey text', 'thumb blob','digest text','bytes integer'],
+      files: ['objectKey text', 'thumb blob', 'digest text', 'bytes integer'],
     })) {
       const existing = all('pragma table_info(' + table + ')')
       for (const field of fields)
@@ -110,6 +117,9 @@ export function migrate() {
  create index if not exists pr_index on events(post) where pr is not null;
  create index if not exists project_index on posts(json_extract(project,'$.id')) where hidden=0;
  create index if not exists parent_index on events(parent);
+ create index if not exists reviews_by_reporter on reports(reporter,id);
+
+ create index if not exists files_object on files(objectKey) where objectKey is not null;
  create index if not exists files_event on files(event);
  create index if not exists file_digest on files(digest);
  create index if not exists scheduled on work(due);
@@ -120,11 +130,13 @@ export function migrate() {
  create table if not exists awards(post integer references posts,event integer primary key references events,cents integer not null check(cents>0));
  create index if not exists post_awards on awards(post);
  insert or ignore into awards select p.id,e.id,p.price*100 from posts p join events e on p.accepted=e.id and e.post=p.id where p.price>0 and e.kind='submit';
+ create table if not exists post_requests(user integer references users,key text,digest text,post integer references posts,created integer,primary key(user,key));
+ create index if not exists requests_age on post_requests(created);
  create table if not exists sources(event integer references events,source integer references events,primary key(event,source));
  create index if not exists cited on sources(source);
  insert or ignore into sources select id,parent from events where parent is not null;
  create table if not exists appeals(id integer primary key,report integer unique references reports,author integer references users,reason text,created integer,status text default 'open',reviewed integer);
- create table if not exists ai_daily(day text,tier text,calls integer default 0,errors integer default 0,hits integer default 0,input integer default 0,output integer default 0,unmetered integer default 0,nanousd integer default 0,unpriced integer default 0,primary key(day,tier));
+ create table if not exists ai_daily(day text,tier text,calls integer default 0,pending integer default 0,errors integer default 0,hits integer default 0,input integer default 0,output integer default 0,unmetered integer default 0,nanousd integer default 0,unpriced integer default 0,primary key(day,tier));
  create table if not exists ai_cache(key text primary key,post integer references posts,value text,expires integer);
  create index if not exists cache_expiry on ai_cache(expires);
  create table if not exists failed_work(post integer references posts,kind text,at integer,primary key(post,kind));
@@ -138,25 +150,38 @@ export function migrate() {
 // Negative rowids identify the request, positive rowids identify individual contributions.
 // Separate rows avoid rebuilding an entire thread for every new contribution.
 export function indexContent() {
- atomic(()=>{
-  if(one("select 1 from sqlite_master where name='docs'")) return
-  const post = (a)=>`-${a}.id,${a}.id,fold(${a}.title),fold(${a}.tags),fold(coalesce(${a}.repo,'')||' '||${a}.body)`
-  const work = (a)=>`${a}.id,${a}.post,'','',fold(${a}.body||' '||coalesce(${a}.knowledge,''))`
-  exec(`create virtual table docs using fts5(post unindexed,title,tags,body,tokenize='trigram');
+  atomic(() => {
+    if (one("select 1 from sqlite_master where name='docs'")) return
+    const post = (a) =>
+      `-${a}.id,${a}.id,fold(${a}.title),fold(${a}.tags),fold(coalesce(${a}.repo,'')||' '||${a}.body)`
+    const work = (a) =>
+      `${a}.id,${a}.post,'','',fold(${a}.body||' '||coalesce((select group_concat(atom,' ') from json_tree(${a}.knowledge) where type='text'),''))`
+    exec(`create virtual table docs using fts5(post unindexed,title,tags,body,tokenize='trigram');
    insert into docs(rowid,post,title,tags,body) select ${post('p')} from posts p where p.hidden=0;
    insert into docs(rowid,post,title,tags,body) select ${work('e')} from events e where e.kind='submit' and e.redacted=0;`)
-  for(const [table,fields,key,values,visible] of [
-   ['posts','title,tags,repo,body,hidden','-old.id',post('new'),'new.hidden=0'],
-   ['events','body,knowledge,redacted','old.id',work('new'),"new.kind='submit' and new.redacted=0"]
-  ]){
-   const insert=`insert into docs(rowid,post,title,tags,body) select ${values} where ${visible};`
-   const remove=`delete from docs where rowid=${key};`
-   exec(`create trigger ${table}_add after insert on ${table} begin ${insert} end;
+    for (const [table, fields, key, values, visible] of [
+      ['posts', 'title,tags,repo,body,hidden', '-old.id', post('new'), 'new.hidden=0'],
+      [
+        'events',
+        'body,knowledge,redacted',
+        'old.id',
+        work('new'),
+        "new.kind='submit' and new.redacted=0",
+      ],
+    ]) {
+      const insert = `insert into docs(rowid,post,title,tags,body) select ${values} where ${visible};`
+      const remove = `delete from docs where rowid=${key};`
+      exec(`create trigger ${table}_add after insert on ${table} begin ${insert} end;
     create trigger ${table}_change after update of ${fields} on ${table} begin ${remove} ${insert} end;
     create trigger ${table}_remove after delete on ${table} begin ${remove} end;`)
-  }
- })
+    }
+  })
 }
-export function activeSession(req){
- return !!one('select 1 from sessions where user=? and id=? and expires>?',req.uid,req.sid,Date.now())
+export function activeSession(req) {
+  return !!one(
+    'select 1 from sessions where user=? and id=? and expires>?',
+    req.uid,
+    req.sid,
+    Date.now(),
+  )
 }

@@ -1,27 +1,31 @@
-import {z} from 'zod'
-import {usage} from './models.js'
-import {search,sourcesFor} from './discovery.js'
+import { z } from 'zod'
+import { usage } from './models.js'
+import { search, sourcesFor } from './discovery.js'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { one, all, person } from './store.js'
 import { env, check, sandbox } from './common.js'
 
-let version=0,loading,latest,
+let version = 0,
+  loading,
+  latest,
   expires = 0
 export function invalidateFunds() {
   expires = 0
   version++
-  loading=null
+  loading = null
 }
 async function ledger() {
   if (Date.now() < expires) return latest
-  if(!loading){
-    const current=version
-    loading=fetchLedger(current).finally(()=>{if(current===version)loading=null})
+  if (!loading) {
+    const current = version
+    loading = fetchLedger(current).finally(() => {
+      if (current === version) loading = null
+    })
   }
   return loading
 }
-async function fetchLedger(current){
+async function fetchLedger(current) {
   const orders = all(
     'select orderId from posts p where p.hidden=0 and p.private=0 and payMode=?',
     env.PAY_MODE,
@@ -32,7 +36,11 @@ async function fetchLedger(current){
       const ids = orders.slice(i, i + 500).map((o) => o.orderId)
       const r = await fetch((env.PAY_URL || 'http://127.0.0.1:3901') + '/internal/statuses', {
         method: 'POST',
-        headers: { 'X-OwQ-Mode':env.PAY_MODE,Authorization: 'Bearer ' + env.PAY_SECRET, 'Content-Type': 'application/json' },
+        headers: {
+          'X-OwQ-Mode': env.PAY_MODE,
+          Authorization: 'Bearer ' + env.PAY_SECRET,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ ids }),
         signal: AbortSignal.timeout(3500),
         redirect: 'error',
@@ -40,20 +48,34 @@ async function fetchLedger(current){
       if (!r.ok) throw Error()
       for (const o of await r.json()) map.set(o.id, o)
     }
-    if(current!==version)return null
-    expires=Date.now()+15000
-    latest={map,asOf:Date.now()}
+    if (current !== version) return null
+    expires = Date.now() + 15000
+    latest = { map, asOf: Date.now() }
     return latest
   } catch {
     return null
   }
 }
 export async function community(id) {
-  const snapshot=await ledger()
-  const rows=snapshot && all('select id,orderId,price,owner from posts where hidden=0 and private=0 and payMode=?',env.PAY_MODE)
-  const orders=rows?.some(o=>snapshot.map.has(o.orderId)&&snapshot.map.get(o.orderId).cents!==o.price*100)?null:rows?.map(o=>({...o,...snapshot.map.get(o.orderId)}))??null
+  const snapshot = await ledger()
+  const rows =
+    snapshot &&
+    all(
+      'select id,orderId,price,owner from posts where hidden=0 and private=0 and payMode=?',
+      env.PAY_MODE,
+    )
+  const orders = rows?.some(
+    (o) => snapshot.map.has(o.orderId) && snapshot.map.get(o.orderId).cents !== o.price * 100,
+  )
+    ? null
+    : (rows?.map((o) => ({ ...o, ...snapshot.map.get(o.orderId) })) ?? null)
   if (id) {
-    const received=new Set(all('select distinct p.orderId from awards a join posts p on p.id=a.post join events e on e.id=a.event where p.private=0 and p.hidden=0 and e.redacted=0 and e.user=?',id).map(r=>r.orderId))
+    const received = new Set(
+      all(
+        'select distinct p.orderId from awards a join posts p on p.id=a.post join events e on e.id=a.event where p.private=0 and p.hidden=0 and e.redacted=0 and e.user=?',
+        id,
+      ).map((r) => r.orderId),
+    )
     const stat = one(
       `select count(distinct p.id) issued,count(distinct case when r.event is not null then p.id end) adopted,
  count(distinct case when p.accepted is not null then p.id end) assigned,
@@ -89,17 +111,19 @@ export async function community(id) {
     resolved: 0,
   }
   for (const o of orders || []) {
-    if(o.state==='paid'){
-     funds.paid+=o.cents-o.returned
-     funds.refunded+=o.returned
-    }else if(['funded','held','sending','refunded'].includes(o.state))funds[o.state]+=o.cents
+    if (o.state === 'paid') {
+      funds.paid += o.cents - o.returned
+      funds.refunded += o.returned
+    } else if (['funded', 'held', 'sending', 'refunded'].includes(o.state)) funds[o.state] += o.cents
     if (o.disputed) funds.disputes++
     if (o.resolved) funds.resolved++
   }
-  if(funds)for(const k of ['funded','held','sending','paid','refunded'])funds[k]/=100
+  if (funds) for (const k of ['funded', 'held', 'sending', 'paid', 'refunded']) funds[k] /= 100
   return {
     ...stats,
-    demo:env.DEMO==='1',fundsAsOf:funds?snapshot.asOf:null,usage:usage(),
+    demo: env.DEMO === '1',
+    fundsAsOf: funds ? snapshot.asOf : null,
+    usage: usage(),
     funds,
     sandbox,
     decision: !!env.DECISION_KEY,
@@ -112,7 +136,11 @@ export async function community(id) {
   }
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
-const origin = env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)
+const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)).replace(
+  /\/$/,
+  '',
+)
+check(/^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'Set an absolute public origin')
 const works = `select (select id from files where event=e.id and thumb is not null) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
 function content(kind, id, en) {
   if (kind === 'post') {
@@ -135,13 +163,13 @@ function content(kind, id, en) {
     if (e)
       return {
         title: person(e.user).name + ' · ' + e.title,
-        body:[e.body,...Object.values(JSON.parse(e.knowledge)||{}).flat()].join('\n'),
+        body: [e.body, ...Object.values(JSON.parse(e.knowledge) || {}).flat()].join('\n'),
         author: person(e.user).name,
         at: e.created,
         type: 'CreativeWork',
         links: [
           ['post/' + e.post, e.title],
-          ...sourcesFor(e.id).map(r=>['work/'+r.id,(en?'Source #':'来源 #')+r.id]),
+          ...sourcesFor(e.id).map((r) => ['work/' + r.id, (en ? 'Source #' : '来源 #') + r.id]),
           ['user/' + e.user, person(e.user).name],
         ],
       }
@@ -168,15 +196,44 @@ function content(kind, id, en) {
     }
   }
 }
-const publicUsers=`select owner id from posts where private=0 and hidden=0 union select e.user from events e join posts p on p.id=e.post where p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit'`
-const hasPublicActivity=id=>one('select 1 from ('+publicUsers+') where id=?',id)
-const catalog=`select 'post/'||id url from posts where hidden=0 and private=0 union all select 'work/'||e.id from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id from (${publicUsers})`
-const cache='public,max-age=0,must-revalidate'
-const cards=new Map()
-let template,assets
-const offsetSchema=z.coerce.number().int().nonnegative().default(0)
+const publicUsers = `select owner id from posts where private=0 and hidden=0 union select e.user from events e join posts p on p.id=e.post where p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit'`
+const hasPublicActivity = (id) =>
+  one('select 1 from posts where owner=? and private=0 and hidden=0 limit 1', id) ||
+  one(
+    "select 1 from events e join posts p on p.id=e.post where e.user=? and p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit' limit 1",
+    id,
+  )
+const catalog = `select 'post/'||id url from posts where hidden=0 and private=0 union all select 'work/'||e.id from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id from (${publicUsers})`
+const cache = 'public,max-age=0,must-revalidate'
+const cards = new Map()
+let template, assets
+const offsetSchema = z.coerce.number().int().nonnegative().default(0)
 export function publicPages(app) {
   app.get('/api/transparency', async (req, res) => res.json(await community()))
+  app.get('/api/transparency/orders', async (req, res) => {
+    const after = offsetSchema.parse(req.query.after)
+    const snapshot = await ledger()
+    check(snapshot, 'Ledger unavailable', 503)
+    const rows = all(
+      'select id,orderId,price from posts where hidden=0 and private=0 and payMode=? and id>? order by id limit 101',
+      env.PAY_MODE,
+      after,
+    )
+    const items = rows.slice(0, 100).map(({ id, orderId, price }) => {
+      const item = snapshot.map.get(orderId)
+      check(!item || item.cents === price * 100, 'Ledger mismatch', 503)
+      return {
+        post: id,
+        cents: price * 100,
+        state: item?.state ?? null,
+        returnedCents:
+          item?.state === 'refunded' ? item.cents : item?.state === 'paid' ? item.returned : 0,
+        disputed: !!item?.disputed,
+        resolved: !!item?.resolved,
+      }
+    })
+    res.json({ sandbox, asOf: snapshot.asOf, items, next: rows.length > 100 ? items.at(-1).post : null })
+  })
   app.get('/api/preview/:id', (req, res) => {
     const f = one(
       'select thumb from files f join events e on f.event=e.id join posts p on p.id=f.post where f.id=? and e.redacted=0 and p.private=0 and p.hidden=0',
@@ -186,40 +243,87 @@ export function publicPages(app) {
     res.type('webp').end(f.thumb)
   })
   app.get('/api/gallery', (req, res) => {
-    const offset=offsetSchema.parse(req.query.offset)
-    const filters=[],args=[]
-    search(z.string().max(120).default('').parse(req.query.q),filters,args,true)
-    if(req.query.stage) {filters.push('e.stage=?');args.push(z.enum(['step','solution']).parse(req.query.stage))}
-    if(req.query.recognized==='1')filters.push('r.event is not null')
-    if(req.query.knowledge==='1')filters.push('e.knowledge is not null')
-    const rows=all(works+filters.map(f=>' and '+f).join('')+' order by (r.event is not null) desc,e.created desc,e.id desc limit 13 offset ?',...args,offset)
+    const offset = offsetSchema.parse(req.query.offset)
+    const filters = [],
+      args = []
+    search(z.string().max(120).default('').parse(req.query.q), filters, args, true)
+    if (req.query.stage) {
+      filters.push('e.stage=?')
+      args.push(z.enum(['step', 'solution']).parse(req.query.stage))
+    }
+    if (req.query.recognized === '1') filters.push('r.event is not null')
+    if (req.query.knowledge === '1') filters.push('e.knowledge is not null')
+    const rows = all(
+      works +
+        filters.map((f) => ' and ' + f).join('') +
+        ' order by (r.event is not null) desc,e.created desc,e.id desc limit 13 offset ?',
+      ...args,
+      offset,
+    )
     res.json({
-      items: rows.slice(0, 12).map((e) => ({ ...e, knowledge:JSON.parse(e.knowledge),user: person(e.user) })),
+      items: rows
+        .slice(0, 12)
+        .map((e) => ({ ...e, knowledge: JSON.parse(e.knowledge), user: person(e.user) })),
       more: rows.length > 12,
     })
   })
   app.get('/api/work/:id', (req, res) => {
     const item = one(works + ' and e.id=?', req.params.id)
     check(item, 'Not found', 404)
-    res.json({...item,knowledge:JSON.parse(item.knowledge),sources:sourcesFor(item.id),derived:all(`select e.id,e.post,e.user,e.stage from sources s join events e on e.id=s.event join posts p on p.id=e.post where s.source=? and e.redacted=0 and p.private=0 and p.hidden=0 order by e.id desc limit 50`,item.id),files:all('select id,name,digest,bytes from files where event=?',item.id)})
+    res.json({
+      ...item,
+      knowledge: JSON.parse(item.knowledge),
+      sources: sourcesFor(item.id),
+      derived: all(
+        `select e.id,e.post,e.user,e.stage from sources s join events e on e.id=s.event join posts p on p.id=e.post where s.source=? and e.redacted=0 and p.private=0 and p.hidden=0 order by e.id desc limit 50`,
+        item.id,
+      ),
+      files: all('select id,name,digest,bytes from files where event=?', item.id),
+    })
   })
   app.get('/robots.txt', (req, res) =>
     res.type('txt').send('User-agent: *\nDisallow: /api/\nSitemap: ' + origin + '/sitemap.xml'),
   )
-  app.get('/sitemap.xml',(req,res)=>{
-    const size=5000
-    const pages=Math.ceil(one('select count(*) n from ('+catalog+')').n/size)
-    res.type('xml').set('Cache-Control',cache)
-    if(pages>1 && req.query.page===undefined)
-      return res.send('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+Array.from({length:pages},(_,i)=>'<sitemap><loc>'+esc(origin+'/sitemap.xml?page='+(i+1))+'</loc></sitemap>').join('')+'</sitemapindex>')
-    const page=z.coerce.number().int().positive().default(1).parse(req.query.page)
-    check(page<=Math.max(1,pages),'Not found',404)
-    const urls=all(catalog+' order by url limit ? offset ?',size,(page-1)*size)
-    const langs=['zh','en']
-    res.send('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'+urls.flatMap(r=>langs.map(lang=>{
-      const link=l=>esc(origin+'/'+l+'/'+r.url)
-      return '<url><loc>'+link(lang)+'</loc>'+langs.map(l=>'<xhtml:link rel="alternate" hreflang="'+l+'" href="'+link(l)+'"/>').join('')+'</url>'
-    })).join('')+'</urlset>')
+  app.get('/sitemap.xml', (req, res) => {
+    const size = 5000
+    const pages = Math.ceil(one('select count(*) n from (' + catalog + ')').n / size)
+    res.type('xml').set('Cache-Control', cache)
+    if (pages > 1 && req.query.page === undefined)
+      return res.send(
+        '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+          Array.from(
+            { length: pages },
+            (_, i) =>
+              '<sitemap><loc>' + esc(origin + '/sitemap.xml?page=' + (i + 1)) + '</loc></sitemap>',
+          ).join('') +
+          '</sitemapindex>',
+      )
+    const page = z.coerce.number().int().positive().default(1).parse(req.query.page)
+    check(page <= Math.max(1, pages), 'Not found', 404)
+    const urls = all(catalog + ' order by url limit ? offset ?', size, (page - 1) * size)
+    const langs = ['zh', 'en']
+    res.send(
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
+        urls
+          .flatMap((r) =>
+            langs.map((lang) => {
+              const link = (l) => esc(origin + '/' + l + '/' + r.url)
+              return (
+                '<url><loc>' +
+                link(lang) +
+                '</loc>' +
+                langs
+                  .map(
+                    (l) => '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + link(l) + '"/>',
+                  )
+                  .join('') +
+                '</url>'
+              )
+            }),
+          )
+          .join('') +
+        '</urlset>',
+    )
   })
   app.get('/:lang/:kind/:id', async (req, res, next) => {
     const { lang, kind } = req.params
@@ -235,9 +339,9 @@ export function publicPages(app) {
     const title = page.title + ' · OwQ',
       description = page.body.slice(0, 170)
     if (image) {
-      const key=url+'|'+page.title
-      res.type('png').set('Cache-Control',cache)
-      if(cards.has(key))return res.send(cards.get(key))
+      const key = url + '|' + page.title
+      res.type('png').set('Cache-Control', cache)
+      if (cards.has(key)) return res.send(cards.get(key))
       const lines = Array.from(page.title).slice(0, 32)
       const label = en
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
@@ -259,21 +363,34 @@ export function publicPages(app) {
           )
           .join('') +
         '</g></svg>'
-      assets??=Promise.all([sharp('dist/mark.svg').resize(180).png().toBuffer(),sharp('dist/friends.svg').resize(610).png().toBuffer()])
-      const [art,friends]=await assets
-      const png=await sharp(Buffer.from(svg)).composite([{input:art,left:65,top:48},{input:friends,left:560,top:386}]).png().toBuffer()
-      check(content(kind,Number(raw),en)?.title===page.title,'Not found',404)
-      if(cards.size>=64)cards.delete(cards.keys().next().value)
-      cards.set(key,png)
+      assets ??= Promise.all([
+        sharp('dist/mark.svg').resize(180).png().toBuffer(),
+        sharp('dist/friends.svg').resize(610).png().toBuffer(),
+      ])
+      const [art, friends] = await assets
+      const png = await sharp(Buffer.from(svg))
+        .composite([
+          { input: art, left: 65, top: 48 },
+          { input: friends, left: 560, top: 386 },
+        ])
+        .png()
+        .toBuffer()
+      check(content(kind, Number(raw), en)?.title === page.title, 'Not found', 404)
+      if (cards.size >= 64) cards.delete(cards.keys().next().value)
+      cards.set(key, png)
       return res.send(png)
     }
-    const sourceLang=/[\u4e00-\u9fff]/u.test(page.body)?'zh':/^[\x00-\x7F]+$/.test(page.body)?'en':undefined
+    const sourceLang = /[\u4e00-\u9fff]/u.test(page.body)
+      ? 'zh'
+      : /^[\x00-\x7F]+$/.test(page.body)
+        ? 'en'
+        : undefined
     const structured = {
       '@context': 'https://schema.org',
       '@type': page.type,
-      inLanguage:sourceLang,
-      image:url+'.png',
-      mainEntityOfPage:url,
+      inLanguage: sourceLang,
+      image: url + '.png',
+      mainEntityOfPage: url,
       name: page.title,
       headline: page.title,
       text: page.body,
@@ -287,12 +404,12 @@ export function publicPages(app) {
     }
     const meta = `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(url)}">
  ${['zh', 'en'].map((l) => `<link rel="alternate" hreflang="${l}" href="${esc(origin + '/' + l + '/' + route)}">`).join('')}
- <link rel="alternate" hreflang="x-default" href="${esc(origin+'/zh/'+route)}">
- <meta property="og:type" content="${kind==='user'?'profile':'article'}"><meta property="og:site_name" content="OwQ"><meta property="og:locale" content="${en?'en_US':'zh_CN'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}">
+ <link rel="alternate" hreflang="x-default" href="${esc(origin + '/zh/' + route)}">
+ <meta property="og:type" content="${kind === 'user' ? 'profile' : 'article'}"><meta property="og:site_name" content="OwQ"><meta property="og:locale" content="${en ? 'en_US' : 'zh_CN'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}">
  <meta name="twitter:image" content="${esc(url)}.png"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}">
  <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(url)}.png"><meta name="twitter:card" content="summary_large_image">
  <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`
-    const html = (template??=readFileSync('dist/index.html', 'utf8'))
+    const html = (template ??= readFileSync('dist/index.html', 'utf8'))
       .replace('lang="zh-CN"', 'lang="' + lang + '"')
       .replace(/<title>.*?<\/title>/, () => meta)
       .replace(
@@ -300,6 +417,6 @@ export function publicPages(app) {
         () =>
           `<div id="root"><main><h1>${esc(page.title)}</h1><p>${esc(page.body)}</p>${page.links.map(([path, text]) => `<p><a href="/${lang}/${path}">${esc(text)}</a></p>`).join('')}</main></div>`,
       )
-    res.set({'Cache-Control':cache,'Content-Language':lang}).send(html)
+    res.set({ 'Cache-Control': cache, 'Content-Language': lang }).send(html)
   })
 }
