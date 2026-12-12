@@ -71,8 +71,15 @@ const methods = [
   ['direct', '自主交易', 'Direct'],
   ['escrow', '平台担保（测试）', 'Escrow (test)'],
 ]
+const preferences = (() => {
+  try {
+    return window.localStorage
+  } catch {
+    return {}
+  }
+})()
 function App() {
-  const [en, setEn] = useState(localStorage.lang === 'en'),
+  const [en, setEn] = useState(preferences.lang === 'en'),
     t = (zh, eng) => (en ? eng : zh)
   const [home, setHome] = useState(),
     [err, setError] = useState(''),
@@ -150,14 +157,14 @@ function App() {
   }, [])
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
-    localStorage.lang = en ? 'en' : 'zh'
+    preferences.lang = en ? 'en' : 'zh'
     document.title = t('OWQ.ai · 开放协作社区', 'OWQ.ai · Open collaboration')
   }, [en])
   useEffect(() => {
     let valid = true
     async function load() {
       let data = await api('home')
-      if (data.demo && !data.me && !localStorage.noDemo && valid) {
+      if (data.demo && !data.me && !preferences.noDemo && valid) {
         await api('auth/demo', {})
         data = await api('home')
       }
@@ -184,7 +191,7 @@ function App() {
     filterTag(s)
   }
   async function logout() {
-    localStorage.noDemo = '1'
+    preferences.noDemo = '1'
     await api('auth/logout', {})
     location.replace('/')
     location.reload()

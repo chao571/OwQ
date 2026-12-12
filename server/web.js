@@ -12,6 +12,10 @@ import { seed } from './seed.js'
 const app = express(),
   demo = env.DEMO === '1',
   secure = env.ORIGIN?.startsWith('https://') || false
+const preview = demo && env.CLOUD_PREVIEW === '1'
+const cookieOptions = preview
+  ? { path: '/', secure: true, sameSite: 'none', partitioned: true }
+  : { path: '/', secure, sameSite: 'lax' }
 if (demo) {
   check(sandbox)
   seed()
@@ -20,12 +24,22 @@ if (!sandbox) check(secure && !demo, 'HTTPS required')
 if (env.PROXY_HOPS) app.set('trust proxy', Number(env.PROXY_HOPS))
 app.use(
   helmet({
+    xFrameOptions: preview ? false : undefined,
     contentSecurityPolicy: {
       directives: {
         'upgrade-insecure-requests': secure ? [] : null,
         'default-src': ["'self'"],
         'object-src': ["'none'"],
-        'frame-ancestors': ["'none'"],
+        'frame-ancestors': preview
+          ? [
+              "'self'",
+              'https://chatgpt.com',
+              'https://*.chatgpt.com',
+              'https://*.chatgpt.site',
+              'https://chat.openai.com',
+              'app://-',
+            ]
+          : ["'none'"],
       },
     },
     strictTransportSecurity: secure ? undefined : false,
@@ -76,7 +90,7 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   let uid
   if (a === 'logout') {
     run('delete from sessions where id=?', req.sid)
-    res.clearCookie(sessionName, { path: '/', secure })
+    res.clearCookie(sessionName, cookieOptions)
     return res.json({})
   }
   if (a === 'demo' && demo) {
@@ -109,7 +123,7 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
     maxAge = 14 * 86400000
   run('delete from sessions where id=? or expires<=?', req.sid, Date.now())
   run('insert into sessions(id,user,expires) values(?,?,?)', hash(sid), uid, Date.now() + maxAge)
-  res.cookie(sessionName, sid, { maxAge, secure, httpOnly: true, sameSite: 'lax', path: '/' })
+  res.cookie(sessionName, sid, { maxAge, httpOnly: true, ...cookieOptions })
   res.json({ id: uid })
 })
 oauth(app)

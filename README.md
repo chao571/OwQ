@@ -75,3 +75,5 @@ npm audit
 - `server/web.js` 提供认证、需求、权限、附件、活动与结算协调。`store.js` 定义主站 SQLite 表、权限范围与查询。
 - `server/connect.js` 连接 GitHub 与可选模型服务。`payments.js` 管理独立 SQLite 账本与 SHKeeper 通信。`review.js` 只供支付运维本地复核。
 - `test/` 包含接口、浏览器和第三方协议测试。示例头像来源见 [素材说明](ASSETS.md)。
+
+云端内嵌演示使用 `CLOUD_PREVIEW=1 HOST=0.0.0.0 DATA_DIR=data/preview npm run dev`，需通过 HTTPS 预览网关访问。仅演示模式允许指定的 ChatGPT 预览来源和分区 Cookie。
