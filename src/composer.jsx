@@ -10,7 +10,7 @@ import {
   Link2,
   Tags,
   X,
-  Gift,
+  Coins,
 } from 'lucide-react'
 import { Dialog, api, useApp, readFile } from './common'
 
@@ -184,6 +184,7 @@ export function Composer() {
     [file, attach] = useState()
   const [edit, setEdit] = useState(''),
     [options, setOptions] = useState({})
+  const [dragging, setDragging] = useState(false)
   const input = useRef(),
     picker = useRef()
   const { links = {}, meta = {}, reward = {} } = options
@@ -240,22 +241,37 @@ export function Composer() {
   return (
     <>
       <div className="intro">
-        <img src="/friends.svg" className="flight" alt="" />
-        <h1>{t('想请大家帮你做什么？', 'What do you need help with?')}</h1>
+        <img src="/dawn.svg" className="dawn" width="210" height="80" alt="" />
+        <h1>{t('你想完成什么？', 'What can we do together?')}</h1>
         <p>
           {priv
             ? t('只有你邀请的人能看到这条需求。', 'Only people you invite can see this request.')
-            : t('把你的需求发给擅长使用 AI 的人。', 'Reach people who are skilled with AI.')}
+            : t('把需求发给擅长使用 AI 的人。', 'Share your request with people skilled in AI.')}
         </p>
       </div>
       <div
-        className="composer"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
+        className={'composer' + (dragging ? ' dragging' : '')}
+        onDragOver={(e) => {
+          if (!e.dataTransfer.types.includes('Files')) return
           e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setDragging(false)
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return
+          e.preventDefault()
+          setDragging(false)
           addFile(e.dataTransfer.files[0])
         }}
       >
+        {dragging && (
+          <div className="drop-target">
+            <Paperclip size={19} />
+            {t('松开添加附件，最大 2 MB', 'Drop a file up to 2 MB')}
+          </div>
+        )}
         <div className="attachments wrap">
           {file && (
             <button onClick={() => attach()} title={t('移除附件', 'Remove attachment')}>
@@ -283,11 +299,18 @@ export function Composer() {
           name="body"
           value={body}
           onChange={(e) => write(e.target.value)}
+          onPaste={(e) => {
+            const file = e.clipboardData?.files?.[0]
+            if (file && !e.clipboardData.getData('text/plain')) {
+              e.preventDefault()
+              addFile(file)
+            }
+          }}
           onKeyDown={keydown}
           disabled={busy}
           maxLength={8000}
           aria-label={t('需求描述', 'Your request')}
-          placeholder={t('描述你想完成的事…', 'Describe what you’d like to get done…')}
+          placeholder={t('写下你的想法或难题…', 'Describe what you’d like to get done…')}
         />
         <div className="actions row">
           <input
@@ -330,7 +353,7 @@ export function Composer() {
             className={'bounty' + (reward.mode ? ' active' : '')}
             onClick={() => setEdit('reward')}
           >
-            <Gift size={17} />
+            <Coins size={17} />
             {reward.mode ? '$' + reward.price : t('添加悬赏', 'Bounty')}
           </button>
           <div className="dropdown end">

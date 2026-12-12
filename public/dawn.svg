@@ -1,0 +1,22 @@
+<svg viewBox="0 0 210 80" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lacquer" x2=".3" y2="1">
+      <stop stop-color="#bd3c25"/>
+      <stop offset="1" stop-color="#e46642"/>
+    </linearGradient>
+    <filter id="grain" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="saturate" values="0" result="gray"/>
+      <feComposite in="gray" in2="SourceGraphic" operator="in" result="texture"/>
+      <feBlend in="texture" in2="SourceGraphic" mode="overlay"/>
+    </filter>
+  </defs>
+  <circle cx="105" cy="39" r="34" fill="url(#lacquer)"/>
+  <circle cx="105" cy="39" r="34" fill="url(#lacquer)" filter="url(#grain)" opacity=".68"/>
+  <g fill="#2f2d26">
+    <path d="M129 50c5-.5 11.1.7 14.7 4.7 3-1.1 6.2-.7 9.7-1.6 1.9-.5 3.4-1.5 5.6-2.9-3 5.4-9.8 4.7-13.5 6.5l-2.4 1.2c-3.8-4.4-7.7-6.4-14.1-7.9Z"/>
+    <path d="M153 34q6 1 10 6c2.6-3 6.5-5.8 13-6.5-5.3 2.4-8.6 4.4-12.5 9-3-1.4-4-5.1-10.5-8.5Z"/>
+    <path d="M184 27q4 .6 6 3.1 1.8-2.6 8.2-3.8-3.9 1.8-7.7 6.1Z"/>
+    <path d="M108 60q4-1 7 2 4-2.6 9-2-5 1-9 4z"/>
+  </g>
+</svg>

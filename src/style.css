@@ -9,7 +9,7 @@
     sans-serif;
   color: #1d1d1b;
   background: var(--paper);
-  --paper: #fdfcf9;
+  --paper: #fbf9f6;
   --ink: #222220;
   --muted: #757571;
   --line: #e8e7e3;
@@ -102,7 +102,7 @@ strong {
 .ico {
   width: 32px;
   height: 32px;
-  color: #4c5263;
+  color: #605b52;
   border-radius: 8px;
 }
 .ico:hover,
@@ -115,7 +115,7 @@ strong {
   height: 100%;
 }
 .tabs button {
-  color: #606476;
+  color: #64615c;
   font-weight: 500;
   position: relative;
   height: 100%;
@@ -143,7 +143,7 @@ button.selected:after {
   height: 37px;
   width: 24%;
   padding: 0 10px 0 13px;
-  color: #868b99;
+  color: #696661;
   gap: 8px;
 }
 .search:focus-within {
@@ -156,10 +156,10 @@ button.selected:after {
   width: 100%;
   min-width: 20px;
   font-size: 13px;
-  color: #242636;
+  color: var(--ink);
 }
 .search input::placeholder {
-  color: #9296a3;
+  color: #817d75;
 }
 kbd {
   font: 12px inherit;
@@ -227,7 +227,7 @@ kbd {
 }
 .outline {
   background: white;
-  border: 1px solid #dfe0e8;
+  border: 1px solid #dfddd8;
 }
 .outline:hover {
   border-color: #bdb0ff;
@@ -246,7 +246,7 @@ kbd {
 }
 .bar {
   height: 46px;
-  border-bottom: 1px solid #e0e2eb;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 16px;
   align-items: flex-start;
 }
@@ -258,7 +258,7 @@ kbd {
 }
 .options {
   gap: 12px;
-  color: #656979;
+  color: #67645c;
   font-size: 13px;
 }
 .options .dropdown > button {
@@ -268,7 +268,7 @@ kbd {
 .options .dropdown:last-child > button {
   background: white;
   padding: 0 11px;
-  border: 1px solid #e1e3eb;
+  border: 1px solid #e3e0da;
   border-radius: 8px;
 }
 .dropdown {
@@ -331,13 +331,13 @@ kbd {
 }
 .meta {
   gap: 9px;
-  color: #9498a6;
+  color: #79766e;
   font-size: 13px;
 }
 .person {
   gap: 9px;
   min-width: 0;
-  color: #303340;
+  color: #403e39;
 }
 .person b {
   white-space: nowrap;
@@ -368,7 +368,7 @@ kbd {
   font-size: 13px;
 }
 .save {
-  color: #8c91a0;
+  color: #817e75;
   margin: 0 -6px;
 }
 .card h2 {
@@ -379,7 +379,7 @@ kbd {
   overflow-wrap: anywhere;
 }
 .card p {
-  color: #64687a;
+  color: #64635e;
   line-height: 1.7;
   white-space: nowrap;
   overflow: hidden;
@@ -405,7 +405,7 @@ kbd {
   background: #eeebff;
 }
 .participants {
-  color: #797e8e;
+  color: #736f68;
   font-size: 13px;
   gap: 8px;
   white-space: nowrap;
@@ -457,7 +457,7 @@ kbd {
 }
 .actor a {
   font-weight: 600;
-  color: #303340;
+  color: #403e39;
   margin-right: 3px;
 }
 .subject {
@@ -569,7 +569,7 @@ small,
   padding: 10px 12px;
   min-width: 0;
   background: white;
-  border: 1px solid #dfe1e9;
+  border: 1px solid #dfddd8;
   border-radius: 9px;
   font-weight: 400;
   line-height: 1.55;

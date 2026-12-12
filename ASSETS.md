@@ -1,6 +1,10 @@
 # 素材来源
 
-品牌标记、纸飞机协作插画和示例成果插画使用本项目绘制的 SVG。Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
+OwQ 字标、日出飞鸟和示例成果使用项目绘制的 SVG。水墨山景由 OpenAI 图像工具为本项目生成，以 WebP 存放在 `public/lake.webp`，首页与公开分享图共用。所有图像由本站提供。
+
+中文标题使用 [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Serif) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2017–2024 Adobe，遵循 [SIL Open Font License 1.1](public/song-LICENSE.txt)。
+
+Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
 
 演示头像来自 [Unsplash](https://unsplash.com/license)，本地保存为小尺寸 JPEG。示例姓名与活动均为虚构，照片人物与站点无关。下列编号对应 public/faces 下的文件名。
 

@@ -3,8 +3,6 @@ import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-  Compass,
-  PanelsTopLeft,
   Bookmark,
   Search,
   Plus,
@@ -17,9 +15,6 @@ import {
   Activity,
   X,
   Check,
-  Layers,
-  Coins,
-  HeartHandshake,
   LogOut,
   UserRound,
   CircleHelp,
@@ -48,14 +43,14 @@ import './round.css'
 import { Composer } from './composer'
 import './home.css'
 const nav = [
-  ['explore', Compass, '探索', 'Explore'],
-  ['mine', PanelsTopLeft, '我的协作', 'Workspace'],
-  ['saved', Bookmark, '我的收藏', 'Saved'],
+  ['explore', '探索', 'Explore'],
+  ['mine', '我的协作', 'Workspace'],
+  ['saved', '我的收藏', 'Saved'],
 ]
 const tabs = [
-  ['', Layers, '全部需求', 'All requests'],
-  ['paid', Coins, '有悬赏', 'Bounties'],
-  ['free', HeartHandshake, '免费协作', 'Volunteer'],
+  ['', '全部需求', 'All requests'],
+  ['paid', '有悬赏', 'Bounties'],
+  ['free', '免费协作', 'Volunteer'],
 ]
 const sorts = [
   ['', '最新发布', 'Newest'],
@@ -254,6 +249,7 @@ function App() {
   return (
     <Context.Provider value={ctx}>
       <div className={busy ? 'shell busy' : 'shell'}>
+        {scope === 'home' && <div className="landscape" aria-hidden="true" />}
         <header className="mast row">
           <a
             href="/"
@@ -263,23 +259,22 @@ function App() {
               navigate('home')
             }}
           >
-            <img width="78" src="/mark.svg" alt="OwQ" />
+            <img width="82" src="/mark.svg" alt="OwQ" />
           </a>
-          <nav className="end">
+          <nav>
             {nav
               .filter(([key]) => key === 'explore' || key === 'mine')
-              .map(([key, Icon, zh, eng]) => (
+              .map(([key, zh, eng]) => (
                 <button
                   key={key}
                   aria-current={scope === key ? 'page' : undefined}
                   onClick={() => navigate(key)}
                 >
-                  <Icon size={18} />
                   {t(zh, eng)}
                 </button>
               ))}
           </nav>
-          <div className="tools row">
+          <div className="tools row end">
             {me && (
               <button
                 className="ico bell"
@@ -341,7 +336,7 @@ function App() {
         {scope !== 'home' && (
           <main className="directory">
             <div className="row pageTitle">
-              <h1>{t(...nav.find((n) => n[0] === scope).slice(2))}</h1>
+              <h1>{t(...nav.find((n) => n[0] === scope).slice(1))}</h1>
               <button className="primary end" onClick={() => navigate('home')}>
                 <Plus size={17} />
                 {t('发布需求', 'Post request')}
@@ -471,7 +466,7 @@ function Feed({ scope, q, tag }) {
     <section className="feed">
       <div className="bar row">
         <div className="tabs">
-          {tabs.map(([key, I, zh, en]) => (
+          {tabs.map(([key, zh, en]) => (
             <button
               key={key}
               onClick={() => {
@@ -479,9 +474,9 @@ function Feed({ scope, q, tag }) {
                 setMethod('')
                 page(0)
               }}
+              aria-pressed={tab === key}
               className={tab === key ? 'selected' : ''}
             >
-              <I size={17} />
               {t(zh, en)}
             </button>
           ))}

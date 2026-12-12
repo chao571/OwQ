@@ -145,6 +145,36 @@ function content(kind, id, en) {
     }
   }
 }
+// Reuse only the static backdrop. Visibility checks and titles stay per request.
+let cardBackdrop
+async function shareBackdrop() {
+  if (cardBackdrop) return cardBackdrop
+  const [mark, dawn, lake] = await Promise.all([
+    sharp('dist/mark.svg').resize(130).png().toBuffer(),
+    sharp('dist/dawn.svg').resize(230).png().toBuffer(),
+    sharp('dist/lake.webp').resize(1200, 415, { fit: 'fill' }).png().toBuffer(),
+  ])
+  const mist = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop offset=".43" stop-color="#fbf9f6"/>
+      <stop offset=".74" stop-color="#fbf9f6" stop-opacity="0"/>
+    </linearGradient>
+    <rect width="1200" height="630" fill="url(#mist)"/>
+  </svg>`)
+  cardBackdrop = await sharp({
+    create: { width: 1200, height: 630, channels: 3, background: '#fbf9f6' },
+  })
+    .composite([
+      { input: lake, left: 0, top: 215 },
+      { input: mist },
+      { input: mark, left: 68, top: 46 },
+      { input: dawn, left: 909, top: 45 },
+    ])
+    .png()
+    .toBuffer()
+  return cardBackdrop
+}
+
 export function publicPages(app) {
   app.get('/api/transparency', async (req, res) => res.json(await community()))
   app.get('/api/preview/:id', (req, res) => {
@@ -206,38 +236,41 @@ export function publicPages(app) {
     const title = page.title + ' · OwQ',
       description = page.body.slice(0, 170)
     if (image) {
-      const lines = Array.from(page.title).slice(0, 32)
+      // Keep short titles on one line and balance longer titles around a word break.
+      const letters = Array.from(page.title)
+      if (letters.length > 38) letters.splice(37, Infinity, '…')
+      const middle = Math.ceil(letters.length / 2)
+      const lines = [letters.join('')]
+      if (letters.length > 19) {
+        const spaces = letters
+          .map((letter, i) => (letter === ' ' ? i : -1))
+          .filter((i) => i >= letters.length - 19 && i <= 19 && Math.abs(i - middle) <= 4)
+        const split = spaces.sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0] ?? middle
+        lines[0] = letters.slice(0, split).join('').trim()
+        lines.push(letters.slice(split).join('').trim())
+      }
       const label = en
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
         : { post: '协作需求', work: '社区成果', user: '创作者' }
       const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#fdfcf9"/><g font-family="sans-serif" fill="#20201e" font-weight="bold"><text x="74" y="205" font-size="34" fill="#cc5324">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><g font-family="serif" fill="#24201b"><text x="70" y="182" font-family="sans-serif" font-size="28" fill="#a33a25">' +
         label[kind] +
         '  #' +
         raw +
         '</text>' +
-        [0, 1]
+        lines
           .map(
-            (i) =>
-              '<text x="72" y="' +
-              (302 + i * 72) +
-              '" font-size="54">' +
-              esc(lines.slice(i * 16, i * 16 + 16).join('')) +
-              '</text>',
+            (line, i) =>
+              '<text x="72" y="' + (266 + i * 70) + '" font-size="51">' + esc(line) + '</text>',
           )
           .join('') +
         '</g></svg>'
-      const art = await sharp('dist/mark.svg').resize(180).png().toBuffer()
-      const friends = await sharp('dist/friends.svg').resize(610).png().toBuffer()
       return res
         .type('png')
         .set('Cache-Control', 'public,max-age=600')
         .send(
-          await sharp(Buffer.from(svg))
-            .composite([
-              { input: art, left: 65, top: 48 },
-              { input: friends, left: 560, top: 386 },
-            ])
+          await sharp(await shareBackdrop())
+            .composite([{ input: Buffer.from(svg) }])
             .png()
             .toBuffer(),
         )

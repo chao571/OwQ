@@ -23,6 +23,31 @@ try {
   const click = (p, s) => p.getByRole('button', { name: s, exact: true }).click()
   const fill = (p, name, v) => p.locator('dialog [name="' + name + '"]').fill(v)
   const draft = a.locator('.composer textarea')
+  await a.evaluate(async () => {
+    await document.fonts.load('40px "OwQ Song"', '你想完成什么？')
+    await document.querySelector('.dawn').decode()
+    const lake = new Image()
+    lake.src = '/lake.webp'
+    await lake.decode()
+  })
+  const transfer = await a.evaluateHandle(() => {
+    const items = new DataTransfer()
+    items.items.add(new File(['example'], 'example.txt', { type: 'text/plain' }))
+    return items
+  })
+  await draft.dispatchEvent('dragover', { dataTransfer: transfer })
+  await a.locator('.drop-target').waitFor()
+  await draft.dispatchEvent('drop', { dataTransfer: transfer })
+  await a.locator('.attachments button').filter({ hasText: 'example.txt' }).click()
+  await draft.evaluate(
+    (el, data) =>
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      ),
+    transfer,
+  )
+  await a.locator('.attachments button').filter({ hasText: 'example.txt' }).click()
+  await transfer.dispose()
   await draft.fill('帮我把这张照片变成黑白线稿')
   await draft.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await click(a, '探索')
