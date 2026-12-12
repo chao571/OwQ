@@ -68,7 +68,7 @@ test('private request and attachment permissions across list, notifications and 
   await bob(path + '/submit', { body: 'solution' })
   assert.equal((await guest('users/2')).count, 0)
   assert.equal((await guest('home')).recent.length, 0)
-  assert.deepEqual((await alice('home')).bubbles,[])
+  assert.deepEqual((await alice('home')).bubbles, [])
   assert.equal((await alice('home')).inbox.length, 1)
 })
 test('all three paths, non-exclusive participation, duplicate clicks and reward records', async () => {
@@ -289,7 +289,15 @@ test('concurrent escrow decisions cannot produce two transfers', async () => {
   const closed = await alice(path)
   assert.equal(closed.order.entries.filter((e) => e.state === 'sending').length, 1)
   assert.equal(closed.order.state, closed.accepted ? 'paid' : 'refunded')
-  assert.equal(closed.events.filter((e) => ['accept', 'cancel'].includes(e.kind)).length, 1)
+  // Acceptance precedes both competing requests. Only award and cancel settle the order.
+  assert.equal(closed.events.filter((e) => e.kind === 'accept').length, 1)
+  assert.deepEqual(
+    closed.events.filter((e) => ['award', 'cancel'].includes(e.kind)).map((e) => e.kind),
+    [closed.accepted ? 'award' : 'cancel'],
+  )
+  assert.equal(closed.order.payouts.length, 1)
+  assert.equal(closed.order.payouts[0].cents, 1500)
+  assert.equal(closed.order.payouts[0].event, closed.accepted)
 })
 test('multiple recognitions, branches and one explicit recipient', async () => {
   const carol = user()
