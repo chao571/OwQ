@@ -12,7 +12,7 @@ import {
   X,
   Coins,
 } from 'lucide-react'
-import { Dialog, api, useApp, readFile } from './common'
+import { Avatar, Dialog, api, useApp, readFile } from './common'
 
 function autoTitle(text) {
   const first = text.split(/\n|(?<=[。！？])|(?<=[.!?])\s/, 1)[0].trim()
@@ -177,6 +177,36 @@ function Options({ kind, details, save, dismiss }) {
   )
 }
 
+function Audience({ priv }) {
+  const { home, t } = useApp()
+  if (priv)
+    return (
+      <p className="audience">
+        <LockKeyhole size={15} />
+        {t('仅你和受邀成员可见，发布后可邀请。', 'Only you and invited members can see this request.')}
+      </p>
+    )
+  const contributors = [
+    ...new Map(
+      home.recent
+        .filter((e) => e.kind === 'submit' && e.user.id !== home.me?.id && e.user.avatar)
+        .map((e) => [e.user.id, e.user]),
+    ).values(),
+  ].slice(0, 3)
+  return (
+    <p className="audience public">
+      {contributors.length > 0 && (
+        <span className="portraits" aria-hidden="true">
+          {contributors.map((user) => (
+            <Avatar user={user} key={user.id} size={24} />
+          ))}
+        </span>
+      )}
+      {t('发布给擅长使用 AI 的人', 'Share with people who use AI to help')}
+    </p>
+  )
+}
+
 export function Composer() {
   const { t, home, auth, menu, open, run, busy, go, notify } = useApp()
   const [body, write] = useState(''),
@@ -241,13 +271,8 @@ export function Composer() {
   return (
     <>
       <div className="intro">
-        <img src="/dawn.svg" className="dawn" width="210" height="80" alt="" />
-        <h1>{t('你想完成什么？', 'What can we do together?')}</h1>
-        <p>
-          {priv
-            ? t('只有你邀请的人能看到这条需求。', 'Only people you invite can see this request.')
-            : t('把需求发给擅长使用 AI 的人。', 'Share your request with people skilled in AI.')}
-        </p>
+        <img src="/symbol.svg" className="symbol" width="68" height="51" alt="" />
+        <h1>{t('今天想完成什么？', 'What can we do together?')}</h1>
       </div>
       <div
         className={'composer' + (dragging ? ' dragging' : '')}
@@ -309,8 +334,9 @@ export function Composer() {
           onKeyDown={keydown}
           disabled={busy}
           maxLength={8000}
+          aria-describedby="audience"
           aria-label={t('需求描述', 'Your request')}
-          placeholder={t('写下你的想法或难题…', 'Describe what you’d like to get done…')}
+          placeholder={t('描述你的需求…', 'Describe what you need…')}
         />
         <div className="actions row">
           <input
@@ -353,7 +379,7 @@ export function Composer() {
             className={'bounty' + (reward.mode ? ' active' : '')}
             onClick={() => setEdit('reward')}
           >
-            <Coins size={17} />
+            <Coins size={18} />
             {reward.mode ? '$' + reward.price : t('添加悬赏', 'Bounty')}
           </button>
           <div className="dropdown end">
@@ -388,20 +414,20 @@ export function Composer() {
             title={t('发布需求', 'Post request')}
             onClick={publish}
           >
-            <ArrowUp size={23} />
+            <ArrowUp size={22} />
           </button>
+        </div>
+      </div>
+      <div className="context" aria-live="polite">
+        <div id="audience">
+          <Audience priv={priv} />
         </div>
         <span className="keyboard-note">
           {t('Enter 发布 · Shift + Enter 换行', 'Enter to post · Shift + Enter for a new line')}
         </span>
       </div>
       {priv ? (
-        <small>
-          {t(
-            '发布后按用户名邀请成员。外部链接需单独设置权限。',
-            'Invite members after posting. Protect external links at the source.',
-          )}
-        </small>
+        <small>{t('外部链接需单独设置访问权限。', 'Protect external links at the source.')}</small>
       ) : (
         (home.ai || home.decision) && (
           <small>

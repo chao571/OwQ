@@ -1,8 +1,8 @@
 # 素材来源
 
-OwQ 字标、日出飞鸟和示例成果使用项目绘制的 SVG。水墨山景由 OpenAI 图像工具为本项目生成，以 WebP 存放在 `public/lake.webp`，首页与公开分享图共用。所有图像由本站提供。
+OwQ 字标、四环图形和示例成果使用项目绘制的 SVG。首页和公开分享图使用纯色底。所有图像由本站提供。
 
-中文标题使用 [Noto Serif CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Serif) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2017–2024 Adobe，遵循 [SIL Open Font License 1.1](public/song-LICENSE.txt)。
+中文标题使用 [Noto Sans CJK SC Medium](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2014–2021 Adobe，遵循 [SIL Open Font License 1.1](public/heading-LICENSE.txt)。
 
 Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
 

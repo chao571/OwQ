@@ -249,7 +249,6 @@ function App() {
   return (
     <Context.Provider value={ctx}>
       <div className={busy ? 'shell busy' : 'shell'}>
-        {scope === 'home' && <div className="landscape" aria-hidden="true" />}
         <header className="mast row">
           <a
             href="/"
@@ -259,7 +258,7 @@ function App() {
               navigate('home')
             }}
           >
-            <img width="82" src="/mark.svg" alt="OwQ" />
+            <img width="71" src="/mark.svg" alt="OwQ" />
           </a>
           <nav>
             {nav
@@ -291,7 +290,7 @@ function App() {
               </button>
             )}
             {me ? (
-              <Drop name="account" className="avatarButton" label={<Avatar size={34} user={me} />}>
+              <Drop name="account" className="avatarButton" label={<Avatar size={32} user={me} />}>
                 <div className="menuTitle">
                   {me.name}
                   {demo && me.name.startsWith('Mika_') && (
@@ -385,7 +384,6 @@ function App() {
           <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
             <Globe size={15} />
             {t('简体中文', 'English')}
-            <ChevronDown size={13} />
           </button>
         </footer>
         {Object.hasOwn(panels, view) && <React.Fragment key={route}>{panels[view]}</React.Fragment>}

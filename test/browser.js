@@ -24,12 +24,13 @@ try {
   const fill = (p, name, v) => p.locator('dialog [name="' + name + '"]').fill(v)
   const draft = a.locator('.composer textarea')
   await a.evaluate(async () => {
-    await document.fonts.load('40px "OwQ Song"', '你想完成什么？')
-    await document.querySelector('.dawn').decode()
-    const lake = new Image()
-    lake.src = '/lake.webp'
-    await lake.decode()
+    const fonts = await document.fonts.load('500 36px "OwQ Sans"', '今天想完成什么？')
+    if (!fonts.length) throw new Error('Missing heading font')
+    await document.querySelector('.symbol').decode()
   })
+  assert.equal(await a.locator('.landscape, .dawn').count(), 0)
+  assert.equal(await a.locator('.audience .avatar').count(), 3)
+  assert.equal(await a.locator('.intro h1').innerText(), '今天想完成什么？')
   const transfer = await a.evaluateHandle(() => {
     const items = new DataTransfer()
     items.items.add(new File(['example'], 'example.txt', { type: 'text/plain' }))
@@ -49,6 +50,7 @@ try {
   await a.locator('.attachments button').filter({ hasText: 'example.txt' }).click()
   await transfer.dispose()
   await draft.fill('帮我把这张照片变成黑白线稿')
+  await a.locator('.keyboard-note').waitFor()
   await draft.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
   await click(a, '探索')
   await a.locator('article').first().waitFor()
@@ -139,6 +141,11 @@ try {
   }
   await click(b, '公开')
   await click(b, '私有，仅邀请成员')
+  await b
+    .locator('#audience')
+    .getByText(/仅你和受邀成员可见/)
+    .waitFor()
+  assert.equal(await b.locator('.audience .avatar').count(), 0)
   await b.locator('.composer textarea').fill('私有附件测试')
   await b
     .locator('.composer input[type=file]')

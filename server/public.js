@@ -145,36 +145,6 @@ function content(kind, id, en) {
     }
   }
 }
-// Reuse only the static backdrop. Visibility checks and titles stay per request.
-let cardBackdrop
-async function shareBackdrop() {
-  if (cardBackdrop) return cardBackdrop
-  const [mark, dawn, lake] = await Promise.all([
-    sharp('dist/mark.svg').resize(130).png().toBuffer(),
-    sharp('dist/dawn.svg').resize(230).png().toBuffer(),
-    sharp('dist/lake.webp').resize(1200, 415, { fit: 'fill' }).png().toBuffer(),
-  ])
-  const mist = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
-    <linearGradient id="mist" x2="0" y2="1">
-      <stop offset=".43" stop-color="#fbf9f6"/>
-      <stop offset=".74" stop-color="#fbf9f6" stop-opacity="0"/>
-    </linearGradient>
-    <rect width="1200" height="630" fill="url(#mist)"/>
-  </svg>`)
-  cardBackdrop = await sharp({
-    create: { width: 1200, height: 630, channels: 3, background: '#fbf9f6' },
-  })
-    .composite([
-      { input: lake, left: 0, top: 215 },
-      { input: mist },
-      { input: mark, left: 68, top: 46 },
-      { input: dawn, left: 909, top: 45 },
-    ])
-    .png()
-    .toBuffer()
-  return cardBackdrop
-}
-
 export function publicPages(app) {
   app.get('/api/transparency', async (req, res) => res.json(await community()))
   app.get('/api/preview/:id', (req, res) => {
@@ -252,25 +222,30 @@ export function publicPages(app) {
       const label = en
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
         : { post: '协作需求', work: '社区成果', user: '创作者' }
-      const svg =
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><g font-family="serif" fill="#24201b"><text x="70" y="182" font-family="sans-serif" font-size="28" fill="#a33a25">' +
-        label[kind] +
-        '  #' +
-        raw +
-        '</text>' +
-        lines
-          .map(
-            (line, i) =>
-              '<text x="72" y="' + (266 + i * 70) + '" font-size="51">' + esc(line) + '</text>',
-          )
-          .join('') +
-        '</g></svg>'
+      const heading = lines
+        .map(
+          (line, i) =>
+            `<text x="68" y="${(lines.length === 1 ? 332 : 297) + i * 72}" font-size="51" font-weight="bold">${esc(line)}</text>`,
+        )
+        .join('')
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+        <rect width="1200" height="630" fill="#fafaf9"/>
+        <g font-family="sans-serif" fill="#1c1c1e">
+          <text x="1130" y="94" font-size="28" text-anchor="end" fill="#646467">${label[kind]} · #${raw}</text>
+          ${heading}
+          <path stroke="#dededc" d="M70 496H1130"/>
+          <text x="70" y="563" font-size="27" fill="#646467">${en ? 'Open collaboration with AI' : '开放 AI 协作社区'}</text>
+        </g>
+      </svg>`
       return res
         .type('png')
         .set('Cache-Control', 'public,max-age=600')
         .send(
-          await sharp(await shareBackdrop())
-            .composite([{ input: Buffer.from(svg) }])
+          await sharp(Buffer.from(svg))
+            .composite([
+              { input: 'dist/symbol.svg', left: 58, top: 36 },
+              { input: 'dist/mark.svg', left: 188, top: 51 },
+            ])
             .png()
             .toBuffer(),
         )

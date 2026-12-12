@@ -7,12 +7,12 @@
     'Microsoft YaHei',
     'Noto Sans CJK SC',
     sans-serif;
-  color: #1d1d1b;
+  color: var(--ink);
   background: var(--paper);
-  --paper: #fbf9f6;
-  --ink: #222220;
+  --paper: #fafaf9;
+  --ink: #1c1c1e;
   --muted: #757571;
-  --line: #e8e7e3;
+  --line: #e8e8e6;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }

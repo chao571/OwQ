@@ -1,5 +1,5 @@
-Noto Serif CJK SC (subset)
-© 2017-2024 Adobe (http://www.adobe.com/).
+Noto Sans CJK SC Medium (subset)
+© 2014-2021 Adobe (http://www.adobe.com/).
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.
