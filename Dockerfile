@@ -15,14 +15,14 @@ COPY --chown=node:node server/common.js ./server/
 USER node
 
 FROM base AS payments
-COPY --chown=node:node server/payments.js server/review.js ./server/
+COPY --chown=node:node server/payments.js server/allocation.js server/review.js ./server/
 ENV PAY_HOST=0.0.0.0
 CMD ["node","server/payments.js"]
 
 FROM base AS web
 ENV XDG_CACHE_HOME=/tmp
 COPY --from=build /app/NotoSansCJKsc-Regular.otf /app/server/OFL.txt /usr/local/share/fonts/
-COPY --chown=node:node server/web.js server/connect.js server/store.js server/seed.js server/public.js server/storage.js server/automation.js server/moderate.js server/showcase.js ./server/
+COPY --chown=node:node server/web.js server/jobs.js server/models.js server/discovery.js server/allocation.js server/connect.js server/store.js server/seed.js server/public.js server/storage.js server/automation.js server/moderate.js server/showcase.js ./server/
 COPY --chown=node:node --from=build /app/dist ./dist
 ENV HOST=0.0.0.0
 CMD ["node","server/web.js"]

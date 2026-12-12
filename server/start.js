@@ -19,7 +19,7 @@ function end(code) {
 for (const service of ['payments', 'web']) {
   const childEnv = { ...env }
   for (const key of Object.keys(childEnv))
-    if (key.startsWith('SHK_') || (service === 'payments' && /^(GH_|AI_)/.test(key)))
+    if (key.startsWith('SHK_') || (service === 'payments' && /^(GH_|AI_|DECISION_|CF_|S3_)/.test(key)))
       delete childEnv[key]
   const c = spawn(process.execPath, ['server/' + service + '.js'], { env: childEnv, stdio: 'inherit' })
   children.push(c)

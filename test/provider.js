@@ -2,11 +2,38 @@ const objects = new Map()
 // No live credentials or upstream network calls in tests.
 const original = global.fetch
 const payouts = new Map()
+let head = 0
 global.fetch = async (input, opts = {}) => {
   const url = new URL(input.url || input)
   if (url.hostname === '127.0.0.1') return original(input, opts)
   const json = (data) => Response.json(data)
   const fn = url.pathname
+  if (url.hostname === 'api.cloudflare.com') {
+    const body = JSON.parse(opts.body)
+    if (
+      fn !== '/client/v4/accounts/' + 'a'.repeat(32) + '/ai/run/@cf/cloudflare/clef-flash' ||
+      opts.headers.Authorization !== 'Bearer mock-clef' ||
+      body.model !== 'clef-flash' ||
+      body.messages ||
+      body.state.title !== 'Classify me' ||
+      opts.body.includes('Never transmit') ||
+      body.questions.risk.type !== 'noul' ||
+      !body.questions.topic.criteria.Development
+    )
+      throw Error('Invalid Clef request')
+    return json({
+      success: true,
+      result: {
+        usage: { input_tokens: 200, output_tokens: 0 },
+        answers: {
+          risk: { type: 'noul', noul: 0.04 },
+          topic: { type: 'choice', choice: 'Development', confidence: 0.9 },
+          related: { type: 'choice', choice: 'none', confidence: 0.9 },
+          duplicate: { type: 'noul', noul: 0.2 },
+        },
+      },
+    })
+  }
   if (url.hostname === 'decision.test')
     return json({
       choices: [
@@ -22,10 +49,14 @@ global.fetch = async (input, opts = {}) => {
     input.headers.get('authorization')?.startsWith('AWS4-HMAC-SHA256')
   ) {
     if (input.method === 'PUT') objects.set(fn, await input.arrayBuffer())
+    if (process.env.TEST_CORRUPT && input.method === 'GET') return new Response('changed')
     return new Response(objects.get(fn))
   }
   if (url.hostname === 'ai.test' && fn === '/v1/chat/completions')
-    return json({ choices: [{ message: { content: 'Plan' } }] })
+    return json({
+      choices: [{ message: { content: 'Plan' } }],
+      usage: { prompt_tokens: 100, completion_tokens: 25 },
+    })
   if (url.hostname === 'github.com' && fn === '/login/oauth/access_token')
     return json({ access_token: 'mock-user' })
   if (url.hostname === 'api.github.com' && opts.headers.Authorization === 'Bearer mock-user') {
@@ -44,7 +75,7 @@ global.fetch = async (input, opts = {}) => {
       return json({
         base: { repo: { id: 33 } },
         user: { id: fn.endsWith('/42') ? 567 : 7 },
-        head: { sha: 'a'.repeat(40) },
+        head: { sha: (process.env.TEST_PR && fn.endsWith('/42') && head++ ? 'b' : 'a').repeat(40) },
         state: 'open',
       })
     if (fn.endsWith('/check-runs'))
@@ -58,6 +89,8 @@ global.fetch = async (input, opts = {}) => {
       const data = JSON.parse(opts.body)
       if (payouts.has(data.external_id)) throw Error('duplicate')
       payouts.set(data.external_id, data)
+      if (process.env.TEST_DISCONNECT && payouts.size === 1)
+        throw Error('Connection lost after gateway accepted payout')
       return json({ task_id: 'test-task' })
     }
     if (opts.headers['X-Shkeeper-Api-Key'] === process.env.SHK_KEY) {
@@ -70,7 +103,7 @@ global.fetch = async (input, opts = {}) => {
       if (fn.endsWith('/payout/status'))
         return json({
           ...payouts.get(url.searchParams.get('external_id')),
-          txid: 'payout-tx',
+          txid: process.env.TEST_SPLIT ? 'tx-' + url.searchParams.get('external_id') : 'payout-tx',
           crypto: 'ETH-USDT',
           status: 'SUCCESS',
         })
