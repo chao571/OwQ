@@ -140,6 +140,8 @@ export async function assist(post, action, data, language, { user, validate, val
   const goal = {
     classify:
       'Classify the request, compare with peers and assess spam risk. Return only JSON {"tags":["short topic"],"risk":"low" or "review","related":peer id or null,"duplicate":boolean}.',
+    polish:
+      'Rewrite this request clearly and concisely without inventing facts. Return only the revised text.',
     summary: 'Summarize the discussion and unresolved questions. Cite event ids.',
     dispute:
       'Identify evidence and missing information for human review. Do not assign blame, payment or penalties.',
@@ -170,7 +172,7 @@ export async function assist(post, action, data, language, { user, validate, val
   )
   const tier = low ? 'DECISION' : 'AI',
     date = day()
-  const cache = hash(JSON.stringify([post, action, url, body]))
+  const cache = hash(JSON.stringify([post, action, url, body, ...(action === 'polish' ? [user] : [])]))
   run('insert or ignore into ai_daily(day,tier) values(?,?)', date, tier)
   const existing = one('select value from ai_cache where key=? and expires>?', cache, Date.now())
   if (existing || pending.has(cache)) {
@@ -203,7 +205,7 @@ export async function assist(post, action, data, language, { user, validate, val
       const value = useClef ? decode(result, data) : result.choices?.[0]?.message?.content
       check(typeof value === 'string' && value.trim() && value.length <= 16000)
       validate?.(value)
-      if (!valid || valid())
+      if (action !== 'polish' && (!valid || valid()))
         run(
           'insert or replace into ai_cache values(?,?,?,?)',
           cache,

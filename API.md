@@ -4,11 +4,48 @@
 
 ## 首页与通知
 
-`GET /api/home` 新增 `bubbles` 数组，按创建时间和需求 ID 倒序返回至多六条公开、未隐藏且开放的需求。每项只有 `id` 和 `title`。示例仅用于补齐首页的写作提示，不进入数据库或统计。
+`GET /api/home` 新增 `bubbles` 数组，按创建时间和需求 ID 倒序返回至多六条公开、未隐藏且开放的需求。每项只有 `id` 和 `title`。仅为兼容旧客户端保留。现在首页使用 `GET /api/posts?scope=home&status=open`。
 
 动态和通知列表 `recent` 与 `inbox` 每项新增 `private`、`result`、`recipient` 与 `cents`。提交、采纳和指定奖励的 `result` 指向对应成果事件。采纳和奖励的 `recipient` 是该成果作者 ID。奖励金额 `cents` 为整数美分，表示分配，到账情况以账本为准。不适用或关联成果不可见时对应字段为空。私有成果只能在原需求内查看。
 
+## GitHub 账号与交付
+
+所有路径均为同源路径。`/post/:id`、`/work/:id`、`/user/:id`、`/explore`、`/mine`、`/saved`、`/account`、`/transparency` 为客户端页面。公开分享保留 `/zh/` 与 `/en/` 前缀的 SSR 页面。
+
+| 路径 | 请求与响应 |
+| --- | --- |
+| POST /api/github | 允许访客。可传 `{"returnTo":"/mine","popup":false}`，返回 `{url,completion}`。浏览器顶层或弹窗打开 url。访客使用临时 HttpOnly Cookie，已登录时绑定原会话。|
+| GET /api/github/callback | GitHub 回传 `state`、`code`，10 分钟内单次有效。按稳定 GitHub ID 注册或登录，已登录时只关联。成功或取消后 302 到本站路径，片段为 `#github-ok=摘要` 或 `#github-cancel=摘要`，与 completion 比对。|
+| POST /api/security/set-password | GitHub 首次注册且尚无密码时传 `{"next":"十到一百二十八个字符"}`。此后可 `POST /api/unlink` 解绑。|
+| GET /api/github/repos?page=1 | 按用户与授权令牌缓存 45 秒。返回 `{items:[{id,name,private,language,stars,default_branch}],more}`，name 为 owner/repo，每页 100 条。|
+| POST /api/github/issue | `{"url":"https://github.com/owner/repo/issues/8"}` 返回 `{repo,title,body,link,private}`。仅读取有权限的 Issue，拒绝 PR。发布时再次核验仓库权限和可见性。|
+| GET /api/posts/:id/my-prs | 仅登录、可见且开放的仓库需求。返回 `{items:[{number,title}]}`，至多 100 个开放 PR，校验目标仓库、作者 ID。|
+| POST /api/polish | 登录后显式传 `{body,en?}`，返回 `{text}`。使用已配置的通用模型与配额，正文会发往模型服务。|
+
+成果 `pr` 增加 `title`、`head.ref`、`changed_files`、`additions`、`deletions` 和可选 `check:{name,status,conclusion}`。旧快照可能缺少这些字段。`ci` 仍表示整体检查信号。客户端 `src/handoff.js` 仅在本地解析开头的 `tools`、`prompt`、`link`、`pr` 行，支持中文冒号及外层 Markdown 围栏。复制上下文和解析不调用模型。提交仍用数字 `pr`，服务端核验本人 PR。
+
+## 讨论、权限和提醒
+
+- `POST /api/posts/:id/comment` 可传 `replyTo`，指向同一需求下可见的评论或成果事件编号。详情事件返回 `replyTo`，正文中的 `@用户名` 可提醒有访问权的用户，`inbox` 中的 `mentioned` 标记提及。
+- `GET /api/stream` 为登录用户提供个人提醒。`notice` 表示有可见的新动态，重新请求 `GET /api/home` 获取 inbox。评论通知可跳转至 `/post/ID?event=事件ID`。需求页直接复用下列流接收 notice，每个标签页只需一个连接。
+- `GET /api/posts/:id/stream` 用同源 EventSource。`ready`、`change` 后重新请求详情，`revoked` 后关闭连接。两种流的事件数据仅为 `{}`，按最新状态读取，无事件回放。会话失效或失去权限会断开。
+- `POST /api/posts/:id/edit` 接收 `{title?,body?,tags?}`，编辑自己的评论或成果传 `{id,body}`。响应 `{ok:true}`，详情中的 `updated` 为编辑时间。价格、收款信息和验收条款不在可写字段内。
+- `POST /api/posts/:id/delete` 传 `{id}` 删除自己的评论或未采纳成果。传 `{}` 隐藏自己无有效提交的需求，已创建的未入金订单需先取消。删除为逻辑删除，附件访问同步收回。
+- `POST /api/posts/:id/invite-link` 返回 `{"path":"/invite/随机串"}`，重发使旧链接失效。仅开放的私有需求可用。登录后 `POST /api/invite/:token` 加入，返回 `{id}`。既有成员不受重置影响。
+- `GET /api/settings` 返回本人 `{email,webhook,alerts,smtp}`。`POST /api/settings` 全量保存 `{email,webhook,alerts}`，空串清除地址。未传 alerts 时默认开启 `["submit","comment","accept","mention"]`，空数组关闭。站外通知只含定位信息。Webhook 使用 HTTPS POST 的 JSON `{kind,post,event,url}`，接收方不应据此执行授权或付款。
+
+
 ## 发布、附件和知识复用
+
+发布、讨论、提交成果三个接口均支持 `multipart/form-data`。保留 `X-OWQ: 1`。让浏览器生成带 boundary 的 Content-Type。单个 `payload` 字段是 JSON 字符串（上限 64 KiB），不含旧附件字段。对每个文件重复添加 `files`，最多 8 个非空文件，单个 ≤ 10 MiB，合计 ≤ 25 MiB。`GET /api/preview/:id` 仅在对应文件的 `preview` 非零时可用，返回重新编码的 WebP，按原需求权限检查。
+
+```js
+const form = new FormData()
+form.append('payload', JSON.stringify({body: '验证通过', pr: 42}))
+for (const file of picker.files) form.append('files', file)
+await fetch('/api/posts/10/submit', {method: 'POST', headers: {'X-OWQ':'1'}, body: form})
+```
+
 
 - `POST /api/posts` 可附加 `Idempotency-Key` 请求头。长度 8 至 100，使用字母、数字、点、下划线或连字符。相同用户、相同键和相同解析后内容返回原 `{id}`，内容变化返回 409。至少保留 24 小时，每小时清理。重试使用原键，新需求生成新键。未带键按原逻辑发布。
 - 发布、`POST /api/posts/:id/comment` 和 `POST /api/posts/:id/submit` 可使用原 `file` 或 `files` 数组，合计最多 8 个文件、解码后共 2 MiB，JSON 上限 3 MiB。名称最多 120 字符，数据用标准 Base64，不带 data URL 前缀。下载仍用 `GET /api/files/:id`，新文件带 `digest`（SHA-256 十六进制）与 `bytes`，旧记录允许为空。原件始终作为下载处理，校验一致性不代表内容安全。

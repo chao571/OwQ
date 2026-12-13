@@ -6,8 +6,17 @@ export function useFiles(files, setFiles) {
   const { t, notify } = useApp()
   return (added) => {
     const next = [...files, ...added]
-    if (next.length > 8 || next.some((f) => !f.size) || next.reduce((n, f) => n + f.size, 0) > 2097152)
-      return notify(t('最多 8 个非空文件，合计不超过 2 MiB', 'Up to 8 non-empty files, 2 MiB combined'))
+    if (
+      next.length > 8 ||
+      next.some((f) => !f.size || f.size > 10485760) ||
+      next.reduce((n, f) => n + f.size, 0) > 26214400
+    )
+      return notify(
+        t(
+          '最多 8 个非空文件，每个 10 MiB，合计 25 MiB',
+          'Up to 8 non-empty files, 10 MiB each, 25 MiB combined',
+        ),
+      )
     setFiles(next)
   }
 }
@@ -26,4 +35,46 @@ export function Files({ files, setFiles }) {
       <X size={14} />
     </button>
   ))
+}
+
+export function Picture({ file }) {
+  const { t } = useApp(),
+    [open, set] = React.useState(false)
+  const ref = React.useRef()
+  const src = '/api/preview/' + file.id
+  React.useEffect(() => {
+    if (!open) return
+    const close = (e) => {
+      if (e.key === 'Escape') set(false)
+    }
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('keydown', close)
+      ref.current?.focus({ preventScroll: true })
+    }
+  }, [open])
+  return (
+    <>
+      <button ref={ref} className="picture" onClick={() => set(true)}>
+        <img src={src} loading="lazy" alt={file.name} />
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={file.name}
+          className="lightbox"
+          onClick={() => set(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Tab') e.preventDefault()
+          }}
+        >
+          <button autoFocus aria-label={t('关闭大图', 'Close image')}>
+            ×
+          </button>
+          <img src={src} alt={file.name} onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
+    </>
+  )
 }

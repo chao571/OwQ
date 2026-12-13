@@ -1,3 +1,4 @@
+import multer from 'multer'
 import sharp from 'sharp'
 import { AwsClient } from 'aws4fetch'
 import { all, run } from './store.js'
@@ -30,14 +31,15 @@ async function request(key, body, method = body ? 'PUT' : 'GET') {
 }
 export async function upload(f, preview = false) {
   if (!f) return
-  const data = Buffer.from(f.data, 'base64')
-  check(data.length > 0 && data.length <= 2097152, '2 MB limit')
+  const data = f.buffer || Buffer.from(f.data, 'base64')
+  check(data.length > 0 && data.length <= 10485760, '10 MiB limit')
   let thumb = null
-  if (
-    preview &&
-    /\.(png|jpe?g|webp)$/i.test(f.name) &&
-    (data[0] === 137 || data[0] === 255 || data.subarray(0, 4).toString() === 'RIFF')
-  ) {
+  // Pasted screenshots often have no extension. Only pass known raster signatures to sharp.
+  const raster =
+    data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ||
+    (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) ||
+    (data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP')
+  if (preview && raster) {
     try {
       const image = sharp(data, { limitInputPixels: 12000000 })
       if (['png', 'jpeg', 'webp'].includes((await image.metadata()).format))
@@ -63,7 +65,7 @@ export async function download(key) {
   let bytes = 0
   for await (const chunk of r.body) {
     bytes += chunk.length
-    check(bytes <= 2097152, 'Invalid object', 502)
+    check(bytes <= 10485760, 'Invalid object', 502)
     chunks.push(chunk)
   }
   return Buffer.concat(chunks)
@@ -71,8 +73,11 @@ export async function download(key) {
 export async function uploads({ file, files = [] }, preview = false) {
   const items = file ? [file, ...files] : files
   check(
-    items.length <= 8 && items.reduce((n, f) => n + Buffer.byteLength(f.data, 'base64'), 0) <= 2097152,
-    '2 MiB total limit',
+    items.length <= 8 &&
+      items.reduce((n, f) => n + (f.buffer?.length ?? Buffer.byteLength(f.data, 'base64')), 0) <=
+        (items.some((f) => f.buffer) ? 26214400 : 2097152),
+    'File size limit exceeded',
+    413,
   )
   const result = []
   for (const f of items) result.push(await upload(f, preview))
@@ -97,3 +102,58 @@ async function sweep() {
 }
 if (external && env.S3_CLEANUP === 'yes')
   setInterval(() => sweep().catch(() => console.warn('S3 cleanup deferred')), 3600000).unref()
+
+const parser = multer({
+  defParamCharset: 'utf8',
+  preservePath: true,
+  limits: { fields: 1, fieldSize: 65536, files: 8, fileSize: 10485761, parts: 10 },
+  storage: {
+    _handleFile(req, file, done) {
+      let size = 0
+      const chunks = []
+      file.stream.on('data', (chunk) => {
+        size += chunk.length
+        req.total += chunk.length
+        if (req.total <= 26214400 && size <= 10485760) chunks.push(chunk)
+      })
+      file.stream.on('end', () => done(null, { size, buffer: Buffer.concat(chunks) }))
+    },
+    _removeFile(req, file, done) {
+      delete file.buffer
+      done()
+    },
+  },
+}).array('files', 8)
+let inflight = 0
+export function multipart(req, res, next) {
+  check(inflight < 4, 'Uploads busy', 429)
+  check(!req.headers['content-encoding'], 'Unexpected encoding')
+  check(Number(req.headers['content-length'] || 0) <= 26 * 1048576, 'Upload too large', 413)
+  req.total = 0
+  inflight++
+  let released = false
+  const release = () => {
+    if (!released) {
+      inflight--
+      released = true
+    }
+  }
+  res.once('close', release)
+  parser(req, res, (error) => {
+    try {
+      check(!error, 'Invalid multipart upload', error?.code?.startsWith('LIMIT_') ? 413 : 400)
+      check(
+        req.total <= 26214400 && req.files.every((f) => f.size && f.size <= 10485760),
+        'Invalid attachment size',
+        413,
+      )
+      check(typeof req.body.payload === 'string')
+      const payload = JSON.parse(req.body.payload)
+      check(payload && typeof payload === 'object' && !Array.isArray(payload))
+      req.body = payload
+      next()
+    } catch (e) {
+      next(e)
+    }
+  })
+}

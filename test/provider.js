@@ -61,12 +61,37 @@ global.fetch = async (input, opts = {}) => {
     return json({ access_token: 'mock-user' })
   if (url.hostname === 'api.github.com' && opts.headers.Authorization === 'Bearer mock-user') {
     if (fn === '/user') return json({ login: 'hubtest', id: 567 })
+    if (fn === '/user/repos')
+      return json([
+        {
+          id: 33,
+          full_name: 'test/project',
+          private: false,
+          language: 'JavaScript',
+          default_branch: 'main',
+          stargazers_count: 6,
+        },
+      ])
+    if (fn === '/repos/test/project/issues/8')
+      return json({ number: 8, title: 'Improve first paint', body: 'Defer non-critical styles.' })
+    if (fn === '/search/issues')
+      return json({
+        items: [42, 41].map((number) => ({
+          number,
+          pull_request: {},
+          state: 'open',
+          user: { id: number === 42 ? 567 : 7 },
+          repository_url: 'https://api.github.com/repos/test/project',
+          title: 'Performance fix',
+        })),
+      })
     if (fn === '/repos/test/project')
       return json({
         id: 33,
         full_name: 'test/project',
         private: false,
         language: 'JavaScript',
+        default_branch: 'main',
         stargazers_count: 6,
       })
     if (fn.endsWith('/forks') && opts.method === 'POST')
@@ -75,11 +100,21 @@ global.fetch = async (input, opts = {}) => {
       return json({
         base: { repo: { id: 33 } },
         user: { id: fn.endsWith('/42') ? 567 : 7 },
-        head: { sha: (process.env.TEST_PR && fn.endsWith('/42') && head++ ? 'b' : 'a').repeat(40) },
+        title: 'Performance fix',
+        additions: 10,
+        deletions: 2,
+        changed_files: 3,
+        head: {
+          ref: 'fix/paint',
+          sha: (process.env.TEST_PR && fn.endsWith('/42') && head++ ? 'b' : 'a').repeat(40),
+        },
         state: 'open',
       })
     if (fn.endsWith('/check-runs'))
-      return json({ total_count: 1, check_runs: [{ status: 'completed', conclusion: 'success' }] })
+      return json({
+        total_count: 1,
+        check_runs: [{ name: 'lint', status: 'completed', conclusion: 'success' }],
+      })
   }
   if (url.hostname === 'shkeeper.test' && fn.startsWith('/api/v1/ETH-USDT/')) {
     if (

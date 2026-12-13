@@ -2,33 +2,41 @@ import React, { useContext, createContext, useEffect, useRef, useState } from 'r
 import { X, Coins, HeartHandshake, Bookmark, UserRound, LockKeyhole, ShieldCheck } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
-export async function api(path, body) {
-  const r = await fetch(
-    '/api/' + path,
-    body === undefined
-      ? {}
-      : {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-OWQ': '1' },
-          body: JSON.stringify(body),
-        },
-  )
+export async function api(path, body, files = [], key, signal) {
+  const init = { headers: {}, signal }
+  if (body !== undefined) {
+    init.method = 'POST'
+    init.headers['X-OWQ'] = '1'
+    if (key) init.headers['Idempotency-Key'] = key
+    if (files.length) {
+      init.body = new FormData()
+      init.body.set('payload', JSON.stringify(body))
+      files.forEach((f) => init.body.append('files', f))
+    } else {
+      init.headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(body)
+    }
+  }
+  const r = await fetch('/api/' + path, init)
   const data = await r.json().catch(() => ({ error: 'Unavailable / 服务暂不可用' }))
   if (!r.ok) throw Error(data.error || 'Error')
   return data
 }
-export function useData(path) {
+export function useData(path, version = 0) {
   const { revision } = useApp()
   const [result, set] = useState({})
   useEffect(() => {
     let valid = true
-    api(path)
+    if (!path) return
+    const controller = new AbortController()
+    api(path, undefined, [], undefined, controller.signal)
       .then((data) => valid && set({ data, path }))
       .catch((e) => valid && set({ error: e.message, path }))
     return () => {
       valid = false
+      controller.abort()
     }
-  }, [path, revision])
+  }, [path, revision, version])
   return result.path === path ? result : {}
 }
 export function Status({ error }) {
@@ -53,7 +61,7 @@ export function Avatar({ user, size = 28 }) {
 }
 export function Person({ user, size = 28, only = false }) {
   return (
-    <a className="person" href={'#user/' + user.id} title={user.name}>
+    <a className="person" href={'/user/' + user.id} title={user.name}>
       <Avatar user={user} size={size} />
       {!only && <b>{user.name}</b>}
     </a>
@@ -138,6 +146,41 @@ export function Save({ p, label }) {
     </button>
   )
 }
+export function Page({ title, children }) {
+  return (
+    <main className="content sheet">
+      <h1>{title}</h1>
+      {children}
+    </main>
+  )
+}
+export function Confirm({ children, question, onConfirm, className = 'link', disabled = false }) {
+  const { t, busy } = useApp()
+  const [ask, set] = useState(false)
+  return ask ? (
+    <span className="wrap review">
+      <span>{question || children}</span>
+      <button
+        type="button"
+        className="danger"
+        disabled={busy || disabled}
+        onClick={() => {
+          set(false)
+          onConfirm()
+        }}
+      >
+        {t('确认', 'Confirm')}
+      </button>
+      <button type="button" onClick={() => set(false)}>
+        {t('返回', 'Back')}
+      </button>
+    </span>
+  ) : (
+    <button type="button" disabled={disabled || busy} className={className} onClick={() => set(true)}>
+      {children}
+    </button>
+  )
+}
 export function Dialog({ title, children, wide = false, onClose }) {
   const ref = useRef(null),
     { close: exit, t } = useApp()
@@ -194,18 +237,26 @@ export function Stream({ rows }) {
           <Person user={e.user} size={32} only />
           <div>
             <div className="actor">
-              <a href={'#user/' + e.user.id}>{e.user.name}</a>{' '}
-              {e.recipient && e.recipient === home.me?.id
-                ? e.kind === 'accept'
-                  ? t('采纳了你的成果', 'accepted your work')
-                  : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
-                : t(...eventsText[e.kind])}
+              <a href={'/user/' + e.user.id}>{e.user.name}</a>{' '}
+              {e.mentioned
+                ? t('提到了你', 'mentioned you')
+                : e.recipient && e.recipient === home.me?.id
+                  ? e.kind === 'accept'
+                    ? t('采纳了你的成果', 'accepted your work')
+                    : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
+                  : t(...eventsText[e.kind])}
               {e.result ? ' #' + e.result : ''}
               {e.cents ? ' · $' + e.cents / 100 : ''}
             </div>
             <a
               className="subject"
-              href={e.result && !e.private ? '#work/' + e.result : '#post/' + e.post}
+              href={
+                e.result && !e.private
+                  ? '/work/' + e.result
+                  : '/post/' +
+                    e.post +
+                    (e.kind === 'comment' || e.kind === 'submit' ? '?event=' + e.id : '')
+              }
             >
               {e.title}
             </a>
@@ -222,17 +273,6 @@ export function Git({ size = 18 }) {
       <path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.8-.25.8-.56v-2.17c-3.24.71-3.92-1.37-3.92-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.26 3.39.96.1-.76.4-1.27.74-1.56-2.59-.3-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19 1.86-.52 3.92-.52 5.8 0 2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.47-2.72 5.45-5.32 5.74.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z" />
     </svg>
   )
-}
-
-export async function readFile(input) {
-  if (!input?.name) return
-  if (!input.size || input.size > 2097152) throw Error('1 B – 2 MB')
-  const reader = new FileReader()
-  return new Promise((resolve, reject) => {
-    reader.onload = () => resolve({ name: input.name, data: reader.result.split(',')[1] })
-    reader.onerror = () => reject(Error('File error'))
-    reader.readAsDataURL(input)
-  })
 }
 
 export function RequestBody({ p }) {

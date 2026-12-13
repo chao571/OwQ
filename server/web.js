@@ -1,3 +1,5 @@
+import { multipart } from './storage.js'
+import { stream, settings, alertParticipants } from './updates.js'
 import { search, rank, knowledge, sourcesFor } from './discovery.js'
 import { showcase } from './showcase.js'
 import { awards, allocation } from './allocation.js'
@@ -13,7 +15,7 @@ import { promisify } from 'node:util'
 import { verifyMessage, getAddress } from 'ethers'
 import { z } from 'zod'
 import { check, token, hash, equal, errors, env, sandbox, normalized } from './common.js'
-import { one, all, run, atomic, activity, access, visible, person, summary } from './store.js'
+import { one, all, run, atomic, activity, access, visible, person, summaries } from './store.js'
 import { oauth, githubEnabled, project, gh, pull, syncPull } from './connect.js'
 import { assist } from './models.js'
 import { seed } from './seed.js'
@@ -26,6 +28,7 @@ const cookieOptions = preview
   : { path: '/', secure, sameSite: 'lax' }
 if (demo) {
   check(sandbox)
+  migrate()
   seed()
 }
 migrate()
@@ -34,6 +37,7 @@ indexContent()
 setInterval(() => drain().catch(() => console.warn('Worker unavailable')), 1000).unref()
 setInterval(() => {
   try {
+    run('delete from github_flow where expires<=?', Date.now())
     run('delete from post_requests where created<?', Date.now() - 86400000)
     run('delete from ai_cache where expires<=?', Date.now())
     run('delete from sessions where expires<=?', Date.now())
@@ -87,7 +91,7 @@ app.use(
     if (!['GET', 'HEAD'].includes(req.method)) {
       check(
         req.get('x-owq') === '1' &&
-          req.is('application/json') &&
+          (req.is('application/json') || req.is('multipart/form-data')) &&
           (!env.ORIGIN || !req.get('origin') || req.get('origin') === env.ORIGIN),
         'Invalid request',
         403,
@@ -99,13 +103,21 @@ app.use(
       ?.split('=')[1]
     req.sid = hash(id || '')
     req.uid = one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
-    if (!['GET', 'HEAD'].includes(req.method) && !req.path.startsWith('/auth/'))
+    if (
+      !['GET', 'HEAD'].includes(req.method) &&
+      req.path !== '/github' &&
+      !req.path.startsWith('/auth/')
+    )
       check(req.uid, 'Sign in / 请先登录', 401)
     next()
   },
   (req, res, next) => {
     // Reserve the larger JSON allowance for endpoints accepting files.
     const uploadRoute = /^\/posts(?:\/\d+\/(?:submit|comment))?\/?$/i.test(req.path)
+    if (req.is('multipart/form-data')) {
+      check(uploadRoute && req.method === 'POST', 'Invalid request', 403)
+      return multipart(req, res, next)
+    }
     return (uploadRoute ? largeJSON : smallJSON)(req, res, next)
   },
   (req, res, next) => {
@@ -116,6 +128,34 @@ app.use(
     next()
   },
 )
+settings(app, limit)
+app.post('/api/polish', limit(8), async (req, res) => {
+  const body = z.string().trim().min(2).max(8000).parse(req.body.body)
+  const valid = () => activeSession(req)
+  const text = await assist(null, 'polish', { body }, req.body.en ? 'English' : 'Chinese', {
+    user: req.uid,
+    valid,
+  })
+  check(valid(), 'Session expired', 401)
+  check(text.length <= 8000, 'Edited text too long', 422)
+  res.json({ text })
+})
+app.post('/api/security/set-password', limit(4), async (req, res) => {
+  const pass = z.string().min(10).max(128).parse(req.body.next),
+    salt = token()
+  const encoded = salt + ':' + (await derive(pass, salt))
+  check(
+    activeSession(req) &&
+      run(
+        'update users set password=? where id=? and password is null and github is not null',
+        encoded,
+        req.uid,
+      ).changes,
+    'Unavailable',
+    409,
+  )
+  res.json({})
+})
 app.post('/api/security/password', limit(6, 300000), async (req, res) => {
   const { old, next } = z
     .object({ old: z.string().max(128), next: z.string().min(10).max(128) })
@@ -192,7 +232,7 @@ app.post('/api/auth/recover', limit(6, 300000), async (req, res) => {
     const row = one('select id,recovery from users where name=?', name)
     check(equal(hash(code), row?.recovery), 'Invalid recovery credentials', 401)
     run(
-      'update users set recovery=null,password=?,challenge=null,secret=null where id=?',
+      'update users set recovery=null,password=?,challenge=null,secret=null,github=null,login=null where id=?',
       encoded,
       row.id,
     )
@@ -282,6 +322,10 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
       uid = existing.id
     }
   }
+  signIn(req, res, uid)
+  res.json({ id: uid })
+})
+function signIn(req, res, uid) {
   const sid = token(),
     maxAge = 14 * 86400000
   run('delete from sessions where id=? or expires<=?', req.sid, Date.now())
@@ -291,9 +335,8 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   )
   run('insert into sessions(id,user,expires) values(?,?,?)', hash(sid), uid, Date.now() + maxAge)
   res.cookie(sessionName, sid, { maxAge, httpOnly: true, ...cookieOptions })
-  res.json({ id: uid })
-})
-oauth(app)
+}
+oauth(app, signIn, cookieOptions, limit)
 const wallet = (u) => (sandbox ? 'sandbox-' + u : one('select wallet from users where id=?', u)?.wallet)
 app.post('/api/challenge', (req, res) => {
   const message = `Verify OwQ testnet payout and refund wallet only\nSite ${env.ORIGIN}\nUser ${req.uid}\nNonce ${token()}`
@@ -315,7 +358,7 @@ app.post('/api/wallet', (req, res) => {
   res.json({ address })
 })
 const feed =
-  `select e.user,e.kind,e.created,e.post,p.title,p.private,
+  `select e.id,e.user,e.kind,e.created,e.post,p.title,p.private,
     case when e.kind='submit' then e.id else target.id end as result,
     target.user as recipient,a.cents
     from events e join posts p on e.post=p.id
@@ -338,8 +381,12 @@ app.get('/api/home', (req, res) => {
   const inbox = u
     ? hydrate(
         all(
-          feed +
-            ` and e.user!=? and (p.owner=? or exists(select 1 from events a where a.post=p.id and a.user=?) or exists(select 1 from members m where m.post=p.id and m.user=?)) order by e.created desc limit 30`,
+          'with incoming as (' +
+            feed +
+            `) select i.*, m.event is not null mentioned from incoming i
+            join posts p on p.id=i.post left join mentions m on m.event=i.id and m.user=?
+            where i.user!=? and (m.event is not null or p.owner=? or exists(select 1 from events a where a.post=p.id and a.user=?) or exists(select 1 from members m where m.post=p.id and m.user=?)) order by i.created desc,i.id desc limit 30`,
+          u,
           u,
           u,
           u,
@@ -347,7 +394,10 @@ app.get('/api/home', (req, res) => {
           u,
           u,
         ),
-      )
+      ).map((e) => ({
+        ...e,
+        mentioned: !!e.mentioned,
+      }))
     : []
   const me = u
     ? {
@@ -486,7 +536,7 @@ app.get('/api/posts', (req, res) => {
     ...args,
     offset,
   )
-  res.json({ items: rows.slice(0, 10).map((p) => summary(p, u)), more: rows.length > 10 })
+  res.json({ items: summaries(rows.slice(0, 10), u), more: rows.length > 10 })
 })
 const url = z
   .string()
@@ -512,6 +562,16 @@ const file = z.object({
     .regex(/^[^/\\\x00-\x1f]+$/),
   data: z.string().min(4).max(2796204).base64(),
 })
+function withFiles(parsed, req) {
+  if (req.files?.length) {
+    check(!parsed.file && !parsed.files?.length)
+    parsed.files = req.files.map((f) => ({
+      name: file.shape.name.parse(f.originalname),
+      buffer: f.buffer,
+    }))
+  }
+  return parsed
+}
 const attachments = { file: file.optional(), files: z.array(file).max(8).optional() }
 const attach = (post, event, items) => {
   for (const f of items) {
@@ -584,7 +644,7 @@ const postShape = z.object({
   price: z.number().int().min(0).max(100000).default(0),
 })
 app.post('/api/posts', limit(20), async (req, res) => {
-  const p = postShape.parse(req.body),
+  const p = withFiles(postShape.parse(req.body), req),
     u = req.uid
   check((p.mode === 'free') === (p.price === 0))
   const escrow = p.mode === 'escrow',
@@ -595,7 +655,15 @@ app.post('/api/posts', limit(20), async (req, res) => {
     .regex(/^[a-zA-Z0-9_.-]{8,100}$/)
     .optional()
     .parse(req.get('Idempotency-Key'))
-  const digest = key && hash(JSON.stringify(p))
+  const digest =
+    key &&
+    hash(
+      JSON.stringify(
+        req.files?.length
+          ? { ...p, files: p.files.map((f) => ({ name: f.name, digest: hash(f.buffer) })) }
+          : p,
+      ),
+    )
   function replay() {
     if (!key) return
     const original = one('select digest,post from post_requests where user=? and key=?', u, key)
@@ -605,12 +673,18 @@ app.post('/api/posts', limit(20), async (req, res) => {
   }
   const previous = replay()
   if (previous) return res.json({ id: previous })
+  const repoToken = p.repo && one('select secret from users where id=?', u).secret
   const projectData = p.repo ? await project(u, p.repo, p.private) : null
-  const attachment = await uploads(p)
+  const attachment = await uploads(p, true)
   const id = atomic(() => {
     check(activeSession(req), 'Session expired', 401)
     const existing = replay()
     if (existing) return existing
+    check(
+      !p.repo || one('select 1 from users where id=? and secret=?', u, repoToken),
+      'GitHub account changed',
+      409,
+    )
     check(!refund || refund === wallet(u), 'Wallet changed', 409)
     const id = run(
       'insert into posts(owner,title,body,tags,link,mode,price,private,repo,project,created,orderId,payMode,refund) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -704,7 +778,7 @@ app.get('/api/posts/:id', requirePost, async (req, res) => {
   }
   const events = hydrate(
     all(
-      "select e.id,e.user,e.kind,e.body,e.link,e.pr,e.created,e.stage,e.parent,e.redacted,case when e.redacted=0 then e.knowledge end knowledge,(select value from meta where key='art-'||e.id) art,r.at as recognized from events e left join recognition r on e.id=r.event where e.post=? order by e.created,e.id",
+      "select e.id,e.updated,e.replyTo,e.user,e.kind,e.body,e.link,e.pr,e.created,e.stage,e.parent,e.redacted,case when e.redacted=0 then e.knowledge end knowledge,(select value from meta where key='art-'||e.id) art,r.at as recognized from events e left join recognition r on e.id=r.event where e.post=? order by e.created,e.id",
       p.id,
     ),
   ).map((e) => ({
@@ -731,7 +805,7 @@ app.get('/api/posts/:id', requirePost, async (req, res) => {
     }))
   }
   res.json({
-    ...summary(fresh, u),
+    ...summaries([fresh], u)[0],
     insights: Object.fromEntries(
       all(
         "select kind,value from insights where post=? and (kind!='related' or exists(select 1 from posts where hidden=0 and private=0 and id=insights.value))",
@@ -749,6 +823,171 @@ app.get('/api/posts/:id', requirePost, async (req, res) => {
       : [],
   })
 })
+app.get('/api/stream', limit(100), stream)
+app.get('/api/posts/:id/stream', limit(100), requirePost, stream)
+app.post('/api/posts/:id/invite-link', limit(20), requirePost, (req, res) => {
+  const p = req.post
+  check(req.owner && p.private, 'Owner only', 403)
+  check(p.state === 'open', 'Closed', 409)
+  const secret = token()
+  run('insert or replace into invitations values(?,?)', p.id, hash(secret))
+  res.json({ path: '/invite/' + secret })
+})
+app.post('/api/invite/:token', limit(30), (req, res) => {
+  const id = atomic(() => {
+    const p = one(
+      "select p.id,p.owner from posts p join invitations i on p.id=i.post where i.digest=? and p.hidden=0 and p.private=1 and p.state='open'",
+      hash(req.params.token),
+    )
+    check(p, 'Invalid invitation / 邀请已失效', 404)
+    if (req.uid !== p.owner && run('insert or ignore into members values(?,?)', p.id, req.uid).changes)
+      activity(p.id, req.uid, 'join')
+    return p.id
+  })
+  res.json({ id })
+})
+
+function invalidateText(id) {
+  run('delete from insights where post=?', id)
+  run('delete from ai_cache where post=?', id)
+  run("update work set generation=generation+1 where post=? and kind not like 'github-%'", id)
+}
+// JSON and multipart submissions of the same bytes share an identity.
+function workFingerprint(body, link, pr, knowledge, digests) {
+  return hash(
+    JSON.stringify([
+      normalized(body),
+      link,
+      pr,
+      digests.length > 1 ? digests.sort() : (digests[0] ?? null),
+      ...(knowledge ? [knowledge] : []),
+    ]),
+  )
+}
+function checkDuplicate(post, user, event, fingerprint, after = 0) {
+  check(
+    !one(
+      'select 1 from events where post=? and user=? and fingerprint=? and id!=? and created>? and redacted=0',
+      post,
+      user,
+      fingerprint,
+      event,
+      after,
+    ),
+    'Duplicate contribution / 内容已提交',
+    409,
+  )
+}
+const changes = new Set()
+app.post('/api/posts/:id/edit', limit(30), requirePost, (req, res) => {
+  const { post: p, uid } = req
+  const data = z
+    .object({
+      title: postShape.shape.title.optional(),
+      body: z.string().trim().min(1).max(8000).optional(),
+      tags: postShape.shape.tags.removeDefault().optional(),
+      id: z.number().int().positive().optional(),
+    })
+    .strict()
+    .parse(req.body)
+  check(!p.decision, 'Processing', 409)
+  atomic(() => {
+    if (data.id) {
+      const e = one(
+        "select * from events where id=? and post=? and kind in ('comment','submit') and redacted=0",
+        data.id,
+        p.id,
+      )
+      check(e && e.user === uid, 'Author only', 403)
+      check(data.body && !data.tags && !data.title)
+      const fp =
+        e.kind === 'submit'
+          ? workFingerprint(
+              data.body,
+              e.link,
+              JSON.parse(e.pr)?.number,
+              JSON.parse(e.knowledge),
+              all('select digest from files where event=?', e.id).map((f) => f.digest),
+            )
+          : e.fingerprint &&
+            hash('comment:' + (e.replyTo ? e.replyTo + ':' : '') + normalized(data.body))
+      if (fp) checkDuplicate(p.id, uid, e.id, fp, e.kind === 'submit' ? 0 : Date.now() - 60000)
+      run('update events set body=?,updated=?,fingerprint=? where id=?', data.body, Date.now(), fp, e.id)
+      alertParticipants(p, e.id, 'edit', uid)
+    } else {
+      check(req.owner, 'Author only', 403)
+      check(Object.keys(data).length && (data.body == null || data.body.length >= 2))
+      run(
+        'update posts set title=?,body=?,tags=?,updated=? where id=?',
+        data.title ?? p.title,
+        data.body ?? p.body,
+        data.tags ? [...new Set(data.tags)].join(',') : p.tags,
+        Date.now(),
+        p.id,
+      )
+    }
+    invalidateText(p.id)
+  })
+  res.json({ ok: true })
+})
+app.post('/api/posts/:id/delete', limit(30), requirePost, async (req, res) => {
+  const { post: p, uid } = req
+  const { id } = z.object({ id: z.number().int().positive().optional() }).strict().parse(req.body)
+  check(!p.decision, 'Processing', 409)
+  if (id) {
+    atomic(() => {
+      const e = one(
+        "select * from events where id=? and post=? and kind in ('comment','submit') and redacted=0",
+        id,
+        p.id,
+      )
+      check(e && e.user === uid, 'Author only', 403)
+      check(!one('select 1 from recognition where event=?', id), 'Accepted work', 409)
+      run(
+        "update events set body='[已删除 / Deleted]',redacted=1,knowledge=null,pr=null,link='',fingerprint=null where id=?",
+        id,
+      )
+      run('delete from mentions where event=?', id)
+      invalidateText(p.id)
+    })
+  } else {
+    check(req.owner, 'Owner only', 403)
+    check(!p.accepted && !changes.has(p.id), 'Processing', 409)
+    changes.add(p.id)
+    try {
+      check(
+        !one("select 1 from events where post=? and kind='submit' and redacted=0", p.id),
+        'Has contributions',
+        409,
+      )
+      if (p.orderId) {
+        const order = await payment(p, 'read')
+        check(
+          !order || order.state === 'cancelled',
+          'Cancel an unpaid order first / 请先取消未入金订单',
+          409,
+        )
+      }
+      atomic(() => {
+        check(activeSession(req), 'Session expired', 401)
+        check(
+          run(
+            "update posts set hidden=1 where id=? and hidden=0 and decision is null and accepted is null and not exists(select 1 from events where post=? and kind='submit' and redacted=0)",
+            p.id,
+            p.id,
+          ).changes,
+          'Conflict',
+          409,
+        )
+        invalidateText(p.id)
+      })
+    } finally {
+      changes.delete(p.id)
+    }
+  }
+  res.json({ ok: true })
+})
+
 function finalize(p, decision, parts) {
   atomic(() => {
     const changed = run(
@@ -937,6 +1176,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
     await syncPull(e, p, req)
   } else if (a === 'invite') {
     check(owner && p.private, 'Owner only', 403)
+    check(p.state === 'open', 'Closed', 409)
     const member = one('select id from users where name=?', username.parse(b.name))
     check(member && member.id !== u, 'User not found / 找不到用户')
     if (run('insert or ignore into members values(?,?)', p.id, member.id).changes)
@@ -956,6 +1196,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           409,
         )
         activity(p.id, u, 'accept', String(event))
+        alertParticipants(p, event, 'accept', u, one('select user from events where id=?', event).user)
         evaluate(p, event, 'accept', one('select user from events where id=?', event).user)
       })
     } else if (a === 'close') {
@@ -983,7 +1224,13 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
       check(!p.decision, 'Processing', 409)
       if (a === 'invoice' || a === 'simulate') {
         check(owner && p.orderId, 'Owner only', 403)
-        await payment(p, a, { cents: p.price * 100, refund: p.refund })
+        check(!changes.has(p.id), 'Processing', 409)
+        changes.add(p.id)
+        try {
+          await payment(p, a, { cents: p.price * 100, refund: p.refund })
+        } finally {
+          changes.delete(p.id)
+        }
       } else if (a === 'hold') {
         check(
           p.orderId &&
@@ -1010,6 +1257,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             body: z.string().trim().min(1).max(8000),
             link: url,
             ...attachments,
+            replyTo: z.number().int().positive().optional(),
             pr: z.number().int().positive().optional(),
             stage: z.enum(['step', 'solution']).default('solution'),
             knowledge,
@@ -1017,6 +1265,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             parent: z.number().int().positive().optional(),
           })
           .parse(b)
+        withFiles(input, req)
         const dest = sub && p.orderId && !p.accepted ? wallet(u) : null
         if (input.parent)
           check(
@@ -1029,7 +1278,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           )
         check(!input.pr || (sub && p.repo))
         check(sub || (!input.knowledge && !input.sources.length))
-        const attachment = await uploads(input, sub && !p.private)
+        const attachment = await uploads(input, sub)
         const pr = input.pr ? await pull(u, p, input.pr) : null
         atomic(() => {
           const current = visible(p.id, u)
@@ -1041,9 +1290,20 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             'GitHub account changed',
             409,
           )
+          const target =
+            input.replyTo &&
+            one(
+              "select user from events where post=? and id=? and redacted=0 and kind in ('submit','comment')",
+              p.id,
+              input.replyTo,
+            )
+          check(!input.replyTo || (!sub && target), 'Invalid reply')
           const event = activity(p.id, u, a, input.body, input.link, pr, dest)
+          if (target) run('update events set replyTo=? where id=?', input.replyTo, event)
           if (!sub && !input.link && !attachment.length) {
-            const fingerprint = hash('comment:' + normalized(input.body))
+            const fingerprint = hash(
+              'comment:' + (input.replyTo ? input.replyTo + ':' : '') + normalized(input.body),
+            )
             check(
               !one(
                 'select 1 from events where post=? and user=? and fingerprint=? and created>?',
@@ -1075,29 +1335,22 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
               run('update events set knowledge=? where id=?', JSON.stringify(input.knowledge), event)
             if (pr)
               run('insert into pr_history values(?,?,?,?,?)', event, pr.sha, pr.state, pr.ci, pr.at)
-            const fingerprint = hash(
-              JSON.stringify([
-                normalized(input.body),
-                input.link,
-                input.pr,
-                attachment.length > 1
-                  ? attachment.map((f) => f.digest).sort()
-                  : attachment.length
-                    ? hash((input.file || input.files[0]).data)
-                    : null,
-                ...(input.knowledge ? [input.knowledge] : []),
-              ]),
+            const fingerprint = workFingerprint(
+              input.body,
+              input.link,
+              input.pr,
+              input.knowledge,
+              attachment.map((f) => f.digest),
             )
-            check(
-              !one(
-                'select 1 from events where post=? and user=? and fingerprint=?',
-                p.id,
-                u,
-                fingerprint,
-              ),
-              'Duplicate contribution / 成果已提交',
-              409,
-            )
+            checkDuplicate(p.id, u, event, fingerprint)
+            // Older single-file requests hashed the Base64 representation.
+            if (attachment.length === 1) {
+              const file = input.file || input.files[0]
+              const legacy = workFingerprint(input.body, input.link, input.pr, input.knowledge, [
+                hash(file.data || file.buffer.toString('base64')),
+              ])
+              checkDuplicate(p.id, u, event, legacy)
+            }
             run(
               'update events set parent=?,stage=?,fingerprint=? where id=?',
               input.parent || null,
@@ -1108,6 +1361,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           }
           attach(p.id, event, attachment)
           evaluate(current, event, a, u)
+          alertParticipants(current, event, a, u, target?.user)
         })
       }
     }
@@ -1120,6 +1374,13 @@ app.use(/^\/(zh|en)\/(post|work|user)\/\d+\.png$/, limit(50))
 publicPages(app)
 app.use('/assets', express.static('dist/assets', { immutable: true, maxAge: '1y' }))
 app.use(express.static('dist'))
+app.get(
+  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|explore|mine|saved|account|gallery|help|inbox|recent|transparency)\/?$/,
+  (_, res) =>
+    res
+      .set({ 'Cache-Control': 'private,no-store', 'X-Robots-Tag': 'noindex' })
+      .sendFile('index.html', { root: 'dist' }),
+)
 app.use(errors)
 app.listen(Number(env.PORT || 3000), env.HOST || '127.0.0.1', () =>
   console.log('OwQ listening on', env.PORT || 3000),

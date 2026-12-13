@@ -3,7 +3,7 @@ import { usage } from './models.js'
 import { search, sourcesFor } from './discovery.js'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
-import { one, all, person } from './store.js'
+import { one, all, person, visible } from './store.js'
 import { env, check, sandbox } from './common.js'
 
 let version = 0,
@@ -236,10 +236,10 @@ export function publicPages(app) {
   })
   app.get('/api/preview/:id', (req, res) => {
     const f = one(
-      'select thumb from files f join events e on f.event=e.id join posts p on p.id=f.post where f.id=? and e.redacted=0 and p.private=0 and p.hidden=0',
+      'select f.post,thumb from files f left join events e on f.event=e.id where f.id=? and (f.event is null or e.redacted=0)',
       req.params.id,
     )
-    check(f?.thumb, 'Not found', 404)
+    check(f?.thumb && visible(f.post, req.uid), 'Not found', 404)
     res.type('webp').end(f.thumb)
   })
   app.get('/api/gallery', (req, res) => {

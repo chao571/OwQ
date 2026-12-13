@@ -1,6 +1,6 @@
 import React from 'react'
 import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
-import { useApp, useData, Dialog, Status, Person, When } from './common'
+import { useApp, useData, Page, Status, Person, When } from './common'
 export function Gallery({ initial = '' }) {
   const { t } = useApp()
   const [offset, page] = React.useState(0)
@@ -29,7 +29,7 @@ export function Gallery({ initial = '' }) {
         <>
           <div className="portfolio">
             {data.items.map((e) => (
-              <a className="piece" key={e.id} href={'#work/' + e.id}>
+              <a className="piece" key={e.id} href={'/work/' + e.id}>
                 {e.preview ? (
                   <img src={'/api/preview/' + e.preview} alt="" />
                 ) : e.art ? (
@@ -74,25 +74,43 @@ export function Work({ id, Detail }) {
   return data ? (
     <Detail id={data.post} selected={data.id} derived={data.derived} />
   ) : (
-    <Dialog title="OwQ">
+    <Page title="OwQ">
       <Status error={error} />
-    </Dialog>
+    </Page>
   )
 }
 export function Report({ act, id }) {
   const { t, auth, run } = useApp()
-  return (
-    <button
-      className="ico"
-      title={t('举报', 'Report')}
-      onClick={() => {
-        if (!auth()) return
-        const reason = prompt(
-          t('请简述举报理由，内容仅供人工复核。', 'Describe the issue for confidential review.'),
+  const [open, set] = React.useState(false)
+  return open ? (
+    <form
+      className="row"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const reason = e.currentTarget.reason.value
+        run(
+          async () => {
+            await act('report', { id, reason })
+            set(false)
+          },
+          t('已收到举报', 'Report received'),
         )
-        if (reason) run(() => act('report', { id, reason }), t('已收到举报', 'Report received'))
       }}
     >
+      <input
+        name="reason"
+        required
+        minLength={2}
+        maxLength={500}
+        placeholder={t('举报理由，仅供复核', 'Reason for review')}
+      />
+      <button>{t('举报', 'Report')}</button>
+      <button type="button" onClick={() => set(false)}>
+        ×
+      </button>
+    </form>
+  ) : (
+    <button className="ico" title={t('举报', 'Report')} onClick={() => auth() && set(true)}>
       <Flag size={15} />
     </button>
   )
@@ -130,7 +148,7 @@ export function Trust({ d }) {
         </summary>
         {d.published.map((p) => (
           <p key={p.id}>
-            <a href={'#post/' + p.id}>{p.title}</a>
+            <a href={'/post/' + p.id}>{p.title}</a>
           </p>
         ))}
       </details>
@@ -141,7 +159,7 @@ export function Transparency() {
   const { data: d, error } = useData('transparency'),
     { t, home } = useApp()
   return (
-    <Dialog wide title={t('透明度中心', 'Transparency')}>
+    <Page wide title={t('透明度中心', 'Transparency')}>
       {!d ? (
         <Status error={error} />
       ) : (
@@ -238,6 +256,6 @@ export function Transparency() {
           </p>
         </div>
       )}
-    </Dialog>
+    </Page>
   )
 }

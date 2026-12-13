@@ -10,16 +10,24 @@ try {
     executablePath:
       process.env.CHROMIUM || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   })
-  const a = await browser.newPage(),
+  const a = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
     b = await browser.newPage({ viewport: { width: 390, height: 844 } })
   const errors = []
-  for (const p of [a, b]) {
-    p.setDefaultTimeout(6000)
+  function watch(p) {
+    p.setDefaultTimeout(12000)
+    p.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text() + ' ' + m.location().url)
+    })
     p.on('pageerror', (e) => errors.push(e.message))
-    p.on('dialog', (d) => d.accept())
+    p.on('dialog', (d) => {
+      errors.push(d.message())
+      d.dismiss()
+    })
+  }
+  for (const p of [a, b]) {
+    watch(p)
     await p.goto(app.url)
-    await p.locator('.composer textarea').waitFor()
-    assert.equal(await p.locator('article').count(), 0)
+    await p.locator('.landing-feed article').first().waitFor()
   }
   const click = (p, s) => p.getByRole('button', { name: s, exact: true }).click()
   const fill = (p, name, v) => p.locator('dialog [name="' + name + '"]').fill(v)
@@ -31,12 +39,8 @@ try {
     logo.src = '/mark.svg'
     await logo.decode()
   })
-  assert.equal(
-    await a.locator('.landing img:not(.avatar), .intro svg:not(.hero-face), .float-slot svg').count(),
-    0,
-  )
+  assert.equal(await a.locator('.landing img:not(.avatar), .intro svg:not(.hero-face)').count(), 0)
   assert.equal(await a.locator('.hero-face use').first().getAttribute('href'), '/mark.svg#frame')
-  assert.equal(await a.locator('.audience .avatar').count(), 3)
   assert.equal(await a.locator('.intro h1').innerText(), '今天想一起做什么？')
   const face = a.locator('.hero-face')
   await a.waitForFunction(() => document.querySelector('.hero-face use')?.getBBox().width > 145)
@@ -91,7 +95,7 @@ try {
   // Changing the face must never re-theme the surrounding page.
   const pageStyles = () =>
     a.evaluate(() =>
-      ['html', '.composer', '.question', '.actions .add', '.actions .send'].map((selector) => {
+      ['html', '.composer', '.landing-feed', '.actions .add', '.actions .send'].map((selector) => {
         const { backgroundColor, backgroundImage, boxShadow } = getComputedStyle(
           document.querySelector(selector),
         )
@@ -122,9 +126,49 @@ try {
   assert.equal(await a.locator('.composer').evaluate((el) => getComputedStyle(el).outlineStyle), 'solid')
   assert.equal(await face.locator('.features').evaluate((el) => getComputedStyle(el).filter), 'none')
   await a.emulateMedia({ forcedColors: 'none' })
+
+  const fits = async (p) =>
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, p.url())
+  const state = async (p, s) => p.locator('.hero-face[data-expression="' + s + '"]').waitFor()
+  const paste = async (locator, text) =>
+    locator.evaluate((el, text) => {
+      const d = new DataTransfer()
+      d.setData('text/plain', text)
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }),
+      )
+    }, text)
+  for (const p of [a, b]) {
+    await fits(p)
+    await p.keyboard.press('/')
+    await state(p, 'listening')
+    assert.equal(await p.locator('.landing-feed').evaluate((e) => e.inert), true)
+    await p.keyboard.press('Escape')
+    await state(p, 'idle')
+    await p.locator('.composer textarea').click()
+    await state(p, 'listening')
+    await p.locator('.send').click()
+    await state(p, 'shake')
+    await state(p, 'listening')
+    await p.waitForFunction(
+      () => getComputedStyle(document.querySelector('.shelf')).filter === 'blur(5px)',
+    )
+    assert.equal(await p.getByText('文字草稿自动保存在此浏览器').count(), 0)
+    await click(p, '给我灵感')
+    assert.ok(await p.locator('.composer textarea').inputValue())
+    await p.locator('.face-switch').click()
+    await click(p, '切换表情')
+    await p.keyboard.press('Escape')
+    await p.locator('.landing[data-mode=compose]').waitFor()
+    await p.locator('.back-community').click()
+    await p.locator('.resume').click()
+    await p.locator('.composer textarea').fill('')
+    await p.keyboard.press('Escape')
+    await state(p, 'idle')
+  }
   await a.keyboard.press('/')
   assert.ok(await draft.evaluate((el) => el === document.activeElement))
-  assert.equal(await face.getAttribute('data-expression'), 'writing')
+
   const transfer = await a.evaluateHandle(() => {
     const items = new DataTransfer()
     items.items.add(new File(['example'], 'example.txt', { type: 'text/plain' }))
@@ -144,74 +188,79 @@ try {
   )
   await a.locator('.attachments button').filter({ hasText: 'example.txt' }).click()
   await transfer.dispose()
-  await draft.fill('帮我把这张照片变成黑白线稿')
-  await a.locator('.keyboard-note').waitFor()
+
+  await draft.fill('校对 OCR 的标注规范')
   await draft.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
-  await click(a, '探索')
-  await a.locator('article').first().waitFor()
-  await a.keyboard.press('/')
-  await a.keyboard.insertText('zero_match_case_owq_88762')
+  await a.locator('.back-community').click()
+  await a.locator('article .tag').first().click()
+  await a.waitForURL(/explore\?tag=/)
+  await a.locator('.search input').fill('zero_match_case_owq_88762')
   await a.locator('.empty .owq-face').waitFor()
   await click(a, '清除筛选')
   await a.locator('article').first().waitFor()
-  assert.equal(await a.locator('.search input').inputValue(), '')
   await click(a, '发布需求')
-  assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿')
-  await draft.press('Enter')
-  assert.equal(await draft.inputValue(), '帮我把这张照片变成黑白线稿\n')
+  await a.locator('.resume').click()
+  assert.equal(await draft.inputValue(), '校对 OCR 的标注规范')
   await draft.press('Control+Enter')
-  await a.locator('dialog h2').getByText('帮我把这张照片变成黑白线稿').waitFor()
-  assert.equal(
-    await a.locator('dialog').getByText('帮我把这张照片变成黑白线稿', { exact: true }).count(),
-    1,
-  )
-  await click(a, '关闭')
-  assert.equal(await draft.inputValue(), '')
-  await draft.fill('协作测试项目')
-  await draft.press('Shift+Enter')
-  await draft.pressSequentially('Test description')
+  await a.waitForURL(/\/post\/\d+$/)
+  await a.getByText('校对 OCR 的标注规范', { exact: true }).first().waitFor()
+  assert.equal(await a.locator('.steps,dialog').count(), 0)
+  await a.goto(app.url)
+  await draft.fill('协作测试项目\nTest description')
   await click(a, '添加悬赏')
+  await state(a, 'budget')
   await a.locator('select[name=mode]').selectOption('escrow')
-  await fill(a, 'price', '45')
-  await fill(a, 'terms', '报告通过测试')
-  await click(a, '保存')
+  await a.locator('[name=price]').fill('45')
+  await a.locator('[name=terms]').fill('报告通过测试')
   await click(a, '发布需求')
   await click(a, '创建测试订单')
   await click(a, '模拟入金')
   await a.getByText(/模拟担保.*已托管/).waitFor()
+  assert.equal(await a.locator('.steps li').count(), 3)
   await b.goto(a.url())
   await click(b, '参与协作')
   await b.getByText('已参与', { exact: true }).waitFor()
   await click(b, '提交成果')
-  await fill(b, 'body', '验证成功，附上报告')
-  await b.locator('dialog summary').filter({ hasText: '附件' }).click()
+  const delivery = b.locator('.delivery.submit textarea')
+  await paste(
+    delivery,
+    '```markdown\ntools：Codex\nprompt: 复核输出\nlink: https://example.org/report\n验证成功，附上报告\n```',
+  )
+  assert.equal(await delivery.inputValue(), '验证成功，附上报告')
+  assert.equal(await b.locator('.delivery.submit .attachments button').count(), 3)
   await b
-    .locator('dialog input[type=file]')
+    .locator('.delivery.submit input[type=file]')
     .setInputFiles({ name: 'report.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
   await click(b, '确认提交')
-  await b.getByText('report.txt').waitFor()
+  await a.getByText('report.txt', { exact: true }).waitFor()
+  await a.locator('.entry').getByRole('button', { name: '回复', exact: true }).click()
+  await a.locator('.delivery.comment textarea').fill('请补充 `pytest` 的版本')
   await a.reload()
+  const restored = a.locator('.delivery.comment textarea')
+  assert.equal(await restored.inputValue(), '请补充 `pytest` 的版本')
+  await a.locator('.delivery.comment .reference').waitFor()
+  await restored.press('Control+Enter')
+  await b.locator('.message code').getByText('pytest').waitFor()
+  await b.locator('.message .reference').click()
+  assert.ok(await b.locator('.entry').evaluate((el) => el === document.activeElement))
+  await fits(b)
   await click(a, '采纳成果')
+  await a.locator('.entry.accepted').waitFor()
   await click(a, '指定悬赏 $45')
+  await click(a, '确认')
   await a.getByText(/模拟担保.*已支付/).waitFor()
-  await b.reload()
   await b.locator('.entry.accepted').waitFor()
   await click(b, '接着完善')
-  await b.locator('dialog [name=stage]').selectOption('step')
-  await fill(b, 'body', '新增可复用的测试用例')
+  await delivery.fill('新增可复用的测试用例')
   await click(b, '确认提交')
-  await b.getByText('新增可复用的测试用例').waitFor()
-  await a.reload()
+  await a.getByText('新增可复用的测试用例', { exact: true }).first().waitFor()
   await click(a, '采纳成果')
   await a.waitForFunction(() => document.querySelectorAll('.entry.accepted').length === 2)
   assert.equal(await a.getByText(/指定悬赏/).count(), 0)
   await b.locator('.entry.accepted .person').first().click()
   await b.getByText('次采纳').waitFor()
-  await click(b, '关闭')
   await click(b, '我的协作')
   await b.getByText('协作测试项目', { exact: true }).first().waitFor()
-  await click(a, '关闭')
-  await a.locator('dialog').waitFor({ state: 'detached' })
   await click(a, '探索')
   await a.locator('.search input').fill('协作测试项目')
   await a.waitForFunction(() => document.querySelectorAll('article').length === 1)
@@ -222,82 +271,77 @@ try {
   for (const width of [320, 360, 390, 600, 768, 980, 1024, 1366]) {
     await b.setViewportSize({ width, height: 850 })
     for (let i = 0; i < 2; i++) {
-      const gap = await b.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-      assert.ok(gap <= 1, 'overflow ' + gap + ' at ' + width)
-      await b.locator('.foot button').click()
+      await fits(b)
+      await b.locator('.foot button').first().click()
     }
   }
-  await click(b, '发布需求')
-  for (const width of [320, 360, 390, 768, 1366]) {
-    await b.setViewportSize({ width, height: width < 370 ? 640 : 810 })
-    for (let i = 0; i < 2; i++) {
-      assert.ok(
-        await b.evaluate(
-          () =>
-            document.documentElement.scrollWidth <= innerWidth &&
-            document.querySelector('.send').getBoundingClientRect().bottom <= innerHeight,
-        ),
-        'home size ' + width,
-      )
-      assert.ok(
-        await b.locator('.float-slot:visible').evaluateAll(
-          (elements) =>
-            elements.length > 0 &&
-            elements.every((el) => {
-              const rect = el.getBoundingClientRect()
-              return (
-                document
-                  .elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
-                  ?.closest('button') === el
-              )
-            }),
-        ),
-        'blocked bubble ' + width,
-      )
-      await b.locator('.foot button').click()
-    }
-  }
+  await b.setViewportSize({ width: 390, height: 480 })
   await b.emulateMedia({ reducedMotion: 'reduce' })
-  await click(b, '公开')
-  await click(b, '私有，仅邀请成员')
-  await b
-    .locator('#audience')
-    .getByText(/仅你和受邀成员可见/)
-    .waitFor()
-  assert.equal(await b.locator('.audience .avatar').count(), 0)
+  await b.goto(app.url)
   await b.locator('.composer textarea').fill('私有附件测试')
-  await b.locator('.face-switch').click()
+  await click(b, '公开')
+  await state(b, 'private')
+  await b.locator('.back-community').click()
+  assert.equal(await b.locator('.composer textarea').inputValue(), '')
+  await b.locator('.resume').click()
   assert.equal(await b.locator('.composer textarea').inputValue(), '私有附件测试')
-  assert.equal(await b.locator('.hero-face').getAttribute('data-look'), 'curious')
+  await fits(b)
+  assert.ok(await b.locator('.send').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
   assert.deepEqual(await animations(b), [])
-  assert.equal(await b.locator('.hero-face').getAttribute('data-expression'), 'private')
-  assert.equal(await b.locator('.hero-face .rings').evaluate((el) => getComputedStyle(el).opacity), '0')
-  assert.equal(await b.locator('.hero-face .lids').evaluate((el) => getComputedStyle(el).opacity), '1')
-  assert.equal(
-    await b.locator('.hero-face .rings').evaluate((el) => getComputedStyle(el).transitionDuration),
-    '0s',
-  )
-  await b
-    .locator('.composer input[type=file]')
-    .setInputFiles({ name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') })
+  assert.equal(await b.locator('.hero-face .rings').evaluate((e) => getComputedStyle(e).opacity), '0')
+  assert.equal(await b.locator('.hero-face .lids').evaluate((e) => getComputedStyle(e).opacity), '1')
+  const image = await sharp({ create: { width: 80, height: 40, channels: 3, background: '#442288' } })
+    .png()
+    .toBuffer()
+  await b.locator('.composer input[type=file]').setInputFiles([
+    { name: 'sample.txt', mimeType: 'text/plain', buffer: Buffer.from('ok') },
+    { name: 'sample.png', mimeType: 'image/png', buffer: image },
+  ])
   await click(b, '发布需求')
-  await b.locator('dialog').getByText('sample.txt').waitFor()
-  await b.locator('dialog .lucide-lock-keyhole').first().waitFor()
-  await a.goto(app.url)
-  await click(a, '探索')
-  await click(a, '成果展厅')
-  await a.locator('dialog .piece').first().click()
-  await a.waitForURL(/\/zh\/work\/\d+$/)
-  await a.reload()
-  await a.locator('dialog .entry').waitFor()
-  await click(a, '关闭')
-  await a.locator('footer a[href="#transparency"]').click()
-  await a.getByText('社区如何运作').waitFor()
+  await b.getByText('sample.txt', { exact: true }).waitFor()
+  await b.locator('.picture').click()
+  await click(b, '关闭大图')
+  await b
+    .locator('.delivery.comment textarea')
+    .fill('```js\nconst n = 2\n```\n[unsafe](javascript:alert) <img src=x> [safe](https://example.org)')
+  await click(b, '发送')
+  await b.locator('.message .keyword').first().waitFor()
+  assert.equal(
+    await b.locator('.message .markdown img,.message .markdown a:not([href^="https:"])').count(),
+    0,
+  )
+  assert.equal(await b.locator('.message .markdown a').count(), 1)
+  await b.setViewportSize({ width: 390, height: 844 })
+  for (const p of [a, b]) {
+    await p.goto(app.url + '/#post/1')
+    await p.locator('.pull').first().waitFor()
+    await fits(p)
+    await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    await p.bringToFront()
+    await p.locator('.entry').first().getByRole('button', { name: '复制给我的 AI' }).click()
+    assert.match(
+      await p.evaluate(() => navigator.clipboard.readText()),
+      /owq-labs\/search-kit\/pull\/42/,
+    )
+    await p.goto(app.url + '/gallery')
+    await p.locator('.piece').first().click()
+    await p.waitForURL(/\/work\/\d+$/)
+    await p.reload()
+    await p.locator('.entry').first().waitFor()
+    await fits(p)
+    await p.locator('footer a[href="/transparency"]').click()
+    await p.getByText('社区如何运作').waitFor()
+    await fits(p)
+    await p.goto(app.url + '/account')
+    await p.locator('main').waitFor()
+    await fits(p)
+  }
+
   // Exercise the hosted preview in a cross-site frame without contacting an external site.
   const embedded = await start(4100, { DEMO: '1', CLOUD_PREVIEW: '1' })
   try {
     const page = await browser.newPage()
-    page.on('pageerror', (e) => errors.push(e.message))
+    watch(page)
     await page.route('https://chatgpt.com/**', (r) =>
       r.fulfill({
         contentType: 'text/html',
@@ -314,6 +358,15 @@ try {
         body: req.postData(),
         headers,
       })
+      // Playwright route.fulfill accepts only a finite response. Forward the initial
+      // handshake and cancel this test proxy's reader instead of draining an endless stream.
+      if (res.headers.get('content-type')?.startsWith('text/event-stream')) {
+        const reader = res.body.getReader()
+        const first = await reader.read()
+        await reader.cancel()
+        assert.match(Buffer.from(first.value).toString(), /event: ready/)
+        return r.fulfill({ contentType: 'text/event-stream', body: Buffer.from(first.value) })
+      }
       await r.fulfill({
         status: res.status,
         headers: Object.fromEntries(res.headers),
@@ -325,114 +378,126 @@ try {
     await frame.locator('.composer textarea').waitFor({ timeout: 6000 })
     assert.equal(await frame.locator('.avatarButton').count(), 1)
     await frame.locator('.hero-face use').first().waitFor({ state: 'visible', timeout: 6000 })
+    await page.unrouteAll({ behavior: 'wait' })
     await page.close()
   } finally {
     await embedded.stop()
   }
-  const fresh = await start(4110)
-  try {
-    const guest = await browser.newPage({
-      viewport: { width: 320, height: 680 },
-      isMobile: true,
-      hasTouch: true,
-    })
-    guest.on('pageerror', (e) => errors.push(e.message))
-    guest.setDefaultTimeout(5000)
-    await guest.goto(fresh.url)
-    const text = guest.locator('.composer textarea')
-    // Templates never publish. Files selected in separate batches survive signing up.
-    await guest.locator('.motion').click()
-    assert.equal(
-      await guest
-        .locator('.question')
-        .first()
-        .evaluate((el) => getComputedStyle(el).animationPlayState),
-      'paused',
-    )
-    await guest.locator('.face-switch').tap()
-    await guest.locator('.hero-face[data-look="curious"]').waitFor()
-    assert.deepEqual(await animations(guest), [])
-    await guest.locator('button.slot-0').click()
-    assert.equal(await text.inputValue(), '帮我画一张旅行海报')
-    await guest.locator('.slot-0').waitFor({ state: 'hidden' })
-    assert.ok(await guest.locator('.motion').isVisible())
-    await text.fill('')
-    await guest.locator('.slot-0').waitFor()
 
+  const fresh = await start(4110, {
+    GH_CLIENT: 'fake',
+    GH_SECRET: 'test',
+    GH_TOKEN_KEY: 'ab'.repeat(32),
+    ORIGIN: 'http://127.0.0.1:4110',
+    AI_KEY: 'fake',
+    AI_BASE: 'https://ai.test/v1',
+  })
+  try {
+    const loginPage = async (width) => {
+      const p = await browser.newPage({
+        viewport: { width, height: 844 },
+        isMobile: width === 390,
+        hasTouch: width === 390,
+      })
+      watch(p)
+      await p.context().route('https://github.com/login/oauth/authorize**', (r) => {
+        const u = new URL(r.request().url()),
+          cb = new URL(u.searchParams.get('redirect_uri'))
+        cb.searchParams.set('state', u.searchParams.get('state'))
+        cb.searchParams.set('code', 'ok')
+        return r.fulfill({ status: 302, headers: { Location: cb.href } })
+      })
+      await p.goto(fresh.url)
+      await p.locator('.composer textarea').waitFor()
+      return p
+    }
+    const guest = await loginPage(1440)
+    const text = guest.locator('.composer textarea')
+    await guest.locator('footer .motion').click()
+    assert.deepEqual(await animations(guest), [])
+    await text.fill('登录前的草稿')
     const picker = guest.locator('.composer input[type=file]')
     const mockFile = (name) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('Example ' + name) })
     for (const name of ['first.txt', 'second.txt']) await picker.setInputFiles(mockFile(name))
     assert.equal(await guest.locator('.attachments button').count(), 2)
-    await guest.locator('.slot-0').waitFor({ state: 'hidden' })
+    await click(guest, '发布需求')
+    const key = () => guest.evaluate(() => JSON.parse(localStorage.getItem('owq:post:guest'))?.key)
+    assert.ok(await key())
+    await guest.keyboard.press('Escape')
     await text.fill('保留输入内容')
-    await text.press('Enter')
-    assert.equal(await text.inputValue(), '保留输入内容\n')
+    assert.equal(await key(), undefined)
     await click(guest, '发布需求')
     await click(guest, '没有账户？注册')
     await fill(guest, 'name', 'new_user')
     await fill(guest, 'password', 'fresh-test-password')
     await click(guest, '注册')
-    await guest.locator('.avatarButton').waitFor()
-    assert.equal(await text.inputValue(), '保留输入内容\n')
-    await click(guest, '发布需求')
-    await guest.locator('dialog h2').getByText('保留输入内容').waitFor()
+    await guest.waitForURL(/\/post\/\d+$/)
     for (const name of ['first.txt', 'second.txt'])
-      await guest.locator('dialog').getByText(name).waitFor()
-    const visitor = await browser.newPage({
-      viewport: { width: 390, height: 844 },
-      reducedMotion: 'reduce',
-    })
-    visitor.setDefaultTimeout(6000)
-    visitor.on('pageerror', (e) => errors.push(e.message))
-    await visitor.goto(fresh.url)
-    await visitor.locator('button.slot-0').click()
-    await visitor.waitForURL(/\/zh\/post\/1$/)
+      await guest.getByText(name, { exact: true }).waitFor()
+    await guest.goto(fresh.url + '/account')
+    await click(guest, '关联 GitHub')
+    await guest.getByText(/@hubtest/).waitFor()
+    await guest.goto(fresh.url)
+    await text.click()
+    await guest.locator('[title="仓库与链接"]').click()
+    await guest.locator('.repos button').first().click()
+    await paste(text, 'https://github.com/test/project/issues/8')
+    await guest.getByText('Improve first paint', { exact: true }).waitFor()
+    assert.equal(await text.inputValue(), 'Defer non-critical styles.')
+    await click(guest, '发布需求')
+    await guest.waitForURL(/\/post\/\d+$/)
+    const repoPost = guest.url()
+    assert.ok(
+      (
+        await guest.request.post(fresh.url + '/api/unlink', { headers: { 'X-OWQ': '1' }, data: {} })
+      ).ok(),
+    )
+    const visitor = await loginPage(390)
+    await visitor.locator('.composer textarea').fill('移动端跨页面续发')
+    await visitor.locator('.composer input[type=file]').setInputFiles(mockFile('resume.txt'))
+    await click(visitor, '发布需求')
+    await click(visitor, '使用 GitHub 登录')
+    await visitor.waitForURL(/\/post\/\d+$/)
+    await visitor.getByText('resume.txt', { exact: true }).waitFor()
+    assert.equal(await visitor.evaluate(() => localStorage.getItem('owq:post:guest')), null)
+    await visitor.goto(repoPost)
     await click(visitor, '提交成果')
-    await click(visitor, '没有账户？注册')
-    await fill(visitor, 'name', 'guest_contributor')
-    await fill(visitor, 'password', 'visitor-test-password')
-    await click(visitor, '注册')
-    await visitor.getByRole('button', { name: '确认提交' }).waitFor()
-    await fill(visitor, 'body', '我的成果草稿')
-    await visitor.locator('dialog summary').filter({ hasText: '附件' }).click()
-    await visitor
-      .locator('dialog input[type=file]')
+    const work = visitor.locator('.delivery.submit')
+    assert.equal(await work.locator('textarea').count(), 1)
+    await click(visitor, '#42 Performance fix')
+    const chip = work.locator('button[title="42"]')
+    await chip.click()
+    for (const ref of ['#42', 'https://github.com/test/project/pull/42']) {
+      await paste(work.locator('textarea'), ref)
+      await chip.click()
+    }
+    await paste(work.locator('textarea'), 'pr: #42\ntools：Cursor\n测试通过')
+    await chip.waitFor()
+    await work
+      .locator('input[type=file]')
       .setInputFiles([mockFile('draft.txt'), mockFile('second-draft.txt')])
-    await fill(visitor, 'link', 'https://example.com/for-submission-only')
-    await visitor.locator('dialog summary').filter({ hasText: '附件' }).click()
-    await click(visitor, '参与讨论')
-    assert.equal(await visitor.locator('dialog [name=body]').inputValue(), '')
-    assert.equal(await visitor.locator('dialog [name=link]').inputValue(), '')
-    assert.equal(await visitor.locator('dialog .attachments button').count(), 0)
-    await fill(visitor, 'body', '先问一下交稿格式')
-    const commenting = visitor.waitForRequest((r) => r.url().endsWith('/comment'))
+    await visitor.locator('.delivery.comment textarea').fill('先问一下交稿格式')
     await click(visitor, '发送')
-    const sent = (await commenting).postDataJSON()
-    assert.deepEqual(sent.files, [])
-    assert.equal(sent.link, '')
-    await visitor.locator('dialog .entry').getByText('先问一下交稿格式').waitFor()
-    await click(visitor, '提交成果')
-    assert.equal(await visitor.locator('dialog [name=body]').inputValue(), '我的成果草稿')
-    assert.equal(await visitor.locator('dialog .attachments button').count(), 3)
-    await visitor.locator('dialog summary').filter({ hasText: '分享方法' }).click()
-    await fill(visitor, 'method', '使用校验表逐项复核')
+    await visitor.locator('.message').getByText('先问一下交稿格式').waitFor()
+    assert.equal(await work.locator('textarea').inputValue(), '测试通过')
+    assert.equal(await work.locator('.attachments button').count(), 4)
     await click(visitor, '确认提交')
-    await visitor.locator('dialog .entry').getByText('draft.txt', { exact: true }).waitFor()
-    await click(visitor, '关闭')
-    await click(visitor, '探索')
-    await visitor.locator('.search input').fill('校验表')
-    await click(visitor, '成果展厅')
-    await visitor.locator('dialog .piece').getByText('我的成果草稿').waitFor()
+    await guest
+      .locator('.pull')
+      .getByText(/Performance fix/)
+      .waitFor()
+    await visitor.locator('.entry').getByText('draft.txt', { exact: true }).waitFor()
+    await fits(visitor)
+    await fits(guest)
     await visitor.close()
     await guest.close()
   } finally {
     await fresh.stop()
   }
+
   // Two contributors, one final decision, an exact partial refund in the sandbox.
   const buyer = await browser.newPage()
-  buyer.on('dialog', (dialog) => dialog.accept())
-  buyer.on('pageerror', (e) => errors.push(e.message))
-  buyer.setDefaultTimeout(6000)
+  watch(buyer)
   await buyer.goto(app.url)
   await buyer.locator('.avatarButton').waitFor()
   const post = async (page, path, data = {}) => {
@@ -465,7 +530,7 @@ try {
   }
   await buyer.getByText('分配给多人或部分奖励').click()
   await click(buyer, '按成果均分')
-  const amounts = buyer.locator('dialog input[type=number]')
+  const amounts = buyer.locator('main input[type=number]')
   assert.equal(await amounts.first().inputValue(), '6')
   await amounts.first().fill('9')
   assert.ok(await buyer.getByRole('button', { name: '核对分配' }).isDisabled())
@@ -473,6 +538,7 @@ try {
   await amounts.last().fill('6.12')
   await buyer.getByText('退回发布者 · $2.83').waitFor()
   await click(buyer, '核对分配')
+  await click(buyer, '确认分配')
   await buyer.getByText('获奖 $3.05').waitFor()
   await buyer.getByText('获奖 $6.12').waitFor()
   await buyer.getByText('订单账本').click()

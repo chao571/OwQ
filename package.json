@@ -22,7 +22,10 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
+    "ipaddr.js": "^2.5.0",
     "lucide-react": "^1.91.0",
+    "marked": "^18.4.1",
+    "multer": "^2.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6",
@@ -36,5 +39,8 @@
   },
   "overrides": {
     "ws": "8.23.2"
+  },
+  "optionalDependencies": {
+    "nodemailer": "^10.6.6"
   }
 }

@@ -1,57 +1,77 @@
 import { one, run, atomic, activity } from './store.js'
 const requests = [
   [
-    '为开源 AI 笔记应用设计一套极简图标',
-    '需要 24 枚风格统一的线性图标，适配浅色和深色模式，交付 SVG 源文件。',
-    'UI 设计,Figma,图标设计',
-    120,
+    '降低中文检索的首字延迟，保留引用精度',
+    '索引有 12 万段技术文档。希望把混合检索的 P95 从 820 ms 降至 400 ms 内，并保留每条引用的原文定位。',
+    'RAG,Python,性能',
+    320,
   ],
   [
-    '用 Python 构建一个自动整理论文的工具',
-    '根据 arXiv 链接自动提取摘要、生成中文要点，并按主题分类保存到 Notion。',
-    'Python,自动化,LLM',
-    80,
+    '为古籍扫描件建立可复核的 OCR 校对流程',
+    '保留版面坐标、异体字和批注，用 50 页手标样本对比错误率。需要可复用的 CLI 和评测记录。',
+    'OCR,文档处理,Python',
+    180,
   ],
   [
-    '一起翻译开源 AI Agent 实战指南',
-    '正在将一份英文教程翻译成中文，欢迎一起校对术语、润色案例和补充实践经验。',
-    '翻译,AI Agent,开源',
+    '把城市热岛数据做成色盲友好的交互地图',
+    '有五年的逐小时气温数据。交付一张可按街区筛选的地图和适配印刷的图例，注明哪些站点数据有缺失。',
+    '可视化,无障碍,地图',
     0,
   ],
   [
-    '制作一段 30 秒的产品发布短片',
-    '为独立开发者工具生成简洁的动态演示，希望有流畅的界面过渡和字幕。',
-    '视频创作,动效',
-    200,
+    '为语音转写管线添加说话人分离评测',
+    '会议中多人交叠时误差明显，需按声学场景统计 DER，并输出时间轴比对。',
+    '音频,评测',
+    240,
   ],
   [
-    '开发一个轻量级的 Markdown 在线编辑器',
-    '支持实时预览、快捷键和导出功能，移动端也能轻松编辑。',
-    'React,TypeScript,开源',
+    '定位 WebSocket 重连后消息重复的问题',
+    '重放断线前后的事件序列，提交回归用例和最小修复，不能打乱原始顺序。',
+    'TypeScript,测试',
     150,
   ],
   [
-    '整理全球城市开放数据集',
-    '收集不同城市的公开交通信息，统一字段并保留每条记录的数据来源。',
-    '数据分析,Python',
+    '为多语种语料库补充授权溯源',
+    '按原始来源合并许可证声明并生成机器可读清单，疑似冲突单列。',
+    'NLP,数据治理',
     0,
   ],
   [
-    '为播客生成多语言字幕',
-    '提供带时间轴的中英双语字幕，希望能自动识别不同说话人。',
-    '翻译,自动化,音频',
-    60,
+    '将设计系统迁移到语义化颜色变量',
+    '保留历史组件兼容层，提供暗色和高对比度主题，提交可运行的迁移脚本。',
+    '设计系统,Figma',
+    160,
   ],
   [
-    '优化本地大模型的检索准确率',
-    '通过小规模对照实验比较不同检索方法，输出可复现的测试报告。',
-    'LLM,Python,RAG',
+    '对比三种低显存推理配置',
+    '在相同量化模型与提示集下对比吞吐、首字延迟和峰值内存，提交脚本和原始数据。',
+    'LLM,推理',
     100,
   ],
-  ['为独立游戏设计环境音效', '创作森林、溪流和雨天三组可循环使用的背景音。', '游戏,音频', 0],
-  ['为开源社区设计首页原型', '面向开发者的简洁主页，适配手机与桌面。', 'UI 设计,Figma,开源', 90],
-  ['搭建个人知识库搜索助手', '将本地文本建立索引，并在回答中标记引用位置。', 'AI Agent,LLM', 0],
-  ['制作一张 AI 工具全景图', '按用途整理常见 AI 工具，以便新成员快速了解。', '数据分析,设计', 0],
+  [
+    '设计博物馆展厅的双语导视系统',
+    '建立图标网格、视距标准与中英排版规则，交付可编辑的矢量文件。',
+    '设计,无障碍',
+    0,
+  ],
+  [
+    '为社区 API 文档补齐可执行示例',
+    '让每个示例都能在 CI 里验证返回值并生成双语静态文档。',
+    '文档,开源',
+    90,
+  ],
+  [
+    '改进离线字幕的断句和时间轴对齐',
+    '针对夹杂英文术语的课堂录音，按词对齐字幕并保留专业名词。',
+    '音频,LLM',
+    0,
+  ],
+  [
+    '为无人机影像建立洪水边界标注规范',
+    '给出遮挡、阴影和反光区域的处理规则并验证标注者间一致率。',
+    '遥感,标注',
+    200,
+  ],
 ]
 export function seed() {
   if (one("select 1 from meta where key='seed'")) return
@@ -100,38 +120,70 @@ export function seed() {
         )
       return id
     })
-    const notes = [
-      [
-        '图标的基础网格尺寸是多少？',
-        '按 24 × 24 设计就好，描边用 1.5px。',
-        '我可以先做导航相关的图标。',
-        '我来负责编辑工具这一组。',
-      ],
-      ['需要支持批量导入历史链接吗？', '是的，最好能从文本文件逐行读取。'],
-      ['我来整理术语对照表。', '可以保留关键术语的英文原文吗？', '可以，首次出现时放在括号里。'],
-      ['有品牌色参考吗？'],
-      ['我可以做预览部分。'],
-      ['我来整理上海的数据。'],
-    ]
-    notes.forEach((rows, i) =>
-      rows.forEach((body, j) =>
-        activity(
-          posts[i],
-          ids[j === 1 ? i : (i + j + 8) % 15],
-          'comment',
-          body,
-          '',
-          null,
-          null,
-          ago([5, 15, 25, 45, 70, 90][i] - j * 0.2),
-        ),
-      ),
+    const project = {
+      id: 109911,
+      name: 'owq-labs/search-kit',
+      language: 'Python',
+      stars: 386,
+      default_branch: 'main',
+      private: false,
+      demo: true,
+    }
+    run(
+      'update posts set project=?,repo=?,terms=? where id=?',
+      JSON.stringify(project),
+      project.name,
+      '在同一批 500 条查询上复测，P95 ≤ 400 ms，Recall@10 不下降。',
+      posts[0],
     )
+    activity(
+      posts[0],
+      ids[1],
+      'submit',
+      '将分词批处理移出查询热路径，增加倒排索引预热。\n\n运行 `pytest -k retrieval`，500 条查询 P95 为 372 ms。',
+      '',
+      {
+        number: 42,
+        title: 'Batch tokenization and warm up the lexical index',
+        head: { ref: 'perf/batch-tokenize' },
+        sha: '8a194eb'.padEnd(40, '0'),
+        state: 'open',
+        ci: 'success',
+        at: ago(4),
+        check: { name: 'retrieval · pytest', conclusion: 'success' },
+        additions: 126,
+        deletions: 38,
+        changed_files: 5,
+      },
+      null,
+      ago(4),
+    )
+    const root = activity(
+      posts[0],
+      ids[0],
+      'comment',
+      '能补一组冷启动数据吗？预热时间需要单列。',
+      '',
+      null,
+      null,
+      ago(3),
+    )
+    const followup = activity(
+      posts[0],
+      ids[1],
+      'comment',
+      '可以。冷启动首次请求约 610 ms，我会附上完整分位数表。',
+      '',
+      null,
+      null,
+      ago(2),
+    )
+    activity(posts[1], ids[3], 'comment', '能否把竖排双栏作为独立测试集？', '', null, null, ago(10))
     activity(
       posts[9],
       ids[4],
       'submit',
-      '建议将首页按项目、最新动态和贡献指南分区，使用左对齐的双栏布局。',
+      '增加了 18 个接口的调用样例，CI 会在空库中逐个执行。',
       '',
       null,
       null,
@@ -139,18 +191,18 @@ export function seed() {
     )
     const accepted = one('select max(id) id from events').id
     run("update posts set state='done',accepted=? where id=?", accepted, posts[9])
-    activity(posts[9], ids[9], 'accept', '', '', null, null, ago(10))
-    activity(posts[6], ids[12], 'join', '', '', null, null, ago(3))
+    activity(posts[9], ids[9], 'accept', String(accepted), '', null, null, ago(10))
     activity(
       posts[4],
       ids[3],
       'submit',
-      '提供基于双栏布局的实现方案。预览区复用 CommonMark 解析器，编辑状态自动保存到 IndexedDB。',
+      '用最后确认的序号做重连游标。断网重连和重复投递场景均通过。',
       '',
       null,
       null,
       ago(1),
     )
+    run('update events set replyTo=? where id=?', root, followup)
     run("insert into meta values('seed','1')")
   })
 }

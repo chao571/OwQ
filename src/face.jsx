@@ -20,11 +20,16 @@ function savedLook() {
   }
 }
 
-export function FaceSwitch({ expression }) {
+export function FaceSwitch({ expression, composing, filled, inspire, repo, polish, disabled }) {
   const { t } = useApp()
+  const { menu, open } = useApp()
   const [index, setIndex] = useState(savedLook)
   const [look, zh, en] = looks[index]
-  const label = 'OwQ · ' + t(zh, en) + ' · ' + t('切换表情', 'Change expression')
+  const label = composing
+    ? filled
+      ? t('OwQ 创作菜单', 'OwQ writing menu')
+      : t('给我灵感', 'Inspire me')
+    : 'OwQ · ' + t(zh, en) + ' · ' + t('切换表情', 'Change expression')
   function cycle() {
     const next = (index + 1) % looks.length
     setIndex(next)
@@ -35,9 +40,25 @@ export function FaceSwitch({ expression }) {
     }
   }
   return (
-    <button type="button" className="face-switch" title={label} aria-label={label} onClick={cycle}>
-      <OwQ hero look={look} expression={expression} />
-    </button>
+    <div className="companion dropdown">
+      {composing && filled && menu === 'face' && (
+        <div className="menu" onClick={() => open('')}>
+          <button onClick={repo}>{t('绑定 GitHub 仓库', 'Attach GitHub repo')}</button>
+          <button onClick={cycle}>{t('切换表情', 'Change expression')}</button>
+          {polish && <button onClick={polish}>{t('润色需求', 'Polish request')}</button>}
+        </div>
+      )}
+      <button
+        disabled={disabled}
+        type="button"
+        className="face-switch"
+        title={label}
+        aria-label={label}
+        onClick={!composing ? cycle : !filled ? inspire : () => open(menu === 'face' ? '' : 'face')}
+      >
+        <OwQ hero look={look} expression={expression} />
+      </button>
+    </div>
   )
 }
 

@@ -45,35 +45,61 @@ export const activity = (
   ).lastInsertRowid
 export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
-export function summary(p, u) {
-  const { owner, refund, decision, orderId, payMode, ...post } = p
-  const people = all(
-    "select distinct u.id,u.name,u.avatar,u.login from events e join users u on e.user=u.id where post=? and redacted=0 and kind in ('join','submit') and user!=?",
-    p.id,
-    owner,
+// Project a page of already-authorized rows in four bounded queries.
+// Keep the same projection for /posts and /posts/:id. Never expose order secrets.
+export function summaries(rows, uid) {
+  if (!rows.length) return []
+  const ids = JSON.stringify(rows.map((p) => p.id))
+  const entries = new Map(
+    rows.map(({ owner, refund, decision, orderId, payMode, ...p }) => [
+      p.id,
+      {
+        ...p,
+        tags: p.tags.split(',').filter(Boolean),
+        project: JSON.parse(p.project),
+        pending: !!decision && p.state === 'open',
+        people: [],
+        awards: [],
+        comments: 0,
+        prs: 0,
+        recognized: 0,
+      },
+    ]),
   )
-  const comments = one(
-    "select count(*) n from events where post=? and kind='comment' and redacted=0",
-    p.id,
-  ).n
-  return {
-    ...post,
-    awards: all(
-      'select a.event id,a.cents from awards a join events e on a.event=e.id where a.post=? and e.redacted=0 order by a.event',
-      p.id,
-    ),
-    tags: p.tags.split(',').filter(Boolean),
-    project: JSON.parse(p.project),
-    owner: person(owner),
-    people,
-    comments,
-    recognized: one(
-      'select count(*) n from recognition r join events e on e.id=r.event where e.post=? and e.redacted=0',
-      p.id,
-    ).n,
-    saved: !!one('select 1 from saves where post=? and user=?', p.id, u),
-    pending: !!decision && p.state === 'open',
+  for (const { post, saved, cover, ...owner } of all(
+    `select p.id post,u.id,u.name,u.avatar,u.login,
+    exists(select 1 from saves s where s.post=p.id and s.user=?) saved,
+    (select f.id from files f where f.post=p.id and f.event is null and f.thumb is not null order by f.id limit 1) cover
+    from posts p join users u on p.owner=u.id where p.id in (select value from json_each(?))`,
+    uid,
+    ids,
+  ))
+    Object.assign(entries.get(post), { owner, saved: !!saved, cover: cover ?? undefined })
+  for (const { post, ...stats } of all(
+    `select e.post, count(r.event) recognized,
+      count(*) filter(where e.kind='comment') comments,
+      count(distinct json_extract(e.pr,'$.number')) filter(where e.pr is not null) prs
+    from events e left join recognition r on e.id=r.event
+    where e.post in (select value from json_each(?)) and e.redacted=0 group by e.post`,
+    ids,
+  ))
+    Object.assign(entries.get(post), stats)
+  for (const { post, ...person } of all(
+    `select e.post,u.id,u.name,u.avatar,u.login from events e
+    join users u on e.user=u.id where e.post in (select value from json_each(?))
+    and e.redacted=0 and e.kind in ('join','submit') group by e.post,e.user order by min(e.id)`,
+    ids,
+  )) {
+    const item = entries.get(post)
+    if (item.owner.id !== person.id) item.people.push(person)
   }
+  for (const { post, ...award } of all(
+    `select a.post,a.event id,a.cents from awards a join events e on a.event=e.id
+    where a.post in (select value from json_each(?)) and e.redacted=0 order by a.event`,
+    ids,
+  ))
+    entries.get(post).awards.push(award)
+  return [...entries.values()]
 }
 
 // v2 keeps the v1 accepted pointer for the single bounty recipient only.
@@ -89,10 +115,17 @@ create index if not exists event_kind on events(kind,created);
 export function migrate() {
   atomic(() => {
     for (const [table, fields] of Object.entries({
-      users: ['recovery text'],
+      users: [
+        'recovery text',
+        "email text default ''",
+        "webhook text default ''",
+        `alerts text default '["submit","comment","accept","mention"]'`,
+      ],
       work: ['generation integer default 0'],
-      posts: ['terms text', 'hidden integer default 0'],
+      posts: ['updated integer', 'terms text', 'hidden integer default 0'],
       events: [
+        'updated integer',
+        'replyTo integer references events',
         'parent integer references events',
         'knowledge text',
         'stage text',
@@ -120,6 +153,9 @@ export function migrate() {
  create index if not exists reviews_by_reporter on reports(reporter,id);
 
  create index if not exists files_object on files(objectKey) where objectKey is not null;
+ create index if not exists request_cover on files(post,id) where event is null and thumb is not null;
+ create index if not exists visible_work on events(kind,created desc,id desc) where redacted=0;
+ create index if not exists user_memberships on members(user,post);
  create index if not exists files_event on files(event);
  create index if not exists file_digest on files(digest);
  create index if not exists scheduled on work(due);
@@ -127,6 +163,11 @@ export function migrate() {
  create index if not exists sessions_expire on sessions(expires);
  create index if not exists sessions_user on sessions(user);
  create index if not exists event_flags on flags(event);
+ create table if not exists invitations(post integer primary key references posts, digest text unique not null);
+ create table if not exists github_flow(digest text primary key,session text,expires integer,returnTo text,popup integer);
+ create table if not exists mentions(event integer references events,user integer references users, primary key(user,event));
+ create index if not exists mention_event on mentions(event);
+ create table if not exists revisions(post integer primary key references posts,version integer not null);
  create table if not exists awards(post integer references posts,event integer primary key references events,cents integer not null check(cents>0));
  create index if not exists post_awards on awards(post);
  insert or ignore into awards select p.id,e.id,p.price*100 from posts p join events e on p.accepted=e.id and e.post=p.id where p.price>0 and e.kind='submit';
@@ -144,6 +185,17 @@ export function migrate() {
  create table if not exists pr_history(event integer references events,sha text,state text,ci text,at integer,primary key(event,at));
  insert or ignore into pr_history select id,json_extract(pr,'$.sha'),json_extract(pr,'$.state'),json_extract(pr,'$.ci'),json_extract(pr,'$.at') from events where pr is not null and redacted=0 and not exists(select 1 from pr_history h where h.event=events.id);
  `)
+    // A transaction rolls back its invalidation too. Covers background jobs and moderation.
+    for (const [table, key, changes] of [
+      ['events', 'post', ['insert', 'update']],
+      ['posts', 'id', ['update']],
+      ['insights', 'post', ['insert', 'delete']],
+    ]) {
+      for (const op of changes)
+        exec(`create trigger if not exists live_${table}_${op} after ${op} on ${table} begin
+        insert into revisions values(${op === 'delete' ? 'old' : 'new'}.${key},1) on conflict(post) do update set version=version+1;
+      end;`)
+    }
   })
 }
 
