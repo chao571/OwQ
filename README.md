@@ -4,7 +4,7 @@
 
 ![OwQ 桌面首页](docs/home.png)
 
-[查看手机首页](docs/mobile.png) · [四款表情动图](docs/faces.gif) · [查看输入和私有模式演示](docs/owq.gif)
+[查看手机首页](docs/mobile.png) · [眼白细节](docs/owq-inset.png) · [四款表情动图](docs/faces.gif) · [查看输入和私有模式演示](docs/owq.gif)
 
 ## 快速体验
 

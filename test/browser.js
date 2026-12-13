@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { start } from './helpers.js'
@@ -48,7 +49,7 @@ try {
         return ['frame', 'curious', 'smile', 'wink'].map((id) =>
           [...doc.getElementById(id).querySelectorAll('circle,ellipse')].map((el) => [
             el.getAttribute('r'),
-            el.getAttribute('fill') || el.parentNode.getAttribute('fill'),
+            el.closest('[fill]')?.getAttribute('fill'),
           ]),
         )
       },
@@ -67,6 +68,19 @@ try {
       [['22.5', 'white']],
     ],
   )
+  // A dark backdrop exposes any transparent holes in the white discs.
+  const { data, info } = await sharp(
+    await face.screenshot({ animations: 'disabled', style: '.face-switch { background: black }' }),
+  )
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const lightAt = (x, y) =>
+    data[Math.floor((y * info.height) / 72) * info.width + Math.floor((x * info.width) / 168)]
+  for (const x of [29, 139]) {
+    assert.ok(lightAt(x, 30) > 245, 'white eye centre')
+    assert.ok(lightAt(x + 10, 40) - lightAt(x - 10, 20) > 35, 'recessed upper-left edge')
+  }
   const changeFace = a.getByRole('button', { name: /切换表情/ })
   const animations = (page) =>
     page

@@ -153,7 +153,13 @@
   stroke-width: 7.5px;
 }
 .owq-face .rings {
+  fill: white;
   transform-origin: 84px 30px;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  .hero-face .rings {
+    fill: url(#owq-inset) white;
+  }
 }
 .owq-face[data-expression='writing'] .rings {
   transform: translateY(3px) scaleY(0.88);

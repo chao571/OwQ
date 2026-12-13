@@ -52,7 +52,22 @@ export function OwQ({ look = 'frame', expression = 'rest', hero = false }) {
     >
       {hero && (
         <defs>
-          {/* Clip the lit and shaded edges to the lettering, leaving eye centres white. */}
+          {/* Opaque white disc set below the rim. Each eye scales the same 100-unit tile. */}
+          <linearGradient id="owq-wall" x2="80%" y2="100%">
+            <stop stopColor="#7781a8" />
+            <stop offset=".72" stopColor="#e6e9f7" />
+            <stop offset=".85" stopColor="white" />
+          </linearGradient>
+          <radialGradient id="owq-inner-shadow" cx="58%" cy="61%" r="55%">
+            <stop offset=".43" stopColor="#6873a2" stopOpacity="0" />
+            <stop offset=".7" stopColor="#6873a2" stopOpacity=".14" />
+            <stop offset=".98" stopColor="#484f73" stopOpacity=".85" />
+          </radialGradient>
+          <pattern id="owq-inset" width="1" height="1" viewBox="0 0 100 100">
+            <rect width="100" height="100" fill="url(#owq-wall) white" />
+            <circle cx="52" cy="53" r="34" fill="white" />
+            <rect width="100" height="100" fill="url(#owq-inner-shadow)" />
+          </pattern>
           <filter id="owq-relief" colorInterpolationFilters="sRGB">
             <feGaussianBlur in="SourceAlpha" stdDeviation="1.35" result="soft" />
             <feOffset in="soft" dx="1.35" dy="1.65" result="lower" />
