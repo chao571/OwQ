@@ -5,9 +5,10 @@
   font-weight: 500;
 }
 :root {
-  --brand: #554fe9;
-  --control: #434e65;
-  --soft: #e1e7f1;
+  --brand: #4945e9;
+  --brand-soft: #efefff;
+  --control: #494951;
+  --soft: #f2f2f2;
 }
 .shell {
   display: flex;
@@ -73,7 +74,7 @@
   gap: 22px;
   padding: 18px 0 25px;
   font-size: 12px;
-  color: var(--muted);
+  color: #757577;
   margin: 0;
 }
 .foot button {
@@ -111,6 +112,7 @@
 }
 .hero-face {
   width: 160px;
+  color: #554fe9;
   overflow: visible;
   filter: drop-shadow(-2px -3px 2px white) drop-shadow(3px 4px 2.5px #4253824a);
 }
@@ -121,18 +123,14 @@
   transform: translateY(2px) scale(0.97);
   filter: drop-shadow(1px 1px 1px #42538254);
 }
-.shell:has(.landing:not([hidden]) [data-look='curious']) {
-  --brand: #067567;
+.hero-face[data-look='curious'] {
+  color: #067567;
 }
-.shell:has(.landing:not([hidden]) [data-look='smile']) {
-  --brand: #bb335b;
+.hero-face[data-look='smile'] {
+  color: #bb335b;
 }
-.shell:has(.landing:not([hidden]) [data-look='wink']) {
-  --brand: #30313b;
-}
-.shell {
-  --brand-soft: color-mix(in srgb, var(--brand) 9%, white);
-  --brand-hover: color-mix(in srgb, var(--brand) 83%, black);
+.hero-face[data-look='wink'] {
+  color: #30313b;
 }
 .owq-face .mouth {
   transform-origin: 84px 42px;
@@ -260,17 +258,22 @@ html[lang='en'] .intro h1 {
   position: relative;
   width: 100%;
   padding: 19px 14px 13px;
-  border: 1px solid transparent;
-  border-radius: 28px;
-  background: var(--paper);
+  border: 1px solid #dedee4;
   box-shadow:
-    inset 5px 6px 13px #7185ae36,
-    inset -6px -6px 13px white,
-    1px 2px 2px #ffffffc9;
-  transition: border-color 0.2s;
+    0 1px 2px #14183504,
+    0 3px 6px #14183504,
+    0 12px 28px -10px #14183510;
+  border-radius: 24px;
+  background: #fff;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
 }
 .composer:focus-within {
-  border-color: color-mix(in srgb, var(--brand) 66%, white);
+  border-color: #a5a3ed;
+  box-shadow:
+    0 0 0 3px #4945e90a,
+    0 10px 32px -10px #14183517;
 }
 .composer > textarea {
   display: block;
@@ -288,7 +291,7 @@ html[lang='en'] .intro h1 {
   background: none;
 }
 .composer > textarea::placeholder {
-  color: var(--muted);
+  color: #78787b;
 }
 .actions {
   gap: 9px;
@@ -297,7 +300,7 @@ html[lang='en'] .intro h1 {
 .actions > button,
 .actions > .dropdown > button {
   height: 36px;
-  color: var(--control);
+  color: #464648;
   font-size: 14px;
   border-radius: 20px;
   padding: 0 10px;
@@ -306,13 +309,12 @@ html[lang='en'] .intro h1 {
 .actions .dropdown .add {
   width: 36px;
   padding: 0;
+  border: 1px solid var(--line);
   color: var(--ink);
-  background: var(--paper);
-  box-shadow: var(--raised);
 }
 .actions .dropdown .visibility {
   padding: 0 6px;
-  color: var(--muted);
+  color: #626265;
 }
 .actions button:hover,
 .actions button[aria-expanded='true'],
@@ -326,6 +328,8 @@ html[lang='en'] .intro h1 {
 .actions .send {
   width: 40px;
   height: 40px;
+  background: var(--brand);
+  color: white;
   padding: 0;
   transition:
     transform 0.18s,
@@ -336,6 +340,7 @@ html[lang='en'] .intro h1 {
 }
 .actions .send:hover {
   transform: translateY(-1px);
+  background: #3632c7;
   color: #fff;
 }
 .actions .send:active {
@@ -351,7 +356,7 @@ html[lang='en'] .intro h1 {
   margin-top: 24px;
   font-size: 14px;
   line-height: 24px;
-  color: var(--muted);
+  color: #6b6b6e;
 }
 .audience,
 .portraits {
@@ -410,11 +415,7 @@ html[lang='en'] .intro h1 {
 }
 .menu {
   color: #353532;
-  background: var(--paper);
-  border-color: #ffffffb3;
-  box-shadow:
-    5px 9px 22px #46567b38,
-    -3px -3px 8px #ffffffb5;
+  box-shadow: 0 5px 30px #29251614;
 }
 .landing > small {
   margin-top: 6px;
@@ -450,10 +451,12 @@ html[lang='en'] .intro h1 {
 .browse .search {
   flex: 1;
   min-width: 200px;
-  background: var(--paper);
+  background: white;
   margin: 0;
-  border-color: transparent;
-  box-shadow: var(--inset);
+  border-color: var(--line);
+}
+.browse .search:focus-within {
+  outline-color: #b2b0f4;
 }
 .directory .card {
   background: none;
@@ -475,37 +478,14 @@ html[lang='en'] .intro h1 {
   background: var(--brand);
   height: 2px;
 }
-.primary,
-.actions .send {
-  background: linear-gradient(145deg, #ffffff30, transparent 58%, #18124f22), var(--brand);
-  color: white;
-  box-shadow:
-    -3px -3px 7px white,
-    4px 5px 9px #3b4a873d,
-    inset 1px 1px 2px #ffffff80,
-    inset -1px -2px 3px #18124f38;
-}
 .primary {
+  background: var(--brand);
+  color: white;
   border-radius: 20px;
+  box-shadow: none;
 }
-.primary:hover,
-.actions .send:hover {
-  background-color: var(--brand-hover);
-}
-.primary:active,
-.actions .send:active {
-  box-shadow:
-    inset 3px 4px 7px #1e164c75,
-    inset -2px -2px 4px #ffffff52;
-}
-.outline {
-  background: var(--paper);
-  box-shadow: var(--raised);
-  border-color: transparent;
-}
-.outline:active,
-.actions .dropdown .add:is(:active, [aria-expanded='true']) {
-  box-shadow: var(--inset);
+.primary:hover {
+  background: #3632c7;
 }
 .outline:hover {
   border-color: #aaa9a2;
@@ -519,7 +499,7 @@ dialog::backdrop {
 .hint,
 .box,
 .reward.free {
-  background: #e3e9f3;
+  background: #f1f1f0;
   color: #555557;
 }
 .reward:not(.free) {
@@ -730,7 +710,7 @@ button:focus-visible {
 .card .tags .tag {
   background: none;
   padding: 0 3px 0 0;
-  color: var(--muted);
+  color: #726f66;
 }
 .card .tags .tag:before {
   content: '#';
@@ -751,24 +731,11 @@ button:focus-visible {
   margin-top: 13px;
 }
 dialog {
-  background: var(--paper);
-  box-shadow:
-    0 25px 95px #253b6140,
-    inset 1px 1px 1px white;
+  background: #fff;
+  box-shadow: 0 25px 95px #271f1533;
 }
 .dialogHead {
-  background: var(--paper);
-}
-.content input:not([type='checkbox']),
-.content textarea,
-.content select {
-  background: var(--paper);
-  border-color: transparent;
-  box-shadow: var(--inset);
-}
-.content :is(input, textarea, select):focus,
-.browse .search:focus-within {
-  outline-color: var(--brand);
+  background: #fff;
 }
 .menu button.on,
 .save.active,

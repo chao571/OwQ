@@ -9,12 +9,10 @@
     sans-serif;
   color: var(--ink);
   background: var(--paper);
-  --paper: #edf1f8;
-  --raised: -4px -4px 9px #ffffffef, 4px 5px 10px #657aa638, inset 1px 1px 1px #ffffffbd;
-  --inset: inset 3px 3px 7px #687ca637, inset -3px -3px 7px #ffffffed;
-  --ink: #232b41;
-  --muted: #5a6478;
-  --line: #d6dce8;
+  --paper: #fafaf9;
+  --ink: #1c1c1e;
+  --muted: #757571;
+  --line: #e8e8e6;
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
@@ -161,7 +159,7 @@ button.selected:after {
   color: var(--ink);
 }
 .search input::placeholder {
-  color: var(--muted);
+  color: #817d75;
 }
 kbd {
   font: 12px inherit;

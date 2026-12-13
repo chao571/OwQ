@@ -45,9 +45,9 @@
   max-width: 100%;
   padding: 11px 18px;
   font-size: 14px;
-  color: var(--muted);
-  background: var(--paper);
-  box-shadow: var(--raised);
+  color: #707078;
+  background: #fff;
+  border: 1px solid #e9e9ec;
   border-radius: 24px;
 }
 .question span {
@@ -63,7 +63,9 @@
   width: 10px;
   height: 10px;
   background: inherit;
-  box-shadow: 3px 3px 4px #6b80a61a;
+  border: inherit;
+  border-top: 0;
+  border-left: 0;
   border-bottom-right-radius: 3px;
   transform: skewX(20deg) rotate(45deg);
 }
@@ -73,9 +75,7 @@
 }
 .float-slot:is(:hover, :focus-visible) .question {
   color: var(--brand);
-}
-.float-slot:active .question {
-  box-shadow: var(--inset);
+  border-color: #cfcef6;
 }
 .motion {
   position: absolute;
@@ -83,7 +83,7 @@
   bottom: 13px;
   height: 40px;
   width: 40px;
-  color: #69748a;
+  color: #8c8c94;
 }
 .motion:hover {
   color: var(--brand);
@@ -106,7 +106,7 @@
     animation: drift 5s ease-in-out infinite alternate;
     transition:
       color 0.2s,
-      box-shadow 0.12s;
+      border-color 0.2s;
   }
   .slot-1 .question,
   .slot-2 .question {

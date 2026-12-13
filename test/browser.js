@@ -72,6 +72,19 @@ try {
     page
       .locator('.hero-face')
       .evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName))
+  // Changing the face must never re-theme the surrounding page.
+  const pageStyles = () =>
+    a.evaluate(() =>
+      ['html', '.composer', '.question', '.actions .add', '.actions .send'].map((selector) => {
+        const { backgroundColor, backgroundImage, boxShadow } = getComputedStyle(
+          document.querySelector(selector),
+        )
+        return [backgroundColor, backgroundImage, boxShadow]
+      }),
+    )
+  const initialStyles = await pageStyles()
+  assert.ok(initialStyles.every(([, image, shadow]) => image === 'none' && !shadow.includes('inset')))
+  assert.notEqual(await face.locator('.features').evaluate((el) => getComputedStyle(el).filter), 'none')
   assert.ok((await animations(a)).includes('owq-blink'))
   for (const [look, key] of [
     ['curious', 'Enter'],
@@ -81,6 +94,7 @@ try {
     if (key) await changeFace.press(key)
     else await changeFace.click()
     await a.locator('.hero-face[data-look="' + look + '"]').waitFor()
+    assert.deepEqual(await pageStyles(), initialStyles)
     assert.equal(await face.locator('.rings').getAttribute('href'), '/mark.svg#' + look)
     assert.ok(await face.locator('.rings').evaluate((el) => el.getBBox().width > 120))
   }
