@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { api, useApp, useData, Status, split, Avatar, CopyButton, Confirm } from './common'
-function GitHub({ done }) {
+import { remember } from './oauth'
+function GitHub({ done, action }) {
   const { home, t, toast } = useApp()
   const [waiting, wait] = useState(false)
   useEffect(() => {
@@ -21,11 +22,23 @@ function GitHub({ done }) {
       type="button"
       className="soft"
       onClick={async () => {
-        const popup = window.open('about:blank', '_blank')
+        let popup
+        if (!matchMedia('(max-width: 650px), (pointer: coarse)').matches) {
+          try {
+            popup = window.open('about:blank', '_blank')
+          } catch {
+            /* Fall back to this tab. */
+          }
+        }
         try {
-          if (!popup) throw Error(t('请允许 GitHub 登录弹窗', 'Allow sign-in popups'))
-          popup.opener = null
-          const result = await api('github', {})
+          if (popup) popup.opener = null
+          const returnTo = popup ? null : location.pathname + location.search
+          const result = await api('github', { returnTo })
+          if (!popup) {
+            await remember(result.completion, returnTo, action)
+            location.assign(result.url)
+            return
+          }
           wait(result.completion)
           popup.location.href = result.url
         } catch (e) {
@@ -41,7 +54,7 @@ function GitHub({ done }) {
     </button>
   )
 }
-export function Login({ close, done }) {
+export function Login({ close, done, action }) {
   const { t, home, toast } = useApp()
   const [mode, change] = useState('login'),
     [pending, set] = useState(false),
@@ -132,7 +145,7 @@ export function Login({ close, done }) {
         <button disabled={pending} className="primary">
           {label}
         </button>
-        <GitHub done={done} />
+        <GitHub done={done} action={action} />
         {home.demo && (
           <button type="button" disabled={pending} onClick={() => submit({}, 'demo')}>
             {t('使用临时体验账号', 'Try a demo account')}

@@ -224,3 +224,41 @@ test('public routes, sharing and reports hide all projections', async () => {
   assert.equal(result.status, 0, String(result.stderr))
   await a(p, undefined, 404)
 })
+test('default notification channels, legacy empty preferences and explicit opt-out', async () => {
+  const user = client(app)
+  await user('auth/register', creds('MailUser'))
+  const defaults = ['submit', 'comment', 'accept']
+  const profile = await user('settings')
+  assert.deepEqual(profile.alerts, defaults)
+  const preferences = { ...profile, tools: [], alerts: [] }
+  await user('settings', preferences)
+  assert.deepEqual((await user('settings')).alerts, defaults)
+  await user('settings', { ...preferences, email: 'optout@example.org' })
+  assert.deepEqual((await user('settings')).alerts, [])
+})
+test('tag is an exact, normalized filter across public requests and gallery', async () => {
+  const tag = 'C++ & 视觉'
+  const { id } = await a('posts', { ...draft, tags: ['art', tag] })
+  await a('posts', { ...draft, tags: [tag + '扩展'] })
+  await a('posts', { ...draft, tags: [tag], private: true })
+  const work = await b('posts/' + id + '/submit', { body: 'a drawing' })
+  const suffix = '?tag=' + encodeURIComponent(tag.toLowerCase())
+  assert.deepEqual(
+    (await c('posts' + suffix)).items.map((p) => p.id),
+    [id],
+  )
+  assert.deepEqual(
+    (await c('gallery' + suffix)).items.map((e) => e.id),
+    [work.id],
+  )
+  await c('posts?tag=one,two', undefined, 400)
+})
+test('closed private requests cannot invite new people or rotate links', async () => {
+  const { id } = await a('posts', { ...draft, private: true })
+  const post = 'posts/' + id
+  const invite = await a(post + '/invite-link', {})
+  await a(post + '/close', {})
+  await a(post + '/invite-link', {}, 409)
+  await a(post + '/invite', { name: 'Bob' }, 409)
+  await b(invite.path.slice(1), {}, 404)
+})

@@ -91,7 +91,7 @@ export function Save({ p }) {
     <button
       aria-label={t('收藏', 'Save')}
       aria-pressed={p.saved}
-      onClick={() => act(() => api('posts/' + p.id + '/save', {}))}
+      onClick={() => act(() => api('posts/' + p.id + '/save', {}), { kind: 'save', post: p.id })}
     >
       <Bookmark size={18} fill={p.saved ? 'currentColor' : 'none'} />
     </button>

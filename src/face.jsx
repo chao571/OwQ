@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useApp } from './common'
 
 const looks = [
@@ -20,11 +20,42 @@ function savedLook() {
   }
 }
 
-export function FaceSwitch({ expression }) {
+export function FaceSwitch({ expression, composing, filled, inspire, polish, disabled, onDismiss }) {
   const { t } = useApp()
   const [index, setIndex] = useState(savedLook)
   const [look, zh, en] = looks[index]
-  const label = 'OwQ · ' + t(zh, en) + ' · ' + t('切换表情', 'Change expression')
+  const [menu, open] = useState(false)
+  const anchor = useRef()
+  const label =
+    'OwQ · ' +
+    t(zh, en) +
+    ' · ' +
+    (!composing
+      ? t('切换表情', 'Change expression')
+      : filled
+        ? t('创作选项', 'Writing options')
+        : t('给我灵感', 'Inspire me'))
+  useEffect(() => {
+    if (!menu) return
+    function outside(e) {
+      if (!anchor.current?.contains(e.target)) open(false)
+    }
+    function escape(e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        open(false)
+        onDismiss()
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape, true)
+    }
+  }, [menu, onDismiss])
   function cycle() {
     const next = (index + 1) % looks.length
     setIndex(next)
@@ -35,9 +66,46 @@ export function FaceSwitch({ expression }) {
     }
   }
   return (
-    <button type="button" className="face-switch" title={label} aria-label={label} onClick={cycle}>
-      <OwQ hero look={look} expression={expression} />
-    </button>
+    <div className="companion" ref={anchor}>
+      <button
+        type="button"
+        className="face-switch"
+        title={label}
+        aria-label={label}
+        aria-expanded={composing && filled ? menu : undefined}
+        disabled={disabled}
+        onClick={() => {
+          if (!composing) cycle()
+          else if (!filled) inspire()
+          else open(!menu)
+        }}
+      >
+        <OwQ hero look={look} expression={expression} />
+      </button>
+      {menu && composing && filled && (
+        <div className="face-menu">
+          <button
+            onClick={() => {
+              cycle()
+              open(false)
+              onDismiss()
+            }}
+          >
+            {t('切换 OwQ 表情', 'Change OwQ expression')}
+          </button>
+          {polish && (
+            <button
+              onClick={() => {
+                open(false)
+                polish()
+              }}
+            >
+              {t('帮我润色清楚', 'Polish my request')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

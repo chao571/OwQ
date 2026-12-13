@@ -369,10 +369,13 @@ button[aria-pressed='true']:has(.avatar) {
   object-fit: cover;
   display: block;
 }
+.tags {
+  font-size: 13px;
+}
 .tags:empty {
   display: none;
 }
-.tags small {
+.tags a:not(:hover) {
   color: #676775;
 }
 .reward,
@@ -544,6 +547,21 @@ iframe {
   cursor: zoom-out;
   width: 100%;
   height: 100%;
+}
+.close-image {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+  background: #22222acc;
+  border: 1px solid #ffffff70;
+  color: white;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.close-image:hover {
+  color: white;
+  background: #38383a;
 }
 .lightbox img {
   max-width: 97vw;

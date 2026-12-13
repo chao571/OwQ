@@ -24,12 +24,14 @@ function Tags({ p }) {
   return (
     <div className="row wrap tags">
       {p.tags.map((tag) => (
-        <small key={tag}>#{tag}</small>
+        <a href={'/explore?tag=' + encodeURIComponent(tag)} key={tag}>
+          #{tag}
+        </a>
       ))}
     </div>
   )
 }
-export function Feed({ scope = 'explore', landing = false }) {
+export function Feed({ scope = 'explore', landing = false, inert = false, tag = '' }) {
   const { t } = useApp()
   const [tab, select] = useState(scope === 'gallery' ? 'works' : landing ? 'open' : 'all')
   const [term, type] = useState(''),
@@ -47,6 +49,7 @@ export function Feed({ scope = 'explore', landing = false }) {
       }[scope] || t('探索', 'Explore')
   const params = new URLSearchParams({
     scope,
+    tag,
     q,
     offset,
     sort,
@@ -64,9 +67,14 @@ export function Feed({ scope = 'explore', landing = false }) {
     return () => clearTimeout(id)
   }, [term])
   return (
-    <section className={'feed ' + (landing ? 'landing-feed' : '')}>
+    <section inert={inert} className={'feed ' + (landing ? 'landing-feed' : '')}>
       <div className="row wrap heading">
         <Heading>{title}</Heading>
+        {tag && (
+          <a className="chip" href="/explore" aria-label={t('清除标签', 'Clear tag')}>
+            #{tag} ×
+          </a>
+        )}
         {scope === 'mine' && (
           <a className="link" href="/saved">
             {t('我的收藏', 'Saved')}
@@ -281,40 +289,47 @@ function Invitations({ p }) {
     <details>
       <summary>{t('邀请与成员', 'Invitations & members')}</summary>
       <div className="stack">
-        <small>
-          {t(
-            '持链接并登录即可加入。重置后旧链接失效，已加入成员不受影响。',
-            'Anyone with this link can sign in to join. Resetting keeps existing members.',
-          )}
-        </small>
-        <div className="row wrap">
-          <Confirm
-            run={() =>
-              act(async () => set(location.origin + (await api(endpoint(p) + 'invite-link', {})).path))
-            }
-          >
-            {t('生成或重置邀请链接', 'Create or reset invitation link')}
-          </Confirm>
-          {url && <CopyButton value={url} />}
-        </div>
-        {url && <code>{url}</code>}
-        <div className="row">
-          <input
-            placeholder={t('用户名', 'Username')}
-            value={name}
-            onChange={(e) => type(e.target.value)}
-          />
-          <button
-            onClick={() =>
-              act(async () => {
-                await api(endpoint(p) + 'invite', { name })
-                type('')
-              })
-            }
-          >
-            {t('邀请', 'Invite')}
-          </button>
-        </div>
+        {p.state === 'open' && (
+          <>
+            {' '}
+            <small>
+              {t(
+                '持链接并登录即可加入。重置后旧链接失效，已加入成员不受影响。',
+                'Anyone with this link can sign in to join. Resetting keeps existing members.',
+              )}
+            </small>
+            <div className="row wrap">
+              <Confirm
+                run={() =>
+                  act(async () =>
+                    set(location.origin + (await api(endpoint(p) + 'invite-link', {})).path),
+                  )
+                }
+              >
+                {t('生成或重置邀请链接', 'Create or reset invitation link')}
+              </Confirm>
+              {url && <CopyButton value={url} />}
+            </div>
+            {url && <code>{url}</code>}
+            <div className="row">
+              <input
+                placeholder={t('用户名', 'Username')}
+                value={name}
+                onChange={(e) => type(e.target.value)}
+              />
+              <button
+                onClick={() =>
+                  act(async () => {
+                    await api(endpoint(p) + 'invite', { name })
+                    type('')
+                  })
+                }
+              >
+                {t('邀请', 'Invite')}
+              </button>
+            </div>
+          </>
+        )}
         {p.members.map((m) => (
           <div className="row" key={m.id}>
             <Person user={m} />
@@ -334,9 +349,9 @@ function Share({ p, event }) {
 }
 export function Detail({ id }) {
   const { data: p, error } = useData('posts/' + id)
-  const { me, t, act, go, home } = useApp()
+  const { me, t, act, go, home, resuming } = useApp()
   const [edit, set] = useState(false),
-    [compose, open] = useState(false)
+    [compose, open] = useState(resuming?.kind === 'submit' ? {} : false)
   useEffect(() => {
     document.title = p?.title ? p?.title + ' · OwQ' : 'OwQ'
   }, [p?.title])
@@ -413,7 +428,9 @@ export function Detail({ id }) {
         ) : (
           <>
             {active && !p.joined && (
-              <button onClick={() => act(() => api(endpoint(p) + 'join', {}))}>
+              <button
+                onClick={() => act(() => api(endpoint(p) + 'join', {}), { kind: 'join', post: p.id })}
+              >
                 {t('参与协作', 'Join')}
               </button>
             )}
@@ -457,16 +474,25 @@ export function Detail({ id }) {
   )
 }
 function Contribution({ p, kind, compose, open }) {
-  const { t, act, me, toast } = useApp()
+  const { t, act, me, toast, resuming, consume } = useApp()
   const submit = kind === 'submit'
   const [d, change] = useDraft('owq:' + p.id + ':' + kind + ':' + (me?.id || 'guest'), {})
-  const f = useFiles(),
+  const pending = resuming?.kind === kind && resuming.post === p.id && resuming.key === d.key
+  const f = useFiles(() => change({ key: undefined }), pending ? resuming.files : []),
     ref = useRef()
   useEffect(() => {
-    if (compose?.parent) change({ parent: compose.parent })
+    if (compose?.parent) change({ parent: compose.parent, key: undefined })
     if (compose && submit) ref.current?.focus()
   }, [compose])
-  const field = (name) => ({ value: d[name] || '', onChange: (e) => change({ [name]: e.target.value }) })
+  useEffect(() => {
+    if (!pending) return
+    consume()
+    if (me && !resuming.cancelled) send()
+  }, [])
+  const field = (name) => ({
+    value: d[name] || '',
+    onChange: (e) => change({ [name]: e.target.value, key: undefined }),
+  })
   if (!compose)
     return d.body ? (
       <button className="link" onClick={() => open({})}>
@@ -474,7 +500,9 @@ function Contribution({ p, kind, compose, open }) {
       </button>
     ) : null
   function send(ev) {
-    ev.preventDefault()
+    ev?.preventDefault()
+    const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
+    if (!me) change({ key })
     const data = { body: d.body, link: d.link }
     if (submit) {
       Object.assign(data, { stage: d.stage || 'solution', parent: d.parent, pr: d.pr || undefined })
@@ -486,18 +514,21 @@ function Contribution({ p, kind, compose, open }) {
           lessons: d.lessons,
         }
     }
-    act(async () => {
-      await api(endpoint(p) + kind, data, f.files)
-      f.clear()
-      change(null)
-      open?.(false)
-      toast(t('已提交', 'Sent'))
-    })
+    act(
+      async () => {
+        await api(endpoint(p) + kind, data, f.files)
+        f.clear()
+        change(null)
+        open?.(false)
+        toast(t('已提交', 'Sent'))
+      },
+      { kind, key, post: p.id, files: f.files },
+    )
   }
   return (
     <form className="contribution fields" onSubmit={send} {...f.handlers}>
       {d.parent && (
-        <button type="button" onClick={() => change({ parent: undefined })}>
+        <button type="button" onClick={() => change({ parent: undefined, key: undefined })}>
           {t('基于成果', 'Based on')} #{d.parent} ×
         </button>
       )}
@@ -679,8 +710,8 @@ function Entry({ e, p, remix, standalone = false }) {
 }
 export function Work({ id }) {
   const { data: e, error } = useData('work/' + id)
-  const { t } = useApp()
-  const [compose, open] = useState(false)
+  const { t, resuming } = useApp()
+  const [compose, open] = useState(resuming?.kind === 'submit' ? {} : false)
   useEffect(() => {
     document.title = e?.request.title ? e?.request.title + ' · OwQ' : 'OwQ'
   }, [e?.request.title])

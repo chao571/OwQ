@@ -6,11 +6,11 @@ exec(`
 create table if not exists users(
  id integer primary key,name text unique collate nocase,password text,recovery text,avatar integer,github text unique,login text,secret text,
  bio text default '',tools text default '',links text default '[]',contact text default '',
- email text default '',webhook text default '',alerts text default '[]',seen integer default 0);
+ email text default '',webhook text default '',alerts text default '["submit","comment","accept"]',seen integer default 0);
 create table if not exists sessions(id text primary key,user integer references users,expires integer);
 create index if not exists sessions_user on sessions(user);
 create index if not exists expiry on sessions(expires);
-create table if not exists oauth(state text primary key,session text,expires integer);
+create table if not exists oauth(state text primary key,session text,expires integer,returnTo text);
 create table if not exists posts(
  id integer primary key,owner integer references users,title text,body text,tags text,link text default '',
  price integer default 0,currency text default 'USD',terms text default '',private integer default 0,repo text default '',project text,
@@ -40,6 +40,8 @@ create table if not exists translations(key text primary key,value text,expires 
 create table if not exists calls(day text primary key,n integer);
 create table if not exists tag_queue(post integer primary key references posts);
 `)
+if (!all('pragma table_info(oauth)').some((column) => column.name === 'returnTo'))
+  exec('alter table oauth add column returnTo text')
 export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
 // Negative rowids identify the request, positive rowids identify individual contributions.

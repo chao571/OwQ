@@ -14,12 +14,14 @@
 | POST /security/password、/security/sessions | 前者传 old、next，更新密码并作废恢复码。两者均退出其他设备 |
 | POST /security/recovery | 传 password，返回一次性 code。再次生成会替换上一次 |
 | POST /auth/recover | name、code、next。重设密码、作废会话并解除 GitHub 关联，需重新登录 |
-| POST /github | 返回授权 url 和此次流程的 completion 标识。浏览器打开 url，已登录时关联账户 |
-| GET /github/callback | GitHub 回传 code、state。校验十分钟内的单次状态、Cookie 和发起会话，成功后重定向 |
+| POST /github | 返回授权 url 和此次流程的 completion 标识。浏览器打开 url，已登录时关联账户。当前标签页授权可传 returnTo，限站内页面路径及查询串，例如 /explore?tag=HTML |
+| GET /github/callback | GitHub 回传 code、state。校验十分钟内的单次状态、Cookie 和发起会话。传了 returnTo 时成功返回原页并附带 #owq-auth=标识，用户取消时附带 #owq-cancel=标识。默认弹窗成功仍返回 /?github=标识 |
 | POST /unlink | 解除关联，仅已有密码的账户可用 |
 | GET /settings、POST /settings | 本人设置。写入完整对象，字段见下文 |
 | GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history |
 | GET /notifications、POST /seen | 最近 100 条可见通知。已读传最新通知 id |
+
+新账户默认勾选 submit、comment、accept 三项。旧库中尚未配置渠道且 alerts 为空的账户，读取时也会预选三项。已有邮箱或 Webhook 且主动清空选项的账户保持关闭。
 
 设置写入示例。avatar 可用 -6 至 -1 的内置色块、0 自动选择或 1 至 15 的内置头像。tools 写入数组，读取为逗号分隔字符串。links 最多三个 HTTPS 地址。contact 仅本人和已采纳该用户成果的需求发布者可见，email、webhook 与 alerts 只对本人返回。
 
@@ -40,11 +42,11 @@
 
 | 方法与路径 | 行为 |
 | --- | --- |
-| GET /posts | q 搜索标题、标签、正文、成果与方法。scope 可选 mine 或 saved，默认公开。status=open，tab=paid 或 free，sort=hot、price、match，默认按相关度及时间 |
-| GET /gallery | 公开成果，可按 q 搜索，recognized=1 仅已采纳 |
+| GET /posts | q 搜索标题、标签、正文、成果与方法。可选 tag 精确匹配单个完整标签，忽略大小写，参数需 URL 编码。scope 可选 mine 或 saved，默认公开。status=open，tab=paid 或 free，sort=hot、price、match，默认按相关度及时间 |
+| GET /gallery | 公开成果，可按 q 搜索或按所属需求的 tag 筛选，recognized=1 仅已采纳 |
 | GET /posts/:id | 需求详情、files 和按时间正序的 events，按 kind 区分 submit 与 comment。私有成员列表仅发布者可见 |
 | GET /work/:id | 成果、原需求 request、来源 sources、衍生 derived、可选采纳记录 accepted |
-| POST /posts | 创建需求。可带 Idempotency-Key 请求头，8–100 个字母、数字、下划线、点或短横线。同一用户同键同内容重试返回原 ID，换内容返回 409 |
+| POST /posts | 创建需求。可带 Idempotency-Key 请求头，8–100 个字母、数字、下划线、点或短横线。同一用户同键同内容重试返回原 ID，换内容返回 409。客户端修改任一字段或增删附件时需更换键 |
 | POST /posts/:id/comment | body，选填 link 和附件 |
 | POST /posts/:id/submit | body，选填 link、stage（step 或 solution）、parent（同需求来源成果 ID）、knowledge、pr（本人 PR 编号）和附件。发布者不能给自己交稿 |
 
@@ -80,7 +82,7 @@ const response = await fetch('/api/posts', {
 | close | 发布者结束需求，停止新交稿和回复，保留既有成果 |
 | join、save | 加入可访问的开放需求，或切换收藏状态 |
 | invite、remove | 私有需求发布者传 name 邀请，传用户 id 移除。已有可见成果的贡献者受到保护 |
-| invite-link | 私有需求发布者生成或重置邀请，返回 path。访问 /invite/:token 后，已登录客户端自动调用 POST /api/invite/:token 加入开放需求 |
+| invite-link | 仅开放中的私有需求可由发布者生成或重置邀请，关闭后生成链接或按用户名邀请均返回 409。成功时返回 path。访问 /invite/:token 后，已登录客户端自动调用 POST /api/invite/:token 加入开放需求 |
 | accept | 发布者传成果 id，可采纳多份。重复采纳同一份不会重复通知 |
 | thank、receive | 发布者及贡献者依次传已采纳成果 id，自行确认站外致谢和收到。重复或顺序错误返回 409 |
 | report | reason 必填，最多 500 字。可传 id 举报单条评论或成果 |

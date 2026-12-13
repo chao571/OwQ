@@ -104,9 +104,13 @@ export function Text({ p, event }) {
     </>
   )
 }
-export function useFiles() {
-  const [files, set] = useState([])
+export function useFiles(onChange, initial = []) {
+  const [files, set] = useState(initial)
   const { toast, t } = useApp()
+  function replace(next) {
+    set(next)
+    onChange?.(next)
+  }
   function add(list) {
     const next = [...files, ...list]
     if (
@@ -117,11 +121,12 @@ export function useFiles() {
       return toast(
         t('最多 8 个非空文件，每个 10 MiB，合计 25 MiB', '8 nonempty files, 10 MiB each, 25 MiB total'),
       )
-    set(next)
+    replace(next)
   }
   const input = useRef()
   return {
     files,
+    add,
     clear: () => set([]),
     handlers: {
       onPaste: (e) => {
@@ -164,7 +169,7 @@ export function useFiles() {
             type="button"
             className="chip"
             key={i}
-            onClick={() => set(files.filter((_, j) => j !== i))}
+            onClick={() => replace(files.filter((_, j) => j !== i))}
           >
             {f.name}
             <X size={14} />
@@ -182,7 +187,9 @@ function Image({ file, original }) {
   const [big, zoom] = useState(false)
   const ref = useRef()
   useEffect(() => {
-    if (big) ref.current?.focus()
+    if (!big) return
+    const trigger = ref.current
+    return () => trigger?.focus({ preventScroll: true })
   }, [big])
   const f = before ? original : file
   return (
@@ -193,16 +200,27 @@ function Image({ file, original }) {
           {before ? t('查看成果', 'Show result') : t('对比原图', 'Show original')}
         </button>
       )}
-      <button
-        className={big ? 'lightbox' : 'picture'}
-        ref={ref}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') zoom(false)
-        }}
-        onClick={() => zoom(!big)}
-      >
+      <button className="picture" ref={ref} onClick={() => zoom(true)}>
         <img src={preview(f.id)} alt={f.name} loading="lazy" />
       </button>
+      {big && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={f.name}
+          onClick={() => zoom(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') zoom(false)
+            if (e.key === 'Tab') e.preventDefault()
+          }}
+        >
+          <button autoFocus className="close-image" aria-label={t('关闭大图', 'Close image')}>
+            <X size={23} />
+          </button>
+          <img src={preview(f.id)} alt={f.name} />
+        </div>
+      )}
     </>
   )
 }
@@ -213,7 +231,11 @@ function Interactive({ file }) {
     <>
       <button className="soft" onClick={() => set(!open)}>
         {open ? <X size={16} /> : <Play size={16} />}
-        {open ? t('关闭预览', 'Close preview') : t('运行沙盒预览', 'Run sandbox preview')}
+        {open
+          ? t('关闭预览', 'Close preview')
+          : file.mime === 'image/svg+xml'
+            ? t('预览矢量图', 'Preview SVG')
+            : t('运行沙盒预览', 'Run sandbox preview')}
       </button>
       {open && (
         <iframe

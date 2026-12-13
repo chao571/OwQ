@@ -76,6 +76,102 @@ try {
     await a.locator('.face-switch').click()
     await a.locator('[data-look="' + id + '"]').waitFor()
   }
+  const stage = async (p, mode) => {
+    await p.locator('.home[data-mode="' + mode + '"]').waitFor()
+    assert.equal(await p.locator('.landing-feed').evaluate((el) => el.inert), mode === 'compose')
+    await ready(p)
+  }
+  for (const p of [a, b]) {
+    const input = p.locator('.composer textarea')
+    await stage(p, 'browse')
+    await input.click()
+    await stage(p, 'compose')
+    await p.locator('[data-expression=listening]').waitFor()
+    await p.keyboard.press('Escape')
+    await stage(p, 'browse')
+    await p.keyboard.press('/')
+    await stage(p, 'compose')
+    await p.locator('.back-community').click()
+    await stage(p, 'browse')
+    await input.click()
+    await stage(p, 'compose')
+    await p.mouse.click(5, 450)
+    await stage(p, 'browse')
+    await input.click()
+    await stage(p, 'compose')
+    await click(p, '发布需求')
+    await p.locator('[data-expression=shake]').waitFor()
+    await p.locator('.face-switch').click()
+    assert.ok(await input.inputValue())
+    await p.locator('.face-switch').click()
+    await click(p, '切换 OwQ 表情')
+    await p.locator('[data-look=curious]').waitFor()
+    await input.fill('这段文字要留在这里')
+    await p.mouse.click(5, 450)
+    await p.keyboard.press('Escape')
+    await stage(p, 'compose')
+    await p.locator('.back-community').click()
+    await stage(p, 'browse')
+    await click(p, '继续未完成的草稿')
+    await stage(p, 'compose')
+    assert.equal(await input.inputValue(), '这段文字要留在这里')
+    await input.fill('')
+    await p.keyboard.press('Escape')
+    await stage(p, 'browse')
+    await p.locator('.tags a').first().click()
+    await p.waitForURL(/explore\?tag=/)
+    const tag = new URL(p.url()).searchParams.get('tag')
+    await p.locator('.card').first().waitFor()
+    assert.ok(
+      await p
+        .locator('.card')
+        .evaluateAll(
+          (cards, tag) =>
+            cards.every((c) =>
+              [...c.querySelectorAll('.tags a')].some((a) => a.textContent === '#' + tag),
+            ),
+          tag,
+        ),
+    )
+    await p.getByRole('link', { name: '清除标签' }).click()
+    await p.waitForURL(app.url + '/explore')
+    await p.goBack()
+    await p.getByRole('link', { name: '清除标签' }).waitFor()
+    await p.goBack()
+    await stage(p, 'browse')
+    await p.locator('[data-look=curious]').waitFor()
+    for (let i = 0; i < 3; i++) await p.locator('.face-switch').click()
+  }
+  await b.setViewportSize({ width: 390, height: 420 })
+  await b.emulateMedia({ reducedMotion: 'reduce' })
+  const drag = await b.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['example'], 'ideas.txt'))
+    return data
+  })
+  await b.dispatchEvent('body', 'dragenter', { dataTransfer: drag })
+  await stage(b, 'compose')
+  await b.locator('[data-expression=attentive]').waitFor()
+  await b.dispatchEvent('.composer', 'drop', { dataTransfer: drag })
+  await b.getByText('ideas.txt').waitFor()
+  await b.keyboard.press('Escape')
+  await stage(b, 'compose')
+  assert.ok(await b.locator('.send').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
+  assert.equal(await b.locator('.hero').evaluate((e) => e.getAnimations({ subtree: true }).length), 0)
+  await b.locator('.back-community').click()
+  await b.locator('.resume').click()
+  await click(b, 'ideas.txt')
+  await b.keyboard.press('Escape')
+  await stage(b, 'browse')
+  await b.emulateMedia({ reducedMotion: 'no-preference' })
+  await b.setViewportSize({ width: 390, height: 844 })
+  await b.locator('footer .motion').click()
+  await b.keyboard.press('/')
+  await stage(b, 'compose')
+  assert.equal(await b.locator('.hero').evaluate((e) => e.getAnimations({ subtree: true }).length), 0)
+  await b.locator('footer .motion').click()
+  await b.keyboard.press('Escape')
+  await stage(b, 'browse')
   await click(a, '修复一张老照片')
   const body = a.locator('.composer textarea')
   assert.match(await body.inputValue(), /照片/)
@@ -88,20 +184,56 @@ try {
   await click(a, '添加悬赏')
   await a.locator('.composer select').selectOption('CNY')
   await a.getByPlaceholder('预算').fill('99')
+  await a.locator('[data-expression=budget]').waitFor()
+  await click(a, '发布需求')
+  await a.locator('[data-expression=shake]').waitFor()
   await a.getByPlaceholder('一句话验收说明').fill('一张横图')
   await click(a, '公开')
   await a.locator('[data-expression=private]').waitFor()
   await a.reload()
+  await click(a, '继续未完成的草稿')
   await a.locator('[data-expression=private]').waitFor()
   assert.equal(await body.inputValue(), markdown)
   await click(a, '私有')
   const file = { name: 'original.jpg', mimeType: 'image/jpeg', buffer: readFileSync('server/lake.jpg') }
+  const retryKey = () => a.evaluate(() => JSON.parse(localStorage.getItem('owq:request:guest'))?.key)
+  async function requestKey() {
+    await click(a, '发布需求')
+    await a.locator('.login').waitFor()
+    const key = await retryKey()
+    await a.keyboard.press('Escape')
+    await a.locator('.login').waitFor({ state: 'detached' })
+    await stage(a, 'compose')
+    return key
+  }
+  const firstKey = await requestKey()
+  assert.ok(firstKey)
+  assert.equal(await requestKey(), firstKey)
+  await body.fill(markdown + ' ')
+  assert.equal(await retryKey(), undefined)
+  assert.notEqual(await requestKey(), firstKey)
+  await a.locator('input[type=file]').setInputFiles(file)
+  assert.equal(await retryKey(), undefined)
+  await requestKey()
+  await click(a, 'original.jpg')
+  assert.equal(await retryKey(), undefined)
+  await a.evaluate(() => {
+    window.expressions = []
+    const face = document.querySelector('.hero-face')
+    new MutationObserver(() => window.expressions.push(face.dataset.expression)).observe(face, {
+      attributes: true,
+      attributeFilter: ['data-expression'],
+    })
+  })
   await a.locator('input[type=file]').setInputFiles(file)
   await click(a, '发布需求')
   await register(a, 'Author')
   await a.waitForURL(/\/post\/\d+$/)
   const url = a.url()
   await a.locator('.notice').waitFor()
+  const expressions = await a.evaluate(() => window.expressions)
+  for (const state of ['thinking', 'celebrate'])
+    assert.ok(expressions.includes(state), expressions.join(','))
   await a.getByText('山景计划', { exact: true }).waitFor()
   await a.getByText('¥99').waitFor()
   await a.locator('.markdown strong').waitFor()
@@ -111,6 +243,9 @@ try {
   assert.equal(await a.evaluate(() => localStorage.getItem('owq:request:guest')), null)
   await a.locator('.picture img').click()
   await a.locator('.lightbox').waitFor()
+  await click(a, '关闭大图')
+  await a.locator('.lightbox').waitFor({ state: 'detached' })
+  await a.locator('.picture img').click()
   await a.keyboard.press('Escape')
   await ready(a)
   await click(a, '编辑 / 补充说明')
@@ -121,6 +256,8 @@ try {
   await click(b, '登录')
   await register(b, 'Maker')
   await b.goto(app.url + '/settings')
+  await b.locator('input[type=checkbox]').first().waitFor()
+  assert.equal(await b.locator('input[type=checkbox]:checked').count(), 3)
   await b.locator('input[type=url]').first().fill('https://ko-fi.com/owq')
   await b.locator('textarea').nth(1).fill('only-author')
   await click(b, '保存设置')
@@ -233,9 +370,80 @@ try {
     404,
   )
   assert.equal((await b.request.get(app.url + '/api/posts/' + privatePost.id)).status(), 404)
+  await post('posts/' + privatePost.id + '/close')
+  await a.goto(app.url + '/post/' + privatePost.id)
+  await a.locator('main h1').waitFor()
+  assert.equal(await a.getByText('生成或重置邀请链接').count(), 0)
+  await b.goto(app.url + '/post/3')
+  await click(b, '预览矢量图')
+  await b.frameLocator('iframe').locator('svg').waitFor()
+  await click(b, '关闭预览')
+  const oauth = await start(4091, {
+    DEMO: '1',
+    NODE_OPTIONS: '--import=./test/services.js',
+    GH_CLIENT: 'test',
+    GH_SECRET: 'fake',
+    AI_KEY: 'test',
+    AI_BASE: 'https://model.example.org/v1',
+    ORIGIN: 'http://127.0.0.1:4091',
+  })
+  try {
+    for (const width of [390, 1440]) {
+      const p = await page(width)
+      await p.addInitScript(() => {
+        window.open = () => null
+        document.startViewTransition = undefined
+      })
+      await p.route('https://github.com/login/oauth/authorize**', (route) => {
+        const authorization = new URL(route.request().url())
+        const callback = new URL(authorization.searchParams.get('redirect_uri'))
+        callback.searchParams.set('code', 'ok')
+        callback.searchParams.set('state', authorization.searchParams.get('state'))
+        return route.fulfill({ status: 302, headers: { Location: callback.href } })
+      })
+      if (width === 390) {
+        await p.goto(oauth.url + '/')
+        const input = p.locator('.composer textarea')
+        await input.click()
+        await p.locator('.composer button[title*="AI"]').click()
+        await p.getByText('先写下你的想法吧').waitFor()
+        assert.equal(await p.locator('.login').count(), 0)
+        await input.fill('跨页面授权后发布')
+        await p.locator('.face-switch').click()
+        await p.getByText('帮我润色清楚').waitFor()
+        await ready(p)
+        await p.keyboard.press('Escape')
+        await p.locator('.composer input[type=file]').setInputFiles(file)
+        await click(p, '发布需求')
+        await click(p, '使用 GitHub 继续')
+        await p.waitForURL(/\/post\/\d+$/)
+        await p.locator('h1').filter({ hasText: '跨页面授权后发布' }).waitFor()
+        await p.locator('.picture img').waitFor()
+        assert.equal(await p.evaluate(() => localStorage.getItem('owq:resume')), null)
+        await p.goto(oauth.url + '/')
+        await input.fill('改写我的想法')
+        await p.locator('.face-switch').click()
+        await click(p, '帮我润色清楚')
+        await p.waitForFunction(
+          () => document.querySelector('textarea')?.value === 'response 改写我的想法',
+        )
+        await ready(p)
+      } else {
+        await p.goto(oauth.url + '/en/post/1')
+        await p.locator('#work + section textarea').fill('Back to the original route')
+        await click(p, 'Send')
+        await click(p, 'Continue with GitHub')
+        await p.locator('.comment').getByText('Back to the original route').waitFor()
+        assert.equal(p.url(), oauth.url + '/en/post/1')
+      }
+      await p.close()
+    }
+  } finally {
+    await oauth.stop()
+  }
   assert.deepEqual(errors, [])
   console.log(
-    'PASS · anonymous draft → publish, media sandbox, comparison, remix, acknowledgements, bilingual pages at 1440 and 390',
+    'PASS · browse/compose, drafts & retries, invitations, OAuth fallback, media, tags, remix and thanks at 1440 and 390',
   )
 } finally {
   if (errors.length) console.error(errors)

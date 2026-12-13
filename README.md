@@ -6,6 +6,10 @@ A place where anyone can ask for anything, and people use AI to make it happen.
 
 ![首页和社区动态](docs/home.png)
 
+点输入框、选示例、拖入文件或按 `/` 进入[专注创作](docs/compose.png)。空白时按 Esc 或点空白处即可返回。写了内容或加了附件后，只有「返回社区」会收起画布，点「继续未完成的草稿」可接着写。用 Ctrl / ⌘ + Enter 发布。
+
+浏览时点 OwQ 切换表情。创作时点它可以获得灵感，已有文字时会打开小菜单。私有需求会让 OwQ 闭眼。页脚可暂停动效，系统的减少动态效果设置也会生效。点社区里的标签可筛选同类需求与成果。
+
 ## 在本机试用
 
 安装 Node.js 24.14 或更高的 24.x 版本，在仓库根目录运行以下命令。
@@ -23,7 +27,7 @@ npm run dev
 4. 复制自己发布的链接，在隐私窗口使用第二个临时账号交稿。回到原窗口刷新，采纳一份或多份成果。贡献者可在设置中添加打赏链接，双方自行在站外结算并各自确认。OwQ 只记录双方声明。
 5. 另发一条私有需求，生成邀请链接。朋友登录后自动加入。重置会使旧链接失效，已加入的成员不受影响。
 
-[手机首页](docs/mobile.png) · [手机试玩页](docs/timer.png) · [动态字标](docs/faces.gif)
+[手机首页](docs/mobile.png) · [手机创作](docs/compose-mobile.png) · [手机试玩页](docs/timer.png) · [动态字标](docs/faces.gif)
 
 ## 运行与验证
 

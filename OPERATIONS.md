@@ -33,6 +33,10 @@ docker compose up -d web
 - 单实例使用本地支持文件锁的磁盘。SQLite 开启 WAL。备份时停止写入后复制完整目录，或使用 SQLite 在线备份接口。同步备份私有桶与密钥。定期在隔离目录还原并检查 `PRAGMA integrity_check` 和 `PRAGMA foreign_key_check`。隐藏和作者删除均保留底层记录与附件，需按实际隐私和留存要求管理备份。
 - 每小时清理过期会话、授权状态、翻译与超过一天的发布重试键。监控 /health、数据卷空间、内存与请求错误率。/health 只表示进程可响应。
 
+## 从 f15af4a 升级
+
+当前 community.sqlite 启动时自动为 oauth 表补充 returnTo 列，无需重新导入。GitHub 授权在手机或弹窗受限时使用当前标签页，沿用同一个回调地址。客户端将待继续动作保存在 localStorage，带附件的授权会在浏览器 IndexedDB 暂存文件。授权返回时一次性取出并清除，过期记录在下次载入时清理。普通页面刷新仍需重选附件。
+
 ## 可选服务
 
 | 配置 | 行为与边界 |

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { Bell, Bookmark, Globe, Settings, Plus } from 'lucide-react'
+import { Bell, Bookmark, Globe, Settings, Plus, Pause, Play } from 'lucide-react'
 import { Context, api, Avatar, useApp, useData, Status, read, write } from './common'
+import { restore } from './oauth'
 import { Composer } from './composer'
 import { Feed, Detail, Work, Profile, About, Inbox } from './community'
 import { Account, Login } from './account'
@@ -24,9 +26,47 @@ if (callback) {
   write('owq:oauth', callback[1])
   window.close()
 }
-const path = () => location.pathname.replace(/^\/(en|zh)\//, '/').replace(/\/$/, '') || '/'
-function App() {
+const path = () =>
+  (location.pathname.replace(/^\/(en|zh)\//, '/').replace(/\/$/, '') || '/') + location.search
+function Home() {
+  const { paused, resuming } = useApp()
+  const [composing, set] = useState(!!resuming?.key)
+  const mode = useRef(composing)
+  const transition = useRef()
+  function switchMode(next) {
+    if (mode.current === next) return
+    mode.current = next
+    transition.current?.skipTransition()
+    if (
+      paused ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      !document.startViewTransition
+    ) {
+      set(next)
+      return
+    }
+    // Only the header is snapshotted. The input stays live throughout the CSS transitions.
+    transition.current = document.startViewTransition(() => {
+      if (mode.current === next) flushSync(() => set(next))
+    })
+    transition.current.ready.catch(() => {})
+  }
+  return (
+    <div className="home" data-mode={composing ? 'compose' : 'browse'}>
+      <Composer composing={composing} switchMode={switchMode} />
+      <div className="community-slot">
+        <Feed landing inert={composing} />
+      </div>
+    </div>
+  )
+}
+function App({ resume }) {
   const [route, setRoute] = useState(path)
+  const [paused, pause] = useState(() => read('owq:paused', false))
+  const [resuming, continued] = useState(resume)
+  function consume() {
+    continued(null)
+  }
   const [en, language] = useState(
     () =>
       location.pathname.startsWith('/en/') ||
@@ -55,6 +95,7 @@ function App() {
     reload().catch((e) => fail(e.message))
     const pop = () => {
       if (/^\/(en|zh)\//.test(location.pathname)) language(location.pathname.startsWith('/en/'))
+      consume()
       setRoute(path())
       ask(null)
     }
@@ -74,6 +115,7 @@ function App() {
       document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
   }, [route, en])
   function go(target, state = {}) {
+    consume()
     history.pushState(state, '', target)
     setRoute(path())
     ask(null)
@@ -95,9 +137,9 @@ function App() {
       setBusy(false)
     }
   }
-  function act(fn) {
+  function act(fn, action) {
     if (!home.me) {
-      ask({ fn })
+      ask({ fn, action })
       return
     }
     return execute(fn)
@@ -110,9 +152,20 @@ function App() {
     setHome(data)
     refresh((x) => x + 1)
   }
+  useEffect(() => {
+    if (!home?.me || !['save', 'join'].includes(resuming?.kind) || !Number.isSafeInteger(resuming.post))
+      return
+    consume()
+    if (!resuming.cancelled)
+      execute(async () => {
+        const post = 'posts/' + resuming.post
+        if (resuming.kind === 'save' && (await api(post)).saved) return
+        await api(post + '/' + resuming.kind, {})
+      })
+  }, [home?.me, resuming])
   if (!home) return <p className="page">{error || 'OwQ…'}</p>
   const me = home.me
-  const [view, id] = route.slice(1).split('/')
+  const [view, id] = route.split('?')[0].slice(1).split('/')
   const gated = !me && ['settings', 'mine', 'saved', 'notifications'].includes(view)
   function page() {
     if (gated)
@@ -123,12 +176,7 @@ function App() {
       )
     switch (view) {
       case '':
-        return (
-          <>
-            <Composer />
-            <Feed landing />
-          </>
-        )
+        return <Home />
       case 'post':
         return <Detail id={id} />
       case 'work':
@@ -144,7 +192,12 @@ function App() {
       case 'about':
         return <About />
       default:
-        return <Feed scope={view} />
+        return (
+          <Feed
+            scope={view}
+            tag={view === 'explore' ? new URLSearchParams(location.search).get('tag') || '' : ''}
+          />
+        )
     }
   }
   const nav = [
@@ -152,7 +205,24 @@ function App() {
     ['mine', t('我的协作', 'Workspace')],
   ]
   return (
-    <Context.Provider value={{ home, me, t, en, act, execute, go, toast, revision, busy, route }}>
+    <Context.Provider
+      value={{
+        home,
+        me,
+        t,
+        en,
+        act,
+        execute,
+        go,
+        toast,
+        revision,
+        busy,
+        route,
+        paused,
+        resuming,
+        consume,
+      }}
+    >
       <div
         className="shell"
         onClick={(e) => {
@@ -170,7 +240,7 @@ function App() {
           )
             return
           e.preventDefault()
-          go(link.pathname)
+          go(link.pathname + link.search)
         }}
       >
         <header className="mast row">
@@ -229,9 +299,23 @@ function App() {
             <Globe size={14} />
             {t('English', '简体中文')}
           </button>
+          {!view && (
+            <button
+              className="motion"
+              aria-pressed={paused}
+              title={paused ? t('播放动效', 'Play animations') : t('暂停动效', 'Pause animations')}
+              onClick={() => {
+                pause(!paused)
+                write('owq:paused', !paused)
+              }}
+            >
+              {paused ? <Play size={14} /> : <Pause size={14} />}
+              {paused ? t('播放动效', 'Play animations') : t('暂停动效', 'Pause animations')}
+            </button>
+          )}
           {home.demo && <small>{t('演示环境', 'Demo')}</small>}
         </footer>
-        {login && <Login close={() => ask(null)} done={signed} />}
+        {login && <Login action={login.action} close={() => ask(null)} done={signed} />}
         {message && (
           <div className="toast" role="status">
             {message}
@@ -271,4 +355,4 @@ function Invite({ token }) {
     </>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+restore().then((resume) => createRoot(document.getElementById('root')).render(<App resume={resume} />))

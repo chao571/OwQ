@@ -34,15 +34,14 @@ const url = z
   .default('')
 const id = z.coerce.number().int().positive()
 const text = z.string().trim().min(1).max(12000)
+const tag = z
+  .string()
+  .trim()
+  .min(1)
+  .max(30)
+  .regex(/^[^,，\n\0]+$/)
 const tags = z
-  .array(
-    z
-      .string()
-      .trim()
-      .min(1)
-      .max(30)
-      .regex(/^[^,，\n]+$/),
-  )
+  .array(tag)
   .max(10)
   .default([])
   .transform((v) => [...new Set(v)])
@@ -100,6 +99,11 @@ function entry(e, p, u) {
 const page = z.coerce.number().int().nonnegative().default(0)
 const q = z.string().trim().max(120).default('')
 const timeline = `select e.id,e.post,e.user,p.owner,p.title,r.at,r.thanked,r.received from recognition r join events e on e.id=r.event join posts p on p.id=e.post where e.redacted=0 and p.hidden=0 and p.private=0`
+function filterTag(value, filters, args) {
+  if (value === undefined || value === '') return
+  filters.push("instr(','||fold(p.tags)||',',','||fold(?)||',')>0")
+  args.push(tag.parse(value))
+}
 function pageOf(rows, map) {
   return { items: rows.slice(0, 12).map(map), more: rows.length > 12 }
 }
@@ -148,7 +152,10 @@ export function community(app, limit) {
       'select email,webhook,alerts,contact,coalesce(avatar,0) avatar,password is not null hasPassword from users where id=?',
       req.uid,
     )
-    res.json({ ...profile(req.uid), ...row, alerts: JSON.parse(row.alerts) })
+    const alerts = JSON.parse(row.alerts)
+    // Existing databases defaulted to []. Keep deliberate opt-outs on configured channels.
+    if (!alerts.length && !row.email && !row.webhook) alerts.push('submit', 'comment', 'accept')
+    res.json({ ...profile(req.uid), ...row, alerts })
   })
   app.post('/api/settings', limit(15), (req, res) => {
     const b = settings.parse(req.body)
@@ -200,6 +207,7 @@ export function community(app, limit) {
     if (req.query.status === 'open') filters.push("p.state='open'")
     if (req.query.tab === 'paid') filters.push('p.price>0')
     if (req.query.tab === 'free') filters.push('p.price=0')
+    filterTag(req.query.tag, filters, args)
     const terms = search(q.parse(req.query.q), filters, args)
     const order = rank(req.query.sort, u, terms, args)
     res.json(
@@ -221,6 +229,7 @@ export function community(app, limit) {
     const filters = ["p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit'"],
       args = []
     if (req.query.recognized === '1') filters.push('r.event is not null')
+    filterTag(req.query.tag, filters, args)
     search(q.parse(req.query.q), filters, args, true)
     res.json(
       pageOf(
@@ -382,12 +391,6 @@ export function community(app, limit) {
           kind === 'submit' ? b.stage : null,
           kind === 'submit' && b.knowledge ? JSON.stringify(b.knowledge) : null,
         ).lastInsertRowid
-        if (pr)
-          check(
-            one('select 1 from users where id=? and github=?', u, pr.authorId),
-            'GitHub account changed',
-            409,
-          )
         if (b.parent) run('insert into sources values(?,?)', eid, b.parent)
         if (u !== p.owner) run('insert or ignore into members values(?,?)', p.id, u)
         attach(p.id, eid, items)
@@ -426,6 +429,7 @@ export function community(app, limit) {
       } else if (['invite', 'invite-link', 'remove'].includes(a)) {
         requireOwner()
         check(p.private)
+        if (a !== 'remove') check(p.state === 'open', 'Closed / 需求已结束', 409)
         if (a === 'invite-link') {
           const value = token()
           run('insert or replace into invites values(?,?)', p.id, hash(value))

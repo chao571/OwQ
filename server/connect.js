@@ -44,7 +44,27 @@ export function oauth(app, limit) {
   app.post('/api/github', limit(20), (req, res) => {
     check(githubEnabled, 'GitHub disabled', 404)
     const state = token()
-    run('insert into oauth values(?,?,?)', hash(state), req.uid ? req.sid : null, Date.now() + 600000)
+    const { returnTo = null } = req.body
+    if (returnTo !== null) {
+      check(typeof returnTo === 'string' && returnTo.length <= 2048 && /^\/(?![/\\])/.test(returnTo))
+      const dest = new URL(returnTo, origin)
+      check(
+        dest.origin === origin &&
+          !dest.hash &&
+          /^\/(?:explore|gallery|settings|notifications|mine|saved|about|invite\/[a-f0-9]{48}|(?:(?:en|zh)\/)?(?:post|work|user)\/\d+)?\/?$/.test(
+            dest.pathname,
+          ) &&
+          dest.pathname + dest.search === returnTo,
+        'Invalid return path',
+      )
+    }
+    run(
+      'insert into oauth(state,session,expires,returnTo) values(?,?,?,?)',
+      hash(state),
+      req.uid ? req.sid : null,
+      Date.now() + 600000,
+      returnTo,
+    )
     res.cookie('owq_state', state, { ...opts, maxAge: 600000 })
     res.json({
       completion: hash(state),
@@ -58,18 +78,20 @@ export function oauth(app, limit) {
     check(
       githubEnabled &&
         typeof state === 'string' &&
-        typeof code === 'string' &&
+        (typeof code === 'string' || req.query.error === 'access_denied') &&
         req.headers.cookie?.split('; ').includes('owq_state=' + state),
       'Invalid OAuth state',
       403,
     )
     const flow = one(
-      'delete from oauth where state=? and expires>? returning session',
+      'delete from oauth where state=? and expires>? returning session,returnTo',
       hash(state),
       Date.now(),
     )
     check(flow && flow.session === (req.uid ? req.sid : null), 'Invalid session', 403)
     res.clearCookie('owq_state', opts)
+    if (req.query.error === 'access_denied')
+      return res.redirect((flow.returnTo || '/') + '#owq-cancel=' + hash(state))
     const r = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { Accept: 'application/json' },
@@ -105,7 +127,7 @@ export function oauth(app, limit) {
       uid,
     )
     signIn(req, res, uid)
-    res.redirect('/?github=' + hash(state))
+    res.redirect(flow.returnTo ? flow.returnTo + '#owq-auth=' + hash(state) : '/?github=' + hash(state))
   })
   app.post('/api/unlink', (req, res) => {
     check(

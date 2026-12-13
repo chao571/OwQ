@@ -116,3 +116,20 @@ test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR sn
     cookie: session + '; owq_state=' + state,
   })
 })
+test('GitHub same-tab return accepts only local page paths, including filters', async () => {
+  const g = client(app)
+  for (const returnTo of [
+    '//example.org',
+    '/\\example.org',
+    '/api/home',
+    'https://example.org',
+    '/post/2#auth',
+    '/../settings',
+  ])
+    await g('github', { returnTo }, 400)
+  const path = '/explore?tag=C%2B%2B'
+  const { url, completion } = await g('github', { returnTo: path })
+  const state = new URL(url).searchParams.get('state')
+  const r = await g.request('github/callback?code=ok&state=' + state)
+  assert.equal(r.headers.get('location'), path + '#owq-auth=' + completion)
+})
