@@ -36,7 +36,7 @@ export function rank(sort, u, terms, args) {
     args.push(Date.now() - 30 * 86400000, Date.now())
     return (
       `(select count(distinct e.user)+2*count(distinct case when r.event is not null then e.user end)
-    from events e left join recognition r on r.event=e.id where e.post=p.id and e.redacted=0 and e.kind in ('comment','submit') and e.user!=p.owner and e.created>?)
+    from events e left join recognition r on r.event=e.id where e.post=p.id and e.redacted=0 and e.kind in ('comment','submit') and e.user!=p.owner and e.created>? and not exists(select 1 from flags f where f.event=e.id))
     *1.0/(2+max(0,?-p.created)/86400000.0) desc,` + order
     )
   }

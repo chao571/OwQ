@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { ArrowRight, GitPullRequest, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowRight, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   api,
   Confirm,
   CopyButton,
   External,
   Person,
+  MessageLink,
   Reward,
   Save,
   split,
@@ -16,7 +17,8 @@ import {
   useDraft,
   When,
 } from './common'
-import { imageFile, Media, preview, Text, Markdown, useFiles } from './files'
+import { PRCard, PRPicker, RepoTools, Escrow } from './tools'
+import { imageFile, Links, LinkEditor, Media, preview, Text, Markdown, useFiles } from './files'
 const postPath = (id) => '/post/' + id
 const workPath = (id) => '/work/' + id
 const endpoint = (p) => 'posts/' + p.id + '/'
@@ -217,7 +219,10 @@ function Tile({ e }) {
         )}
         <h3>{e.title}</h3>
       </a>
-      <Person user={e.user} />
+      <div className="row wrap">
+        <Person user={e.user} />
+        <MessageLink user={e.user} post={e.post} />
+      </div>
     </article>
   )
 }
@@ -242,7 +247,15 @@ function Edit({ p, event, done }) {
       {!event && (
         <>
           <input name="tags" placeholder={t('标签', 'Tags')} defaultValue={p.tags.join(', ')} />
-          {!!p.price && <input name="terms" required defaultValue={p.terms} maxLength={500} />}
+          {!!p.price && (
+            <input
+              name="terms"
+              readOnly={p.mode === 'escrow'}
+              required
+              defaultValue={p.terms}
+              maxLength={500}
+            />
+          )}
         </>
       )}
       <div className="row">
@@ -350,6 +363,7 @@ function Share({ p, event }) {
 export function Detail({ id }) {
   const { data: p, error } = useData('posts/' + id)
   const { me, t, act, go, home, resuming } = useApp()
+  const [reply, quote] = useState(null)
   const [edit, set] = useState(false),
     [compose, open] = useState(resuming?.kind === 'submit' ? {} : false)
   useEffect(() => {
@@ -373,6 +387,7 @@ export function Detail({ id }) {
       )}
       <div className="row wrap">
         <Person user={p.owner} />
+        <MessageLink user={p.owner} post={p.id} />
         <When item={p} />
         <Reward p={p} />
         <div className="push">
@@ -390,29 +405,24 @@ export function Detail({ id }) {
       )}
       {p.terms && (
         <p className="note">
-          {p.terms} · {t('站外自主结算', 'Settled off-site')}
+          {p.terms} {p.mode !== 'escrow' && t(' · 站外自主结算', ' · Settled off-site')}
         </p>
       )}
-      <External url={p.link} />
-      {p.repo && (
-        <div className="soft">
-          <External url={'https://github.com/' + p.repo}>
-            {p.repo} · {p.project?.language} ★ {p.project?.stars}
-          </External>
-        </div>
-      )}
+      <Links items={p.links} />
+      {p.repo && <RepoTools p={p} />}
+      {p.mode === 'escrow' && p.order && <Escrow p={p} works={works} />}
       <Media files={p.files} />
       <div className="row wrap tools">
         {!history.state?.published && <Share p={p} />}
         {owner ? (
           <>
             <button onClick={() => set(!edit)}>{t('编辑 / 补充说明', 'Edit / Add details')}</button>
-            {active && (
+            {active && (!p.order || p.order.state === 'paid') && (
               <Confirm run={() => act(() => api(endpoint(p) + 'close', {}))}>
                 {t('结束需求', 'Close request')}
               </Confirm>
             )}
-            {!works.length && (
+            {!works.length && !p.order && (
               <Confirm
                 run={() =>
                   act(async () => {
@@ -441,10 +451,26 @@ export function Detail({ id }) {
       </div>
       {owner && !!p.private && <Invitations p={p} />}
       <section className="section" id="work">
-        <div className="row">
+        <div className="row wrap">
           <h2>
             {t('成果', 'Work')} · {works.length}
           </h2>
+          <CopyButton
+            value={[
+              p.title,
+              p.title === p.body ? '' : p.body,
+              p.terms,
+              p.repo && 'https://github.com/' + p.repo,
+              t(
+                '直接给出可验证的成果，省略客套和长篇方法总结。',
+                'Return a verifiable result. Skip greetings and lengthy methodology.',
+              ),
+            ]
+              .filter(Boolean)
+              .join('\n\n')}
+          >
+            {t('复制给我的 AI', 'Copy for my AI')}
+          </CopyButton>
           {!owner && active && (
             <button className="primary push" onClick={() => open(compose ? false : {})}>
               {compose ? t('收起', 'Collapse') : t('提交成果', 'Submit work')}
@@ -458,7 +484,7 @@ export function Detail({ id }) {
           </p>
         )}
         {works.map((e) => (
-          <Entry key={e.id} p={p} e={e} remix={remix} />
+          <Entry quote={quote} key={e.id} p={p} e={e} remix={remix} />
         ))}
       </section>
       <section className="section">
@@ -466,21 +492,21 @@ export function Detail({ id }) {
           {t('讨论', 'Discussion')} · {comments.length}
         </h2>
         {comments.map((e) => (
-          <Entry key={e.id} e={e} p={p} />
+          <Entry quote={quote} key={e.id} e={e} p={p} />
         ))}
-        {active && <Contribution p={p} kind="comment" compose />}
+        {active && <Contribution p={p} kind="comment" compose reply={reply} quote={quote} />}
       </section>
     </div>
   )
 }
-function Contribution({ p, kind, compose, open }) {
+function Contribution({ p, kind, compose, open, reply, quote }) {
   const { t, act, me, toast, resuming, consume } = useApp()
   const submit = kind === 'submit'
   const [d, change] = useDraft('owq:' + p.id + ':' + kind + ':' + (me?.id || 'guest'), {})
   const pending = resuming?.kind === kind && resuming.post === p.id && resuming.key === d.key
   const f = useFiles(() => change({ key: undefined }), pending ? resuming.files : []),
     ref = useRef()
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (compose?.parent) change({ parent: compose.parent, key: undefined })
     if (compose && submit) ref.current?.focus()
   }, [compose])
@@ -489,10 +515,15 @@ function Contribution({ p, kind, compose, open }) {
     consume()
     if (me && !resuming.cancelled) send()
   }, [])
-  const field = (name) => ({
-    value: d[name] || '',
-    onChange: (e) => change({ [name]: e.target.value, key: undefined }),
-  })
+  React.useLayoutEffect(() => {
+    if (reply) {
+      change({ replyTo: reply.id, key: undefined })
+      ref.current?.focus()
+    }
+  }, [reply])
+  const links = d.links ?? (d.link ? [d.link] : [])
+  const target = p.events?.find((e) => e.id === d.replyTo)
+
   if (!compose)
     return d.body ? (
       <button className="link" onClick={() => open({})}>
@@ -503,23 +534,16 @@ function Contribution({ p, kind, compose, open }) {
     ev?.preventDefault()
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
     if (!me) change({ key })
-    const data = { body: d.body, link: d.link }
-    if (submit) {
-      Object.assign(data, { stage: d.stage || 'solution', parent: d.parent, pr: d.pr || undefined })
-      if (d.tools || d.method || d.prompt || d.lessons)
-        data.knowledge = {
-          tools: split(d.tools || ''),
-          method: d.method,
-          prompt: d.prompt,
-          lessons: d.lessons,
-        }
-    }
+    const data = { body: d.body, links }
+    if (submit) Object.assign(data, { parent: d.parent, pr: d.pr === null ? null : d.pr || undefined })
+    else data.replyTo = target?.id
     act(
       async () => {
         await api(endpoint(p) + kind, data, f.files)
         f.clear()
         change(null)
         open?.(false)
+        quote?.(null)
         toast(t('已提交', 'Sent'))
       },
       { kind, key, post: p.id, files: f.files },
@@ -527,6 +551,18 @@ function Contribution({ p, kind, compose, open }) {
   }
   return (
     <form className="contribution fields" onSubmit={send} {...f.handlers}>
+      {target && (
+        <button
+          type="button"
+          className="citation"
+          onClick={() => {
+            quote(null)
+            change({ replyTo: undefined, key: undefined })
+          }}
+        >
+          {t('回复', 'Reply')} @{target.user.name} · {target.body.slice(0, 90)} ×
+        </button>
+      )}
       {d.parent && (
         <button type="button" onClick={() => change({ parent: undefined, key: undefined })}>
           {t('基于成果', 'Based on')} #{d.parent} ×
@@ -535,43 +571,37 @@ function Contribution({ p, kind, compose, open }) {
       <textarea
         required
         ref={ref}
-        {...field('body')}
+        value={d.body || ''}
+        onChange={(ev) => {
+          const body = ev.target.value
+          const match =
+            submit &&
+            p.repo &&
+            body.match(/https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)(?=$|[/?#\s)\],.])/i)
+          const number = match && match[1].toLowerCase() === p.repo.toLowerCase() ? +match[2] : null
+          change({
+            body,
+            key: undefined,
+            pr: number === d.skip ? null : number || (d.auto ? undefined : d.pr),
+            auto: !!number && number !== d.skip,
+          })
+        }}
         maxLength={12000}
         placeholder={
           submit ? t('介绍你的成果…', 'Describe your work…') : t('加入讨论…', 'Join the discussion…')
         }
       />
       {f.list}
-      <details>
-        <summary>
-          {submit
-            ? t('分享工具、提示词与方法', 'Share tools, prompt and process')
-            : t('附加链接', 'Add link')}
-        </summary>
-        <div className="fields">
-          <input type="url" {...field('link')} placeholder="https://" />
-          {submit && (
-            <>
-              <input
-                {...field('tools')}
-                placeholder={t('AI 工具，逗号分隔', 'AI tools, comma-separated')}
-              />
-              <textarea {...field('prompt')} placeholder="Prompt" maxLength={3000} />
-              <textarea {...field('method')} placeholder={t('工作方法', 'Method')} maxLength={2000} />
-              <textarea {...field('lessons')} placeholder={t('经验', 'Lessons')} maxLength={2000} />
-              {p.project && <input type="number" min="1" placeholder="GitHub PR #" {...field('pr')} />}
-            </>
-          )}
-        </div>
-      </details>
-      <div className="row">
+      {submit && p.project && (
+        <PRPicker
+          p={p}
+          value={d.pr}
+          onChange={(pr) => change({ pr, auto: false, skip: pr ? undefined : d.pr, key: undefined })}
+        />
+      )}
+      <div className="row wrap accessories">
         {f.picker}
-        {submit && (
-          <select {...field('stage')}>
-            <option value="solution">{t('完整方案', 'Solution')}</option>
-            <option value="step">{t('阶段成果', 'Milestone')}</option>
-          </select>
-        )}
+        <LinkEditor value={links} onChange={(links) => change({ links, key: undefined })} />
         <button className="primary push">
           {submit ? t('确认提交', 'Publish work') : t('发送', 'Send')}
         </button>
@@ -583,12 +613,13 @@ function Thanks({ p, e }) {
   const { t, act, me } = useApp()
   const a = e.accepted
   const owner = me?.id === p.owner.id
+  if (p.mode === 'escrow') return <strong>{t('已采纳', 'Accepted')}</strong>
   const acknowledge = (key) => act(() => api(endpoint(p) + key, { id: e.id }))
   return (
     <div className="thanks stack">
       <div className="row wrap">
         <strong>{t('已采纳', 'Accepted')}</strong>
-        {e.links.map((url) => (
+        {e.tipLinks.map((url) => (
           <External key={url} url={url}>
             {t('打赏', 'Tip')} · {new URL(url).hostname}
           </External>
@@ -599,7 +630,7 @@ function Thanks({ p, e }) {
           {t('私密收款说明', 'Private instructions')} · {e.contact}
         </p>
       )}
-      {(!!p.price || e.links.length > 0 || a.thanked || owner) && (
+      {(!!p.price || e.tipLinks.length > 0 || a.thanked || owner) && (
         <div className="row wrap">
           <small>
             {t('站外自主结算', 'Settled off-site')} ·{' '}
@@ -620,7 +651,7 @@ function Thanks({ p, e }) {
     </div>
   )
 }
-function Entry({ e, p, remix, standalone = false }) {
+function Entry({ e, p, remix, quote, standalone = false }) {
   const { me, t, act, go } = useApp()
   const [edit, set] = useState(false)
   const work = e.kind === 'submit',
@@ -631,6 +662,7 @@ function Entry({ e, p, remix, standalone = false }) {
     <article className={'entry ' + (work ? 'work' : 'comment')}>
       <div className="row wrap">
         <Person user={e.user} />
+        <MessageLink user={e.user} post={p.id} />
         <When item={e} />
         {work && (
           <a className="push link" href={workPath(e.id)}>
@@ -638,6 +670,11 @@ function Entry({ e, p, remix, standalone = false }) {
           </a>
         )}
       </div>
+      {e.reply && (
+        <div className="citation">
+          {t('回复', 'Reply')} @{e.reply.name} · #{e.reply.id} {e.reply.body}
+        </div>
+      )}
       {e.sources.map((s) => (
         <a className="link" key={s.id} href={workPath(s.id)}>
           {t('基于成果', 'Based on')} #{s.id}{' '}
@@ -651,15 +688,8 @@ function Entry({ e, p, remix, standalone = false }) {
       ) : (
         <Markdown body={e.body} />
       )}
-      <External url={e.link} />
-      {e.pr && (
-        <div className="soft row">
-          <GitPullRequest size={18} />
-          <External url={'https://github.com/' + p.repo + '/pull/' + e.pr.number}>
-            PR #{e.pr.number} · {e.pr.state} · CI {e.pr.ci}
-          </External>
-        </div>
-      )}
+      <Links items={e.links} />
+      {e.pr && <PRCard p={p} e={e} />}
       {k && (
         <details>
           <summary>{t('工具、提示词与方法', 'Tools, prompt & process')}</summary>
@@ -676,6 +706,7 @@ function Entry({ e, p, remix, standalone = false }) {
       )}
       {e.accepted && <Thanks p={p} e={e} />}
       <div className="tools row wrap">
+        {quote && p.state === 'open' && <button onClick={() => quote(e)}>{t('回复', 'Reply')}</button>}
         {work && <Share p={p} event={e} />}
         {work && owner && !e.accepted && (
           <Confirm run={() => act(() => api(endpoint(p) + 'accept', { id: e.id }))}>
@@ -749,6 +780,7 @@ export function Profile({ id }) {
     <div className="stack narrow">
       <div className="row">
         <Person user={d} />
+        <MessageLink user={d} />
         {d.id === me?.id && (
           <a className="link push" href="/settings">
             {t('编辑资料', 'Edit profile')}
@@ -756,6 +788,40 @@ export function Profile({ id }) {
         )}
       </div>
       <h1>{d.name}</h1>
+      <details>
+        <summary>
+          {t('信用分', 'Credit')} · {d.trust.total} / 1000
+        </summary>
+        <div className="trust-grid">
+          {Object.entries(d.trust.parts).map(([key, value]) => (
+            <React.Fragment key={key}>
+              <span>
+                {
+                  {
+                    base: t('基础分', 'Base'),
+                    github: t('GitHub 验证', 'Verified GitHub'),
+                    accepted: t('不同发布者采纳', 'Distinct owners'),
+                    completed: t('已完成需求的不同贡献者', 'Contributors on completed requests'),
+                    merged: t('已合并 PR', 'Merged PRs'),
+                    paid: t('托管付款', 'Escrow paid'),
+                    received: t('托管收款', 'Escrow received'),
+                    moderation: t('人工隐藏', 'Moderation'),
+                    breach: t('复核违约', 'Reviewed breach'),
+                  }[key]
+                }
+                {d.trust.counts[key] != null ? ' × ' + d.trust.counts[key] : ''}
+              </span>
+              <span>
+                {value > 0 ? '+' : ''}
+                {value}
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+        <a href="/about" className="link">
+          {t('计分规则', 'Scoring rules')}
+        </a>
+      </details>
       <p>{d.bio}</p>
       <small>{d.tools}</small>
       {d.links.map((url) => (
@@ -842,6 +908,25 @@ export function About() {
           'Submit alternatives, share prompts or remix existing work. Credit creators and check usage rights first.',
         )}
       </p>
+      <h2>{t('信用分怎么算', 'Credit rules')}</h2>
+      <p>
+        {t(
+          '信用分公开透明供双方合作参考，不限制新用户正常发需求或参与协作。初始 100 分，范围 0–1000。当前通过 GitHub 验证加 20 分，不叠加。',
+          'For reference only. Everyone can post and contribute. Start at 100, bounded to 0–1000. A linked, verified GitHub account adds 20 once.',
+        )}
+      </p>
+      <p>
+        {t(
+          '只统计公开有效记录。各项得分为权重乘以数量的平方根，分别向下取整。采纳你的不同需求方权重 15，已结束需求中你采纳的不同贡献者 10，已核实合并且去重的 PR 12，已确认托管付款和收款按不同对方各 8。当前托管均为测试记录，站外自报不计分。',
+          'Only public valid evidence counts. For each category round down weight × √count. Distinct accepting owners 15, distinct accepted contributors on completed requests 10, unique verified merged PRs 12, confirmed escrow payments and receipts 8 each per distinct counterparty. Escrow is simulated or testnet only. Self-reports do not count.',
+        )}
+      </p>
+      <p>
+        {t(
+          '双方互相采纳、同一对用户在 24 小时内采纳至少 4 个不同需求、多人共用收款钱包，相关记录均不加分。同一作者重复正文、复用同一仓库 PR 只保留首条资格。每条经人工审核隐藏的内容扣 20，复核确认恶意违约每单扣 50。撤销处理后恢复，AI 不扣分。',
+          'Reciprocal acceptance, four distinct requests recognized by the same pair within 24 hours and shared payout wallets disqualify all affected records. Repeated work by one author and reused repository PRs keep only the first eligible record. Human moderation costs 20 per hidden item and reviewed malicious default 50 per order. Reversals restore points. AI never subtracts credit.',
+        )}
+      </p>
       <h2>{t('尊重隐私', 'Respect privacy')}</h2>
       <p>
         {t(
@@ -852,8 +937,8 @@ export function About() {
       <h2>{t('免费互助与悬赏', 'Free help & rewards')}</h2>
       <p>
         {t(
-          '默认免费。预算和验收说明由发布者提供，双方自行商定报酬并在站外结算。确认记录由成员自行填写，OwQ 不经手款项。',
-          'Help is free by default. Discuss rewards directly and settle off-site. Confirmations are self-reported. OwQ never handles funds.',
+          '默认免费。预算和验收说明由发布者提供，自主结算由双方私聊商定。可选托管只支持沙盒和测试网，请勿使用真实资金。采纳、奖励和结束协作分别操作。',
+          'Help is free by default. Discuss rewards directly and settle off-site. Optional escrow is for testing only. Acceptance, awards and closure are separate.',
         )}
       </p>
     </section>

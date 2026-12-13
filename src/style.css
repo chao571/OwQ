@@ -500,10 +500,7 @@ figcaption {
   margin-top: 5px;
 }
 .picture,
-.picture img,
-video,
-audio,
-iframe {
+.picture img {
   display: block;
   width: 100%;
   border: none;
@@ -513,16 +510,11 @@ iframe {
   cursor: zoom-in;
   background: #f1f1f0;
 }
-.picture img,
-video {
+.picture img {
   max-height: 66vh;
   object-fit: contain;
 }
-iframe {
-  margin-top: 12px;
-  height: 360px;
-  background: white;
-}
+
 .compare {
   position: absolute;
   left: 12px;

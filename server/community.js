@@ -1,3 +1,10 @@
+import { randomUUID } from 'node:crypto'
+import { payEnabled } from './common.js'
+import { wallet, orderFor } from './escrow.js'
+import { changed } from './stream.js'
+import { trust } from './trust.js'
+import { url, attachments, linksJSON, unread } from './messages.js'
+import { linksOf } from './store.js'
 import { z } from 'zod'
 import {
   one,
@@ -18,20 +25,6 @@ import { multipart, uploads, attach } from './storage.js'
 import { notify, smtp } from './notify.js'
 import { queueTags } from './automation.js'
 import { enabled } from './models.js'
-const url = z
-  .string()
-  .trim()
-  .max(800)
-  .refine((s) => {
-    if (!s) return true
-    try {
-      const u = new URL(s)
-      return u.protocol === 'https:' && !u.username && !u.password
-    } catch {
-      return false
-    }
-  })
-  .default('')
 const id = z.coerce.number().int().positive()
 const text = z.string().trim().min(1).max(12000)
 const tag = z
@@ -52,7 +45,8 @@ const editable = z.object({
   terms: z.string().trim().max(500).default(''),
 })
 const create = editable.extend({
-  link: url,
+  ...attachments,
+  mode: z.enum(['direct', 'escrow', 'free']).default('direct'),
   repo: z
     .string()
     .max(140)
@@ -80,13 +74,23 @@ function profile(user) {
 }
 function entry(e, p, u) {
   const accepted = one('select at,thanked,received from recognition where event=?', e.id)
+  const { dest, ...safe } = e
   const extra = {}
-  if (accepted) {
-    extra.links = profile(e.user).links
+  if (accepted && !p.orderId) {
+    extra.tipLinks = profile(e.user).links
     if (u === p.owner) extra.contact = one('select contact from users where id=?', e.user).contact
   }
   return {
-    ...e,
+    ...safe,
+    links: linksOf(e),
+    reply: e.replyTo
+      ? one(
+          'select e.id,e.kind,u.name,substr(e.body,1,140) body from events e join users u on u.id=e.user where e.id=? and e.post=? and e.redacted=0',
+          e.replyTo,
+          p.id,
+        )
+      : undefined,
+    versions: e.pr ? all('select * from pr_history where event=? order by at desc limit 50', e.id) : [],
     user: person(e.user),
     files: files(p.id, e.id),
     knowledge: JSON.parse(e.knowledge),
@@ -118,6 +122,9 @@ export function community(app, limit) {
     const u = req.uid
     res.json({
       me: person(u) || null,
+      dmUnread: unread(u),
+      escrow: payEnabled ? env.PAY_MODE : null,
+      wallet: u && payEnabled ? wallet(u) : null,
       demo: env.DEMO === '1',
       github: githubEnabled,
       ai: enabled,
@@ -177,6 +184,7 @@ export function community(app, limit) {
     const u = id.parse(req.params.id)
     res.json({
       ...profile(u),
+      trust: trust(u),
       history: all(timeline + ' and (p.owner=? or e.user=?) order by r.at desc limit 100', u, u).map(
         (e) => ({ ...e, user: person(e.user), owner: person(e.owner) }),
       ),
@@ -260,9 +268,11 @@ export function community(app, limit) {
       ),
     })
   })
-  app.get('/api/posts/:id', (req, res) => {
-    const p = postFor(req),
-      u = req.uid
+  app.get('/api/posts/:id', async (req, res) => {
+    const u = req.uid
+    const order = await orderFor(postFor(req), u)
+    check(!u || activeSession(req), 'Expired', 401)
+    const p = postFor(req)
     const events = all(
       "select * from events where post=? and redacted=0 and kind in ('submit','comment') order by created,id",
       p.id,
@@ -271,6 +281,7 @@ export function community(app, limit) {
       ...summary(p, u),
       files: files(p.id),
       events,
+      order,
       joined: !!one('select 1 from members where post=? and user=?', p.id, u),
       members:
         p.private && u === p.owner
@@ -299,6 +310,13 @@ export function community(app, limit) {
     }
     const prev = replay()
     if (prev) return res.json({ id: prev })
+    const escrow = p.mode === 'escrow'
+    const refund = escrow ? wallet(u) : null
+    check(
+      !escrow || (payEnabled && refund && p.currency === 'USD' && p.price >= 1 && p.price <= 100000),
+      'Use USD 1–100000 and a verified wallet / 请验证退款钱包并使用美元',
+    )
+    const links = linksJSON(p)
     const repo = p.repo ? await project(u, p.repo, p.private) : null
     const items = await uploads(req)
     res.json({
@@ -322,6 +340,17 @@ export function community(app, limit) {
           JSON.stringify(repo),
           now,
         ).lastInsertRowid
+        check(!escrow || refund === wallet(u), 'Wallet changed', 409)
+        run(
+          'update posts set link=?,links=?,mode=?,orderId=?,payMode=?,refund=? where id=?',
+          JSON.parse(links)[0] || '',
+          links,
+          escrow ? 'escrow' : p.price ? 'direct' : 'free',
+          escrow ? randomUUID() : null,
+          escrow ? env.PAY_MODE : null,
+          refund,
+          post,
+        )
         attach(post, null, items)
         if (key) run('insert into post_requests values(?,?,?,?,?)', u, key, digest, post, now)
         queueTags(post)
@@ -349,8 +378,9 @@ export function community(app, limit) {
       const b = z
         .object({
           body: text,
-          link: url,
-          pr: id.optional(),
+          ...attachments,
+          replyTo: id.optional(),
+          pr: id.nullable().optional(),
           parent: id.optional(),
           stage: z.enum(['step', 'solution']).default('solution'),
           knowledge,
@@ -358,6 +388,23 @@ export function community(app, limit) {
         .parse(req.body)
       check(kind === 'comment' || u !== p.owner, 'Cannot submit to your own request', 403)
       check(p.state === 'open', 'Closed', 409)
+      const links = linksJSON(b)
+      if (kind === 'submit' && p.repo && b.pr === undefined) {
+        const urls = [b.body, ...JSON.parse(links)].join('\n')
+        for (const m of urls.matchAll(
+          /https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)(?=$|[/?#\s)\],.])/gi,
+        ))
+          if (m[1].toLowerCase() === p.repo.toLowerCase()) {
+            b.pr = id.parse(m[2])
+            break
+          }
+      }
+      const dest = kind === 'submit' && p.orderId && !p.accepted ? wallet(u) : null
+      check(
+        kind !== 'submit' || !p.orderId || p.accepted || (dest && p.payMode === env.PAY_MODE),
+        'Verify payout wallet / 请验证收款钱包',
+        409,
+      )
       check(!b.pr || (kind === 'submit' && p.repo && p.project))
       const pr = b.pr ? await pull(u, p, b.pr) : null
       const items = await uploads(req)
@@ -368,6 +415,17 @@ export function community(app, limit) {
             one('select 1 from users where id=? and github=?', u, pr.authorId),
             'GitHub account changed',
             409,
+          )
+        check(!dest || wallet(u) === dest, 'Wallet changed', 409)
+        if (b.replyTo)
+          check(
+            kind === 'comment' &&
+              one(
+                "select 1 from events where id=? and post=? and kind in ('submit','comment') and redacted=0",
+                b.replyTo,
+                p.id,
+              ),
+            'Reply unavailable',
           )
         if (b.parent)
           check(
@@ -391,12 +449,33 @@ export function community(app, limit) {
           kind === 'submit' ? b.stage : null,
           kind === 'submit' && b.knowledge ? JSON.stringify(b.knowledge) : null,
         ).lastInsertRowid
+        check(!dest || wallet(u) === dest, 'Wallet changed', 409)
+        if (b.replyTo)
+          check(
+            kind === 'comment' &&
+              one(
+                "select 1 from events where id=? and post=? and kind in ('submit','comment') and redacted=0",
+                b.replyTo,
+                p.id,
+              ),
+            'Reply unavailable',
+          )
+        run(
+          'update events set link=?,links=?,replyTo=?,dest=? where id=?',
+          JSON.parse(links)[0] || '',
+          links,
+          b.replyTo ?? null,
+          dest,
+          eid,
+        )
+        if (pr) run('insert into pr_history values(?,?,?,?,?)', eid, pr.sha, pr.state, pr.ci, pr.at)
         if (b.parent) run('insert into sources values(?,?)', eid, b.parent)
         if (u !== p.owner) run('insert or ignore into members values(?,?)', p.id, u)
         attach(p.id, eid, items)
-        notify(p, u, eid, kind)
+        notify(p, u, eid, kind, null, b.body, b.replyTo)
         return eid
       })
+      changed(p.id, kind)
       res.json({ id: event })
     },
   )
@@ -455,6 +534,11 @@ export function community(app, limit) {
         }
       } else if (a === 'edit' && !b.id) {
         requireOwner()
+        check(
+          !p.orderId || (!p.decision && (!b.terms || b.terms === p.terms)),
+          'Escrow terms are fixed',
+          409,
+        )
         const data = editable.parse({ ...p, tags: p.tags.split(',').filter(Boolean), ...b })
         check(!p.price || data.terms)
         run(
@@ -469,6 +553,11 @@ export function community(app, limit) {
         queueTags(p.id)
       } else if (a === 'close' || (a === 'delete' && !b.id)) {
         requireOwner()
+        check(
+          !p.orderId || (!p.decision && ['paid', 'cancelled', 'refunded'].includes(p.settlement)),
+          'Settle or cancel escrow first',
+          409,
+        )
         if (a === 'delete') {
           check(
             !one("select 1 from events where post=? and kind='submit' and redacted!=2", p.id),
@@ -500,6 +589,7 @@ export function community(app, limit) {
               notify(p, u, e.id, 'accept', e.user)
           } else if (a === 'thank') {
             requireOwner()
+            check(!p.orderId, 'Escrow settlement only', 409)
             check(
               run('update recognition set thanked=? where event=? and thanked is null', now, e.id)
                 .changes,
@@ -523,6 +613,7 @@ export function community(app, limit) {
         }
       }
     })
+    if (!['save', 'report'].includes(a)) changed(p.id)
     res.json(result || { ok: true })
   })
 }

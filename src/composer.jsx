@@ -11,7 +11,8 @@ import {
 } from 'lucide-react'
 import { api, headline, useApp, useDraft, split } from './common'
 import { FaceSwitch } from './face'
-import { useFiles } from './files'
+import { RepoPicker, Wallet } from './tools'
+import { useFiles, LinkEditor } from './files'
 const empty = {
   title: '',
   tags: '',
@@ -22,6 +23,8 @@ const empty = {
   currency: 'USD',
   repo: '',
   link: '',
+  links: [],
+  mode: 'direct',
 }
 export function Composer({ composing, switchMode }) {
   const { t, act, go, home, toast, paused, resuming, consume } = useApp()
@@ -47,6 +50,7 @@ export function Composer({ composing, switchMode }) {
     d.terms ||
     d.repo ||
     d.link ||
+    d.links?.length ||
     d.private ||
     d.attached ||
     f.files.length
@@ -149,6 +153,28 @@ export function Composer({ composing, switchMode }) {
     toast(message)
     focus()
   }
+  async function importIssue(e) {
+    const url = e.clipboardData.getData('text').trim()
+    if (!home.me?.login || !/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/\d+\/?$/i.test(url)) return
+    e.preventDefault()
+    work(true)
+    try {
+      const issue = await api('github/issue?url=' + encodeURIComponent(url))
+      change({
+        title: d.title || issue.title,
+        body: d.body.trim() ? d.body + '\n\n' + issue.body : issue.body,
+        repo: issue.repo,
+        private: d.private || issue.private,
+        links: [...new Set([...(d.links || []), url])],
+      })
+      show('more')
+    } catch (err) {
+      toast(err.message)
+      change({ body: d.body + '\n' + url })
+    } finally {
+      work(false)
+    }
+  }
   function run(kind) {
     if (working) return
     const body = d.body.trim()
@@ -164,6 +190,16 @@ export function Composer({ composing, switchMode }) {
       return invalid(
         t('请填写正整数预算和验收说明', 'Add a whole-number budget and acceptance criteria'),
       )
+    }
+    if (
+      kind === 'publish' &&
+      d.mode === 'escrow' &&
+      d.price &&
+      home.escrow === 'shkeeper-test' &&
+      !home.wallet
+    ) {
+      show('budget')
+      return invalid(t('请先登录并签名验证退款钱包', 'Sign in and verify your refund wallet'))
     }
     if (d.attached && !f.files.length)
       return invalid(t('请重新添加附件，或移除附件提示', 'Reattach your files or dismiss the reminder'))
@@ -185,6 +221,7 @@ export function Composer({ composing, switchMode }) {
             'posts',
             {
               ...draft,
+              mode: d.price ? d.mode : 'direct',
               body,
               title: d.title.trim() || (headline(body) || body).slice(0, 110),
               price: Number(d.price),
@@ -221,13 +258,16 @@ export function Composer({ composing, switchMode }) {
     [
       t('修复一张老照片', 'Restore a photo'),
       t(
-        '帮我修复这张老照片，保留原本的色调和人物表情。',
+        '老照片修复后总是变得不像本人。能否参考另外两张照片，保留原有的色调和表情？',
         'Help restore this photo while keeping its original colours and expressions.',
       ),
     ],
     [
-      t('做一个小工具', 'Build a tool'),
-      t('我想做一个离线也能用的番茄钟，', 'I’d like a focus timer that also works offline. '),
+      t('排查项目问题', 'Debug a project'),
+      t(
+        '项目在本地运行正常，上线后却偶尔丢数据。我已尝试过',
+        'My app sometimes loses data in production. I have tried ',
+      ),
     ],
     [
       t('设计一张海报', 'Design a poster'),
@@ -272,8 +312,8 @@ export function Composer({ composing, switchMode }) {
             <h1>{t('今天想一起做什么？', 'What would you like to make happen?')}</h1>
             <p className="sub">
               {t(
-                '写下任何想法，交给全球擅长使用 AI 的人一起实现',
-                'Your request. Human creativity. AI possibilities.',
+                '一轮 AI 没解决的问题，找擅长用 AI 的人一起做',
+                'When one prompt isn’t enough, find people who know how to help.',
               )}
             </p>
           </div>
@@ -289,6 +329,7 @@ export function Composer({ composing, switchMode }) {
           <textarea
             ref={input}
             {...field('body')}
+            onPaste={importIssue}
             readOnly={working}
             rows={1}
             onFocus={enter}
@@ -324,14 +365,23 @@ export function Composer({ composing, switchMode }) {
                     placeholder={t('标签，用逗号分隔', 'Tags, comma-separated')}
                     {...field('tags')}
                   />
-                  <input placeholder="https://" {...field('link')} />
-                  {home.github && <input placeholder="GitHub · owner/repo" {...field('repo')} />}
+                  <small>
+                    {t(
+                      '代码请附 GitHub，大文件或源稿请附网盘链接。',
+                      'Use GitHub for code and cloud storage for large files.',
+                    )}
+                  </small>
+                  {home.github && <RepoPicker field={field('repo')} />}
                 </div>
               )}
               {panel === 'budget' && (
                 <div className="fields">
                   <div className="row">
-                    <select aria-label={t('币种', 'Currency')} {...field('currency')}>
+                    <select
+                      disabled={d.mode === 'escrow'}
+                      aria-label={t('币种', 'Currency')}
+                      {...field('currency')}
+                    >
                       <option>USD</option>
                       <option>CNY</option>
                     </select>
@@ -344,7 +394,7 @@ export function Composer({ composing, switchMode }) {
                     />
                     <button
                       onClick={() => {
-                        change({ price: '', terms: '' })
+                        change({ price: '', terms: '', mode: 'direct' })
                         show('')
                       }}
                     >
@@ -352,16 +402,49 @@ export function Composer({ composing, switchMode }) {
                     </button>
                   </div>
                   <input {...field('terms')} placeholder={t('一句话验收说明', 'Acceptance criteria')} />
-                  <small>
-                    {t(
-                      '双方站外自主结算，平台不经手资金。',
-                      'Settle directly off-site. OwQ does not handle money.',
-                    )}
-                  </small>
+                  {home.escrow && (
+                    <select
+                      aria-label={t('结算方式', 'Settlement')}
+                      value={d.mode || 'direct'}
+                      onChange={(e) =>
+                        change({
+                          mode: e.target.value,
+                          currency: e.target.value === 'escrow' ? 'USD' : d.currency,
+                        })
+                      }
+                    >
+                      <option value="direct">{t('自主结算 · 私聊商定', 'Settle directly')}</option>
+                      <option value="escrow">
+                        {t('加密货币自动托管', 'Crypto escrow')} · SHKeeper {home.escrow}
+                      </option>
+                    </select>
+                  )}
+                  {d.mode === 'escrow' ? (
+                    <>
+                      <small>
+                        {t(
+                          '仅限测试，禁止转入真实资金。验收说明发布后固定。',
+                          'Testing only. Never send real funds. Criteria are fixed after posting.',
+                        )}
+                      </small>
+                      <Wallet />
+                    </>
+                  ) : (
+                    <small>
+                      {t(
+                        '双方站外自主结算，平台不经手资金。',
+                        'Settle directly off-site. OwQ does not handle money.',
+                      )}
+                    </small>
+                  )}
                 </div>
               )}
               <div className="row actions">
                 {f.picker}
+                <LinkEditor
+                  value={d.links?.length ? d.links : d.link ? [d.link] : []}
+                  onChange={(links) => change({ links, link: '' })}
+                />
                 <button
                   aria-label={t('标题与标签', 'Title and tags')}
                   title={t('标题与标签', 'Title and tags')}

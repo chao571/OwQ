@@ -1,7 +1,11 @@
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import express from 'express'
+import { z } from 'zod'
+import { equal } from './common.js'
+import { changed } from './stream.js'
+import { createHmac, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { signIn } from './auth.js'
 import { env, check, token, hash } from './common.js'
-import { one, run, activeSession } from './store.js'
+import { one, all, visible, atomic, run, activeSession } from './store.js'
 export const githubEnabled = !!(env.GH_CLIENT && env.GH_SECRET)
 const key = Buffer.from(hash(env.GH_TOKEN_KEY || env.GH_SECRET || ''), 'hex')
 const encryptionKey = env.GH_TOKEN_KEY ? Buffer.from(env.GH_TOKEN_KEY, 'hex') : key
@@ -18,13 +22,14 @@ function decrypt(str) {
   decipher.setAuthTag(bytes.subarray(12, 28))
   return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString()
 }
-async function gh(user, path, auth) {
+async function gh(user, path, auth, method = 'GET') {
   if (!auth) {
     const row = one('select secret from users where id=?', user)
     check(githubEnabled && row?.secret, 'Connect GitHub / 请先关联 GitHub', 403)
     auth = decrypt(row.secret)
   }
   const r = await fetch('https://api.github.com' + path, {
+    method,
     headers: { Authorization: 'Bearer ' + auth, Accept: 'application/vnd.github+json' },
     signal: AbortSignal.timeout(10000),
     redirect: 'error',
@@ -33,6 +38,7 @@ async function gh(user, path, auth) {
   return r.json()
 }
 export function oauth(app, limit) {
+  githubRoutes(app, limit)
   const origin = env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)
   const redirect = origin + '/api/github/callback'
   const opts = {
@@ -51,7 +57,7 @@ export function oauth(app, limit) {
       check(
         dest.origin === origin &&
           !dest.hash &&
-          /^\/(?:explore|gallery|settings|notifications|mine|saved|about|invite\/[a-f0-9]{48}|(?:(?:en|zh)\/)?(?:post|work|user)\/\d+)?\/?$/.test(
+          /^\/(?:messages(?:\/\d+)?|explore|gallery|settings|notifications|mine|saved|about|invite\/[a-f0-9]{48}|(?:(?:en|zh)\/)?(?:post|work|user)\/\d+)?\/?$/.test(
             dest.pathname,
           ) &&
           dest.pathname + dest.search === returnTo,
@@ -153,7 +159,7 @@ export async function project(user, repo, privatePost) {
     private: r.private,
   }
 }
-export async function pull(user, post, number) {
+export async function pull(user, post, number, author = true) {
   const r = await gh(user, '/repos/' + post.repo + '/pulls/' + number)
   const owner = one('select github from users where id=?', user)
   check(
@@ -163,11 +169,16 @@ export async function pull(user, post, number) {
       (!r.base.repo.private || post.private) &&
       /^[a-f0-9]{40}$/i.test(r.head.sha) &&
       r.base.repo.id === JSON.parse(post.project).id &&
-      String(r.user.id) === owner.github,
+      (!author || String(r.user.id) === owner.github),
     'Check PR author and repository / 请提交本人在该仓库的 PR',
   )
   const result = {
     number,
+    title: r.title,
+    branch: r.head.ref,
+    files: r.changed_files,
+    additions: r.additions,
+    deletions: r.deletions,
     authorId: String(r.user.id),
     sha: r.head.sha,
     state: r.merged ? 'merged' : r.state,
@@ -198,3 +209,167 @@ export async function pull(user, post, number) {
   }
   return result
 }
+
+export function webhook(app) {
+  app.post(
+    '/hooks/github',
+    express.raw({ type: 'application/json', limit: '2mb', inflate: false }),
+    (req, res) => {
+      check(env.GH_WEBHOOK_SECRET && Buffer.isBuffer(req.body), 'Webhook disabled', 403)
+      const signature =
+        'sha256=' + createHmac('sha256', env.GH_WEBHOOK_SECRET).update(req.body).digest('hex')
+      check(equal(req.get('x-hub-signature-256'), signature), 'Invalid signature', 401)
+      const type = req.get('x-github-event'),
+        key = hash(req.body)
+      if (!['pull_request', 'check_run', 'check_suite', 'push'].includes(type))
+        return res.sendStatus(204)
+      const payload = z
+        .looseObject({ repository: z.object({ id: z.number() }) })
+        .parse(JSON.parse(req.body))
+      const repo = z.number().int().positive().parse(payload.repository?.id)
+      atomic(() => {
+        if (!run('insert or ignore into deliveries values(?,?)', key, Date.now()).changes) return
+        run('delete from deliveries where at<?', Date.now() - 7 * 86400000)
+        for (const e of all(
+          "select e.post,e.id,e.pr from events e join posts p on p.id=e.post where e.pr is not null and p.hidden=0 and e.redacted=0 and json_extract(p.project,'$.id')=?",
+          repo,
+        )) {
+          const pr = JSON.parse(e.pr),
+            checkRun = payload.check_run || payload.check_suite
+          if (
+            payload.number === pr.number ||
+            checkRun?.head_sha === pr.sha ||
+            checkRun?.pull_requests?.some((r) => r.number === pr.number) ||
+            type === 'push'
+          )
+            run('insert or replace into pr_queue(event,at) values(?,?)', e.id, Date.now())
+        }
+      })
+      res.sendStatus(202)
+    },
+  )
+}
+export async function syncPull(e, p, req) {
+  const old = JSON.parse(e.pr)
+  const user = req?.uid || e.user
+  check(visible(p.id, user), 'Not found', 404)
+  const info = await pull(user, p, old.number, false)
+  const author = old.authorId || one('select github from users where id=?', e.user)?.github
+  check(author && author === info.authorId, 'Author changed', 409)
+  atomic(() => {
+    check(visible(p.id, user) && (!req || activeSession(req)), 'Not found', 404)
+    if (
+      !run('update events set pr=? where id=? and redacted=0 and pr=?', JSON.stringify(info), e.id, e.pr)
+        .changes
+    )
+      return
+    if (old.sha !== info.sha || old.ci !== info.ci || old.state !== info.state)
+      run(
+        'insert or ignore into pr_history values(?,?,?,?,?)',
+        e.id,
+        info.sha,
+        info.state,
+        info.ci,
+        info.at,
+      )
+  })
+}
+function visiblePost(req) {
+  const p = visible(z.coerce.number().int().positive().parse(req.params.id), req.uid)
+  check(req.uid && p?.repo && p.project, 'Unavailable', 404)
+  return p
+}
+function githubRoutes(app, limit) {
+  app.use('/hooks/github', limit(120))
+  webhook(app)
+  app.get('/api/github/repos', limit(30), async (req, res) => {
+    check(req.uid, 'Sign in', 401)
+    const page = z.coerce.number().int().positive().max(1000).default(1).parse(req.query.page)
+    const list = await gh(req.uid, '/user/repos?sort=updated&per_page=100&page=' + page)
+    check(activeSession(req), 'Session expired', 401)
+    res.json({
+      items: list.map((r) => ({ name: r.full_name, private: r.private })),
+      more: list.length === 100,
+    })
+  })
+  app.get('/api/github/issue', limit(30), async (req, res) => {
+    check(req.uid, 'Sign in', 401)
+    const match = String(req.query.url).match(
+      /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/issues\/(\d+)\/?$/i,
+    )
+    check(match && !/\/\.{1,2}$/.test(match[1]), 'Invalid issue')
+    const r = await project(req.uid, match[1], true)
+    const issue = await gh(req.uid, '/repos/' + r.name + '/issues/' + match[2])
+    check(activeSession(req) && !issue.pull_request, 'Invalid issue')
+    res.json({
+      repo: r.name,
+      private: r.private,
+      title: issue.title.slice(0, 120),
+      body: (issue.body || issue.title).slice(0, 12000),
+    })
+  })
+  app.get('/api/posts/:id/my-prs', limit(40), async (req, res) => {
+    const p = visiblePost(req),
+      u = one('select github,login from users where id=?', req.uid)
+    check(u.github, 'Connect GitHub', 403)
+    const repo = await project(req.uid, p.repo, p.private)
+    check(repo.id === JSON.parse(p.project).id)
+    const search = 'repo:' + p.repo + ' is:pr is:open author:' + u.login
+    const result = await gh(req.uid, '/search/issues?per_page=100&q=' + encodeURIComponent(search))
+    check(activeSession(req) && visiblePost(req), 'Expired', 401)
+    res.json({
+      items: result.items
+        .filter((r) => String(r.user.id) === u.github)
+        .map((r) => ({ number: r.number, title: r.title })),
+    })
+  })
+  app.post('/api/posts/:id/fork', limit(10), async (req, res) => {
+    const p = visiblePost(req),
+      repo = await project(req.uid, p.repo, p.private)
+    check(repo.id === JSON.parse(p.project).id && activeSession(req) && visiblePost(req))
+    const fork = await gh(req.uid, '/repos/' + p.repo + '/forks', null, 'POST')
+    check(/^https:\/\/github\.com\//.test(fork.html_url))
+    res.json({ url: fork.html_url })
+  })
+  app.post('/api/posts/:id/sync', limit(30), async (req, res) => {
+    const p = visiblePost(req),
+      id = z.coerce.number().int().positive().parse(req.body.id)
+    const e = one(
+      'select * from events where id=? and post=? and redacted=0 and pr is not null',
+      id,
+      p.id,
+    )
+    check(e, 'Unknown PR', 404)
+    await syncPull(e, p, req)
+    changed(p.id, 'github')
+    res.json({ ok: true })
+  })
+}
+let draining = false
+async function refreshPR() {
+  if (draining) return
+  const item = one('select * from pr_queue where at<=? order by at limit 1', Date.now())
+  if (!item) return
+  draining = true
+  try {
+    const e = one('select * from events where id=? and pr is not null and redacted=0', item.event)
+    const p = e && visible(e.post, e.user)
+    if (p) {
+      await syncPull(e, p)
+      changed(p.id, 'github')
+    }
+    run('delete from pr_queue where event=? and at=?', item.event, item.at)
+  } catch {
+    if (item.attempt >= 5) run('delete from pr_queue where event=? and at=?', item.event, item.at)
+    else
+      run(
+        'update pr_queue set at=?,attempt=attempt+1 where event=? and at=?',
+        Date.now() + 2000 * 2 ** item.attempt,
+        item.event,
+        item.at,
+      )
+  } finally {
+    draining = false
+  }
+}
+if (githubEnabled && env.GH_WEBHOOK_SECRET) setInterval(refreshPR, 700).unref()

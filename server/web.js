@@ -9,6 +9,9 @@ import { oauth } from './connect.js'
 import { media } from './storage.js'
 import { ai } from './models.js'
 import { publicPages } from './public.js'
+import { messages } from './messages.js'
+import { stream } from './stream.js'
+import { escrow } from './escrow.js'
 import { community } from './community.js'
 const app = express()
 app.enable('case sensitive routing')
@@ -37,7 +40,7 @@ app.use(
       directives: {
         'upgrade-insecure-requests': secure ? [] : null,
         'default-src': ["'self'"],
-        'frame-src': ["'self'"],
+        'frame-src': ["'none'"],
         'base-uri': ["'none'"],
         'form-action': ["'self'"],
         'object-src': ["'none'"],
@@ -75,7 +78,7 @@ app.use(
         req.get('X-OWQ') === '1' &&
           (req.is('application/json') ||
             (req.is('multipart/form-data') &&
-              /^\/posts(?:\/\d+\/(?:submit|comment))?\/?$/.test(req.path))) &&
+              /^\/(?:messages\/\d+|posts(?:\/\d+\/(?:submit|comment))?)\/?$/.test(req.path))) &&
           (!env.ORIGIN || !req.get('origin') || req.get('origin') === env.ORIGIN),
         'Invalid request',
         403,
@@ -97,6 +100,9 @@ auth(app, limit)
 oauth(app, limit)
 media(app)
 ai(app, limit)
+stream(app, limit)
+messages(app, limit)
+escrow(app, limit)
 community(app, limit)
 app.use('/api', (_, res) => res.status(404).json({ error: 'Not found' }))
 app.get('/health', (_, res) => res.json({ ok: true }))
@@ -106,7 +112,7 @@ publicPages(app)
 app.use('/assets', express.static('dist/assets', { immutable: true, maxAge: '1y' }))
 app.use(express.static('dist', { maxAge: 0 }))
 app.get(
-  /^\/(?:explore|saved|mine|settings|about|notifications|gallery|invite\/[a-f0-9]{48}|(?:post|work|user)\/\d+)\/?$/,
+  /^\/(?:messages(?:\/\d+)?|explore|saved|mine|settings|about|notifications|gallery|invite\/[a-f0-9]{48}|(?:post|work|user)\/\d+)\/?$/,
   (_, res) =>
     res
       .set({ 'Cache-Control': 'private,no-store', 'Referrer-Policy': 'no-referrer' })

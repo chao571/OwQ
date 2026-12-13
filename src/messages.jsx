@@ -1,0 +1,226 @@
+import React, { useEffect, useState, useRef } from 'react'
+import { ArrowLeft, ArrowUp, MessageCircle } from 'lucide-react'
+import { useApp, useData, api, Avatar, Person, Confirm, Status } from './common'
+import { useFiles, LinkEditor, Links, Markdown, Media } from './files'
+
+export function Messages({ id }) {
+  const { t } = useApp()
+  const { data, error } = useData('messages')
+  return (
+    <div className="messages" data-chat={!!id}>
+      <aside>
+        <h1>{t('私聊', 'Messages')}</h1>
+        {!data ? (
+          <Status error={error} />
+        ) : !data.items.length ? (
+          <p>{t('从需求或个人主页发起私聊。', 'Start a chat from a request or profile.')}</p>
+        ) : (
+          data.items.map(({ user, body, unread }) => (
+            <a
+              className="row thread"
+              key={user.id}
+              href={'/messages/' + user.id}
+              aria-current={+id === user.id ? 'page' : undefined}
+            >
+              <Avatar user={user} />
+              <div className="grow">
+                <strong>{user.name}</strong>
+                <small>{body || t('附件', 'Attachment')}</small>
+              </div>
+              {!!unread && <b>{unread}</b>}
+            </a>
+          ))
+        )}
+      </aside>
+      {id ? (
+        <Chat peer={id} />
+      ) : (
+        <div className="no-chat">
+          <MessageCircle />
+          <p>{t('选择会话，继续交流', 'Choose a conversation')}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+function Origin({ post }) {
+  const { t } = useApp()
+  return (
+    post && (
+      <a className="origin" href={'/post/' + post.id}>
+        {t('来自需求', 'From request')} #{post.id} · {post.title}
+      </a>
+    )
+  )
+}
+function Chat({ peer }) {
+  const { me, act, busy, t, toast, en } = useApp()
+  const path = 'messages/' + peer
+  const post = new URLSearchParams(location.search).get('post')
+  const { data, error } = useData(path + (/^\d+$/.test(post) ? '?post=' + post : ''))
+  const [body, type] = useState(''),
+    [links, attach] = useState([]),
+    [context, include] = useState(true)
+  const [older, prepend] = useState([]),
+    [more, setMore] = useState(),
+    [report, select] = useState(null)
+  const f = useFiles()
+  const flow = useRef(),
+    atEnd = useRef(true)
+  const last = data?.items.at(-1)
+  useEffect(() => {
+    if (!last) return
+    const node = flow.current
+    if (atEnd.current || last.sender === me.id) node.scrollTop = node.scrollHeight
+    function read() {
+      if (
+        !document.hidden &&
+        atEnd.current &&
+        data.items.some((m) => m.recipient === me.id && !m.read_at)
+      )
+        api(path + '/read', { id: last.id }).catch((e) => toast(e.message))
+    }
+    read()
+    document.addEventListener('visibilitychange', read)
+    node.addEventListener('scrollend', read)
+    return () => {
+      document.removeEventListener('visibilitychange', read)
+      node.removeEventListener('scrollend', read)
+    }
+  }, [data])
+  if (!data) return <Status error={error} />
+  const { user, blocked, unavailable } = data
+  const items = [...older.filter((m) => m.id < data.items[0]?.id), ...data.items]
+  async function load() {
+    const node = flow.current,
+      before = node.scrollHeight
+    const page = await api(path + '?before=' + items[0].id)
+    prepend([...page.items, ...items])
+    setMore(page.more)
+    requestAnimationFrame(() => {
+      node.scrollTop = node.scrollHeight - before
+    })
+  }
+  function send(e) {
+    e.preventDefault()
+    act(async () => {
+      await api(path, { body, links, post: context ? data.context?.id : undefined }, f.files)
+      type('')
+      attach([])
+      f.clear()
+      include(false)
+      atEnd.current = true
+    })
+  }
+  return (
+    <section className="chat">
+      <div className="row wrap chat-head">
+        <a href="/messages" className="back-list" aria-label={t('返回会话', 'Conversations')}>
+          <ArrowLeft size={18} />
+        </a>
+        <Person user={user} />
+        <div className="push">
+          <Confirm run={() => act(() => api(path + (blocked ? '/unblock' : '/block'), {}))}>
+            {blocked ? t('取消拉黑', 'Unblock') : t('拉黑', 'Block')}
+          </Confirm>
+        </div>
+      </div>
+      <div
+        className="flow"
+        ref={flow}
+        onScroll={(e) => {
+          const n = e.currentTarget
+          atEnd.current = n.scrollHeight - n.scrollTop - n.clientHeight < 64
+        }}
+      >
+        {(more ?? data.more) && (
+          <button onClick={() => load().catch((e) => toast(e.message))}>
+            {t('更早的消息', 'Older messages')}
+          </button>
+        )}
+        {items.map((m) => (
+          <article key={m.id} className={'bubble ' + (m.sender === me.id ? 'out' : '')}>
+            <Origin post={m.post} />
+            <Markdown body={m.body} />
+            <Media files={m.files} />
+            <Links items={m.links} />
+            <div className="row">
+              <small title={new Date(m.created).toLocaleString(en ? 'en' : 'zh-CN')}>
+                <time dateTime={new Date(m.created).toISOString()}>
+                  {new Intl.DateTimeFormat(en ? 'en' : 'zh-CN', {
+                    ...(new Date(m.created).toDateString() !== new Date().toDateString()
+                      ? { month: 'short', day: 'numeric' }
+                      : {}),
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  }).format(m.created)}
+                </time>
+              </small>
+              {m.sender !== me.id && <button onClick={() => select(m.id)}>{t('举报', 'Report')}</button>}
+            </div>
+            {report === m.id && (
+              <form
+                className="fields"
+                onSubmit={(ev) => {
+                  ev.preventDefault()
+                  const reason = ev.currentTarget.reason.value
+                  act(async () => {
+                    await api(path + '/report', { id: m.id, reason })
+                    select(null)
+                    toast(t('举报已提交', 'Report sent'))
+                  })
+                }}
+              >
+                <input name="reason" required maxLength={500} placeholder={t('举报原因', 'Reason')} />
+                <div className="row">
+                  <button>{t('提交举报', 'Send report')}</button>
+                  <button type="button" onClick={() => select(null)}>
+                    {t('取消', 'Cancel')}
+                  </button>
+                </div>
+              </form>
+            )}
+          </article>
+        ))}
+      </div>
+      {blocked || unavailable ? (
+        <p className="empty">{t('当前无法发送消息', 'Messaging unavailable')}</p>
+      ) : (
+        <form className="dm-compose fields" {...f.handlers} onSubmit={send}>
+          {context && data.context && (
+            <div className="row">
+              <Origin post={data.context} />
+              <button type="button" onClick={() => include(false)}>
+                ×
+              </button>
+            </div>
+          )}
+          <textarea
+            rows={2}
+            readOnly={busy}
+            maxLength={12000}
+            value={body}
+            placeholder={t('写私聊消息…', 'Write a private message…')}
+            onChange={(e) => type(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) send(e)
+            }}
+          />
+          {f.list}
+          <div className="row wrap accessories">
+            {f.picker}
+            <LinkEditor value={links} onChange={attach} />
+            <button
+              className="primary push"
+              disabled={busy || (!body.trim() && !links.length && !f.files.length)}
+              aria-label={t('发送', 'Send')}
+            >
+              <ArrowUp size={17} />
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  )
+}

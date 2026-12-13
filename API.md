@@ -8,7 +8,7 @@
 
 | 方法与路径 | 参数和返回 |
 | --- | --- |
-| GET /home | me 或 null、demo、github、ai、smtp、unread |
+| GET /home | me 或 null、demo、github、ai、smtp、unread、dmUnread、escrow 和本人 wallet |
 | POST /auth/register、/auth/login | name、password。用户名 2–30 个字母、数字、下划线或短横线，密码 8–128 字符 |
 | POST /auth/logout、/auth/demo | 退出当前会话或创建演示临时账户。后者仅 DEMO=1 可用 |
 | POST /security/password、/security/sessions | 前者传 old、next，更新密码并作废恢复码。两者均退出其他设备 |
@@ -18,7 +18,7 @@
 | GET /github/callback | GitHub 回传 code、state。校验十分钟内的单次状态、Cookie 和发起会话。传了 returnTo 时成功返回原页并附带 #owq-auth=标识，用户取消时附带 #owq-cancel=标识。默认弹窗成功仍返回 /?github=标识 |
 | POST /unlink | 解除关联，仅已有密码的账户可用 |
 | GET /settings、POST /settings | 本人设置。写入完整对象，字段见下文 |
-| GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history |
+| GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history、credit 与 trust（total、parts、counts） |
 | GET /notifications、POST /seen | 最近 100 条可见通知。已读传最新通知 id |
 
 新账户默认勾选 submit、comment、accept 三项。旧库中尚未配置渠道且 alerts 为空的账户，读取时也会预选三项。已有邮箱或 Webhook 且主动清空选项的账户保持关闭。
@@ -47,14 +47,14 @@
 | GET /posts/:id | 需求详情、files 和按时间正序的 events，按 kind 区分 submit 与 comment。私有成员列表仅发布者可见 |
 | GET /work/:id | 成果、原需求 request、来源 sources、衍生 derived、可选采纳记录 accepted |
 | POST /posts | 创建需求。可带 Idempotency-Key 请求头，8–100 个字母、数字、下划线、点或短横线。同一用户同键同内容重试返回原 ID，换内容返回 409。客户端修改任一字段或增删附件时需更换键 |
-| POST /posts/:id/comment | body，选填 link 和附件 |
-| POST /posts/:id/submit | body，选填 link、stage（step 或 solution）、parent（同需求来源成果 ID）、knowledge、pr（本人 PR 编号）和附件。发布者不能给自己交稿 |
+| POST /posts/:id/comment | body，选填同需求可见讨论或成果的 replyTo、links 和截图。正文 @用户名 通知可见用户，最多处理 20 个提及 |
+| POST /posts/:id/submit | body，选填 links、stage（step 或 solution）、parent（同需求来源成果 ID）、knowledge、pr（本人 PR 编号）和附件。发布者不能给自己交稿 |
 
 列表均返回 `{items,more}`，每页最多 12 条，offset 从 0 起按记录数递增。需求必填 title（1–120 字符）和 body（1–12000 字符）。选填 tags（最多 10 个）、link（HTTPS）、repo（owner/name）、private（默认 false）、price（整数，默认 0，最大 10000000）、currency（USD 或 CNY）和 terms（最多 500 字，非零预算必填）。预算单位是元或美元。成果 knowledge 可包含 tools 字符串数组、prompt、method 和 lessons。
 
 ## 附件
 
-上述三个创建接口都接受 multipart/form-data。一个文本字段 payload 存放 JSON，对每个文件重复字段 files。最多 8 个非空文件，每个至多 10 MiB，合计至多 25 MiB。包含边界与文本的整个请求需提供 Content-Length 且不超过 26 MiB。浏览器示例需在已登录的同源页面执行。
+需求、讨论、成果和私聊接受 links 数组（最多 8 条 HTTPS，去重，兼容旧 link 字段，返回首项为 link）。个人打赏链接在已采纳的非托管成果中另以 tipLinks 返回。上述四个创建接口都接受 multipart/form-data。一个文本字段 payload 存放 JSON，对每个文件重复字段 files。最多 4 张图片，每张至多 2 MiB。包含边界与文本的整个请求需提供 Content-Length 且不超过 9 MiB。浏览器示例需在已登录的同源页面执行。
 
 ```js
 const form = new FormData()
@@ -67,9 +67,34 @@ const response = await fetch('/api/posts', {
 })
 ```
 
-- GET /files/:id 强制下载原件。GET /preview/:id 仅对支持预览的附件开放。两者均检查需求及对应内容的可见性。
-- 图片解码后生成最长边 2400 像素的 WebP。MP3、WAV、OGG、M4A、MP4、WebM 由浏览器解码，媒体与原件支持单段 Range（206 或 416）。
-- HTML、HTM、SVG 只在用户点击运行后通过 `<iframe sandbox="allow-scripts">` 加载，要求 Sec-Fetch-Dest 为 iframe。响应独立设置 sandbox 和 CSP，限制脚本、样式、资源、表单和嵌套。下载后在浏览器外打开的文件不受此保护。
+GET /files/:id 下载处理后的 WebP，GET /preview/:id 内联显示同一安全图。两者检查对应需求、内容或私聊双方权限。仅接收 PNG、JPEG、WebP、GIF，扩展名、文件头与解码结果必须匹配，最多 2000 万像素，单边最多 12000。转为最长边不超过 2400 的静态 WebP，去除元数据，动图取首帧。旧的非图片文件不再提供下载。
+
+## 一对一私聊与实时刷新
+
+网页入口为 /messages 和 /messages/:userId，可带 ?post=来源需求。以下 API 仅限会话本人，不能给自己发消息。
+
+| 操作 | 行为 |
+| --- | --- |
+| GET /messages | items 会话、最近消息摘要与 unread |
+| GET /messages/:userId | 可选 post、before（更早消息 ID 边界）。正序返回最近 60 条、more、user、blocked、unavailable、context。每条的 post 仅在双方仍可见时返回 |
+| POST /messages/:userId | body、links、截图至少一项，post 可选。拉黑后双向禁止发送，已发送记录保留 |
+| POST /messages/:userId/read | id 为读到的最后一条消息，只标记该对方发来的消息 |
+| POST /messages/:userId/block 或 unblock | 空对象 |
+| POST /messages/:userId/report | 收到的消息 id、reason，限 500 字 |
+
+GET /stream 使用 EventSource。登录后接收本人 dm、read 和 notice，可附 ?post=ID 订阅对应需求的 comment、submit、post、github 和 escrow。访客只能订阅可见的单一公开需求。只推送失效提示，使用原接口重新读取内容。每次发送和心跳重新验权。监听 expired、revoked 后关闭流并重新鉴权。断线重连需重读当前页面。
+
+## GitHub
+
+- GET /github/repos?page=1 返回授权仓库 items、more，每页 100。GET /github/issue?url=编码后的链接 返回 title、body、repo、private。私有仓库只可用于私有需求。
+- GET /posts/:id/my-prs 返回本人开放 PR。POST /posts/:id/fork 返回 url。POST /posts/:id/sync 接收成果 id。提交时 pr 指定编号，省略时从正文及链接匹配同仓库 PR，校验作者与目标仓库 ID。成果的 pr 为最新快照，versions 为最近 50 次状态变化。
+- 站点根路径 POST /hooks/github 校验原始 JSON 的 X-Hub-Signature-256。按载荷摘要去重，队列触发 API 回读。无 Checks 权限显示 unknown。
+
+## 测试托管
+
+创建需求时 mode 可选 direct 或 escrow。默认零预算免费，正预算自主结算。托管仅允许 1–100000 整数 USD，必须填写固定的 terms。沙盒使用模拟地址。测试网先 POST /challenge 再用钱包 personal_sign 签署返回的 message，五分钟内 POST /wallet 传 address、signature。发布和提交时分别锁定退款、收款地址。
+
+以下均 POST /posts/:id/操作。只有发布者能创建账单 invoice、沙盒模拟注资 simulate、分配 award、取消 cancel、重试 retry 和对账 reconcile。发布者或已提交有效成果的贡献者可用 hold 暂停已注资订单。除 award 外传空对象。award 传已采纳成果 id 全额分配，或传 `{"awards":[{"id":5,"cents":300},{"id":8,"cents":250}]}`，最多 16 份，按美元分计，余款退回。付款决定写入后不可换收款人。详情 order 提供状态、时间线、分账及确认结果，仅发布者看到订单号和退款地址。支付服务独立接收 POST /callback，内部接口禁止对公网开放。
 
 ## 协作操作
 

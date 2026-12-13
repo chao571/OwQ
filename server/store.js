@@ -1,3 +1,4 @@
+import { trust } from './trust.js'
 import { database, env } from './common.js'
 export const { one, all, run, exec, atomic } = database(
   env.DEMO === '1' ? 'community-demo' : 'community',
@@ -42,6 +43,54 @@ create table if not exists tag_queue(post integer primary key references posts);
 `)
 if (!all('pragma table_info(oauth)').some((column) => column.name === 'returnTo'))
   exec('alter table oauth add column returnTo text')
+exec(`
+create table if not exists direct_messages(
+ id integer primary key,sender integer not null references users,recipient integer not null references users,
+ post integer references posts,body text not null,links text not null default '[]',created integer not null,read_at integer,
+ hidden integer not null default 0,check(sender!=recipient));
+create index if not exists dm_to on direct_messages(recipient,sender,id);
+create index if not exists dm_from on direct_messages(sender,recipient,id);
+create index if not exists dm_unread on direct_messages(recipient,read_at);
+create table if not exists blocks(blocker integer references users,blocked integer references users,created integer,primary key(blocker,blocked));
+create table if not exists dm_reports(id integer primary key,dm integer unique references direct_messages,reason text,created integer);
+create table if not exists deliveries(key text primary key,at integer);
+create table if not exists pr_history(event integer references events,sha text,state text,ci text,at integer,primary key(event,at));
+create table if not exists pr_queue(event integer primary key references events,at integer,attempt integer default 0);
+create table if not exists awards(post integer references posts,event integer primary key references events,cents integer not null check(cents>0));
+create index if not exists post_awards on awards(post);
+create table if not exists flags(post integer references posts,event integer references events,reason text,primary key(event,reason));
+create table if not exists defaults_reviewed(post integer references posts,user integer references users,ref text not null,primary key(post,user));
+`)
+atomic(() => {
+  for (const [table, fields] of Object.entries({
+    users: ['wallet text', 'challenge text', 'expires integer'],
+    posts: [
+      "links text default '[]'",
+      "mode text default 'direct'",
+      'accepted integer',
+      'orderId text',
+      'payMode text',
+      'refund text',
+      'decision text',
+      'settlement text',
+      'ledgerSeq integer default 0',
+    ],
+    events: ["links text default '[]'", 'replyTo integer references events', 'dest text'],
+    files: ['dm integer references direct_messages'],
+  })) {
+    const cols = all('pragma table_info(' + table + ')')
+    for (const field of fields)
+      if (!cols.some((c) => c.name === field.split(' ')[0]))
+        exec('alter table ' + table + ' add column ' + field)
+  }
+  exec(`create unique index if not exists orders on posts(orderId) where orderId is not null;
+ create index if not exists dm_files on files(dm) where dm is not null;
+ insert or ignore into pr_history select id,json_extract(pr,'$.sha'),json_extract(pr,'$.state'),json_extract(pr,'$.ci'),coalesce(json_extract(pr,'$.at'),created) from events where pr is not null and not exists(select 1 from pr_history h where h.event=events.id);`)
+})
+export function linksOf(row) {
+  return [...new Set([row.link, ...JSON.parse(row.links || '[]')].filter(Boolean))]
+}
+
 export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
 // Negative rowids identify the request, positive rowids identify individual contributions.
@@ -83,12 +132,22 @@ export function activeSession(req) {
   )
 }
 indexContent()
-export const person = (id) => one('select id,name,avatar,login from users where id=?', id)
+export function person(id) {
+  const row = one('select id,name,avatar,login from users where id=?', id)
+  return row && { ...row, credit: trust(id).total }
+}
 export const files = (post, event = null) =>
-  all('select id,name,bytes,mime from files where post=? and event is ?', post, event)
+  all(
+    "select id,name,bytes,mime from files where post=? and event is ? and dm is null and mime='image/webp'",
+    post,
+    event,
+  )
 export function summary(p, u) {
+  const { orderId, payMode, refund, decision, ledgerSeq, accepted, ...safe } = p
   return {
-    ...p,
+    ...safe,
+    mode: p.price ? p.mode : 'free',
+    links: linksOf(p),
     owner: person(p.owner),
     tags: [...new Set(p.tags.split(',').filter(Boolean))],
     project: JSON.parse(p.project),
@@ -102,4 +161,25 @@ export function summary(p, u) {
       p.id,
     ),
   }
+}
+// Invalidate once for any scoring input, including command line moderation in another process.
+exec(`create index if not exists manual_post_penalty on posts(owner) where hidden=1;
+create index if not exists manual_work_penalty on events(user) where redacted=1;
+create index if not exists manual_dm_penalty on direct_messages(sender) where hidden=1;
+create table if not exists credit_version(id integer primary key,n integer);
+insert or ignore into credit_version values(1,0);`)
+for (const [table, changes] of Object.entries({
+  events: 'body,pr,dest,redacted',
+  posts: 'state,hidden,settlement',
+  recognition: 'at',
+  awards: 'cents',
+  defaults_reviewed: 'ref',
+  direct_messages: 'hidden',
+})) {
+  for (const op of table === 'direct_messages'
+    ? ['update of hidden']
+    : ['insert', 'delete', 'update of ' + changes])
+    exec(`create trigger if not exists credit_${table}_${op.split(' ')[0]} after ${op} on ${table}
+ ${table === 'events' ? 'when ' + (op === 'delete' ? 'old' : 'new') + ".kind='submit'" : ''}
+ begin update credit_version set n=n+1; end`)
 }

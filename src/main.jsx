@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { Bell, Bookmark, Globe, Settings, Plus, Pause, Play } from 'lucide-react'
+import { Messages } from './messages'
+import { Bell, MessageCircle, Bookmark, Globe, Settings, Plus, Pause, Play } from 'lucide-react'
 import { Context, api, Avatar, useApp, useData, Status, read, write } from './common'
 import { restore } from './oauth'
 import { Composer } from './composer'
@@ -10,6 +11,7 @@ import { Account, Login } from './account'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 import './home.css'
+import './collaboration.css'
 
 const legacy = location.hash.match(
   /^#((?:post|work|user)\/\d+|mine|saved|explore|account|transparency)$/,
@@ -100,15 +102,35 @@ function App({ resume }) {
       ask(null)
     }
     window.addEventListener('popstate', pop)
-    const id = setInterval(() => {
-      if (!document.hidden && !lock.current && !document.querySelector('.overlay'))
-        reload().catch(() => {})
-    }, 30000)
-    return () => {
-      clearInterval(id)
-      window.removeEventListener('popstate', pop)
-    }
+    return () => window.removeEventListener('popstate', pop)
   }, [])
+  useEffect(() => {
+    const post = route.match(/^\/post\/(\d+)/)?.[1]
+    if (!home || (!home.me && !post)) return
+    const source = new EventSource('/api/stream' + (post ? '?post=' + post : ''))
+    let timer
+    function update() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        reload().catch(() => {})
+        refresh((x) => x + 1)
+      }, 90)
+    }
+    source.onmessage = update
+    source.onopen = () => {
+      if (post || route.startsWith('/messages')) update()
+      source.onopen = update
+    }
+    for (const event of ['revoked', 'expired'])
+      source.addEventListener(event, () => {
+        source.close()
+        update()
+      })
+    return () => {
+      source.close()
+      clearTimeout(timer)
+    }
+  }, [route, home?.me?.id, !!home])
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
     if (!/^\/(post|work|user)\//.test(route))
@@ -166,7 +188,7 @@ function App({ resume }) {
   if (!home) return <p className="page">{error || 'OwQ…'}</p>
   const me = home.me
   const [view, id] = route.split('?')[0].slice(1).split('/')
-  const gated = !me && ['settings', 'mine', 'saved', 'notifications'].includes(view)
+  const gated = !me && ['messages', 'settings', 'mine', 'saved', 'notifications'].includes(view)
   function page() {
     if (gated)
       return (
@@ -185,6 +207,8 @@ function App({ resume }) {
         return <Profile id={id} />
       case 'invite':
         return <Invite token={id} />
+      case 'messages':
+        return <Messages id={id} />
       case 'settings':
         return <Account />
       case 'notifications':
@@ -264,6 +288,14 @@ function App({ resume }) {
               <>
                 <a href="/saved" title={t('收藏', 'Saved')}>
                   <Bookmark size={18} />
+                </a>
+                <a
+                  href="/messages"
+                  aria-current={view === 'messages' ? 'page' : undefined}
+                  title={t('私聊', 'Messages')}
+                >
+                  <MessageCircle size={18} />
+                  {home.dmUnread > 0 && <sup>{home.dmUnread > 99 ? '99+' : home.dmUnread}</sup>}
                 </a>
                 <a href="/notifications" title={t('通知', 'Notifications')}>
                   <Bell size={18} />

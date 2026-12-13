@@ -1,17 +1,39 @@
 name: owq
+x-base: &base
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: [/tmp]
+x-auth: &auth
+  PAY_SECRET: ${PAY_SECRET:?Set a random shared secret in .env}
+  PAY_MODE: ${PAY_MODE:-sandbox}
 services:
   web:
-    build: .
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    tmpfs: [/tmp]
+    <<: *base
+    build:
+      context: .
+      target: web
     ports: ['127.0.0.1:${WEB_PORT:-3000}:3000']
+    depends_on: [payments]
     volumes: [site:/data]
     environment:
+      <<: *auth
+      PAY_URL: http://payments:3901
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       PROXY_HOPS: ${PROXY_HOPS:-0}
+      GH_WEBHOOK_SECRET: ${GH_WEBHOOK_SECRET:-}
+      S3_CLEANUP: ${S3_CLEANUP:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_URL: ${SMTP_URL:-}
+      S3_BUCKET_URL: ${S3_BUCKET_URL:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_KEY: ${S3_KEY:-}
+      S3_SECRET: ${S3_SECRET:-}
       GH_CLIENT: ${GH_CLIENT:-}
       GH_SECRET: ${GH_SECRET:-}
       GH_TOKEN_KEY: ${GH_TOKEN_KEY:-}
@@ -19,17 +41,33 @@ services:
       AI_BASE: ${AI_BASE:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-100}
-      SMTP_URL: ${SMTP_URL:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      S3_BUCKET_URL: ${S3_BUCKET_URL:-}
-      S3_REGION: ${S3_REGION:-}
-      S3_KEY: ${S3_KEY:-}
-      S3_SECRET: ${S3_SECRET:-}
-      S3_CLEANUP: ${S3_CLEANUP:-no}
     healthcheck:
-      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      test:
+        ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
       interval: 30s
       timeout: 5s
       retries: 3
+  payments:
+    <<: *base
+    build:
+      context: .
+      target: payments
+    volumes: [ledger:/data]
+    healthcheck:
+      test:
+        ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3901/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+    ports: ['127.0.0.1:${CALLBACK_PORT:-3901}:3901']
+    environment:
+      <<: *auth
+      PAY_NOTIFY_URL: http://web:3000
+      TESTNET_CONFIRMED: ${TESTNET_CONFIRMED:-no}
+      SHK_URL: ${SHK_URL:-}
+      SHK_KEY: ${SHK_KEY:-}
+      SHK_BASIC: ${SHK_BASIC:-}
+      CALLBACK_BASE: ${CALLBACK_BASE:-}
 volumes:
   site: {}
+  ledger: {}

@@ -47,55 +47,43 @@ test('password, CSRF, link validation, revocation and recovery', async () => {
   await d('settings', undefined, 401)
   await f('auth/login', { name: 'Delta', password: 'abcdefgh' })
 })
-test('media on both requests and work, byte ranges, no active raw files, quotas', async () => {
+test('image magic, size, quotas, sanitized derivatives, links', async (t) => {
+  const server = await start(4085)
+  t.after(server.stop)
+  const a = client(server),
+    b = client(server)
+  await a('auth/register', creds('First'))
+  await b('auth/register', creds('Second'))
   const picture = readFileSync('server/lake.jpg')
-  const { id } = await a(
-    'posts',
-    form(draft, [
-      ['湖.jpg', picture],
-      ['sound.mp3', '0123456789'],
-      ['game.html', '<script>document.body.textContent=1</script>'],
-      ['movie.webm', Buffer.alloc(3 * 1024 * 1024)],
-    ]),
-  )
-  const post = await a('posts/' + id)
-  const [image, sound, game, movie] = post.files
-  assert.equal(image.name, '湖.jpg')
-  assert.equal((await a.request('preview/' + image.id)).headers.get('content-type'), 'image/webp')
-  assert.equal(movie.mime, 'video/webm')
-  const range = await a.request('preview/' + sound.id, undefined, { Range: 'bytes=2-5' })
-  assert.equal(range.status, 206)
-  assert.equal(await range.text(), '2345')
-  assert.equal((await a.request('preview/' + sound.id, undefined, { Range: 'bytes=20-' })).status, 416)
-  await a('preview/' + game.id, undefined, 403)
-  const demo = await a.request('preview/' + game.id, undefined, { 'sec-fetch-dest': 'iframe' })
-  assert.match(demo.headers.get('content-security-policy'), /sandbox allow-scripts; default-src 'none'/)
-  assert.match((await a.request('files/' + game.id)).headers.get('content-disposition'), /^attachment/)
-  const work = await b(
-    'posts/' + id + '/submit',
-    form({ body: 'demo' }, [
-      ['copy.jpg', picture],
-      ['art.svg', '<svg/>'],
-    ]),
-  )
-  assert.equal((await b('work/' + work.id)).files[0].mime, 'image/webp')
-  await a(
-    'posts',
-    form(
-      draft,
-      Array.from({ length: 9 }, () => ['f.txt', 'ok']),
-    ),
-    413,
-  )
-  await a('posts', form(draft, [['f.txt', Buffer.alloc(10485761)]]), 413)
-  await a(
-    'posts',
-    form(
-      draft,
-      Array.from({ length: 3 }, () => ['file', Buffer.alloc(9 * 1024 * 1024)]),
-    ),
-    413,
-  )
+  for (const [name, content] of [
+    ['x.svg', '<svg/>'],
+    ['x.html', 'ok'],
+    ['x.webm', 'ok'],
+    ['x.mp3', '123'],
+    ['fake.png', picture],
+    ['fake.jpg', 'oops'],
+    ['fake.png', Buffer.from('89504e470d0a1a0a', 'hex')],
+  ])
+    await a('posts', form(draft, [[name, content]]), 400)
+  await a('posts', form(draft, [['big.png', Buffer.alloc(2097153)]]), 413)
+  await a('posts', form(draft, Array(5).fill(['x.jpg', picture])), 413)
+  const links = ['https://pan.quark.cn/file', 'https://github.com/sti348/owq']
+  await a('posts', { ...draft, links: ['http://unsafe.org'] }, 400)
+  const { id } = await a('posts', form({ ...draft, links }, [['湖.jpg', picture]]))
+  const p = await a('posts/' + id)
+  assert.deepEqual(p.links, links)
+  assert.equal(p.link, links[0])
+  const [image] = p.files
+  assert.equal(image.name, '湖.webp')
+  for (const path of ['files/', 'preview/']) {
+    const r = await a.request(path + image.id)
+    assert.equal(r.headers.get('content-type'), 'image/webp')
+    const meta = await (await import('sharp')).default(Buffer.from(await r.arrayBuffer())).metadata()
+    assert.equal(meta.format, 'webp')
+    assert.ok(!meta.exif)
+  }
+  const w = await b('posts/' + id + '/submit', form({ body: 'Result', links }, [['x.jpg', picture]]))
+  assert.equal((await b('work/' + w.id)).files[0].mime, 'image/webp')
 })
 test('private invitation rotation, access control, SEO and attachment privacy', async () => {
   const { id } = await a(
@@ -198,7 +186,7 @@ test('multiple accepted solutions, derivation, private contact and bilateral ack
   await b(p + '/receive', first)
   assert.equal((await a('work/' + first.id)).contact, 'private_hint')
   assert.ok(!JSON.stringify(await c(p)).includes('private_hint'))
-  assert.equal((await c('work/' + first.id)).links.length, 1)
+  assert.equal((await c('work/' + first.id)).tipLinks.length, 1)
   for (const uid of [A, B]) {
     const user = await c('users/' + uid)
     assert.ok(user.history.some((e) => e.id === first.id && e.received))
@@ -261,4 +249,106 @@ test('closed private requests cannot invite new people or rotate links', async (
   await a(post + '/invite-link', {}, 409)
   await a(post + '/invite', { name: 'Bob' }, 409)
   await b(invite.path.slice(1), {}, 404)
+})
+
+async function streamed(response, kind) {
+  assert.equal(response.headers.get('content-type').split(';')[0], 'text/event-stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const timer = setTimeout(() => reader.cancel(), 4000)
+  let text = ''
+  try {
+    while (!text.includes('"kind":"' + kind + '"')) {
+      const { value, done } = await reader.read()
+      if (done) assert.fail('Missing SSE ' + kind)
+      text += value
+    }
+    assert.ok(!text.includes('confidential'))
+  } finally {
+    clearTimeout(timer)
+    await reader.cancel()
+  }
+}
+test('private two-party chat, SSE, source access, unread, reports and blocking', async () => {
+  const guest = client(app)
+  await guest('stream', undefined, 401)
+  const post = (await a('posts', { ...draft, private: true })).id
+  await c('stream?post=' + post, undefined, 404)
+  await a('messages/' + B, { post, body: 'test' }, 404)
+  await a('posts/' + post + '/invite', { name: 'Bob' })
+  const r = await b.request('stream')
+  const links = ['https://pan.baidu.com/x', 'https://github.com/sti348/owq']
+  const { id } = await a(
+    'messages/' + B,
+    form({ post, body: '**confidential**', links }, [['pic.jpg', readFileSync('server/lake.jpg')]]),
+  )
+  await streamed(r, 'dm')
+  const chat = await b('messages/' + A)
+  assert.deepEqual(chat.items[0].links, links)
+  assert.equal(chat.items[0].post.id, post)
+  assert.equal((await b('home')).dmUnread, 1)
+  assert.equal((await b('messages')).items[0].unread, 1)
+  assert.equal((await c('messages/' + A)).items.length, 0)
+  const file = 'preview/' + chat.items[0].files[0].id
+  assert.ok((await b.request(file)).ok)
+  await c(file, undefined, 404)
+  await guest(file, undefined, 404)
+  await b('messages/' + A + '/read', { id })
+  assert.equal((await b('home')).dmUnread, 0)
+  await b('messages/' + A + '/block', {})
+  await a('messages/' + B, { body: 'no' }, 403)
+  await b('messages/' + A, { body: 'no' }, 403)
+  await b('messages/' + A + '/unblock', {})
+  await b('messages/' + A, { body: 'ok' })
+  await b('messages/' + A + '/report', { id, reason: 'spam' })
+  await c('messages/' + A + '/report', { id, reason: 'spam' }, 404)
+  await a('posts/' + post + '/remove', { id: B })
+  assert.equal((await b('messages/' + A)).items[0].post, null)
+  const result = spawnSync(process.execPath, ['server/moderate.js', 'dm-hide', '1'], { env: app.env })
+  assert.equal(result.status, 0, String(result.stderr))
+  await a(file, undefined, 404)
+})
+test('public SSE, @mentions, replies scoped to a visible request and redaction', async () => {
+  const post = (await a('posts', draft)).id,
+    p = 'posts/' + post
+  const stream = await client(app).request('stream?post=' + post)
+  const w = await b(p + '/submit', { body: 'confidential' })
+  await streamed(stream, 'submit')
+  const live = await b.request('stream?post=' + post)
+  const m = await a(p + '/comment', {
+    replyTo: w.id,
+    body: 'thanks @Cat',
+    links: ['https://www.figma.com/'],
+  })
+  await streamed(live, 'comment')
+  assert.ok((await c('notifications')).items.some((x) => x.event === m.id))
+  const reply = await b(p + '/comment', { replyTo: m.id, body: 'thanks!' })
+  assert.equal((await a(p)).events.at(-1).reply.name, 'Alice')
+  await a(p + '/delete', { id: m.id })
+  assert.equal((await a(p)).events.at(-1).reply, undefined)
+  const other = await b('posts', draft)
+  await a('posts/' + other.id + '/comment', { replyTo: reply.id, body: 'unrelated' }, 400)
+})
+
+test('a stream disconnects at session expiry without another user action', async () => {
+  const user = client(app)
+  const { id } = await user('auth/register', creds('Ephemeral'))
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(app.env.DATA_DIR + '/community.sqlite')
+  db.prepare('update sessions set expires=? where user=?').run(Date.now() + 600, id)
+  db.close()
+  const response = await user.request('stream')
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  const timer = setTimeout(() => reader.cancel(), 3000)
+  let text = ''
+  try {
+    for (;;) {
+      const r = await reader.read()
+      if (r.done) break
+      text += r.value
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+  assert.match(text, /event: expired/)
+  await user('stream', undefined, 401)
 })

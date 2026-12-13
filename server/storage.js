@@ -3,24 +3,29 @@ import { one, visible, activeSession, all, run } from './store.js'
 import sharp from 'sharp'
 import { AwsClient } from 'aws4fetch'
 import { env, check, token, hash } from './common.js'
-const external = !!env.S3_BUCKET_URL
+const r2 = !!(env.R2_ENDPOINT || env.R2_BUCKET || env.R2_ACCESS_KEY_ID || env.R2_SECRET_ACCESS_KEY)
+const bucket = r2
+  ? env.R2_ENDPOINT?.replace(/\/$/, '') + '/' + env.R2_BUCKET
+  : env.S3_BUCKET_URL?.replace(/\/$/, '')
+const accessKeyId = r2 ? env.R2_ACCESS_KEY_ID : env.S3_KEY
+const secretAccessKey = r2 ? env.R2_SECRET_ACCESS_KEY : env.S3_SECRET
+const region = r2 ? 'auto' : env.S3_REGION
+const external = r2 || !!(bucket || env.S3_KEY || env.S3_SECRET)
 if (external)
   check(
-    /^https:\/\//.test(env.S3_BUCKET_URL) && env.S3_KEY && env.S3_SECRET && env.S3_REGION,
-    'Missing private S3 configuration',
+    /^https:\/\//.test(bucket) &&
+      accessKeyId &&
+      secretAccessKey &&
+      region &&
+      (!r2 ||
+        (/^[a-z0-9-]{3,63}$/.test(env.R2_BUCKET || '') && new URL(env.R2_ENDPOINT).pathname === '/')),
+    'Incomplete private object storage configuration',
   )
 const client =
-  external &&
-  new AwsClient({
-    accessKeyId: env.S3_KEY,
-    secretAccessKey: env.S3_SECRET,
-    region: env.S3_REGION,
-    service: 's3',
-    retries: 1,
-  })
+  external && new AwsClient({ accessKeyId, secretAccessKey, region, service: 's3', retries: 1 })
 async function request(key, body, method = body ? 'PUT' : 'GET') {
   check(client, 'Storage disabled', 503)
-  const r = await client.fetch(env.S3_BUCKET_URL + '/owq/' + key, {
+  const r = await client.fetch(bucket + '/owq/' + key, {
     method,
     body,
     redirect: 'error',
@@ -62,9 +67,9 @@ if (external && env.S3_CLEANUP === 'yes')
 const MiB = 1024 ** 2
 const parse = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * MiB + 1, files: 8, fields: 1, fieldSize: 128 * 1024, parts: 11 },
+  limits: { fileSize: 2 * MiB + 1, files: 4, fields: 1, fieldSize: 128 * 1024, parts: 11 },
   defParamCharset: 'utf8',
-}).array('files', 8)
+}).array('files', 4)
 let pending = 0
 export function multipart(req, res, next) {
   if (!req.is('multipart/form-data')) {
@@ -74,14 +79,14 @@ export function multipart(req, res, next) {
     )
     return next()
   }
-  check(Number(req.get('content-length')) <= 26 * MiB, 'Request too large or missing length', 413)
+  check(Number(req.get('content-length')) <= 9 * MiB, 'Request too large or missing length', 413)
   check(pending < 3, 'Upload busy', 429)
   pending++
   res.once('close', () => pending--)
   parse(req, res, (err) => {
     try {
       check(!err, 'Invalid upload / 文件超限或格式有误', err?.code?.startsWith('LIMIT_') ? 413 : 400)
-      check(req.files.reduce((a, f) => a + f.size, 0) <= 25 * MiB, '25 MiB total', 413)
+      check(req.files.reduce((a, f) => a + f.size, 0) <= 8 * MiB, '8 MiB total', 413)
       req.body = JSON.parse(req.body.payload || '{}')
       check(activeSession(req), 'Session expired', 401)
       next()
@@ -90,39 +95,46 @@ export function multipart(req, res, next) {
     }
   })
 }
-const formats = {
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  ogg: 'audio/ogg',
-  m4a: 'audio/mp4',
-  mp4: 'video/mp4',
-  webm: 'video/webm',
-  html: 'text/html',
-  htm: 'text/html',
-  svg: 'image/svg+xml',
-}
 export async function prepare(name, data) {
   check(name.length <= 150 && !/[/\\\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(name), 'Bad filename')
-  check(data.length > 0 && data.length <= 10 * MiB, '10 MiB per file', 413)
-  const ext = name.split('.').pop().toLowerCase()
-  let mime = Object.hasOwn(formats, ext) ? formats[ext] : null,
-    thumb = null
-  if (/^(png|jpe?g|gif|webp|avif)$/.test(ext)) {
-    try {
-      const img = sharp(data, { limitInputPixels: 28000000 })
-      if (['png', 'jpeg', 'gif', 'webp', 'heif'].includes((await img.metadata()).format)) {
-        thumb = await img
-          .rotate()
-          .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 88 })
-          .toBuffer()
-        mime = 'image/webp'
-      }
-    } catch {
-      /* Invalid images are download only. */
-    }
+  check(data.length > 0 && data.length <= 2 * MiB, '2 MiB per image', 413)
+  const format =
+    data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+      ? 'png'
+      : data.subarray(0, 3).toString('hex') === 'ffd8ff'
+        ? 'jpeg'
+        : ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('latin1'))
+          ? 'gif'
+          : data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
+            ? 'webp'
+            : null
+  check(
+    (format && name.toLowerCase().endsWith('.' + format)) || (format === 'jpeg' && /\.jpg$/i.test(name)),
+    'Screenshots only / 仅支持 PNG、JPEG、WebP、GIF 图片',
+  )
+  let bytes
+  try {
+    const img = sharp(data, { limitInputPixels: 20000000, failOn: 'warning' })
+    const m = await img.metadata()
+    check(m.format === format && m.width * m.height <= 20000000 && m.width <= 12000 && m.height <= 12000)
+    bytes = await img
+      .rotate()
+      .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 88 })
+      .toBuffer()
+  } catch {
+    check(false, 'Invalid or oversized image / 图片无效或像素超限')
   }
-  return { name, data, mime, thumb, bytes: data.length, digest: hash(data), key: null }
+  check(bytes.length <= 2 * MiB, 'Converted image exceeds 2 MiB', 413)
+  return {
+    name: name.replace(/\.[^.]+$/, '.webp'),
+    data: bytes,
+    mime: 'image/webp',
+    thumb: bytes,
+    bytes: bytes.length,
+    digest: hash(bytes),
+    key: null,
+  }
 }
 export async function uploads(req) {
   check(activeSession(req), 'Session expired', 401)
@@ -133,91 +145,69 @@ export async function uploads(req) {
       item.key = token()
       run('insert into pending_objects values(?,?)', item.key, Date.now())
       await request(item.key, item.data)
-      item.data = null
+      item.data = item.thumb = null
     }
     list.push(item)
   }
   return list
 }
-export function attach(post, event, items) {
+export function attach(post, event, items, dm = null) {
   for (const f of items) {
     if (f.key) check(run('delete from pending_objects where key=?', f.key).changes)
     run(
-      'insert into files(post,event,name,data,objectKey,thumb,digest,bytes,mime) values(?,?,?,?,?,?,?,?,?)',
+      'insert into files(post,event,name,data,objectKey,thumb,digest,bytes,mime,dm) values(?,?,?,?,?,?,?,?,?,?)',
       post,
       event,
       f.name,
       f.data,
       f.key,
-      f.thumb,
+      null,
       f.digest,
       f.bytes,
       f.mime,
+      dm,
     )
   }
 }
 export function media(app) {
   app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
     const preview = req.path.startsWith('/api/preview/')
-    const allowed = () =>
-      one(
-        'select id,post,name,mime,digest,bytes,objectKey from files where id=? and not exists(select 1 from events where id=files.event and redacted!=0)',
+    const allowed = () => {
+      const f = one(
+        "select id,post,dm,name,digest,bytes,objectKey,thumb is not null legacy from files where id=? and mime='image/webp' and not exists(select 1 from events where id=files.event and redacted!=0)",
         req.params.id,
       )
-    const f = allowed()
-    check(f && visible(f.post, req.uid) && (!preview || f.mime), 'Not found', 404)
-    res.set({
-      'Content-Security-Policy': "default-src 'none'; sandbox",
-      'Referrer-Policy': 'no-referrer',
-      'X-Content-Type-Options': 'nosniff',
-    })
-    if (preview && f.mime === 'image/webp')
-      return res.type('webp').end(one('select thumb from files where id=?', f.id).thumb)
-    const doc = preview && ['text/html', 'image/svg+xml'].includes(f.mime)
-    if (doc) {
-      check(req.get('sec-fetch-dest') === 'iframe', 'Open inside OwQ', 403)
-      res.removeHeader('X-Frame-Options')
-      res.removeHeader('Origin-Agent-Cluster')
-      res.set(
-        'Content-Security-Policy',
-        "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; frame-ancestors 'self'; form-action 'none'; base-uri 'none'",
-      )
-      res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+      if (!f || (req.uid && !activeSession(req))) return
+      if (f.dm)
+        return (
+          one(
+            'select 1 from direct_messages where id=? and hidden=0 and (sender=? or recipient=?)',
+            f.dm,
+            req.uid,
+            req.uid,
+          ) && f
+        )
+      return visible(f.post, req.uid) && f
     }
-    const bytes = f.objectKey
-      ? await download(f.objectKey)
-      : one('select data from files where id=?', f.id).data
+    const f = allowed()
+    check(f, 'Not found', 404)
+    // Older rows may still contain original EXIF or a non-WebP source. Serve their safe thumbnail only.
+    const bytes = f.legacy
+      ? one('select thumb from files where id=?', f.id).thumb
+      : f.objectKey
+        ? await download(f.objectKey)
+        : one('select data from files where id=?', f.id).data
     check(
-      bytes && (!f.digest || (bytes.length === f.bytes && hash(bytes) === f.digest)),
+      bytes && (f.legacy || (bytes.length === f.bytes && hash(bytes) === f.digest)),
       'Invalid object',
       502,
     )
-    check((!req.uid || activeSession(req)) && visible(f.post, req.uid) && allowed(), 'Not found', 404)
-    if (!preview)
-      res.set(
-        'Content-Disposition',
-        "attachment; filename*=UTF-8''" + encodeURIComponent(f.name).replaceAll("'", '%27'),
-      )
-    res.set(
-      'Content-Type',
-      preview ? f.mime + (doc ? '; charset=utf-8' : '') : 'application/octet-stream',
-    )
-    if (!doc) {
-      res.set('Accept-Ranges', 'bytes')
-      if (req.get('range')) {
-        const ranges = req.range(bytes.length)
-        if (!Array.isArray(ranges) || ranges.type !== 'bytes' || ranges.length !== 1)
-          return res
-            .status(416)
-            .set('Content-Range', 'bytes */' + bytes.length)
-            .end()
-        const { start, end } = ranges[0]
-        return res
-          .status(206)
-          .set('Content-Range', `bytes ${start}-${end}/${bytes.length}`)
-          .end(bytes.subarray(start, end + 1))
-      }
-    }
-    res.end(bytes)
+    check(allowed(), 'Not found', 404)
+    res.set({
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'X-Content-Type-Options': 'nosniff',
+    })
+    if (!preview) res.attachment(f.name.replace(/\.[^.]+$/, '.webp'))
+    res.type('image/webp').end(bytes)
   })
 }

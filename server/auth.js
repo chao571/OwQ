@@ -45,7 +45,7 @@ export function auth(app, limit) {
       check(
         activeSession(req) &&
           run(
-            'update users set password=?,recovery=null where id=? and password=?',
+            'update users set password=?,recovery=null,challenge=null where id=? and password=?',
             encoded,
             req.uid,
             password,
@@ -107,7 +107,7 @@ export function auth(app, limit) {
       const row = one('select id,recovery from users where name=?', name)
       check(equal(hash(code), row?.recovery), 'Invalid recovery credentials', 401)
       run(
-        'update users set recovery=null,password=?,secret=null,github=null,login=null where id=?',
+        'update users set recovery=null,password=?,wallet=null,challenge=null,secret=null,github=null,login=null where id=?',
         encoded,
         row.id,
       )

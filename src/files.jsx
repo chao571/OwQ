@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { Paperclip, ArrowLeftRight, Download, X, Play } from 'lucide-react'
+import { Paperclip, ArrowLeftRight, Download, X, Link2 } from 'lucide-react'
 import { marked } from 'marked'
 import { CopyButton, useApp, External, api } from './common'
 
@@ -114,12 +114,14 @@ export function useFiles(onChange, initial = []) {
   function add(list) {
     const next = [...files, ...list]
     if (
-      next.length > 8 ||
-      next.some((f) => !f.size || f.size > 10485760) ||
-      next.reduce((n, f) => n + f.size, 0) > 26214400
+      next.length > 4 ||
+      next.some((f) => !f.size || f.size > 2 * 1024 ** 2 || !/\.(png|jpe?g|gif|webp)$/i.test(f.name))
     )
       return toast(
-        t('最多 8 个非空文件，每个 10 MiB，合计 25 MiB', '8 nonempty files, 10 MiB each, 25 MiB total'),
+        t(
+          '最多 4 张 PNG、JPEG、GIF 或 WebP，每张不超过 2 MiB。代码请附 GitHub，大文件或源稿请附网盘链接。',
+          'Up to 4 PNG, JPEG, GIF or WebP images, 2 MiB each. Link code on GitHub and large files on cloud storage.',
+        ),
       )
     replace(next)
   }
@@ -145,6 +147,7 @@ export function useFiles(onChange, initial = []) {
       <>
         <input
           type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
           multiple
           hidden
           ref={input}
@@ -155,7 +158,10 @@ export function useFiles(onChange, initial = []) {
         />
         <button
           type="button"
-          title={t('添加附件', 'Attach files')}
+          title={t(
+            '粘贴或上传截图，最多 4 张，每张 2 MiB',
+            'Paste or upload up to 4 screenshots, 2 MiB each',
+          )}
           onClick={() => input.current.click()}
         >
           <Paperclip size={19} />
@@ -224,43 +230,11 @@ function Image({ file, original }) {
     </>
   )
 }
-function Interactive({ file }) {
-  const { t } = useApp()
-  const [open, set] = useState(false)
-  return (
-    <>
-      <button className="soft" onClick={() => set(!open)}>
-        {open ? <X size={16} /> : <Play size={16} />}
-        {open
-          ? t('关闭预览', 'Close preview')
-          : file.mime === 'image/svg+xml'
-            ? t('预览矢量图', 'Preview SVG')
-            : t('运行沙盒预览', 'Run sandbox preview')}
-      </button>
-      {open && (
-        <iframe
-          sandbox="allow-scripts"
-          title={file.name}
-          referrerPolicy="no-referrer"
-          src={preview(file.id)}
-        />
-      )}
-    </>
-  )
-}
 export function Media({ files, original }) {
   const { t } = useApp()
-  return files.map((f) => (
+  return files.filter(imageFile).map((f) => (
     <figure key={f.id}>
-      {imageFile(f) ? (
-        <Image file={f} original={original} />
-      ) : f.mime?.startsWith('audio/') ? (
-        <audio controls preload="metadata" src={preview(f.id)} />
-      ) : f.mime?.startsWith('video/') ? (
-        <video controls playsInline preload="metadata" src={preview(f.id)} />
-      ) : (
-        f.mime && <Interactive file={f} />
-      )}
+      <Image file={f} original={original} />
       <figcaption>
         <a href={'/api/files/' + f.id} download={f.name}>
           <Download size={14} /> {f.name} · {Math.ceil(f.bytes / 1024)} KB · {t('下载', 'Download')}
@@ -268,4 +242,96 @@ export function Media({ files, original }) {
       </figcaption>
     </figure>
   ))
+}
+
+const sources = {
+  'github.com': 'GitHub',
+  'drive.google.com': 'Google Drive',
+  'pan.baidu.com': '百度网盘',
+  'pan.quark.cn': '夸克网盘',
+  'aliyundrive.com': '阿里云盘',
+  'alipan.com': '阿里云盘',
+  'dropbox.com': 'Dropbox',
+  'figma.com': 'Figma',
+  'notion.so': 'Notion',
+  'notion.site': 'Notion',
+}
+function source(url) {
+  try {
+    const host = new URL(url).hostname
+    return Object.entries(sources).find(([key]) => host === key || host.endsWith('.' + key))?.[1] || host
+  } catch {
+    return url
+  }
+}
+export function Links({ items = [] }) {
+  if (!items.length) return null
+  return (
+    <div className="row wrap sources">
+      {items.map((url) => (
+        <External key={url} url={url}>
+          <Link2 size={14} />
+          <span title={url}>{source(url)}</span> ↗
+        </External>
+      ))}
+    </div>
+  )
+}
+export function LinkEditor({ value = [], onChange }) {
+  const { t } = useApp()
+  const [open, set] = useState(false)
+  return (
+    <div className="link-editor">
+      <button
+        type="button"
+        title={t('附加链接', 'Add links')}
+        aria-expanded={open}
+        onClick={() => set(!open)}
+      >
+        <Link2 size={18} />
+        {value.length || ''}
+      </button>
+      {open && (
+        <div className="fields">
+          <small>
+            {t(
+              '代码请附 GitHub，大文件或源稿请附网盘链接。最多 8 条。',
+              'Use GitHub for code and cloud links for large files. Up to 8 links.',
+            )}
+          </small>
+          {[...value, ...(value.length < 8 ? [''] : [])].map((url, i) => (
+            <div key={i} className="row">
+              <input
+                type="url"
+                maxLength={800}
+                placeholder="https://"
+                value={url}
+                onPaste={(e) => {
+                  const urls = e.clipboardData.getData('text').trim().split(/\s+/)
+                  if (
+                    urls.length > 1 &&
+                    urls.every((x) => x.startsWith('https://')) &&
+                    urls.length + value.length <= 8
+                  ) {
+                    e.preventDefault()
+                    onChange([...new Set([...value, ...urls])])
+                  }
+                }}
+                onChange={(e) => {
+                  const list = value.slice()
+                  list[i] = e.target.value
+                  onChange(list.filter(Boolean))
+                }}
+              />
+              {url && (
+                <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }

@@ -2,19 +2,6 @@ import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { one, run, atomic } from './store.js'
 import { attach, prepare } from './storage.js'
-const timer = `<!doctype html><html lang="en"><meta charset=utf-8><style>
-body{background:#e1f2de;color:#184d38;text-align:center;margin:0;padding:32px;font:15px system-ui}
-time{display:block;font:660 clamp(56px,15vw,100px) system-ui;letter-spacing:-.05em}
-button{cursor:pointer;background:#184d38;border:0;padding:10px 24px;border-radius:32px;color:white;margin:12px 3px}button+button{background:white;color:#184d38}
-</style>FOCUS · 25 MIN<time>25:00</time><button id="play">Start</button><button id="reset">Reset</button><script>
-let left=1500,end=0
-function draw(){if(end)left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left)end=0
-document.querySelector('time').textContent=[Math.floor(left/60),left%60].map(x=>String(x).padStart(2,'0')).join(':')
-play.textContent=end?'Pause':'Start'}
-play.onclick=()=>{end=end?0:Date.now()+(left||1500)*1000;draw()}
-reset.onclick=()=>{end=0;left=1500;draw()}
-setInterval(draw,200)
-</script></html>`
 const requests = [
   [
     '把这张湖边小屋的照片做成旅行海报',
@@ -24,22 +11,22 @@ const requests = [
     'Set an oversized editorial headline against a dark sky. Keep the lake visible.',
   ],
   [
-    'Build a quiet focus timer I can use offline',
-    'One HTML file, no sign-in. **25 minutes**, pause and reset. A soft green palette would be lovely.',
-    'HTML,JavaScript,专注',
-    'Try Start, Pause and Reset below. Download the HTML to use it offline.',
-    'Use the end time rather than counting ticks so the timer survives background tabs.',
+    'Reproduce missing subtitles on Android after resuming playback',
+    'Our field interviews use bilingual subtitles. They drift after airplane mode and resuming at 1.5×. Compare two Android versions, narrow down the media3 release and share a reproducible trace with personal details removed.',
+    'Android,无障碍,字幕',
+    'The drift only appears after a network switch. I added the playback speed, device and buffer position to the test matrix. Can someone verify on Android 15?',
+    'Compare playback traces after seeking and reconnecting.',
   ],
   [
-    '为山野播客设计日落封面',
-    '想要暖色调的矢量封面，能做成小尺寸贴纸。',
+    '山野播客的封面缩成小图后看不清，能帮忙调一版吗？',
+    '现有封面在车机的深色模式下看不清山脊，印刷又偏红。请保留品牌暖色，交付亮暗两种背景的小图，并附实机和打样对照。',
     '插画,SVG',
     '用三个层次的山形表现黄昏，导出为矢量图和 PNG。',
     '三层剪影，落日，保留大面积负空间。',
   ],
   [
-    'Turn an interview into Markdown chapters',
-    'The transcript has timestamps like 02:15. Give me a small reusable function.',
+    'Reconcile bilingual interview transcripts across three edits',
+    'We have overlapping timecodes, edits and dialect names. Match the audio cuts to the approved glossary, flag uncertain speakers and keep a diff for our editor.',
     'Python,Markdown',
     'Convert timestamps to headings.\n\n```python\nimport re\ndef chapters(text):\n    return re.sub(r"(?m)^([0-9]{2}:[0-9]{2}) ", r"## \\1 ", text)\n```',
     'Use stdlib only and show a runnable example.',
@@ -59,8 +46,8 @@ const requests = [
     'Show movement using only a few orbital paths.',
   ],
   [
-    '给社区花园做一份双语导览',
-    '周日来访的小朋友大多第一次接触种植。请用简单的中英文介绍堆肥和雨水收集。',
+    '帮社区花园校对双语导览，带孩子实地走一遍',
+    '上周两组小朋友在堆肥区迷路了。需要对照现场照片调整指示牌，用孩子听得懂的中英文讲清堆肥和雨水收集，再根据周日试走的反馈修订。',
     '双语,教育,园艺',
   ],
 ]
@@ -78,14 +65,11 @@ export async function seed() {
   const original = await prepare('dolomites.jpg', photo)
   const art = async (name) => {
     const svg = readFileSync('dist/' + name + '.svg')
-    return [
-      await prepare(name + '.png', await sharp(svg, { density: 216 }).png().toBuffer()),
-      await prepare(name + '.svg', svg),
-    ]
+    return [await prepare(name + '.png', await sharp(svg, { density: 216 }).png().toBuffer())]
   }
   const assets = [
     [await prepare('poster.jpg', poster)],
-    [await prepare('focus.html', Buffer.from(timer))],
+    [],
     await art('mountains'),
     [],
     await art('whale'),
@@ -109,6 +93,15 @@ export async function seed() {
         i < 2 ? '交付可直接使用的文件 / Ready-to-use file' : '',
       ).lastInsertRowid
       if (!i) attach(post, null, [original])
+      if (i === 1)
+        run(
+          'update posts set links=? where id=?',
+          JSON.stringify([
+            'https://github.com/androidx/media',
+            'https://github.com/androidx/media/issues',
+          ]),
+          post,
+        )
       if (!answer) return
       const work = run(
         "insert into events(post,user,kind,body,knowledge,stage,created) values(?,?,'submit',?,?,'solution',?)",

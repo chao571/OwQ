@@ -49,11 +49,26 @@ export function Avatar({ user }) {
     </span>
   )
 }
+export function MessageLink({ user, post }) {
+  const { me, t } = useApp()
+  if (user.id === me?.id) return null
+  return (
+    <a className="link message-link" href={'/messages/' + user.id + (post ? '?post=' + post : '')}>
+      {t('私聊', 'Message')}
+    </a>
+  )
+}
 export function Person({ user }) {
+  const { t } = useApp()
   return (
     <a className="person row" href={'/user/' + user.id}>
       <Avatar user={user} />
       {user.name}
+      {user.credit != null && (
+        <small className="credit">
+          {t('信用', 'Credit')} {user.credit}
+        </small>
+      )}
     </a>
   )
 }

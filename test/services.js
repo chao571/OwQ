@@ -18,9 +18,16 @@ https.request = (url, opts, done) => ({
 })
 syncBuiltinESMExports()
 const objects = new Map()
+let pulls = 0
 globalThis.fetch = async (input, opts) => {
   const url = new URL(input.url || input)
-  if (url.origin === 'https://storage.example.org') {
+  if (url.origin === 'https://storage.example.org' || url.hostname === 'test.r2.cloudflarestorage.com') {
+    if (
+      url.hostname.includes('r2.') &&
+      (!url.pathname.startsWith('/shots/owq/') ||
+        !input.headers.get('authorization')?.includes('/auto/s3/aws4_request'))
+    )
+      throw Error('Invalid R2 signature')
     if (input.method === 'PUT') {
       objects.set(url.pathname, await input.arrayBuffer())
       return new Response(null)
@@ -51,11 +58,23 @@ globalThis.fetch = async (input, opts) => {
   ) {
     const repo = { id: 19, full_name: 'owq/test', private: false }
     if (url.pathname === '/user') return Response.json({ id: 23, login: 'octo' })
+    if (url.pathname === '/user/repos') return Response.json([repo])
+    if (url.pathname === '/repos/owq/test/issues/12')
+      return Response.json({ title: 'Sync title', body: 'Repro steps' })
+    if (url.pathname === '/search/issues')
+      return Response.json({ items: [{ number: 7, title: 'Fix bug', user: { id: 23 } }] })
+    if (url.pathname === '/repos/owq/test/forks' && opts.method === 'POST')
+      return Response.json({ html_url: 'https://github.com/octo/test' })
     if (url.pathname === '/repos/owq/test') return Response.json(repo)
     if (url.pathname.endsWith('/pulls/7'))
       return Response.json({
         user: { id: 23 },
-        head: { sha: 'a'.repeat(40) },
+        title: 'Fix bug',
+        changed_files: 4,
+        additions: 12,
+        deletions: 3,
+        merged: pulls >= 2,
+        head: { ref: 'feature', sha: (pulls++ ? 'b' : 'a').repeat(40) },
         base: { repo },
         state: 'open',
       })

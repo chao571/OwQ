@@ -1,9 +1,10 @@
 import { chromium } from 'playwright'
 import { existsSync, readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { ledger } from './ledger.js'
 import { start } from './helpers.js'
 import sharp from 'sharp'
-const app = await start(4090, { DEMO: '1' })
+const app = await ledger(4080, { DEMO: '1' })
 const browser = await chromium.launch({
   executablePath:
     process.env.CHROMIUM || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
@@ -146,21 +147,21 @@ try {
   await b.emulateMedia({ reducedMotion: 'reduce' })
   const drag = await b.evaluateHandle(() => {
     const data = new DataTransfer()
-    data.items.add(new File(['example'], 'ideas.txt'))
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71])], 'ideas.png', { type: 'image/png' }))
     return data
   })
   await b.dispatchEvent('body', 'dragenter', { dataTransfer: drag })
   await stage(b, 'compose')
   await b.locator('[data-expression=attentive]').waitFor()
   await b.dispatchEvent('.composer', 'drop', { dataTransfer: drag })
-  await b.getByText('ideas.txt').waitFor()
+  await b.getByText('ideas.png').waitFor()
   await b.keyboard.press('Escape')
   await stage(b, 'compose')
   assert.ok(await b.locator('.send').evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
   assert.equal(await b.locator('.hero').evaluate((e) => e.getAnimations({ subtree: true }).length), 0)
   await b.locator('.back-community').click()
   await b.locator('.resume').click()
-  await click(b, 'ideas.txt')
+  await click(b, 'ideas.png')
   await b.keyboard.press('Escape')
   await stage(b, 'browse')
   await b.emulateMedia({ reducedMotion: 'no-preference' })
@@ -182,7 +183,7 @@ try {
   await a.getByPlaceholder('自定标题').fill('山景计划')
   await a.getByPlaceholder('标签，用逗号分隔').fill('海报, 山')
   await click(a, '添加悬赏')
-  await a.locator('.composer select').selectOption('CNY')
+  await a.getByLabel('币种').selectOption('CNY')
   await a.getByPlaceholder('预算').fill('99')
   await a.locator('[data-expression=budget]').waitFor()
   await click(a, '发布需求')
@@ -271,29 +272,28 @@ try {
   await click(b, '继续草稿')
   assert.equal(await comment.inputValue(), '讨论草稿')
   assert.equal(await b.locator('#work textarea').first().inputValue(), '成果草稿')
-  const html = {
-    name: 'test.html',
-    mimeType: 'text/html',
-    buffer: Buffer.from(
-      '<body><button onclick="this.textContent=42">Play</button><script>try{parent.document.body.id="unsafe"}catch{document.body.dataset.isolated="yes"}</script>',
-    ),
-  }
-  await b.locator('#work input[type=file]').setInputFiles([file, html])
+  assert.equal(await b.locator('#work textarea').count(), 1)
+  await b.locator('#work input[type=file]').setInputFiles(file)
+  await b.locator('#work button[title="附加链接"]').click()
+  await b.locator('#work input[type=url]').last().fill('https://pan.baidu.com/s/a')
+  await b.locator('#work input[type=url]').last().fill('https://drive.google.com/a')
   await click(b, '确认提交')
   await b.locator('.entry.work').waitFor()
   await ready(b)
   await click(b, '对比原图')
   await click(b, '查看成果')
-  await click(b, '运行沙盒预览')
-  const frame = b.frameLocator('iframe')
-  await frame.locator('body[data-isolated=yes]').waitFor()
-  assert.equal(await b.locator('iframe').getAttribute('sandbox'), 'allow-scripts')
-  await frame.locator('button').click()
-  await frame.getByText('42').waitFor()
-  assert.notEqual(await b.locator('body').getAttribute('id'), 'unsafe')
+  await b.locator('.entry.work').getByText('百度网盘').waitFor()
+  await b.locator('.entry.work').getByText('Google Drive').waitFor()
+  await a.locator('.entry.work').waitFor()
+  assert.equal(await b.locator('iframe,video,audio,.escrow').count(), 0)
+  await click(b.locator('.work'), '回复')
   await click(b, '发送')
-  await b.locator('.comment').waitFor()
+  await b.locator('.comment .citation').waitFor()
   await click(b, '接着完善')
+  await b
+    .locator('#work form')
+    .getByText(/基于成果/)
+    .waitFor()
   await b.locator('#work textarea').first().fill('衍生方案')
   await click(b, '确认提交')
   await b.locator('.work').nth(1).waitFor()
@@ -335,13 +335,7 @@ try {
       await p.goto(app.url + path)
       await p.locator('main h1').first().waitFor()
       await ready(p)
-      if (path === '/en/work/3') {
-        await click(p, 'Run sandbox preview')
-        const clock = p.frameLocator('iframe')
-        await clock.getByText('Start').click()
-        await clock.getByText('Pause').waitFor()
-        await ready(p)
-      }
+      assert.equal(await p.locator('iframe,audio,video').count(), 0)
     }
   }
   const post = async (path, data = {}) => {
@@ -349,6 +343,53 @@ try {
     assert.equal(r.status(), 200)
     return r.json()
   }
+  await b.goto(url)
+  await b.locator('.detail > .row .message-link').first().click()
+  await b.locator('.dm-compose .origin').waitFor()
+  await b.locator('.dm-compose textarea').fill('**私聊测试**')
+  const png = await sharp(readFileSync('server/lake.jpg')).resize(80).png().toBuffer()
+  await b.locator('.dm-compose textarea').evaluate((node, bytes) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }))
+    node.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
+  }, Array.from(png))
+  await b.getByText('pasted.png').waitFor()
+  await click(b, '发送')
+  await b.locator('.bubble .picture img').waitFor()
+  await ready(b)
+  await a.locator('a[href="/messages"] sup').waitFor()
+  await a.locator('.mast a[href="/messages"]').click()
+  await a.locator('.thread').first().click()
+  await a.locator('.bubble strong').getByText('私聊测试').waitFor()
+  await a.locator('.bubble .origin').waitFor()
+  await a.locator('a[href="/messages"] sup').waitFor({ state: 'detached' })
+  await ready(a)
+  await confirmInline(a, '拉黑')
+  await b.locator('.dm-compose').waitFor({ state: 'detached' })
+  await confirmInline(a, '取消拉黑')
+  await b.locator('.dm-compose').waitFor()
+  await b.locator('.back-list').click()
+  await b.locator('.thread').first().waitFor()
+  await ready(b)
+  const escrow = await post('posts', {
+    title: '测试托管',
+    body: '交付',
+    price: 10,
+    terms: '截图',
+    mode: 'escrow',
+  })
+  await a.goto(app.url + '/post/' + escrow.id)
+  await click(a, '创建测试账单')
+  await click(a, '模拟注资')
+  await a
+    .locator('.escrow')
+    .getByText(/已注资/)
+    .first()
+    .waitFor()
+  await b.goto(app.url + '/post/' + escrow.id)
+  await b.locator('.escrow').waitFor()
+  await ready(b)
+  await ready(a)
   const privatePost = await post('posts', {
     title: '仅限受邀伙伴',
     body: '从邀请链接进入',
@@ -375,9 +416,7 @@ try {
   await a.locator('main h1').waitFor()
   assert.equal(await a.getByText('生成或重置邀请链接').count(), 0)
   await b.goto(app.url + '/post/3')
-  await click(b, '预览矢量图')
-  await b.frameLocator('iframe').locator('svg').waitFor()
-  await click(b, '关闭预览')
+  await b.locator('.picture').first().waitFor()
   const oauth = await start(4091, {
     DEMO: '1',
     NODE_OPTIONS: '--import=./test/services.js',
@@ -428,6 +467,44 @@ try {
           () => document.querySelector('textarea')?.value === 'response 改写我的想法',
         )
         await ready(p)
+        await input.fill('')
+        await input.evaluate((node) => {
+          const clipboardData = new DataTransfer()
+          clipboardData.setData('text/plain', 'https://github.com/owq/test/issues/12')
+          node.dispatchEvent(
+            new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }),
+          )
+        })
+        await p.waitForFunction(
+          () => document.querySelector('.composer textarea').value === 'Repro steps',
+        )
+        assert.equal(await p.getByPlaceholder('自定标题').inputValue(), 'Sync title')
+        await ready(p)
+        const owner = await page(1440)
+        const headers = { 'X-OWQ': '1' }
+        const flow = await (
+          await owner.request.post(oauth.url + '/api/github', { headers, data: {} })
+        ).json()
+        const state = new URL(flow.url).searchParams.get('state')
+        await owner.request.get(oauth.url + '/api/github/callback?state=' + state + '&code=second', {
+          maxRedirects: 0,
+        })
+        const created = await owner.request.post(oauth.url + '/api/posts', {
+          headers,
+          data: { title: 'PR', repo: 'owq/test', body: 'fix' },
+        })
+        const { id } = await created.json()
+        await p.goto(oauth.url + '/post/' + id)
+        await click(p, '提交成果')
+        await p.locator('#work textarea').fill('https://github.com/owq/test/pull/7')
+        await p.locator('#work form .chip').getByText(/PR #7/).waitFor()
+        await click(p, '确认提交')
+        await p
+          .locator('.pr-meta')
+          .getByText(/Fix bug/)
+          .waitFor()
+        await ready(p)
+        await owner.close()
       } else {
         await p.goto(oauth.url + '/en/post/1')
         await p.locator('#work + section textarea').fill('Back to the original route')
@@ -443,7 +520,7 @@ try {
   }
   assert.deepEqual(errors, [])
   console.log(
-    'PASS · browse/compose, drafts & retries, invitations, OAuth fallback, media, tags, remix and thanks at 1440 and 390',
+    'PASS · browse/compose, drafts & retries, invitations, OAuth fallback, images, links, tags, remix, replies, messaging, escrow and PR binding at 1440 and 390',
   )
 } finally {
   if (errors.length) console.error(errors)
