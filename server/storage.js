@@ -79,7 +79,8 @@ export function multipart(req, res, next) {
     )
     return next()
   }
-  check(Number(req.get('content-length')) <= 9 * MiB, 'Request too large or missing length', 413)
+  const len = Number(req.get('content-length'))
+  check(Number.isFinite(len) && len > 0 && len <= 9 * MiB, 'Request too large or missing length', 413)
   check(pending < 3, 'Upload busy', 429)
   pending++
   res.once('close', () => pending--)
@@ -188,6 +189,11 @@ export function media(app) {
     }
     const f = allowed()
     check(f, 'Not found', 404)
+    const etag = !f.legacy && f.digest ? '"' + f.digest + '"' : null
+    if (preview && etag) {
+      res.set({ 'Cache-Control': 'private, no-cache', ETag: etag, Vary: 'Cookie' })
+      if (req.get('if-none-match') === etag) return res.status(304).end()
+    }
     // Older rows may still contain original EXIF or a non-WebP source. Serve their safe thumbnail only.
     const bytes = f.legacy
       ? one('select thumb from files where id=?', f.id).thumb

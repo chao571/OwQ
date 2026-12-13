@@ -104,33 +104,55 @@ function App({ resume }) {
     window.addEventListener('popstate', pop)
     return () => window.removeEventListener('popstate', pop)
   }, [])
+  const routeRef = useRef(route)
+  routeRef.current = route
+  const activePost = route.match(/^\/post\/(\d+)/)?.[1]
+  const streamUrl =
+    home && (home.me || activePost) ? '/api/stream' + (activePost ? '?post=' + activePost : '') : ''
   useEffect(() => {
-    const post = route.match(/^\/post\/(\d+)/)?.[1]
-    if (!home || (!home.me && !post)) return
-    const source = new EventSource('/api/stream' + (post ? '?post=' + post : ''))
-    let timer
-    function update() {
+    if (!streamUrl) return
+    const source = new EventSource(streamUrl)
+    let timer,
+      needReload = false,
+      needRefresh = false,
+      opened = false
+    function schedule(doReload, doRefresh) {
+      needReload ||= doReload
+      needRefresh ||= doRefresh
       clearTimeout(timer)
       timer = setTimeout(() => {
-        reload().catch(() => {})
-        refresh((x) => x + 1)
+        const r = needReload,
+          f = needRefresh
+        needReload = false
+        needRefresh = false
+        if (r) reload().catch(() => {})
+        if (f) refresh((x) => x + 1)
       }, 90)
     }
-    source.onmessage = update
+    source.onmessage = (e) => {
+      let kind = ''
+      try {
+        kind = JSON.parse(e.data || '{}').kind || ''
+      } catch {}
+      const cur = routeRef.current
+      if (kind === 'dm' || kind === 'read') schedule(true, cur.startsWith('/messages'))
+      else if (kind === 'notice') schedule(true, cur.startsWith('/notifications'))
+      else schedule(true, true)
+    }
     source.onopen = () => {
-      if (post || route.startsWith('/messages')) update()
-      source.onopen = update
+      if (opened) schedule(true, true)
+      opened = true
     }
     for (const event of ['revoked', 'expired'])
       source.addEventListener(event, () => {
         source.close()
-        update()
+        schedule(true, true)
       })
     return () => {
       source.close()
       clearTimeout(timer)
     }
-  }, [route, home?.me?.id, !!home])
+  }, [streamUrl, home?.me?.id])
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
     if (!/^\/(post|work|user)\//.test(route))
@@ -141,7 +163,7 @@ function App({ resume }) {
     history.pushState(state, '', target)
     setRoute(path())
     ask(null)
-    window.scrollTo(0, 0)
+    if (!location.hash) window.scrollTo(0, 0)
   }
   async function execute(fn) {
     if (lock.current) return
@@ -268,7 +290,7 @@ function App({ resume }) {
           )
             return
           e.preventDefault()
-          go(link.pathname + link.search)
+          go(link.pathname + link.search + link.hash)
         }}
       >
         <header className="mast row">

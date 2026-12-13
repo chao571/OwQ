@@ -3,14 +3,14 @@ import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import { check, errors, env } from './common.js'
-import { run, one, activeSession } from './store.js'
+import { run, one, activeSession, close } from './store.js'
 import { auth, session } from './auth.js'
 import { oauth } from './connect.js'
 import { media } from './storage.js'
 import { ai } from './models.js'
 import { publicPages } from './public.js'
 import { messages } from './messages.js'
-import { stream } from './stream.js'
+import { stream, closeStreams } from './stream.js'
 import { escrow } from './escrow.js'
 import { community } from './community.js'
 const app = express()
@@ -40,6 +40,7 @@ app.use(
       directives: {
         'upgrade-insecure-requests': secure ? [] : null,
         'default-src': ["'self'"],
+        'img-src': ["'self'", 'data:', 'blob:'],
         'frame-src': ["'none'"],
         'base-uri': ["'none'"],
         'form-action': ["'self'"],
@@ -119,6 +120,29 @@ app.get(
       .sendFile('index.html', { root: 'dist' }),
 )
 app.use(errors)
-app.listen(Number(env.PORT || 3000), env.HOST || '127.0.0.1', () =>
+const server = app.listen(Number(env.PORT || 3000), env.HOST || '127.0.0.1', () =>
   console.log('OwQ listening on', env.PORT || 3000),
 )
+server.keepAliveTimeout = 65000
+server.headersTimeout = 66000
+let stopping = false
+function shutdown() {
+  if (stopping) return
+  stopping = true
+  closeStreams()
+  server.closeIdleConnections?.()
+  const force = setTimeout(() => {
+    try {
+      close()
+    } catch {}
+    process.exit(0)
+  }, 4000)
+  force.unref()
+  server.close(() => {
+    try {
+      close()
+    } catch {}
+    process.exit(0)
+  })
+}
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, shutdown)

@@ -1,9 +1,9 @@
-import React, { useContext, createContext, useState, useEffect } from 'react'
+import React, { useContext, createContext, useState, useEffect, useRef } from 'react'
 import { Bookmark, Check, Copy, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
-export async function api(path, data, files = [], key) {
-  const init = { headers: {} }
+export async function api(path, data, files = [], key, signal) {
+  const init = { headers: {}, signal }
   if (data !== undefined) {
     init.method = 'POST'
     init.headers['X-OWQ'] = '1'
@@ -22,19 +22,23 @@ export async function api(path, data, files = [], key) {
   if (!r.ok) throw Error(result.error || 'Unavailable')
   return result
 }
-export function useData(path) {
+const baseOf = (p) => p.split('?')[0]
+export function useData(path, { keepPrevious = false } = {}) {
   const { revision } = useApp()
   const [result, set] = useState({})
   useEffect(() => {
-    let current = true
-    api(path)
-      .then((data) => current && set({ path, data }))
-      .catch((e) => current && set({ path, error: e.message }))
-    return () => {
-      current = false
-    }
+    const controller = new AbortController()
+    api(path, undefined, [], undefined, controller.signal)
+      .then((data) => set({ path, data }))
+      .catch((e) => {
+        if (e.name !== 'AbortError') set({ path, error: e.message })
+      })
+    return () => controller.abort()
   }, [path, revision])
-  return result.path === path ? result : {}
+  if (result.path === path) return { ...result, loading: false }
+  if (keepPrevious && result.data && baseOf(result.path || '') === baseOf(path))
+    return { data: result.data, loading: true }
+  return { loading: true }
 }
 export function Status({ error }) {
   const { t } = useApp()
@@ -72,15 +76,35 @@ export function Person({ user }) {
     </a>
   )
 }
+export function formatTime(ms, en) {
+  const diff = Date.now() - ms
+  if (diff >= 0 && diff < 60000) return en ? 'Just now' : '刚刚'
+  if (diff >= 0 && diff < 3600000) {
+    const m = Math.floor(diff / 60000)
+    return en ? m + 'm ago' : m + ' 分钟前'
+  }
+  if (diff >= 0 && diff < 86400000) {
+    const h = Math.floor(diff / 3600000)
+    return en ? h + 'h ago' : h + ' 小时前'
+  }
+  if (diff >= 0 && diff < 7 * 86400000) {
+    const d = Math.floor(diff / 86400000)
+    return en ? d + 'd ago' : d + ' 天前'
+  }
+  const date = new Date(ms)
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleDateString(en ? 'en' : 'zh-CN', {
+    month: 'short',
+    day: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
 export function When({ item }) {
   const { t, en } = useApp()
+  const at = item.created
   return (
-    <small>
-      {new Date(item.created).toLocaleDateString(en ? 'en' : 'zh-CN', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })}
+    <small title={new Date(at).toLocaleString(en ? 'en' : 'zh-CN')}>
+      <time dateTime={new Date(at).toISOString()}>{formatTime(at, en)}</time>
       {item.updated ? ' · ' + t('已编辑', 'Edited') : ''}
     </small>
   )
@@ -112,16 +136,21 @@ export function Save({ p }) {
     </button>
   )
 }
-export function CopyButton({ value, children }) {
+export function CopyButton({ value, children, className }) {
   const { t, toast } = useApp()
   const [ok, set] = useState(false)
+  const timer = useRef()
+  useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <button
+      type="button"
+      className={className}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value)
           set(true)
-          setTimeout(() => set(false), 1800)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(() => set(false), 1800)
         } catch {
           toast(t('请手动复制', 'Please copy manually'))
         }
@@ -138,6 +167,7 @@ export function Confirm({ children, run }) {
   return ask ? (
     <span className="row">
       <button
+        type="button"
         className="danger"
         onClick={() => {
           set(false)
@@ -146,10 +176,14 @@ export function Confirm({ children, run }) {
       >
         {t('确认', 'Confirm')} · {children}
       </button>
-      <button onClick={() => set(false)}>{t('取消', 'Cancel')}</button>
+      <button type="button" onClick={() => set(false)}>
+        {t('取消', 'Cancel')}
+      </button>
     </span>
   ) : (
-    <button onClick={() => set(true)}>{children}</button>
+    <button type="button" onClick={() => set(true)}>
+      {children}
+    </button>
   )
 }
 export function External({ url, children }) {
@@ -197,9 +231,24 @@ export const split = (s) =>
     .map((v) => v.trim())
     .filter(Boolean)
 
-export const headline = (body) =>
-  body
-    .split('\n')[0]
+const stripMarkdown = (s) =>
+  s
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/^[#>]+\s*|[*`]/g, '')
     .trim()
+
+export const headline = (body) => stripMarkdown(body.split('\n')[0])
+
+export function excerpt(title, body) {
+  if (!body || body === title) return ''
+  const lines = body
+    .split('\n')
+    .map((l) => stripMarkdown(l.replace(/^[-*+]\s+/, '')))
+    .filter(Boolean)
+  if (!lines.length) return ''
+  const heading = (title || '').trim()
+  if (lines[0] === heading) return lines.slice(1).join(' ')
+  if (heading && lines[0].startsWith(heading) && lines[0].length > heading.length)
+    return lines[0].slice(heading.length).replace(/^[\s:：—–\-·.,，。!?！？]+/, '')
+  return lines[0]
+}

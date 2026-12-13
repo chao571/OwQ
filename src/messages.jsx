@@ -8,6 +8,7 @@ import {
   Person,
   Confirm,
   Status,
+  formatTime,
   headline,
   read as loadDraft,
   write,
@@ -15,8 +16,8 @@ import {
 import { useFiles, LinkEditor, Links, Markdown, Media } from './files'
 
 export function Messages({ id }) {
-  const { t } = useApp()
-  const { data, error } = useData('messages')
+  const { t, en } = useApp()
+  const { data, error } = useData('messages', { keepPrevious: true })
   return (
     <div className="messages" data-chat={!!id}>
       <aside>
@@ -26,7 +27,7 @@ export function Messages({ id }) {
         ) : !data.items.length ? (
           <p>{t('从需求或个人主页发起私聊。', 'Start a chat from a request or profile.')}</p>
         ) : (
-          data.items.map(({ user, body, unread }) => (
+          data.items.map(({ user, body, unread, created }) => (
             <a
               className="row thread"
               key={user.id}
@@ -35,7 +36,18 @@ export function Messages({ id }) {
             >
               <Avatar user={user} />
               <div className="grow">
-                <strong>{user.name}</strong>
+                <div className="row thread-head">
+                  <strong>{user.name}</strong>
+                  {created && (
+                    <time
+                      className="thread-time push"
+                      dateTime={new Date(created).toISOString()}
+                      title={new Date(created).toLocaleString(en ? 'en' : 'zh-CN')}
+                    >
+                      {formatTime(created, en)}
+                    </time>
+                  )}
+                </div>
                 <small>{headline(body || '') || t('附件', 'Attachment')}</small>
               </div>
               {!!unread && <b>{unread}</b>}
@@ -72,15 +84,20 @@ function Chat({ peer }) {
   const key = 'owq:dm:' + me.id + ':' + peer
   const [draft] = useState(() => loadDraft(key, {}))
   const linkEditor = useRef(),
-    scheduleRead = useRef()
+    scheduleRead = useRef(),
+    inputRef = useRef()
   const [body, type] = useState(draft.body || ''),
     [links, attach] = useState(draft.links || []),
     [context, include] = useState(true)
+  useEffect(() => {
+    if (post) include(true)
+  }, [post])
   useEffect(() => {
     write(key, body || links.some(Boolean) ? { body, links } : null)
   }, [key, body, links])
   const [older, prepend] = useState([]),
     [more, setMore] = useState(),
+    [loadingOlder, setLoadingOlder] = useState(false),
     [report, select] = useState(null)
   const f = useFiles()
   const flow = useRef(),
@@ -116,16 +133,22 @@ function Chat({ peer }) {
   }, [data])
   if (!data) return <Status error={error} />
   const { user, blocked, unavailable } = data
-  const items = [...older.filter((m) => m.id < data.items[0]?.id), ...data.items]
+  const items = [...older.filter((m) => m.id < (data.items[0]?.id ?? Infinity)), ...data.items]
   async function load() {
-    const node = flow.current,
-      before = node.scrollHeight
-    const page = await api(path + '?before=' + items[0].id)
-    prepend([...page.items, ...items])
-    setMore(page.more)
-    requestAnimationFrame(() => {
-      node.scrollTop = node.scrollHeight - before
-    })
+    if (loadingOlder || !items.length) return
+    setLoadingOlder(true)
+    try {
+      const node = flow.current,
+        before = node.scrollHeight
+      const page = await api(path + '?before=' + items[0].id)
+      prepend((prev) => [...page.items, ...prev])
+      setMore(page.more)
+      requestAnimationFrame(() => {
+        node.scrollTop = node.scrollHeight - before
+      })
+    } finally {
+      setLoadingOlder(false)
+    }
   }
   function send(e) {
     e.preventDefault()
@@ -139,6 +162,7 @@ function Chat({ peer }) {
       f.clear()
       include(false)
       atEnd.current = true
+      requestAnimationFrame(() => inputRef.current?.focus())
     })
   }
   return (
@@ -164,9 +188,21 @@ function Chat({ peer }) {
         }}
       >
         {(more ?? data.more) && (
-          <button onClick={() => load().catch((e) => toast(e.message))}>
-            {t('更早的消息', 'Older messages')}
+          <button
+            className="load-older"
+            disabled={loadingOlder}
+            onClick={() => load().catch((e) => toast(e.message))}
+          >
+            {loadingOlder ? t('正在加载…', 'Loading…') : t('更早的消息', 'Older messages')}
           </button>
+        )}
+        {!items.length && (
+          <p className="empty">
+            {t(
+              '发一条消息开始交流，支持粘贴截图和网盘链接。',
+              'Send a message to start talking. Paste screenshots or cloud links.',
+            )}
+          </p>
         )}
         {items.map((m) => (
           <article key={m.id} className={'bubble ' + (m.sender === me.id ? 'out' : '')}>
@@ -227,6 +263,7 @@ function Chat({ peer }) {
             </div>
           )}
           <textarea
+            ref={inputRef}
             rows={2}
             readOnly={busy}
             maxLength={12000}
@@ -241,13 +278,16 @@ function Chat({ peer }) {
           <div className="row wrap accessories">
             {f.picker}
             <LinkEditor ref={linkEditor} value={links} onChange={attach} />
-            <button
-              className="primary push"
-              disabled={busy || (!body.trim() && !links.some(Boolean) && !f.files.length)}
-              aria-label={t('发送', 'Send')}
-            >
-              <ArrowUp size={17} />
-            </button>
+            <span className="row push">
+              <small className="shortcut">Ctrl / ⌘ + Enter</small>
+              <button
+                className="primary"
+                disabled={busy || (!body.trim() && !links.some(Boolean) && !f.files.length)}
+                aria-label={t('发送', 'Send')}
+              >
+                <ArrowUp size={17} />
+              </button>
+            </span>
           </div>
         </form>
       )}

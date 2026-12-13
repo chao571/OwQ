@@ -15,8 +15,11 @@ import {
   visible,
   access,
   summary,
+  summaries,
   files,
+  filesByEvents,
   person,
+  people,
 } from './store.js'
 import { check, env, token, hash } from './common.js'
 import { githubEnabled, project, pull } from './connect.js'
@@ -113,7 +116,85 @@ function entry(e, p, u) {
     ...extra,
   }
 }
-const page = z.coerce.number().int().nonnegative().default(0)
+function entries(rows, p, u) {
+  if (!rows.length) return []
+  const ids = rows.map((e) => e.id)
+  const idsJSON = JSON.stringify(ids)
+  const users = people(rows.map((e) => e.user))
+  const fileMap = filesByEvents(ids)
+  const recognized = new Map(
+    all(
+      'select event,at,thanked,received from recognition where event in (select value from json_each(?))',
+      idsJSON,
+    ).map(({ event, ...r }) => [event, r]),
+  )
+  const replyIds = [...new Set(rows.map((e) => e.replyTo).filter(Boolean))]
+  const replies = replyIds.length
+    ? new Map(
+        all(
+          'select e.id,e.kind,u.name,substr(e.body,1,140) body from events e join users u on u.id=e.user where e.id in (select value from json_each(?)) and e.post=? and e.redacted=0',
+          JSON.stringify(replyIds),
+          p.id,
+        ).map((r) => [r.id, r]),
+      )
+    : new Map()
+  const prIds = rows.filter((e) => e.pr).map((e) => e.id)
+  const versions = new Map()
+  if (prIds.length) {
+    for (const row of all(
+      'select * from pr_history where event in (select value from json_each(?)) order by at desc',
+      JSON.stringify(prIds),
+    )) {
+      const list = versions.get(row.event) || []
+      if (list.length < 50) list.push(row)
+      versions.set(row.event, list)
+    }
+  }
+  const sources = new Map()
+  for (const row of all(
+    `select s.event parent,e.id,e.post,e.user,e.stage from sources s join events e on s.source=e.id join posts p on p.id=e.post join events child on child.id=s.event where s.event in (select value from json_each(?)) and child.redacted=0 and e.redacted=0 and p.hidden=0 and (p.private=0 or child.post=e.post)`,
+    idsJSON,
+  )) {
+    const { parent, ...item } = row
+    if (!sources.has(parent)) sources.set(parent, [])
+    sources.get(parent).push(item)
+  }
+  const acceptedUsers = !p.orderId
+    ? [...new Set(rows.filter((e) => recognized.has(e.id)).map((e) => e.user))]
+    : []
+  const extras = acceptedUsers.length
+    ? new Map(
+        all(
+          'select id,links,contact from users where id in (select value from json_each(?))',
+          JSON.stringify(acceptedUsers),
+        ).map((r) => [r.id, r]),
+      )
+    : new Map()
+  return rows.map((e) => {
+    const accepted = recognized.get(e.id)
+    const { dest, ...safe } = e
+    const extra = {}
+    if (accepted && !p.orderId) {
+      const info = extras.get(e.user)
+      extra.tipLinks = JSON.parse(info.links)
+      if (u === p.owner) extra.contact = info.contact
+    }
+    return {
+      ...safe,
+      links: linksOf(e),
+      reply: e.replyTo ? replies.get(e.replyTo) : undefined,
+      versions: e.pr ? versions.get(e.id) || [] : [],
+      user: users.get(e.user),
+      files: fileMap.get(e.id) || [],
+      knowledge: JSON.parse(e.knowledge),
+      pr: JSON.parse(e.pr),
+      sources: sources.get(e.id) || [],
+      accepted,
+      ...extra,
+    }
+  })
+}
+const page = z.coerce.number().int().nonnegative().max(100000).default(0)
 const q = z.string().trim().max(120).default('')
 const timeline = `select e.id,e.post,e.user,p.owner,p.title,r.at,r.thanked,r.received from recognition r join events e on e.id=r.event join posts p on p.id=e.post where e.redacted=0 and p.hidden=0 and p.private=0`
 function filterTag(value, filters, args) {
@@ -122,7 +203,8 @@ function filterTag(value, filters, args) {
   args.push(tag.parse(value))
 }
 function pageOf(rows, map) {
-  return { items: rows.slice(0, 12).map(map), more: rows.length > 12 }
+  const slice = rows.slice(0, 12)
+  return { items: map ? slice.map(map) : slice, more: rows.length > 12 }
 }
 function postFor(req) {
   const p = visible(id.parse(req.params.id), req.uid)
@@ -157,6 +239,7 @@ export function community(app, limit) {
     const u = req.uid
     check(u, 'Sign in', 401)
     res.json({
+      seen: one('select seen from users where id=?', u).seen,
       items: all('select n.*,p.title' + noticeQuery + ' order by n.id desc limit 100', u, u, u),
     })
   })
@@ -195,12 +278,12 @@ export function community(app, limit) {
   })
   app.get('/api/users/:id', (req, res) => {
     const u = id.parse(req.params.id)
+    const rows = all(timeline + ' and (p.owner=? or e.user=?) order by r.at desc limit 100', u, u)
+    const users = people(rows.flatMap((e) => [e.user, e.owner]))
     res.json({
       ...profile(u),
       trust: trust(u),
-      history: all(timeline + ' and (p.owner=? or e.user=?) order by r.at desc limit 100', u, u).map(
-        (e) => ({ ...e, user: person(e.user), owner: person(e.owner) }),
-      ),
+      history: rows.map((e) => ({ ...e, user: users.get(e.user), owner: users.get(e.owner) })),
       posts: all(
         'select id,title from posts where owner=? and private=0 and hidden=0 order by id desc limit 50',
         u,
@@ -231,20 +314,16 @@ export function community(app, limit) {
     filterTag(req.query.tag, filters, args)
     const terms = search(q.parse(req.query.q), filters, args)
     const order = rank(req.query.sort, u, terms, args)
-    res.json(
-      pageOf(
-        all(
-          'select p.* from posts p where ' +
-            filters.join(' and ') +
-            ' order by ' +
-            order +
-            ' limit 13 offset ?',
-          ...args,
-          page.parse(req.query.offset),
-        ),
-        (p) => summary(p, u),
-      ),
+    const rows = all(
+      'select p.* from posts p where ' +
+        filters.join(' and ') +
+        ' order by ' +
+        order +
+        ' limit 13 offset ?',
+      ...args,
+      page.parse(req.query.offset),
     )
+    res.json({ items: summaries(rows.slice(0, 12), u), more: rows.length > 12 })
   })
   app.get('/api/gallery', (req, res) => {
     const filters = ["p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit'"],
@@ -252,16 +331,18 @@ export function community(app, limit) {
     if (req.query.recognized === '1') filters.push('r.event is not null')
     filterTag(req.query.tag, filters, args)
     search(q.parse(req.query.q), filters, args, true)
-    res.json(
-      pageOf(
-        all(
-          `select e.id,e.body,e.post,e.created,e.user,p.title,r.at,e.pr is not null hasPR,(e.link!='' or json_array_length(e.links)>0) hasLinks from events e join posts p on p.id=e.post left join recognition r on r.event=e.id where ${filters.join(' and ')} order by (r.at is not null) desc,e.created desc limit 13 offset ?`,
-          ...args,
-          page.parse(req.query.offset),
-        ),
-        (e) => ({ ...e, user: person(e.user), files: files(e.post, e.id) }),
-      ),
+    const rows = all(
+      `select e.id,e.body,e.post,e.created,e.user,p.title,r.at,e.pr is not null hasPR,(e.link!='' or json_array_length(e.links)>0) hasLinks from events e join posts p on p.id=e.post left join recognition r on r.event=e.id where ${filters.join(' and ')} order by (r.at is not null) desc,e.created desc limit 13 offset ?`,
+      ...args,
+      page.parse(req.query.offset),
     )
+    const slice = rows.slice(0, 12)
+    const users = people(slice.map((e) => e.user))
+    const fileMap = filesByEvents(slice.map((e) => e.id))
+    res.json({
+      items: slice.map((e) => ({ ...e, user: users.get(e.user), files: fileMap.get(e.id) || [] })),
+      more: rows.length > 12,
+    })
   })
   app.get('/api/work/:id', (req, res) => {
     const e = one(
@@ -286,22 +367,24 @@ export function community(app, limit) {
     const order = await orderFor(postFor(req), u)
     check(!u || activeSession(req), 'Expired', 401)
     const p = postFor(req)
-    const events = all(
+    const rows = all(
       "select * from events where post=? and redacted=0 and kind in ('submit','comment') order by created,id",
       p.id,
-    ).map((e) => entry(e, p, u))
+    )
+    const memberIds =
+      p.private && u === p.owner
+        ? all('select user from members where post=?', p.id).map((r) => r.user)
+        : null
+    const memberMap = memberIds ? people(memberIds) : null
     res.json({
       ...summary(p, u),
       files: files(p.id),
-      events,
+      events: entries(rows, p, u),
       rewardLocked: rewardLocked(p),
       repoLocked: repoLocked(p),
       order,
-      joined: !!one('select 1 from members where post=? and user=?', p.id, u),
-      members:
-        p.private && u === p.owner
-          ? all('select user from members where post=?', p.id).map((r) => person(r.user))
-          : undefined,
+      joined: !!u && !!one('select 1 from members where post=? and user=?', p.id, u),
+      members: memberIds ? memberIds.map((uid) => memberMap.get(uid)).filter(Boolean) : undefined,
     })
   })
   app.post('/api/posts', limit(20), multipart, async (req, res) => {
@@ -326,6 +409,7 @@ export function community(app, limit) {
     if (prev) return res.json({ id: prev })
     const { escrow, refund } = reward(p, u)
     const links = linksJSON(p)
+    const firstLink = JSON.parse(links)[0] || ''
     const repo = p.repo ? await project(u, p.repo, p.private) : null
     const items = await uploads(req)
     res.json({
@@ -333,14 +417,16 @@ export function community(app, limit) {
         check(activeSession(req), 'Expired', 401)
         const old = replay()
         if (old) return old
+        check(!escrow || refund === wallet(u), 'Wallet changed', 409)
         const now = Date.now()
         const post = run(
-          'insert into posts(owner,title,body,tags,link,price,currency,terms,private,repo,project,created) values(?,?,?,?,?,?,?,?,?,?,?,?)',
+          'insert into posts(owner,title,body,tags,link,links,price,currency,terms,private,repo,project,created,mode,orderId,payMode,refund) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           u,
           p.title,
           p.body,
           p.tags.join(','),
-          p.link,
+          firstLink,
+          links,
           p.price,
           p.currency,
           p.terms,
@@ -348,18 +434,11 @@ export function community(app, limit) {
           p.repo,
           JSON.stringify(repo),
           now,
-        ).lastInsertRowid
-        check(!escrow || refund === wallet(u), 'Wallet changed', 409)
-        run(
-          'update posts set link=?,links=?,mode=?,orderId=?,payMode=?,refund=? where id=?',
-          JSON.parse(links)[0] || '',
-          links,
           escrow ? 'escrow' : p.price ? 'direct' : 'free',
           escrow ? randomUUID() : null,
           escrow ? env.PAY_MODE : null,
           refund,
-          post,
-        )
+        ).lastInsertRowid
         attach(post, null, items)
         if (key) run('insert into post_requests values(?,?,?,?,?)', u, key, digest, post, now)
         queueTags(post)
@@ -398,6 +477,7 @@ export function community(app, limit) {
       check(kind === 'comment' || u !== p.owner, 'Cannot submit to your own request', 403)
       check(p.state === 'open', 'Closed', 409)
       const links = linksJSON(b)
+      const parsedLinks = JSON.parse(links)
       if (
         kind === 'submit' &&
         p.repo &&
@@ -406,7 +486,7 @@ export function community(app, limit) {
         !JSON.parse(p.project)?.demo &&
         one('select github from users where id=?', u)?.github
       ) {
-        const urls = [b.body, ...JSON.parse(links)].join('\n')
+        const urls = [b.body, ...parsedLinks].join('\n')
         for (const m of urls.matchAll(
           /https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)(?=$|[/?#\s)\],.])/gi,
         ))
@@ -463,25 +543,20 @@ export function community(app, limit) {
             'Source unavailable',
           )
         const eid = run(
-          'insert into events(post,user,kind,body,link,pr,created,stage,knowledge) values(?,?,?,?,?,?,?,?,?)',
+          'insert into events(post,user,kind,body,link,links,pr,created,stage,knowledge,replyTo,dest) values(?,?,?,?,?,?,?,?,?,?,?,?)',
           p.id,
           u,
           kind,
           b.body,
-          b.link,
+          parsedLinks[0] || '',
+          links,
           pr ? JSON.stringify(pr) : null,
           Date.now(),
           kind === 'submit' ? b.stage : null,
           kind === 'submit' && b.knowledge ? JSON.stringify(b.knowledge) : null,
-        ).lastInsertRowid
-        run(
-          'update events set link=?,links=?,replyTo=?,dest=? where id=?',
-          JSON.parse(links)[0] || '',
-          links,
           b.replyTo ?? null,
           dest,
-          eid,
-        )
+        ).lastInsertRowid
         if (pr) run('insert into pr_history values(?,?,?,?,?)', eid, pr.sha, pr.state, pr.ci, pr.at)
         if (b.parent) run('insert into sources values(?,?)', eid, b.parent)
         if (u !== p.owner) run('insert or ignore into members values(?,?)', p.id, u)

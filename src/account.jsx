@@ -163,7 +163,14 @@ export function Login({ close, done, action }) {
             {login ? t('没有账户？注册', 'Create account') : t('返回登录', 'Back to sign in')}
           </button>
           {login && (
-            <button type="button" className="push" onClick={() => change('recover')}>
+            <button
+              type="button"
+              className="push"
+              onClick={() => {
+                fail('')
+                change('recover')
+              }}
+            >
               {t('找回密码', 'Recover')}
             </button>
           )}
@@ -177,7 +184,7 @@ export function Account() {
   return data ? <Settings initial={data} /> : <Status error={error} />
 }
 function Settings({ initial }) {
-  const { t, act, toast, execute, home } = useApp()
+  const { t, act, toast, execute, home, busy } = useApp()
   const [d, set] = useState(initial),
     [code, show] = useState('')
   function field(key) {
@@ -289,7 +296,9 @@ function Settings({ initial }) {
             </label>
           ))}
         </div>
-        <button className="primary">{t('保存设置', 'Save settings')}</button>
+        <button className="primary" disabled={busy}>
+          {t('保存设置', 'Save settings')}
+        </button>
       </form>
       {home.escrow === 'shkeeper-test' && (
         <section className="stack">

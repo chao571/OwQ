@@ -177,7 +177,7 @@ try {
   const body = a.locator('.composer textarea')
   assert.match(await body.inputValue(), /照片/)
   const markdown =
-    '## 海报\n\n**作品** [bad](javascript:alert(1))\n\n<img src=x onerror="window.bad=true">\n\n```js\nconst answer = 42\n```'
+    '## 海报\n\n**作品** [bad](javascript:alert(1))\n\n- [x] 已核对\n\n| 字段 | 值 |\n| --- | --- |\n| 尺寸 | A3 |\n\n<img src=x onerror="window.bad=true">\n\n```js\nconst answer = 42\n```'
   await body.fill(markdown)
   await a.locator('.composer button[title="标题与标签"]').click()
   await a.getByPlaceholder('自定标题').fill('山景计划')
@@ -238,6 +238,8 @@ try {
   await a.getByText('山景计划', { exact: true }).waitFor()
   await a.getByText('¥99').waitFor()
   await a.locator('.markdown strong').waitFor()
+  await a.locator('.markdown table td').getByText('A3').waitFor()
+  await a.locator('.markdown .task-item').waitFor()
   await a.locator('pre code').waitFor()
   assert.equal(await a.locator('.markdown img,.markdown a[href^=javascript]').count(), 0)
   assert.ok(!(await a.evaluate(() => window.bad)))
@@ -486,6 +488,7 @@ try {
       .getByText(/CI success/)
       .first()
       .waitFor()
+    assert.doesNotMatch(await visitor.locator('.sources').first().innerText(), /↗\s*↗/)
     await ready(visitor)
     await visitor.locator('.detail > .row .message-link').first().click()
     await visitor.locator('.login').waitFor()

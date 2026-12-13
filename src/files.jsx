@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
 import { Paperclip, ArrowLeftRight, Download, X, Link2 } from 'lucide-react'
 import { marked } from 'marked'
 import { CopyButton, useApp, External, api } from './common'
@@ -30,11 +30,45 @@ function render(tokens, depth = 0) {
         return (
           <List key={i}>
             {v.items.map((a, j) => (
-              <li key={j}>{render(a.tokens, depth + 1)}</li>
+              <li key={j} className={a.task ? 'task-item' : undefined}>
+                {a.task && (
+                  <span className="task-box" aria-hidden="true">
+                    {a.checked ? '✓' : ''}
+                  </span>
+                )}
+                {render(a.tokens, depth + 1)}
+              </li>
             ))}
           </List>
         )
       }
+      case 'table':
+        return (
+          <div className="table-wrap" key={i}>
+            <table>
+              <thead>
+                <tr>
+                  {v.header.map((cell, j) => (
+                    <th key={j} style={v.align[j] ? { textAlign: v.align[j] } : undefined}>
+                      {render(cell.tokens, depth + 1)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {v.rows.map((row, r) => (
+                  <tr key={r}>
+                    {row.map((cell, j) => (
+                      <td key={j} style={v.align[j] ? { textAlign: v.align[j] } : undefined}>
+                        {render(cell.tokens, depth + 1)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
       case 'link':
         return /^https:\/\//i.test(v.href) ? (
           <External key={i} url={v.href}>
@@ -65,12 +99,13 @@ function render(tokens, depth = 0) {
   })
 }
 export function Markdown({ body }) {
-  let content = body
-  try {
-    content = render(marked.lexer(body))
-  } catch {
-    /* Plain text fallback. */
-  }
+  const content = useMemo(() => {
+    try {
+      return render(marked.lexer(body))
+    } catch {
+      return body
+    }
+  }, [body])
   return <div className="markdown">{content}</div>
 }
 export function Text({ p, event }) {
@@ -107,6 +142,8 @@ export function Text({ p, event }) {
 export function useFiles(onChange, initial = []) {
   const [files, set] = useState(initial)
   const { toast, t } = useApp()
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
   function replace(next) {
     set(next)
     onChange?.(next)
@@ -189,6 +226,14 @@ export function useFiles(onChange, initial = []) {
             key={i}
             onClick={() => replace(files.filter((_, j) => j !== i))}
           >
+            <img
+              className="chip-thumb"
+              src={previews[i]}
+              alt=""
+              onError={(e) => {
+                e.currentTarget.hidden = true
+              }}
+            />
             {f.name}
             <X size={14} />
           </button>
@@ -270,7 +315,24 @@ const sources = {
 }
 function source(url) {
   try {
-    const host = new URL(url).hostname
+    const u = new URL(url)
+    const host = u.hostname
+    if (host === 'github.com') {
+      const parts = u.pathname.split('/').filter(Boolean)
+      if (parts.length >= 2) {
+        const base = parts[0] + '/' + parts[1]
+        const tail =
+          parts[2] === 'pull' && parts[3]
+            ? ' #' + parts[3]
+            : parts[2] === 'issues'
+              ? parts[3]
+                ? ' #' + parts[3]
+                : '/issues'
+              : ''
+        return 'GitHub · ' + base + tail
+      }
+      return 'GitHub'
+    }
     return Object.entries(sources).find(([key]) => host === key || host.endsWith('.' + key))?.[1] || host
   } catch {
     return url
@@ -283,7 +345,7 @@ export function Links({ items = [] }) {
       {items.map((url) => (
         <External key={url} url={url}>
           <Link2 size={14} />
-          <span title={url}>{source(url)}</span> ↗
+          <span title={url}>{source(url)}</span>
         </External>
       ))}
     </div>

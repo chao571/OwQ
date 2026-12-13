@@ -56,18 +56,19 @@ export function RepoPicker({ field }) {
   )
 }
 export function RepoTools({ p }) {
-  const { me, t, act, home } = useApp()
+  const { me, act, home } = useApp()
   const [url, set] = useState('')
+  const meta = [p.repo, p.project?.language, p.project?.stars != null && '★ ' + p.project.stars]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <div className="soft row wrap">
-      <External url={'https://github.com/' + p.repo}>
-        {p.repo} · {p.project?.language} {p.project?.stars != null && '★ ' + p.project.stars}
-      </External>
+      <External url={'https://github.com/' + p.repo}>{meta}</External>
       {home.github &&
         me?.login &&
         !p.project?.demo &&
         (url ? (
-          <External url={url}>Fork ↗</External>
+          <External url={url}>Fork</External>
         ) : (
           <button
             className="push"
@@ -118,9 +119,19 @@ export function PRPicker({ p, value, onChange }) {
   )
 }
 export function PRCard({ p, e }) {
-  const { t, act, me } = useApp(),
+  const { t, en, act, me } = useApp(),
     r = e.pr
   const url = 'https://github.com/' + p.repo + '/pull/' + r.number
+  const stats =
+    r.files != null ? (
+      <>
+        {r.files}
+        {t(' 个文件', ' files')} · <span className="diff-add">+{r.additions}</span>{' '}
+        <span className="diff-del">−{r.deletions}</span>
+      </>
+    ) : (
+      'Files'
+    )
   return (
     <div className="soft pr-meta">
       <div className="row wrap">
@@ -134,25 +145,19 @@ export function PRCard({ p, e }) {
             #{r.number} {r.title}
           </External>
         )}
-        <strong>
-          {r.state} · CI {r.ci}
-        </strong>
+        <span className="row pr-badges">
+          <span className={'pr-badge pr-' + r.state}>{r.state}</span>
+          <span className={'pr-badge ci-' + r.ci}>CI {r.ci}</span>
+        </span>
       </div>
       <div className="row wrap">
         <small>
           {r.branch} · {r.sha?.slice(0, 7)}
         </small>
         {r.demo ? (
-          <span>
-            {r.files} files · +{r.additions} −{r.deletions}
-          </span>
+          <span className="diff-stats">{stats}</span>
         ) : (
-          <External url={url + '/files'}>
-            {r.files != null
-              ? r.files + t(' 个文件', ' files') + ' · +' + r.additions + ' −' + r.deletions
-              : 'Files'}{' '}
-            ↗
-          </External>
+          <External url={url + '/files'}>{stats}</External>
         )}
         {me?.login && !r.demo && (
           <button onClick={() => act(() => api('posts/' + p.id + '/sync', { id: e.id }))}>
@@ -160,16 +165,19 @@ export function PRCard({ p, e }) {
           </button>
         )}
       </div>
-      <details>
-        <summary>
-          {t('历史', 'History')} · {e.versions.length}
-        </summary>
-        {e.versions.map((v) => (
-          <p key={v.at}>
-            {new Date(v.at).toLocaleString()} · {v.sha.slice(0, 7)} · {v.state} · CI {v.ci}
-          </p>
-        ))}
-      </details>
+      {e.versions.length > 0 && (
+        <details>
+          <summary>
+            {t('历史', 'History')} · {e.versions.length}
+          </summary>
+          {e.versions.map((v) => (
+            <p key={v.at}>
+              {new Date(v.at).toLocaleString(en ? 'en' : 'zh-CN')} · {v.sha.slice(0, 7)} · {v.state} · CI{' '}
+              {v.ci}
+            </p>
+          ))}
+        </details>
+      )}
     </div>
   )
 }

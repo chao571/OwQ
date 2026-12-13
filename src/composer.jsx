@@ -455,7 +455,10 @@ export function Composer({ composing, switchMode }) {
                   onChange={(links) => change({ links, link: '' })}
                 />
                 <button
+                  type="button"
                   aria-label={t('标题与标签', 'Title and tags')}
+                  aria-expanded={panel === 'more'}
+                  data-active={panel === 'more' || !!(d.title || d.tags || d.repo)}
                   title={t('标题与标签', 'Title and tags')}
                   onClick={() => toggle('more')}
                 >
@@ -463,7 +466,12 @@ export function Composer({ composing, switchMode }) {
                   <span>{t('标题与标签', 'Title & tags')}</span>
                   <span className="short">{t('标题', 'Title')}</span>
                 </button>
-                <button onClick={() => toggle('budget')}>
+                <button
+                  type="button"
+                  aria-expanded={panel === 'budget'}
+                  data-active={panel === 'budget' || !!d.price}
+                  onClick={() => toggle('budget')}
+                >
                   <Coins size={17} />
                   {d.price ? (d.currency === 'USD' ? '$' : '¥') + d.price : t('添加悬赏', 'Budget')}
                 </button>

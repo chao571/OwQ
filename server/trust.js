@@ -106,13 +106,16 @@ function build() {
   return data
 }
 export const weights = { accepted: 15, completed: 10, merged: 12, paid: 8, received: 8 }
-export function trust(id) {
+export function syncTrust() {
   const n = one('select n from credit_version').n
   if (n !== version) {
     evidence = atomic(build)
     version = n
     cache.clear()
   }
+}
+export function trust(id, synced = false) {
+  if (!synced) syncTrust()
   if (cache.has(id)) return cache.get(id)
   const parts = { base: 100, github: one('select github from users where id=?', id)?.github ? 20 : 0 }
   const counts = {}
@@ -142,6 +145,7 @@ export function trust(id) {
     parts,
     counts,
   }
+  if (cache.size >= 4000) cache.delete(cache.keys().next().value)
   cache.set(id, result)
   return result
 }

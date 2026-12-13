@@ -2,8 +2,10 @@ import React, { useEffect, useState, useRef } from 'react'
 import { ArrowRight, Search, ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   api,
+  Avatar,
   Confirm,
   CopyButton,
+  excerpt,
   External,
   Person,
   MessageLink,
@@ -40,6 +42,8 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
     [q, search] = useState(''),
     [sort, order] = useState(''),
     [offset, page] = useState(0)
+  const feedRef = useRef(),
+    searchRef = useRef()
   const works = tab === 'works',
     personal = scope === 'mine' || scope === 'saved'
   const title = landing
@@ -59,7 +63,9 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
     status: tab,
     recognized: landing ? '1' : '0',
   })
-  const { data, error } = useData((works ? 'gallery?' : 'posts?') + params)
+  const { data, error, loading } = useData((works ? 'gallery?' : 'posts?') + params, {
+    keepPrevious: true,
+  })
   const Heading = landing ? 'h2' : 'h1'
   useEffect(() => {
     const id = setTimeout(() => {
@@ -68,8 +74,39 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
     }, 250)
     return () => clearTimeout(id)
   }, [term])
+  useEffect(() => {
+    if (landing) return
+    function onKey(e) {
+      if (
+        e.key === '/' &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.isComposing &&
+        !document.querySelector('.overlay') &&
+        !e.target.closest('input,textarea,select,[contenteditable]')
+      ) {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [landing])
+  function turnPage(next) {
+    page(next)
+    if (feedRef.current && window.scrollY > feedRef.current.offsetTop) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+      feedRef.current.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth' })
+    }
+  }
   return (
-    <section inert={inert} className={'feed ' + (landing ? 'landing-feed' : '')}>
+    <section
+      ref={feedRef}
+      inert={inert}
+      data-loading={loading && !!data}
+      className={'feed ' + (landing ? 'landing-feed' : '')}
+    >
       <div className="row wrap heading">
         <Heading>{title}</Heading>
         {tag && (
@@ -90,9 +127,10 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
           <label className="row search">
             <Search size={16} />
             <input
+              ref={searchRef}
               type="search"
               maxLength={120}
-              placeholder={t('搜索需求、成果和方法', 'Search requests, work and methods')}
+              placeholder={t('搜索需求、成果和方法 (/)', 'Search requests, work and methods (/)')}
               value={term}
               onChange={(e) => type(e.target.value)}
             />
@@ -160,11 +198,11 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
           </div>
           {(offset > 0 || data.more) && (
             <div className="row pages">
-              <button disabled={!offset} onClick={() => page(offset - 12)}>
+              <button disabled={!offset || loading} onClick={() => turnPage(offset - 12)}>
                 <ChevronLeft size={16} />
                 {t('上一页', 'Previous')}
               </button>
-              <button disabled={!data.more} onClick={() => page(offset + 12)}>
+              <button disabled={!data.more || loading} onClick={() => turnPage(offset + 12)}>
                 {t('下一页', 'Next')}
                 <ChevronRight size={16} />
               </button>
@@ -177,6 +215,7 @@ export function Feed({ scope = 'explore', landing = false, inert = false, tag = 
 }
 function Card({ p }) {
   const { t } = useApp()
+  const previewText = excerpt(p.title, p.body)
   return (
     <article className="card row">
       <div className="grow">
@@ -191,7 +230,7 @@ function Card({ p }) {
         <h3>
           <a href={postPath(p.id)}>{p.title}</a>
         </h3>
-        {p.body !== p.title && <p className="excerpt">{headline(p.body)}</p>}
+        {previewText && <p className="excerpt">{previewText}</p>}
         <div className="row wrap">
           <Tags p={p} />
           <small>
@@ -235,14 +274,16 @@ function Tile({ e }) {
   )
 }
 function Edit({ p, event, done }) {
-  const { act, t, home } = useApp()
+  const { act, t, home, busy } = useApp()
   const [links, setLinks] = useState(p.links || [])
-  const linkEditor = useRef()
+  const linkEditor = useRef(),
+    formRef = useRef()
   const [price, setPrice] = useState(p.price || '')
   const [mode, setMode] = useState(p.mode === 'escrow' ? 'escrow' : 'direct')
   const editable = !event && p.state === 'open'
   return (
     <form
+      ref={formRef}
       className="fields"
       onSubmit={(ev) => {
         ev.preventDefault()
@@ -268,7 +309,19 @@ function Edit({ p, event, done }) {
       }}
     >
       {!event && <input name="title" required maxLength={120} defaultValue={p.title} />}
-      <textarea name="body" rows={5} required maxLength={12000} defaultValue={(event || p).body} />
+      <textarea
+        name="body"
+        rows={5}
+        required
+        maxLength={12000}
+        defaultValue={(event || p).body}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+            formRef.current?.requestSubmit()
+          }
+        }}
+      />
       {!event && (
         <>
           <input name="tags" placeholder={t('标签', 'Tags')} defaultValue={p.tags.join(', ')} />
@@ -359,7 +412,9 @@ function Edit({ p, event, done }) {
         </>
       )}
       <div className="row">
-        <button className="primary">{t('保存', 'Save')}</button>
+        <button className="primary" disabled={busy}>
+          {t('保存', 'Save')}
+        </button>
         <button type="button" onClick={done}>
           {t('取消', 'Cancel')}
         </button>
@@ -368,30 +423,39 @@ function Edit({ p, event, done }) {
   )
 }
 function Report({ p, event }) {
-  const { t, act, toast } = useApp()
+  const { t, act, toast, busy } = useApp()
   const [open, set] = useState(false)
   return open ? (
-    <div className="row">
+    <form
+      className="row"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const reason = e.currentTarget.reason.value.trim()
+        if (!reason) return
+        act(async () => {
+          await api(endpoint(p) + 'report', { id: event?.id, reason })
+          set(false)
+          toast(t('举报已提交', 'Report sent'))
+        })
+      }}
+    >
       <input
+        name="reason"
+        required
+        autoFocus
         aria-label={t('举报原因', 'Reason')}
+        placeholder={t('举报原因', 'Reason')}
         maxLength={500}
-        onChange={(e) => set({ reason: e.target.value })}
       />
-      <button
-        onClick={() =>
-          act(async () => {
-            await api(endpoint(p) + 'report', { id: event?.id, reason: open.reason })
-            set(false)
-            toast(t('举报已提交', 'Report sent'))
-          })
-        }
-      >
-        {t('提交举报', 'Report')}
+      <button disabled={busy}>{t('提交举报', 'Report')}</button>
+      <button type="button" onClick={() => set(false)}>
+        {t('取消', 'Cancel')}
       </button>
-      <button onClick={() => set(false)}>{t('取消', 'Cancel')}</button>
-    </div>
+    </form>
   ) : (
-    <button onClick={() => set(true)}>{t('举报', 'Report')}</button>
+    <button type="button" onClick={() => set(true)}>
+      {t('举报', 'Report')}
+    </button>
   )
 }
 function Invitations({ p }) {
@@ -469,6 +533,17 @@ export function Detail({ id }) {
   useEffect(() => {
     document.title = p?.title ? p?.title + ' · OwQ' : 'OwQ'
   }, [p?.title])
+  useEffect(() => {
+    if (!p || !/^#entry-\d+$/.test(location.hash)) return
+    const node = document.getElementById(location.hash.slice(1))
+    if (!node) return
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    node.scrollIntoView({ block: 'center', behavior: reduce ? 'instant' : 'smooth' })
+    node.animate([{ backgroundColor: '#ebe9ff', offset: 0.45 }, { backgroundColor: 'transparent' }], {
+      duration: 1600,
+      fill: 'backwards',
+    })
+  }, [p?.id])
   if (!p) return <Status error={error} />
   const owner = me?.id === p.owner.id,
     active = p.state === 'open'
@@ -517,7 +592,7 @@ export function Detail({ id }) {
         {owner ? (
           <>
             <button onClick={() => set(!edit)}>{t('编辑 / 补充说明', 'Edit / Add details')}</button>
-            {active && (!p.order || p.order.state === 'paid') && (
+            {active && (!p.order || ['paid', 'cancelled', 'refunded'].includes(p.order.state)) && (
               <Confirm run={() => act(() => api(endpoint(p) + 'close', {}))}>
                 {t('结束需求', 'Close request')}
               </Confirm>
@@ -556,11 +631,13 @@ export function Detail({ id }) {
             {t('成果', 'Work')} · {works.length}
           </h2>
           <CopyButton
+            className="chip"
             value={[
               p.title,
               p.title === p.body ? '' : p.body,
               p.terms,
               p.repo && 'https://github.com/' + p.repo,
+              ...(p.links || []),
               t(
                 '直接给出可验证的成果，省略客套和长篇方法总结。',
                 'Return a verifiable result. Skip greetings and lengthy methodology.',
@@ -600,7 +677,7 @@ export function Detail({ id }) {
   )
 }
 function Contribution({ p, kind, compose, open, reply, quote }) {
-  const { t, act, me, home, toast, resuming, consume } = useApp()
+  const { t, act, me, home, toast, busy, resuming, consume } = useApp()
   const submit = kind === 'submit'
   const canBind = home.github && me?.login && p.repo && !p.project?.demo
   const [d, change] = useDraft('owq:' + p.id + ':' + kind + ':' + (me?.id || 'guest'), {})
@@ -634,6 +711,7 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
     ) : null
   function send(ev) {
     ev?.preventDefault()
+    if (!d.body?.trim()) return toast(t('请填写内容', 'Please enter your message'))
     const clean = linkEditor.current.collect()
     if (!clean) return
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -676,7 +754,11 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
       <textarea
         required
         ref={ref}
+        readOnly={busy}
         value={d.body || ''}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) send(e)
+        }}
         onChange={(ev) => {
           const body = ev.target.value
           const match =
@@ -712,9 +794,12 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
           value={links}
           onChange={(links) => change({ links, key: undefined })}
         />
-        <button className="primary push">
-          {submit ? t('确认提交', 'Publish work') : t('发送', 'Send')}
-        </button>
+        <span className="row push">
+          <small className="shortcut">Ctrl / ⌘ + Enter</small>
+          <button className="primary" disabled={busy}>
+            {submit ? t('确认提交', 'Publish work') : t('发送', 'Send')}
+          </button>
+        </span>
       </div>
     </form>
   )
@@ -899,10 +984,13 @@ export function Profile({ id }) {
     document.title = d?.name ? d?.name + ' · OwQ' : 'OwQ'
   }, [d?.name])
   if (!d) return <Status error={error} />
+  const tools = split(d.tools || '')
   return (
     <div className="stack narrow">
-      <div className="row">
-        <Person user={d} />
+      <div className="row wrap profile-head">
+        <Avatar user={d} />
+        <h1>{d.name}</h1>
+        {d.login && <External url={'https://github.com/' + d.login}>@{d.login}</External>}
         <MessageLink user={d} />
         {d.id === me?.id && (
           <a className="link push" href="/settings">
@@ -910,7 +998,6 @@ export function Profile({ id }) {
           </a>
         )}
       </div>
-      <h1>{d.name}</h1>
       <details>
         <summary>
           {t('信用分', 'Credit')} · {d.trust.total} / 1000
@@ -945,48 +1032,74 @@ export function Profile({ id }) {
           {t('计分规则', 'Scoring rules')}
         </a>
       </details>
-      <p>{d.bio}</p>
-      <small>{d.tools}</small>
-      {d.links.map((url) => (
-        <External url={url} key={url} />
-      ))}
+      {d.bio && <p>{d.bio}</p>}
+      {tools.length > 0 && (
+        <div className="row wrap tool-tags">
+          {tools.map((tool) => (
+            <span className="chip" key={tool}>
+              {tool}
+            </span>
+          ))}
+        </div>
+      )}
+      {d.links.length > 0 && (
+        <div className="row wrap sources">
+          {d.links.map((url) => (
+            <External url={url} key={url} />
+          ))}
+        </div>
+      )}
       <h2>{t('协作履历', 'Collaborations')}</h2>
-      {d.history.map((r) => (
-        <div className="row wrap" key={r.id}>
-          <a href={workPath(r.id)}>
+      {d.history.length ? (
+        d.history.map((r) => (
+          <div className="row wrap" key={r.id}>
+            <a href={workPath(r.id)}>
+              {r.title} #{r.id}
+            </a>
+            <small>
+              {r.owner.name} → {r.user.name} ·{' '}
+              {r.received
+                ? t('站外双方已确认', 'Confirmed off-site')
+                : r.thanked
+                  ? t('站外已致谢', 'Sent off-site')
+                  : t('已采纳', 'Accepted')}
+            </small>
+          </div>
+        ))
+      ) : (
+        <small className="empty-inline">{t('暂无公开协作记录', 'No public collaborations yet')}</small>
+      )}
+      <h2>{t('公开成果', 'Public work')}</h2>
+      {d.works.length ? (
+        d.works.map((r) => (
+          <a key={r.id} href={workPath(r.id)}>
             {r.title} #{r.id}
           </a>
-          <small>
-            {r.owner.name} → {r.user.name} ·{' '}
-            {r.received
-              ? t('站外双方已确认', 'Confirmed off-site')
-              : r.thanked
-                ? t('站外已致谢', 'Sent off-site')
-                : t('已采纳', 'Accepted')}
-          </small>
-        </div>
-      ))}
-      <h2>{t('公开成果', 'Public work')}</h2>
-      {d.works.map((r) => (
-        <a key={r.id} href={workPath(r.id)}>
-          {r.title} #{r.id}
-        </a>
-      ))}
+        ))
+      ) : (
+        <small className="empty-inline">{t('暂无公开成果', 'No public work yet')}</small>
+      )}
       <h2>{t('发布的需求', 'Requests')}</h2>
-      {d.posts.map((r) => (
-        <a key={r.id} href={postPath(r.id)}>
-          {r.title}
-        </a>
-      ))}
+      {d.posts.length ? (
+        d.posts.map((r) => (
+          <a key={r.id} href={postPath(r.id)}>
+            {r.title}
+          </a>
+        ))
+      ) : (
+        <small className="empty-inline">{t('暂无公开需求', 'No public requests yet')}</small>
+      )}
     </div>
   )
 }
 export function Inbox() {
   const { data, error } = useData('notifications')
   const { t, execute } = useApp()
+  const initialSeen = useRef(null)
+  if (data && initialSeen.current === null) initialSeen.current = data.seen ?? 0
   const newest = data?.items[0]?.id
   useEffect(() => {
-    if (newest) execute(() => api('seen', { id: newest }))
+    if (newest && newest > (data?.seen ?? 0)) execute(() => api('seen', { id: newest }))
   }, [newest])
   const labels = {
     comment: t('新回复', 'New reply'),
@@ -1003,12 +1116,19 @@ export function Inbox() {
         <Status error={error} />
       ) : data.items.length ? (
         data.items.map((n) => (
-          <a key={n.id} href={postPath(n.post)}>
-            {labels[n.kind]} · {n.title}
+          <a
+            key={n.id}
+            className="row wrap inbox-item"
+            href={postPath(n.post) + (n.event ? '#entry-' + n.event : '')}
+          >
+            {n.id > (initialSeen.current ?? 0) && <span className="unread-dot" aria-hidden="true" />}
+            <strong>{labels[n.kind]}</strong>
+            <span className="grow">{n.title}</span>
+            <When item={n} />
           </a>
         ))
       ) : (
-        t('暂无通知', 'No notifications yet')
+        <p className="empty-inline">{t('暂无通知', 'No notifications yet')}</p>
       )}
     </div>
   )

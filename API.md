@@ -19,7 +19,7 @@
 | POST /unlink | 解除关联，仅已有密码的账户可用 |
 | GET /settings、POST /settings | 本人设置。写入完整对象，字段见下文 |
 | GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history、credit 与 trust（total、parts、counts） |
-| GET /notifications、POST /seen | 最近 100 条可见通知。已读传最新通知 id |
+| GET /notifications、POST /seen | 最近 100 条可见通知及当前已读水位 seen。标记已读传最新通知 id |
 
 新账户默认勾选 submit、comment、accept、dm 四项。旧库中未配置渠道且使用旧默认值的账户也会预选这四项。已配置邮箱或 Webhook 的账户保留原选择，可在设置中主动开启 dm。私聊站外提醒仅包含「OwQ · 新私聊 / New private message」和本站 /messages/:sender 地址，不发送正文、附件、外链或来源需求。
 
@@ -50,7 +50,7 @@
 | POST /posts/:id/comment | body，选填同需求可见讨论或成果的 replyTo、links 和截图。正文 @用户名 通知可见用户，最多处理 20 个提及 |
 | POST /posts/:id/submit | body，选填 links、stage（step 或 solution）、parent（同需求来源成果 ID）、knowledge、pr（本人 PR 编号）和附件。发布者不能给自己交稿 |
 
-列表均返回 `{items,more}`，每页最多 12 条，offset 从 0 起按记录数递增。需求必填 title（1–120 字符）和 body（1–12000 字符）。选填 tags（最多 10 个）、link（HTTPS）、repo（owner/name）、private（默认 false）、price（整数，默认 0，最大 10000000）、currency（USD 或 CNY）和 terms（最多 500 字，非零预算必填）。预算单位是元或美元。成果 knowledge 可包含 tools 字符串数组、prompt、method 和 lessons。
+列表均返回 `{items,more}`，每页最多 12 条，offset 从 0 起按记录数递增（上限 100000）。需求必填 title（1–120 字符）和 body（1–12000 字符）。选填 tags（最多 10 个）、link（HTTPS）、repo（owner/name）、private（默认 false）、price（整数，默认 0，最大 10000000）、currency（USD 或 CNY）和 terms（最多 500 字，非零预算必填）。预算单位是元或美元。成果 knowledge 可包含 tools 字符串数组、prompt、method 和 lessons。
 
 ## 附件
 
@@ -67,7 +67,7 @@ const response = await fetch('/api/posts', {
 })
 ```
 
-GET /files/:id 下载处理后的 WebP，GET /preview/:id 内联显示同一安全图。两者检查对应需求、内容或私聊双方权限。仅接收 PNG、JPEG、WebP、GIF，根据魔数及 sharp 解码结果校验格式，不依赖扩展名或浏览器的 MIME 声明，最多 2000 万像素，单边最多 12000。转为最长边不超过 2400 的静态 WebP，去除元数据，动图取首帧。旧的非图片文件不再提供下载。
+GET /files/:id 下载处理后的 WebP，GET /preview/:id 内联显示同一安全图并支持按内容摘要 ETag 返回 304（每次均先重新校验可见性与会话权限）。两者检查对应需求、内容或私聊双方权限。仅接收 PNG、JPEG、WebP、GIF，根据魔数及 sharp 解码结果校验格式，不依赖扩展名或浏览器的 MIME 声明，最多 2000 万像素，单边最多 12000。转为最长边不超过 2400 的静态 WebP，去除元数据，动图取首帧。旧的非图片文件不再提供下载。
 
 ## 一对一私聊与实时刷新
 

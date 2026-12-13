@@ -21,7 +21,9 @@ export function database(name) {
   const dir = env.DATA_DIR || 'data'
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(dir + '/' + name + '.sqlite')
-  db.exec('pragma journal_mode=WAL;pragma foreign_keys=ON;pragma busy_timeout=5000')
+  db.exec(
+    'pragma journal_mode=WAL;pragma synchronous=NORMAL;pragma foreign_keys=ON;pragma busy_timeout=5000;pragma temp_store=MEMORY;pragma cache_size=-16000',
+  )
   db.function('fold', { deterministic: true }, normalized)
   // Only SQL text is cached. Every execution binds its own values.
   const statements = new Map()
@@ -37,6 +39,10 @@ export function database(name) {
     one: (q, ...v) => statement(q).get(...v),
     all: (q, ...v) => statement(q).all(...v),
     run: (q, ...v) => statement(q).run(...v),
+    close: () => {
+      statements.clear()
+      db.close()
+    },
     atomic(fn) {
       db.exec('BEGIN IMMEDIATE')
       try {

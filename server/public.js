@@ -138,7 +138,9 @@ export function publicPages(app) {
       description = page.body.slice(0, 170)
     if (image) {
       const key = url + '|' + page.title
-      res.type('png').set('Cache-Control', cache)
+      const etag = 'W/"' + Buffer.from(key).toString('base64url') + '"'
+      res.type('png').set({ 'Cache-Control': cache, ETag: etag })
+      if (req.get('if-none-match') === etag) return res.status(304).end()
       if (cards.has(key)) return res.send(cards.get(key))
       // Keep short titles on one line and balance longer titles around a word break.
       const letters = Array.from(page.title)
@@ -181,9 +183,10 @@ export function publicPages(app) {
       cards.set(key, png)
       return res.send(png)
     }
-    const sourceLang = /[\u4e00-\u9fff]/u.test(page.body)
+    const sample = page.title + ' ' + page.body
+    const sourceLang = /[\u4e00-\u9fff]/u.test(sample)
       ? 'zh'
-      : /^[\x00-\x7F]+$/.test(page.body)
+      : /^[\x00-\x7F]+$/.test(sample)
         ? 'en'
         : undefined
     const structured = {

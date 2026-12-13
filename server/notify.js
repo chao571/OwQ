@@ -85,7 +85,8 @@ export function notify(p, actor, event, kind, to, body = '', replyTo) {
     to ? [to] : [p.owner, ...all('select user from members where post=?', p.id).map((r) => r.user)],
   )
   if (kind === 'comment') {
-    if (replyTo) people.add(one('select user from events where id=?', replyTo).user)
+    const parentUser = replyTo && one('select user from events where id=?', replyTo)?.user
+    if (parentUser) people.add(parentUser)
     const matches = body.matchAll(/(?:^|[^\p{L}\p{N}_-])@([\p{L}\p{N}_-]{2,30})(?![\p{L}\p{N}_-])/gu)
     for (const [, name] of Array.from(matches).slice(0, 20)) {
       const target = one('select id from users where name=?', name)

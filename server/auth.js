@@ -142,8 +142,10 @@ export function auth(app, limit) {
       if (a === 'register') {
         const salt = token(),
           encoded = salt + ':' + (await derive(password, salt))
-        check(!one('select id from users where name=?', name), 'Name taken / 用户名已使用', 409)
-        uid = run('insert into users(name,password) values(?,?)', name, encoded).lastInsertRowid
+        uid = atomic(() => {
+          check(!one('select id from users where name=?', name), 'Name taken / 用户名已使用', 409)
+          return run('insert into users(name,password) values(?,?)', name, encoded).lastInsertRowid
+        })
       } else {
         const [salt, key] = existing?.password?.split(':') || [token(), '']
         check(

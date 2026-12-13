@@ -1,5 +1,16 @@
 import { z } from 'zod'
-import { one, run, all, atomic, activeSession, person, visible, linksOf } from './store.js'
+import {
+  one,
+  run,
+  all,
+  atomic,
+  activeSession,
+  person,
+  people,
+  visible,
+  linksOf,
+  filesByDMs,
+} from './store.js'
 import { multipart, uploads, attach } from './storage.js'
 import { notifyDM } from './notify.js'
 import { personal } from './stream.js'
@@ -37,9 +48,13 @@ function peer(req) {
   check(v !== req.uid && one('select 1 from users where id=?', v), 'Invalid recipient', 404)
   return v
 }
-function context(post, u, v) {
-  const p = post && visible(post, u)
-  return p && visible(post, v) ? { id: p.id, title: p.title } : null
+function context(post, u, v, cache) {
+  if (!post) return null
+  if (cache?.has(post)) return cache.get(post)
+  const p = visible(post, u)
+  const value = p && visible(post, v) ? { id: p.id, title: p.title } : null
+  cache?.set(post, value)
+  return value
 }
 export function messages(app, limit) {
   app.get('/api/messages', (req, res) => {
@@ -47,19 +62,22 @@ export function messages(app, limit) {
     check(u, 'Sign in', 401)
     const rows = all(
       `with chat as (select id,case when sender=? then recipient else sender end peer,
- recipient=? and read_at is null unread from direct_messages where hidden=0 and (recipient=? or sender=?))
- select peer,max(id) last,sum(unread) unread from chat group by peer order by last desc`,
+ recipient=? and read_at is null unread from direct_messages where hidden=0 and (recipient=? or sender=?)),
+ summary as (select peer,max(id) last,sum(unread) unread from chat group by peer)
+ select s.peer,s.unread,substr(m.body,1,90) body,m.created from summary s join direct_messages m on m.id=s.last order by s.last desc`,
       u,
       u,
       u,
       u,
     )
+    const users = people(rows.map((r) => r.peer))
     res.json({
-      unread: unread(u),
+      unread: rows.reduce((n, r) => n + r.unread, 0),
       items: rows.map((r) => ({
-        user: person(r.peer),
+        user: users.get(r.peer),
         unread: r.unread,
-        ...one('select substr(body,1,90) body,created from direct_messages where id=?', r.last),
+        body: r.body,
+        created: r.created,
       })),
     })
   })
@@ -75,21 +93,21 @@ export function messages(app, limit) {
       u,
       before || Number.MAX_SAFE_INTEGER,
     )
+    const slice = rows.slice(0, 60).reverse()
+    const fileMap = filesByDMs(slice.map((m) => m.id))
+    const ctxCache = new Map()
     res.json({
       user: person(v),
       blocked: blocked(u, v),
       unavailable: blocked(v, u),
       more: rows.length > 60,
-      context: context(id.optional().parse(req.query.post), u, v),
-      items: rows
-        .slice(0, 60)
-        .reverse()
-        .map(({ post, ...m }) => ({
-          ...m,
-          links: linksOf(m),
-          post: context(post, u, v),
-          files: all("select id,name,mime,bytes from files where dm=? and mime='image/webp'", m.id),
-        })),
+      context: context(id.optional().parse(req.query.post), u, v, ctxCache),
+      items: slice.map(({ post, ...m }) => ({
+        ...m,
+        links: linksOf(m),
+        post: context(post, u, v, ctxCache),
+        files: fileMap.get(m.id) || [],
+      })),
     })
   })
   app.post('/api/messages/:peer', limit(40), multipart, async (req, res) => {

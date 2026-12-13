@@ -306,3 +306,94 @@ main:has(.messages) {
   width: auto;
   max-width: 100%;
 }
+.thread-head {
+  gap: 8px;
+}
+.thread-time {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+.load-older {
+  display: block;
+  margin: 0 auto 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pr-badges {
+  gap: 6px;
+}
+.pr-badge {
+  font-size: 12px;
+  font-weight: 550;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: white;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pr-merged {
+  color: #5b3fd6;
+  border-color: #d6ceff;
+  background: #f4f1ff;
+}
+.pr-open,
+.ci-success {
+  color: #166a58;
+  border-color: #bfe4d8;
+  background: #eaf7f2;
+}
+.ci-failure {
+  color: #b73743;
+  border-color: #f1c6ca;
+  background: #fdf0f1;
+}
+.ci-pending {
+  color: #8c5a12;
+  border-color: #edd7a8;
+  background: #fdf7ea;
+}
+.diff-add {
+  color: #166a58;
+  font-weight: 560;
+}
+.diff-del {
+  color: #b73743;
+  font-weight: 560;
+}
+.diff-stats {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.profile-head {
+  gap: 12px;
+}
+.profile-head .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 17px;
+}
+.tool-tags {
+  gap: 6px;
+}
+.empty-inline {
+  color: var(--muted);
+}
+.inbox-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--line);
+  gap: 10px;
+}
+.inbox-item:hover {
+  border-color: #c7c5f8;
+}
+.unread-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  flex: none;
+}

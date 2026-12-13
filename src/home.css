@@ -393,6 +393,10 @@
   color: #55555c;
   flex-wrap: wrap;
 }
+.actions button[aria-expanded='true'],
+.actions button[data-active='true'] {
+  color: var(--accent);
+}
 .actions .short {
   display: none;
 }

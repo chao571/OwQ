@@ -1,6 +1,6 @@
-import { trust } from './trust.js'
+import { trust, syncTrust } from './trust.js'
 import { database, env } from './common.js'
-export const { one, all, run, exec, atomic } = database(
+export const { one, all, run, exec, atomic, close } = database(
   env.DEMO === '1' ? 'community-demo' : 'community',
 )
 exec(`
@@ -19,12 +19,16 @@ create table if not exists posts(
 create index if not exists recent on posts(private,hidden,created desc,id desc);
 create index if not exists owned on posts(owner,created desc);
 create table if not exists members(post integer references posts,user integer references users,primary key(post,user));
+create index if not exists members_user on members(user,post);
 create table if not exists invites(post integer primary key references posts,digest text unique);
 create table if not exists saves(post integer references posts,user integer references users,primary key(post,user));
+create index if not exists saves_user on saves(user,post);
 create table if not exists events(
  id integer primary key,post integer references posts,user integer references users,kind text,body text,link text default '',
  pr text,created integer,updated integer,stage text,knowledge text,redacted integer default 0);
 create index if not exists post_events on events(post,kind,created);
+create index if not exists events_post_active on events(post,redacted,kind,created,id);
+create index if not exists events_gallery on events(kind,redacted,created desc);
 create index if not exists user_events on events(user,created);
 create table if not exists sources(event integer references events,source integer references events,primary key(event,source));
 create index if not exists cited on sources(source);
@@ -141,12 +145,50 @@ export function person(id) {
   const row = one('select id,name,avatar,login from users where id=?', id)
   return row && { ...row, credit: trust(id).total }
 }
+export function people(ids) {
+  const unique = [...new Set(ids.filter(Boolean))]
+  const map = new Map()
+  if (!unique.length) return map
+  syncTrust()
+  for (const row of all(
+    'select id,name,avatar,login from users where id in (select value from json_each(?))',
+    JSON.stringify(unique),
+  ))
+    map.set(row.id, { ...row, credit: trust(row.id, true).total })
+  return map
+}
 export const files = (post, event = null) =>
   all(
     "select id,name,bytes,mime from files where post=? and event is ? and dm is null and mime='image/webp'",
     post,
     event,
   )
+export function filesByEvents(eventIds) {
+  const map = new Map()
+  if (!eventIds.length) return map
+  for (const row of all(
+    "select id,event,name,bytes,mime from files where event in (select value from json_each(?)) and dm is null and mime='image/webp' order by id",
+    JSON.stringify(eventIds),
+  )) {
+    const { event, ...item } = row
+    if (!map.has(event)) map.set(event, [])
+    map.get(event).push(item)
+  }
+  return map
+}
+export function filesByDMs(dmIds) {
+  const map = new Map()
+  if (!dmIds.length) return map
+  for (const row of all(
+    "select id,dm,name,mime,bytes from files where dm in (select value from json_each(?)) and mime='image/webp' order by id",
+    JSON.stringify(dmIds),
+  )) {
+    const { dm, ...item } = row
+    if (!map.has(dm)) map.set(dm, [])
+    map.get(dm).push(item)
+  }
+  return map
+}
 export function summary(p, u) {
   const { orderId, payMode, refund, decision, ledgerSeq, accepted, ...safe } = p
   return {
@@ -156,9 +198,9 @@ export function summary(p, u) {
     owner: person(p.owner),
     tags: [...new Set(p.tags.split(',').filter(Boolean))],
     project: JSON.parse(p.project),
-    saved: !!one('select 1 from saves where post=? and user=?', p.id, u),
+    saved: !!u && !!one('select 1 from saves where post=? and user=?', p.id, u),
     preview: one(
-      "select id from files where post=? and event is null and mime='image/webp' limit 1",
+      "select id from files where post=? and event is null and dm is null and mime='image/webp' limit 1",
       p.id,
     )?.id,
     ...one(
@@ -166,6 +208,48 @@ export function summary(p, u) {
       p.id,
     ),
   }
+}
+export function summaries(posts, u) {
+  if (!posts.length) return []
+  const ids = JSON.stringify(posts.map((p) => p.id))
+  const owners = people(posts.map((p) => p.owner))
+  const saved = u
+    ? new Set(
+        all(
+          'select post from saves where user=? and post in (select value from json_each(?))',
+          u,
+          ids,
+        ).map((r) => r.post),
+      )
+    : new Set()
+  const previews = new Map(
+    all(
+      "select post,min(id) id from files where post in (select value from json_each(?)) and event is null and dm is null and mime='image/webp' group by post",
+      ids,
+    ).map((r) => [r.post, r.id]),
+  )
+  const counts = new Map(
+    all(
+      "select post,count(*) filter(where kind='submit') works,count(*) filter(where kind='comment') comments from events where post in (select value from json_each(?)) and redacted=0 group by post",
+      ids,
+    ).map((r) => [r.post, r]),
+  )
+  return posts.map((p) => {
+    const { orderId, payMode, refund, decision, ledgerSeq, accepted, ...safe } = p
+    const c = counts.get(p.id)
+    return {
+      ...safe,
+      mode: p.price ? p.mode : 'free',
+      links: linksOf(p),
+      owner: owners.get(p.owner),
+      tags: [...new Set(p.tags.split(',').filter(Boolean))],
+      project: JSON.parse(p.project),
+      saved: saved.has(p.id),
+      preview: previews.get(p.id),
+      works: c?.works || 0,
+      comments: c?.comments || 0,
+    }
+  })
 }
 // Invalidate once for any scoring input, including command line moderation in another process.
 exec(`create index if not exists manual_post_penalty on posts(owner) where hidden=1;

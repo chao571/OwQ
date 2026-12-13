@@ -380,3 +380,35 @@ test('open requests allow new rewards and links, freeze after recognition or clo
   await a(p + '/close', {})
   await a(p + '/edit', { links }, 409)
 })
+
+test('preview and OG card ETag 304 respects authorization, concurrent register avoids 500, offset capped', async () => {
+  const picture = readFileSync('server/lake.jpg')
+  const { id } = await a('posts', form({ ...draft, private: true }, [['priv.jpg', picture]]))
+  const fileId = (await a('posts/' + id)).files[0].id
+  const first = await a.request('preview/' + fileId)
+  assert.equal(first.status, 200)
+  const etag = first.headers.get('etag')
+  assert.ok(etag && first.headers.get('cache-control')?.includes('no-cache'))
+  const cached = await a.request('preview/' + fileId, undefined, { 'if-none-match': etag })
+  assert.equal(cached.status, 304)
+  const denied = await c.request('preview/' + fileId, undefined, { 'if-none-match': etag })
+  assert.equal(denied.status, 404)
+  const pub = (await a('posts', draft)).id
+  const card = await fetch(app.url + '/zh/post/' + pub + '.png')
+  assert.equal(card.status, 200)
+  const cardEtag = card.headers.get('etag')
+  assert.ok(cardEtag)
+  assert.equal(
+    (await fetch(app.url + '/zh/post/' + pub + '.png', { headers: { 'if-none-match': cardEtag } }))
+      .status,
+    304,
+  )
+  const [r1, r2] = await Promise.all([
+    client(app).request('auth/register', creds('RaceUser')),
+    client(app).request('auth/register', creds('RaceUser')),
+  ])
+  assert.deepEqual([r1.status, r2.status].sort(), [200, 409])
+  const inbox = await a('notifications')
+  assert.equal(typeof inbox.seen, 'number')
+  await a('posts?offset=100001', undefined, 400)
+})

@@ -115,23 +115,21 @@ export function oauth(app, limit) {
     const me = await gh(null, '/user', data.access_token)
     check(Number.isSafeInteger(me.id) && /^[a-z0-9-]+$/i.test(me.login))
     const gid = String(me.id)
-    let uid = one('select id from users where github=?', gid)?.id
-    if (flow.session) {
-      check(activeSession(req) && (!uid || uid === req.uid), 'Already linked or expired', 409)
-      uid = req.uid
-    } else if (!uid) {
-      let name = me.login.slice(0, 30)
-      if (name.length < 2 || one('select 1 from users where name=?', name))
-        name = name.slice(0, 20) + '_' + token().slice(0, 8)
-      uid = run('insert into users(name) values(?)', name).lastInsertRowid
-    }
-    run(
-      'update users set github=?,login=?,secret=? where id=?',
-      gid,
-      me.login,
-      encrypt(data.access_token),
-      uid,
-    )
+    const encrypted = encrypt(data.access_token)
+    const uid = atomic(() => {
+      let id = one('select id from users where github=?', gid)?.id
+      if (flow.session) {
+        check(activeSession(req) && (!id || id === req.uid), 'Already linked or expired', 409)
+        id = req.uid
+      } else if (!id) {
+        let name = me.login.slice(0, 30)
+        if (name.length < 2 || one('select 1 from users where name=?', name))
+          name = name.slice(0, 20) + '_' + token().slice(0, 8)
+        id = run('insert into users(name) values(?)', name).lastInsertRowid
+      }
+      run('update users set github=?,login=?,secret=? where id=?', gid, me.login, encrypted, id)
+      return id
+    })
     signIn(req, res, uid)
     res.redirect(flow.returnTo ? flow.returnTo + '#owq-auth=' + hash(state) : '/?github=' + hash(state))
   })
