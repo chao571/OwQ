@@ -31,30 +31,6 @@ export function useData(path) {
   }, [path, revision])
   return result.path === path ? result : {}
 }
-export function OwQ({ expression = 'idle', hero = false }) {
-  return (
-    <svg
-      className={hero ? 'owq-face hero-face' : 'owq-face'}
-      viewBox="0 0 168 72"
-      role={hero ? 'img' : undefined}
-      aria-label={hero ? 'OwQ' : undefined}
-      aria-hidden={!hero}
-      data-expression={expression}
-    >
-      <use className="rings" href="/mark.svg#frame" />
-      <use href="/mark.svg#mouth" />
-      <use href="/mark.svg#blush" />
-      <path
-        className="lids"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        d="M10 32q19 19 38 0m72 0q19 19 38 0"
-      />
-    </svg>
-  )
-}
-
 export function Status({ error }) {
   const { t } = useApp()
   return (

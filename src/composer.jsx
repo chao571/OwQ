@@ -13,7 +13,8 @@ import {
   Tags,
   Coins,
 } from 'lucide-react'
-import { OwQ, Avatar, Dialog, api, useApp, readFile } from './common'
+import { FaceSwitch } from './face'
+import { Avatar, Dialog, api, useApp, readFile } from './common'
 
 function autoTitle(text) {
   const first = text.split(/\n|(?<=[。！？])|(?<=[.!?])\s/, 1)[0].trim()
@@ -278,7 +279,7 @@ export function Composer({ input, visible }) {
         />
       )}
       <div className="intro">
-        <OwQ hero expression={expression} />
+        <FaceSwitch expression={expression} />
         <h1>{t('今天想一起做什么？', 'What can we do together?')}</h1>
       </div>
       <div

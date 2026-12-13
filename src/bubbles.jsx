@@ -58,7 +58,7 @@ export function Motion() {
       className="motion"
       aria-pressed={paused}
       onClick={toggle}
-      title={paused ? t('继续漂浮', 'Play animation') : t('暂停漂浮', 'Pause animation')}
+      title={paused ? t('继续动效', 'Play animations') : t('暂停动效', 'Pause animations')}
     >
       <Icon size={15} fill="currentColor" />
     </button>

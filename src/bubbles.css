@@ -11,8 +11,7 @@
   pointer-events: none;
   overflow: hidden;
 }
-.landing:has(.attachments:not(:empty), textarea:not(:placeholder-shown)) .bubbles,
-.shell:has(.landing .attachments:not(:empty), .landing textarea:not(:placeholder-shown)) .motion {
+.landing:has(.attachments:not(:empty), textarea:not(:placeholder-shown)) .bubbles {
   visibility: hidden;
   opacity: 0;
 }
@@ -46,9 +45,9 @@
   max-width: 100%;
   padding: 11px 18px;
   font-size: 14px;
-  color: #707078;
-  background: #fff;
-  border: 1px solid #e9e9ec;
+  color: var(--muted);
+  background: var(--paper);
+  box-shadow: var(--raised);
   border-radius: 24px;
 }
 .question span {
@@ -64,9 +63,7 @@
   width: 10px;
   height: 10px;
   background: inherit;
-  border: inherit;
-  border-top: 0;
-  border-left: 0;
+  box-shadow: 3px 3px 4px #6b80a61a;
   border-bottom-right-radius: 3px;
   transform: skewX(20deg) rotate(45deg);
 }
@@ -76,7 +73,9 @@
 }
 .float-slot:is(:hover, :focus-visible) .question {
   color: var(--brand);
-  border-color: #cfcef6;
+}
+.float-slot:active .question {
+  box-shadow: var(--inset);
 }
 .motion {
   position: absolute;
@@ -84,14 +83,13 @@
   bottom: 13px;
   height: 40px;
   width: 40px;
-  color: #8c8c94;
+  color: #69748a;
 }
 .motion:hover {
   color: var(--brand);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .bubbles,
-  .motion {
+  .bubbles {
     transition:
       opacity 0.16s,
       visibility 0.16s;
@@ -108,7 +106,7 @@
     animation: drift 5s ease-in-out infinite alternate;
     transition:
       color 0.2s,
-      border-color 0.2s;
+      box-shadow 0.12s;
   }
   .slot-1 .question,
   .slot-2 .question {
@@ -194,8 +192,7 @@
   }
 }
 @media (max-height: 590px) {
-  .bubbles,
-  .motion {
+  .bubbles {
     display: none;
   }
   .landing:not([hidden]) {

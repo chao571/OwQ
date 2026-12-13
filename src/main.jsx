@@ -21,8 +21,8 @@ import {
   Compass,
   PanelsTopLeft,
 } from 'lucide-react'
+import { OwQ } from './face'
 import {
-  OwQ,
   Context,
   RequestBody,
   api,

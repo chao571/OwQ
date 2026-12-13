@@ -5,10 +5,9 @@
   font-weight: 500;
 }
 :root {
-  --brand: #4945e9;
-  --brand-soft: #efefff;
-  --control: #494951;
-  --soft: #f2f2f2;
+  --brand: #554fe9;
+  --control: #434e65;
+  --soft: #e1e7f1;
 }
 .shell {
   display: flex;
@@ -74,7 +73,7 @@
   gap: 22px;
   padding: 18px 0 25px;
   font-size: 12px;
-  color: #757577;
+  color: var(--muted);
   margin: 0;
 }
 .foot button {
@@ -104,10 +103,53 @@
   height: auto;
   color: var(--brand);
 }
-.hero-face {
-  width: 152px;
+.face-switch {
+  display: block;
   margin: 0 auto 21px;
+  border-radius: 16px;
+  touch-action: manipulation;
 }
+.hero-face {
+  width: 160px;
+  overflow: visible;
+  filter: drop-shadow(-2px -3px 2px white) drop-shadow(3px 4px 2.5px #4253824a);
+}
+.hero-face .features {
+  filter: url(#owq-relief);
+}
+.face-switch:active .hero-face {
+  transform: translateY(2px) scale(0.97);
+  filter: drop-shadow(1px 1px 1px #42538254);
+}
+.shell:has(.landing:not([hidden]) [data-look='curious']) {
+  --brand: #067567;
+}
+.shell:has(.landing:not([hidden]) [data-look='smile']) {
+  --brand: #bb335b;
+}
+.shell:has(.landing:not([hidden]) [data-look='wink']) {
+  --brand: #30313b;
+}
+.shell {
+  --brand-soft: color-mix(in srgb, var(--brand) 9%, white);
+  --brand-hover: color-mix(in srgb, var(--brand) 83%, black);
+}
+.owq-face .mouth {
+  transform-origin: 84px 42px;
+}
+.owq-face[data-look='curious'] .mouth {
+  transform: translateY(-3px) scale(0.78);
+}
+.owq-face[data-look='smile'] .mouth {
+  transform: translateY(3px) scale(1.1, 1.17);
+}
+.owq-face[data-look='wink'] .mouth {
+  transform: rotate(-8deg);
+}
+.owq-face[data-look='wink'] .blush {
+  display: none;
+}
+
 .owq-face .lids {
   opacity: 0;
   stroke-width: 7.5px;
@@ -129,6 +171,65 @@
   opacity: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero-face {
+    transition:
+      transform 0.12s ease-out,
+      filter 0.12s ease-out;
+  }
+  @keyframes owq-bounce {
+    0% {
+      transform: scale(0.87, 0.8);
+    }
+    50% {
+      transform: translateY(-3px) scale(0.98, 1.04);
+    }
+    76% {
+      transform: scale(1.02, 0.96);
+    }
+  }
+  @keyframes owq-blink {
+    0%,
+    60%,
+    64%,
+    100% {
+      scale: 1 1;
+    }
+    62% {
+      scale: 1 0.12;
+    }
+  }
+  @keyframes owq-nod {
+    35% {
+      transform: translateY(3px) rotate(3deg);
+    }
+    70% {
+      transform: translateY(-1px) rotate(-1deg);
+    }
+  }
+  .hero-face .features {
+    transform-origin: 84px 38px;
+    animation: owq-bounce 0.38s ease-out;
+  }
+  .hero-face[data-expression='idle']:not([data-look='smile']) .rings {
+    animation: owq-blink 6.4s ease-in-out infinite;
+  }
+  .hero-face[data-expression='writing'] .features {
+    animation: owq-nod 0.36s ease-in-out;
+  }
+  .hero-face[data-expression='attentive'] .features {
+    animation: owq-bounce 0.42s ease-out;
+  }
+  .hero-face[data-expression='private'] .features {
+    animation: none;
+  }
+  .shell:has(.motion[aria-pressed='true']) .hero-face,
+  .shell:has(.motion[aria-pressed='true']) .hero-face * {
+    animation: none;
+    transition: none;
+  }
+  .shell:has(dialog[open]) .hero-face .rings {
+    animation-play-state: paused;
+  }
   .owq-face .rings {
     transition:
       transform 0.19s ease-out,
@@ -159,22 +260,17 @@ html[lang='en'] .intro h1 {
   position: relative;
   width: 100%;
   padding: 19px 14px 13px;
-  border: 1px solid #dedee4;
+  border: 1px solid transparent;
+  border-radius: 28px;
+  background: var(--paper);
   box-shadow:
-    0 1px 2px #14183504,
-    0 3px 6px #14183504,
-    0 12px 28px -10px #14183510;
-  border-radius: 24px;
-  background: #fff;
-  transition:
-    box-shadow 0.2s,
-    border-color 0.2s;
+    inset 5px 6px 13px #7185ae36,
+    inset -6px -6px 13px white,
+    1px 2px 2px #ffffffc9;
+  transition: border-color 0.2s;
 }
 .composer:focus-within {
-  border-color: #a5a3ed;
-  box-shadow:
-    0 0 0 3px #4945e90a,
-    0 10px 32px -10px #14183517;
+  border-color: color-mix(in srgb, var(--brand) 66%, white);
 }
 .composer > textarea {
   display: block;
@@ -192,7 +288,7 @@ html[lang='en'] .intro h1 {
   background: none;
 }
 .composer > textarea::placeholder {
-  color: #78787b;
+  color: var(--muted);
 }
 .actions {
   gap: 9px;
@@ -201,7 +297,7 @@ html[lang='en'] .intro h1 {
 .actions > button,
 .actions > .dropdown > button {
   height: 36px;
-  color: #464648;
+  color: var(--control);
   font-size: 14px;
   border-radius: 20px;
   padding: 0 10px;
@@ -210,12 +306,13 @@ html[lang='en'] .intro h1 {
 .actions .dropdown .add {
   width: 36px;
   padding: 0;
-  border: 1px solid var(--line);
   color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--raised);
 }
 .actions .dropdown .visibility {
   padding: 0 6px;
-  color: #626265;
+  color: var(--muted);
 }
 .actions button:hover,
 .actions button[aria-expanded='true'],
@@ -229,8 +326,6 @@ html[lang='en'] .intro h1 {
 .actions .send {
   width: 40px;
   height: 40px;
-  background: var(--brand);
-  color: white;
   padding: 0;
   transition:
     transform 0.18s,
@@ -241,7 +336,6 @@ html[lang='en'] .intro h1 {
 }
 .actions .send:hover {
   transform: translateY(-1px);
-  background: #3632c7;
   color: #fff;
 }
 .actions .send:active {
@@ -257,7 +351,7 @@ html[lang='en'] .intro h1 {
   margin-top: 24px;
   font-size: 14px;
   line-height: 24px;
-  color: #6b6b6e;
+  color: var(--muted);
 }
 .audience,
 .portraits {
@@ -316,7 +410,11 @@ html[lang='en'] .intro h1 {
 }
 .menu {
   color: #353532;
-  box-shadow: 0 5px 30px #29251614;
+  background: var(--paper);
+  border-color: #ffffffb3;
+  box-shadow:
+    5px 9px 22px #46567b38,
+    -3px -3px 8px #ffffffb5;
 }
 .landing > small {
   margin-top: 6px;
@@ -352,12 +450,10 @@ html[lang='en'] .intro h1 {
 .browse .search {
   flex: 1;
   min-width: 200px;
-  background: white;
+  background: var(--paper);
   margin: 0;
-  border-color: var(--line);
-}
-.browse .search:focus-within {
-  outline-color: #b2b0f4;
+  border-color: transparent;
+  box-shadow: var(--inset);
 }
 .directory .card {
   background: none;
@@ -379,14 +475,37 @@ html[lang='en'] .intro h1 {
   background: var(--brand);
   height: 2px;
 }
-.primary {
-  background: var(--brand);
+.primary,
+.actions .send {
+  background: linear-gradient(145deg, #ffffff30, transparent 58%, #18124f22), var(--brand);
   color: white;
-  border-radius: 20px;
-  box-shadow: none;
+  box-shadow:
+    -3px -3px 7px white,
+    4px 5px 9px #3b4a873d,
+    inset 1px 1px 2px #ffffff80,
+    inset -1px -2px 3px #18124f38;
 }
-.primary:hover {
-  background: #3632c7;
+.primary {
+  border-radius: 20px;
+}
+.primary:hover,
+.actions .send:hover {
+  background-color: var(--brand-hover);
+}
+.primary:active,
+.actions .send:active {
+  box-shadow:
+    inset 3px 4px 7px #1e164c75,
+    inset -2px -2px 4px #ffffff52;
+}
+.outline {
+  background: var(--paper);
+  box-shadow: var(--raised);
+  border-color: transparent;
+}
+.outline:active,
+.actions .dropdown .add:is(:active, [aria-expanded='true']) {
+  box-shadow: var(--inset);
 }
 .outline:hover {
   border-color: #aaa9a2;
@@ -400,7 +519,7 @@ dialog::backdrop {
 .hint,
 .box,
 .reward.free {
-  background: #f1f1f0;
+  background: #e3e9f3;
   color: #555557;
 }
 .reward:not(.free) {
@@ -493,8 +612,9 @@ dialog::backdrop {
     margin-top: 19px;
   }
   .hero-face {
-    width: 126px;
-    height: auto;
+    width: 136px;
+  }
+  .face-switch {
     margin-bottom: 16px;
   }
 
@@ -557,6 +677,8 @@ dialog::backdrop {
   }
   .hero-face {
     width: 102px;
+  }
+  .face-switch {
     margin-bottom: 12px;
   }
   .intro h1 {
@@ -578,6 +700,8 @@ dialog::backdrop {
 @media (max-height: 500px) {
   .hero-face {
     width: 84px;
+  }
+  .face-switch {
     margin-bottom: 8px;
   }
   .landing:not([hidden]) {
@@ -606,7 +730,7 @@ button:focus-visible {
 .card .tags .tag {
   background: none;
   padding: 0 3px 0 0;
-  color: #726f66;
+  color: var(--muted);
 }
 .card .tags .tag:before {
   content: '#';
@@ -627,11 +751,24 @@ button:focus-visible {
   margin-top: 13px;
 }
 dialog {
-  background: #fff;
-  box-shadow: 0 25px 95px #271f1533;
+  background: var(--paper);
+  box-shadow:
+    0 25px 95px #253b6140,
+    inset 1px 1px 1px white;
 }
 .dialogHead {
-  background: #fff;
+  background: var(--paper);
+}
+.content input:not([type='checkbox']),
+.content textarea,
+.content select {
+  background: var(--paper);
+  border-color: transparent;
+  box-shadow: var(--inset);
+}
+.content :is(input, textarea, select):focus,
+.browse .search:focus-within {
+  outline-color: var(--brand);
 }
 .menu button.on,
 .save.active,
@@ -702,4 +839,28 @@ dialog {
 }
 .box .row button:not(.primary, .subtle) {
   min-height: 36px;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .hero-face,
+  .hero-face .features {
+    filter: none;
+  }
+  .composer,
+  .question,
+  .actions .dropdown .add,
+  .actions .send,
+  .primary,
+  .outline,
+  .browse .search,
+  .content :is(input, select, textarea) {
+    outline: 1px solid currentColor;
+  }
+  .composer:focus-within,
+  .browse .search:focus-within,
+  .content :is(input, select, textarea):focus,
+  .shell button:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+  }
 }

@@ -45,18 +45,53 @@ try {
     await a.evaluate(
       (svg) => {
         const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
-        return [...doc.querySelectorAll('circle,ellipse')].map((el) => [
-          el.getAttribute('r'),
-          el.parentNode.getAttribute('fill'),
-        ])
+        return ['frame', 'curious', 'smile', 'wink'].map((id) =>
+          [...doc.getElementById(id).querySelectorAll('circle,ellipse')].map((el) => [
+            el.getAttribute('r'),
+            el.getAttribute('fill') || el.parentNode.getAttribute('fill'),
+          ]),
+        )
       },
       await mark.text(),
     ),
     [
-      ['22.5', 'white'],
-      ['22.5', 'white'],
+      [
+        ['22.5', 'white'],
+        ['22.5', 'white'],
+      ],
+      [
+        ['16', 'white'],
+        ['24', 'white'],
+      ],
+      [],
+      [['22.5', 'white']],
     ],
   )
+  const changeFace = a.getByRole('button', { name: /切换表情/ })
+  const animations = (page) =>
+    page
+      .locator('.hero-face')
+      .evaluate((el) => el.getAnimations({ subtree: true }).map((a) => a.animationName))
+  assert.ok((await animations(a)).includes('owq-blink'))
+  for (const [look, key] of [
+    ['curious', 'Enter'],
+    ['smile', 'Space'],
+    ['wink', null],
+  ]) {
+    if (key) await changeFace.press(key)
+    else await changeFace.click()
+    await a.locator('.hero-face[data-look="' + look + '"]').waitFor()
+    assert.equal(await face.locator('.rings').getAttribute('href'), '/mark.svg#' + look)
+    assert.ok(await face.locator('.rings').evaluate((el) => el.getBBox().width > 120))
+  }
+  await a.reload()
+  await a.locator('.hero-face[data-look="wink"]').waitFor()
+  await changeFace.click()
+  await a.locator('.hero-face[data-look="frame"]').waitFor()
+  await a.emulateMedia({ forcedColors: 'active' })
+  assert.equal(await a.locator('.composer').evaluate((el) => getComputedStyle(el).outlineStyle), 'solid')
+  assert.equal(await face.locator('.features').evaluate((el) => getComputedStyle(el).filter), 'none')
+  await a.emulateMedia({ forcedColors: 'none' })
   await a.keyboard.press('/')
   assert.ok(await draft.evaluate((el) => el === document.activeElement))
   assert.equal(await face.getAttribute('data-expression'), 'writing')
@@ -201,6 +236,10 @@ try {
     .waitFor()
   assert.equal(await b.locator('.audience .avatar').count(), 0)
   await b.locator('.composer textarea').fill('私有附件测试')
+  await b.locator('.face-switch').click()
+  assert.equal(await b.locator('.composer textarea').inputValue(), '私有附件测试')
+  assert.equal(await b.locator('.hero-face').getAttribute('data-look'), 'curious')
+  assert.deepEqual(await animations(b), [])
   assert.equal(await b.locator('.hero-face').getAttribute('data-expression'), 'private')
   assert.equal(await b.locator('.hero-face .rings').evaluate((el) => getComputedStyle(el).opacity), '0')
   assert.equal(await b.locator('.hero-face .lids').evaluate((el) => getComputedStyle(el).opacity), '1')
@@ -280,9 +319,13 @@ try {
         .evaluate((el) => getComputedStyle(el).animationPlayState),
       'paused',
     )
+    await guest.locator('.face-switch').tap()
+    await guest.locator('.hero-face[data-look="curious"]').waitFor()
+    assert.deepEqual(await animations(guest), [])
     await guest.locator('button.slot-0').click()
     assert.equal(await text.inputValue(), '帮我画一张旅行海报')
     await guest.locator('.slot-0').waitFor({ state: 'hidden' })
+    assert.ok(await guest.locator('.motion').isVisible())
     await text.fill('')
     await guest.locator('.slot-0').waitFor()
 
