@@ -33,6 +33,7 @@ export function database(name) {
     return statements.get(q)
   }
   return {
+    close: () => db.close(),
     exec: (sql) => db.exec(sql),
     one: (q, ...v) => statement(q).get(...v),
     all: (q, ...v) => statement(q).all(...v),
@@ -62,5 +63,6 @@ export function errors(e, req, res, next) {
   res.status(500).json({ error: 'Service error / 服务暂不可用' })
 }
 export const sandbox = env.PAY_MODE === 'sandbox'
-check(sandbox || env.PAY_MODE === 'shkeeper-test', 'Choose sandbox or shkeeper-test')
-check(env.PAY_SECRET?.length >= 32, 'Set PAY_SECRET to a random secret (32+ characters)')
+export const payEnabled = sandbox || env.PAY_MODE === 'shkeeper-test'
+check(!env.PAY_MODE || payEnabled, 'Only sandbox or shkeeper-test is allowed')
+if (payEnabled) check(env.PAY_SECRET?.length >= 32, 'Set a random PAY_SECRET of at least 32 characters')

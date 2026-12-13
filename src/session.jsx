@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useApp, api, Git } from './common'
+import { useApp, api, Git, Avatar } from './common'
 export const freshKey = () => crypto.getRandomValues(new Uint32Array(4)).join('-')
 export function read(key) {
   try {
@@ -132,9 +132,75 @@ export function Preferences() {
       className="flow compact"
       onSubmit={(e) => {
         e.preventDefault()
-        run(() => api('settings', { email, webhook, alerts }), t('提醒已保存', 'Saved'))
+        run(
+          () =>
+            api('settings', {
+              email,
+              webhook,
+              alerts,
+              avatar: data.avatar,
+              bio: data.bio,
+              contact: data.contact,
+              tools: data.tools
+                .split(/[,，]/)
+                .map((x) => x.trim())
+                .filter(Boolean),
+              links: data.links.filter(Boolean),
+            }),
+          t('设置已保存', 'Saved'),
+        )
       }}
     >
+      <h3>{t('个人资料', 'Profile')}</h3>
+      <label>
+        {t('简介', 'Bio')}
+        <textarea
+          rows={2}
+          maxLength={400}
+          value={data.bio}
+          onChange={(e) => set({ ...data, bio: e.target.value })}
+        />
+      </label>
+      <label>
+        {t('常用工具，用逗号分隔', 'Tools, comma separated')}
+        <input value={data.tools} onChange={(e) => set({ ...data, tools: e.target.value })} />
+      </label>
+      <details>
+        <summary>{t('头像、公开链接与联系方式', 'Avatar, public links and contact')}</summary>
+        <div className="flow compact">
+          <div className="wrap avatars">
+            {Array.from({ length: 22 }, (_, i) => i - 6).map((avatar) => (
+              <button
+                type="button"
+                key={avatar}
+                aria-label={t('头像', 'Avatar') + ' ' + avatar}
+                aria-pressed={data.avatar === avatar}
+                onClick={() => set({ ...data, avatar })}
+              >
+                <Avatar user={{ ...data, avatar }} />
+              </button>
+            ))}
+          </div>
+          <label>
+            {t('公开链接，每行一条，最多三条', 'Public links, up to three, one per line')}
+            <textarea
+              value={data.links.join('\n')}
+              onChange={(e) => set({ ...data, links: e.target.value.split('\n') })}
+            />
+          </label>
+          <label>
+            {t(
+              '联系方式，仅向采纳你非托管成果的发布者展示',
+              'Contact for hosts who accept your non-escrow work',
+            )}
+            <input
+              maxLength={400}
+              value={data.contact}
+              onChange={(e) => set({ ...data, contact: e.target.value })}
+            />
+          </label>
+        </div>
+      </details>
       <h3>{t('站外提醒', 'External notifications')}</h3>
       <label>
         {t('邮箱', 'Email')}
@@ -160,6 +226,7 @@ export function Preferences() {
           ['comment', '新回复', 'Replies'],
           ['accept', '被采纳', 'Accepted'],
           ['mention', '@ 提及', 'Mentions'],
+          ['dm', '私聊', 'Messages'],
         ].map(([id, zh, en]) => (
           <label className="check" key={id}>
             <input
@@ -176,7 +243,7 @@ export function Preferences() {
           </label>
         ))}
       </div>
-      <button className="outline end">{t('保存提醒', 'Save notifications')}</button>
+      <button className="outline end">{t('保存设置', 'Save settings')}</button>
     </form>
   )
 }

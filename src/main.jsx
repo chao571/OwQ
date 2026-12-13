@@ -1,3 +1,4 @@
+import { Messages } from './messages'
 import { Gallery, Work, Transparency } from './community'
 import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
@@ -169,7 +170,8 @@ function App({ returned }) {
     pending = useRef(false),
     input = useRef(),
     draft = useRef()
-  const [view, id] = route.split('/')
+  const [page, id] = route.split('/')
+  const view = { settings: 'account', about: 'help', notifications: 'inbox' }[page] || page
   const refresh = () => revise((n) => n + 1)
   const go = (path, replace = false) => {
     open('')
@@ -280,14 +282,17 @@ function App({ returned }) {
     if (!personal) return
     const source = new EventSource('/api/stream')
     source.addEventListener('notice', notice)
+    const messages = () => (view === 'messages' ? refresh() : notice())
+    source.addEventListener('dm', messages)
+    source.addEventListener('read', messages)
     source.addEventListener('revoked', () => {
       source.close()
       refresh()
     })
     // Reconcile after a network break and when leaving a request.
-    source.addEventListener('ready', notice)
+    source.addEventListener('ready', messages)
     return () => source.close()
-  }, [personal, home?.me?.id])
+  }, [personal, home?.me?.id, view])
   function navigate(key) {
     if (['mine', 'saved'].includes(key) && !auth(() => go(key))) return
     search('')
@@ -303,7 +308,7 @@ function App({ returned }) {
     preferences.noDemo = '1'
     try {
       for (const key of Object.keys(sessionStorage))
-        if (key.startsWith('owq:thread:')) sessionStorage.removeItem(key)
+        if (key.startsWith('owq:thread:') || key.startsWith('owq:dm:')) sessionStorage.removeItem(key)
     } catch {}
     await api('auth/logout', {})
     location.replace('/')
@@ -337,6 +342,7 @@ function App({ returned }) {
     )
   const { me, inbox, demo } = home
   const panels = {
+    messages: me ? <Messages key={me.id} id={id} /> : <Login done={refresh} dismiss={close} />,
     invite: <Invite id={id} />,
     gallery: (
       <Page wide title={t('成果展厅', 'Showcase')}>
@@ -411,6 +417,17 @@ function App({ returned }) {
             ))}
           </nav>
           <div className="tools row end">
+            {me && (
+              <a
+                className="ico bell messages-link"
+                aria-label={t('私聊', 'Messages')}
+                title={t('私聊', 'Messages')}
+                href="/messages"
+              >
+                <MessageCircle size={19} />
+                {home.dmUnread > 0 && <i />}
+              </a>
+            )}
             {me && (
               <button
                 className="ico bell"

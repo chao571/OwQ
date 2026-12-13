@@ -7,7 +7,7 @@ export function allocation(input, total) {
       z
         .object({
           id: z.number().int().positive(),
-          cents: z.number().int().positive().max(10000000),
+          cents: z.number().int().positive().max(total),
         })
         .strict(),
     )

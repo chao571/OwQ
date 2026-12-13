@@ -37,9 +37,11 @@ export function Files({ files, setFiles }) {
   ))
 }
 
-export function Picture({ file }) {
+export function Picture({ file: result, original }) {
   const { t } = useApp(),
     [open, set] = React.useState(false)
+  const [before, compare] = React.useState(false)
+  const file = before && original ? original : result
   const ref = React.useRef()
   const src = '/api/preview/' + file.id
   React.useEffect(() => {
@@ -55,6 +57,16 @@ export function Picture({ file }) {
   }, [open])
   return (
     <>
+      {original && (
+        <button
+          type="button"
+          className="link compare"
+          aria-pressed={before}
+          onClick={() => compare(!before)}
+        >
+          {before ? t('查看成果', 'Show result') : t('对比原图', 'Show original')}
+        </button>
+      )}
       <button ref={ref} className="picture" onClick={() => set(true)}>
         <img src={src} loading="lazy" alt={file.name} />
       </button>

@@ -138,6 +138,7 @@ export async function assist(post, action, data, language, { user, validate, val
       selector
     : base + '/chat/completions'
   const goal = {
+    tags: 'Return only 1-3 short topical tags in the original language, comma-separated. No hashtags.',
     classify:
       'Classify the request, compare with peers and assess spam risk. Return only JSON {"tags":["short topic"],"risk":"low" or "review","related":peer id or null,"duplicate":boolean}.',
     polish:
@@ -156,7 +157,7 @@ export async function assist(post, action, data, language, { user, validate, val
       ? clef(data)
       : {
           model,
-          max_tokens: low ? 180 : 650,
+          max_tokens: action === 'tags' ? 60 : low ? 180 : 650,
           messages: [
             {
               role: 'system',

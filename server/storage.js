@@ -3,24 +3,29 @@ import sharp from 'sharp'
 import { AwsClient } from 'aws4fetch'
 import { all, run } from './store.js'
 import { env, check, token, hash } from './common.js'
-export const external = !!env.S3_BUCKET_URL
+const r2 = !!(env.R2_ENDPOINT || env.R2_BUCKET || env.R2_ACCESS_KEY_ID || env.R2_SECRET_ACCESS_KEY)
+const bucket = r2
+  ? env.R2_ENDPOINT?.replace(/\/$/, '') + '/' + env.R2_BUCKET
+  : env.S3_BUCKET_URL?.replace(/\/$/, '')
+const accessKeyId = r2 ? env.R2_ACCESS_KEY_ID : env.S3_KEY
+const secretAccessKey = r2 ? env.R2_SECRET_ACCESS_KEY : env.S3_SECRET
+const region = r2 ? 'auto' : env.S3_REGION
+export const external = r2 || !!(bucket || env.S3_KEY || env.S3_SECRET)
 if (external)
   check(
-    /^https:\/\//.test(env.S3_BUCKET_URL) && env.S3_KEY && env.S3_SECRET && env.S3_REGION,
-    'Missing private S3 configuration',
+    /^https:\/\//.test(bucket) &&
+      accessKeyId &&
+      secretAccessKey &&
+      region &&
+      (!r2 ||
+        (/^[a-z0-9-]{3,63}$/.test(env.R2_BUCKET || '') && new URL(env.R2_ENDPOINT).pathname === '/')),
+    'Incomplete private object storage configuration',
   )
 const client =
-  external &&
-  new AwsClient({
-    accessKeyId: env.S3_KEY,
-    secretAccessKey: env.S3_SECRET,
-    region: env.S3_REGION,
-    service: 's3',
-    retries: 1,
-  })
+  external && new AwsClient({ accessKeyId, secretAccessKey, region, service: 's3', retries: 1 })
 async function request(key, body, method = body ? 'PUT' : 'GET') {
   check(client, 'Storage disabled', 503)
-  const r = await client.fetch(env.S3_BUCKET_URL + '/owq/' + key, {
+  const r = await client.fetch(bucket + '/owq/' + key, {
     method,
     body,
     redirect: 'error',
@@ -36,13 +41,14 @@ export async function upload(f, preview = false) {
   let thumb = null
   // Pasted screenshots often have no extension. Only pass known raster signatures to sharp.
   const raster =
+    ['GIF87a', 'GIF89a'].includes(data.toString('latin1', 0, 6)) ||
     data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ||
     (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) ||
     (data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP')
   if (preview && raster) {
     try {
       const image = sharp(data, { limitInputPixels: 12000000 })
-      if (['png', 'jpeg', 'webp'].includes((await image.metadata()).format))
+      if (['png', 'jpeg', 'webp', 'gif'].includes((await image.metadata()).format))
         thumb = await image
           .rotate()
           .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
@@ -147,6 +153,7 @@ export function multipart(req, res, next) {
         'Invalid attachment size',
         413,
       )
+      if (req.body.payload === undefined) req.body.payload = '{}'
       check(typeof req.body.payload === 'string')
       const payload = JSON.parse(req.body.payload)
       check(payload && typeof payload === 'object' && !Array.isArray(payload))
@@ -156,4 +163,59 @@ export function multipart(req, res, next) {
       next(e)
     }
   })
+}
+
+const MiB = 1048576
+export async function prepare(name, data) {
+  check(name.length <= 150 && !/[/\\\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(name), 'Bad filename')
+  check(data.length > 0 && data.length <= 2 * MiB, '2 MiB per image', 413)
+  const format =
+    data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
+      ? 'png'
+      : data.subarray(0, 3).toString('hex') === 'ffd8ff'
+        ? 'jpeg'
+        : ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('latin1'))
+          ? 'gif'
+          : data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
+            ? 'webp'
+            : null
+  check(format, 'Screenshots only / 仅支持 PNG、JPEG、WebP、GIF 图片')
+  let bytes
+  try {
+    const img = sharp(data, { limitInputPixels: 20000000, failOn: 'warning' })
+    const m = await img.metadata()
+    check(m.format === format && m.width * m.height <= 20000000 && m.width <= 12000 && m.height <= 12000)
+    bytes = await img
+      .rotate()
+      .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 88 })
+      .toBuffer()
+  } catch {
+    check(false, 'Invalid or oversized image / 图片无效或像素超限')
+  }
+  check(bytes.length <= 2 * MiB, 'Converted image exceeds 2 MiB', 413)
+  return {
+    name: (name.replace(/\.[^.]+$/, '') || 'screenshot') + '.webp',
+    data: bytes,
+    mime: 'image/webp',
+    thumb: null,
+    bytes: bytes.length,
+    digest: hash(bytes),
+    key: null,
+  }
+}
+export async function screenshots(req) {
+  check((req.files?.length || 0) <= 4, 'Maximum 4 screenshots', 413)
+  const list = []
+  for (const f of req.files || []) {
+    const item = await prepare(f.originalname, f.buffer)
+    if (external) {
+      item.key = token()
+      run('insert into pending_objects values(?,?)', item.key, Date.now())
+      await request(item.key, item.data)
+      item.data = item.thumb = null
+    }
+    list.push(item)
+  }
+  return list
 }

@@ -1,10 +1,11 @@
+import { linksOf, pullSnapshot, summaries } from './store.js'
 import { z } from 'zod'
 import { usage } from './models.js'
 import { search, sourcesFor } from './discovery.js'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { one, all, person, visible } from './store.js'
-import { env, check, sandbox } from './common.js'
+import { env, check, sandbox, payEnabled, hash } from './common.js'
 
 let version = 0,
   loading,
@@ -16,6 +17,7 @@ export function invalidateFunds() {
   loading = null
 }
 async function ledger() {
+  if (!payEnabled) return null
   if (Date.now() < expires) return latest
   if (!loading) {
     const current = version
@@ -141,7 +143,7 @@ const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT 
   '',
 )
 check(/^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'Set an absolute public origin')
-const works = `select (select id from files where event=e.id and thumb is not null) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
+const works = `select (select id from files where event=e.id and (thumb is not null or mime='image/webp')) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
 function content(kind, id, en) {
   if (kind === 'post') {
     const p = one('select * from posts where hidden=0 and id=? and private=0', id)
@@ -234,18 +236,26 @@ export function publicPages(app) {
     })
     res.json({ sandbox, asOf: snapshot.asOf, items, next: rows.length > 100 ? items.at(-1).post : null })
   })
-  app.get('/api/preview/:id', (req, res) => {
-    const f = one(
-      'select f.post,thumb from files f left join events e on f.event=e.id where f.id=? and (f.event is null or e.redacted=0)',
-      req.params.id,
-    )
-    check(f?.thumb && visible(f.post, req.uid), 'Not found', 404)
-    res.type('webp').end(f.thumb)
-  })
   app.get('/api/gallery', (req, res) => {
-    const offset = offsetSchema.parse(req.query.offset)
+    const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset)
     const filters = [],
       args = []
+    if (req.query.tag) {
+      filters.push("instr(','||fold(p.tags)||',',','||fold(?)||',')>0")
+      args.push(
+        z
+          .string()
+          .max(40)
+          .regex(/^[^,，\x00]+$/)
+          .parse(req.query.tag),
+      )
+    }
+    for (const [key, sql] of [
+      ['hasPR', 'e.pr is not null'],
+      ['hasLinks', "(e.link!='' or json_array_length(e.links)>0)"],
+    ])
+      if (req.query[key] !== undefined)
+        filters.push('(' + sql + ')=' + z.enum(['0', '1']).parse(req.query[key]))
     search(z.string().max(120).default('').parse(req.query.q), filters, args, true)
     if (req.query.stage) {
       filters.push('e.stage=?')
@@ -270,15 +280,35 @@ export function publicPages(app) {
   app.get('/api/work/:id', (req, res) => {
     const item = one(works + ' and e.id=?', req.params.id)
     check(item, 'Not found', 404)
+    const info = one(
+      'select e.link,e.links,e.pr,p.owner,p.orderId,r.thanked,r.received,u.contact,u.links as profileLinks from events e join posts p on p.id=e.post join users u on u.id=e.user left join recognition r on r.event=e.id where e.id=?',
+      item.id,
+    )
+    const share = item.recognized && !info.orderId
     res.json({
+      request: summaries([visible(item.post, 0)], req.uid)[0],
+      versions: info.pr
+        ? all('select sha,state,ci,at from pr_history where event=? order by at desc limit 50', item.id)
+        : [],
       ...item,
+      links: linksOf(info),
+      link: info.link,
+      pr: pullSnapshot(info.pr),
+      thanked: info.thanked,
+      received: info.received,
+      ...(share
+        ? {
+            tipLinks: JSON.parse(info.profileLinks),
+            ...([info.owner, item.user].includes(req.uid) ? { contact: info.contact } : {}),
+          }
+        : {}),
       knowledge: JSON.parse(item.knowledge),
       sources: sourcesFor(item.id),
       derived: all(
         `select e.id,e.post,e.user,e.stage from sources s join events e on e.id=s.event join posts p on p.id=e.post where s.source=? and e.redacted=0 and p.private=0 and p.hidden=0 order by e.id desc limit 50`,
         item.id,
       ),
-      files: all('select id,name,digest,bytes from files where event=?', item.id),
+      files: all('select id,name,digest,bytes,mime from files where dm is null and event=?', item.id),
     })
   })
   app.get('/robots.txt', (req, res) =>
@@ -325,14 +355,15 @@ export function publicPages(app) {
         '</urlset>',
     )
   })
-  app.get('/:lang/:kind/:id', async (req, res, next) => {
-    const { lang, kind } = req.params
+  app.get(['/:lang/:kind/:id', '/:kind/:id'], async (req, res, next) => {
+    const { lang = 'zh', kind } = req.params
     if (!['en', 'zh'].includes(lang) || !['post', 'work', 'user'].includes(kind)) return next()
     const image = req.params.id.endsWith('.png')
     const raw = req.params.id.replace(/\.png$/, '')
     if (!/^[1-9]\d{0,14}$/.test(raw)) return res.sendStatus(404)
     const en = lang === 'en',
       page = content(kind, Number(raw), en)
+    if (!page && !image && !req.params.lang) return next()
     check(page, 'Not found', 404)
     const route = kind + '/' + raw,
       url = origin + '/' + lang + '/' + route
@@ -341,7 +372,13 @@ export function publicPages(app) {
     if (image) {
       const key = url + '|' + page.title
       res.type('png').set('Cache-Control', cache)
-      if (cards.has(key)) return res.send(cards.get(key))
+      const sendCard = (png) => {
+        const tag = '"' + hash(png) + '"'
+        res.set('ETag', tag)
+        if (req.get('If-None-Match') === tag) return res.status(304).end()
+        return res.send(png)
+      }
+      if (cards.has(key)) return sendCard(cards.get(key))
       // Keep short titles on one line and balance longer titles around a word break.
       const letters = Array.from(page.title)
       if (letters.length > 38) letters.splice(37, Infinity, '…')
@@ -381,7 +418,7 @@ export function publicPages(app) {
       check(content(kind, Number(raw), en)?.title === page.title, 'Not found', 404)
       if (cards.size >= 64) cards.delete(cards.keys().next().value)
       cards.set(key, png)
-      return res.send(png)
+      return sendCard(png)
     }
     const sourceLang = /[\u4e00-\u9fff]/u.test(page.body)
       ? 'zh'

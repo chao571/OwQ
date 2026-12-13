@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useApp, Person } from './common'
 
-export const dollars = (cents) => '$' + (cents / 100).toFixed(cents % 100 ? 2 : 0)
+export const dollars = (cents, currency) =>
+  (currency === 'CNY' ? '¥' : '$') + (cents / 100).toFixed(cents % 100 ? 2 : 0)
 
 export function AwardPlan({ p, act }) {
   const { t, run, busy } = useApp()
@@ -19,7 +20,7 @@ export function AwardPlan({ p, act }) {
   function confirmPlan(e) {
     e.preventDefault()
     const summary = parts
-      .map((x) => '#' + x.id + ' ' + x.user.name + ' · ' + dollars(x.cents))
+      .map((x) => '#' + x.id + ' ' + x.user.name + ' · ' + dollars(x.cents, p.currency))
       .join('\n')
     if (!review) {
       setReview(summary)
@@ -43,8 +44,8 @@ export function AwardPlan({ p, act }) {
       <form className="flow compact" onSubmit={confirmPlan} onChange={() => setReview(false)}>
         <small>
           {t(
-            '按成果分配美元金额，留空则不分配。仅能确认一次，最多 16 份。',
-            'Enter USD per result. Leave blank to skip. One final plan, up to 16 awards.',
+            '按成果分配金额，留空则不分配。仅能确认一次，最多 16 份。',
+            'Enter an amount per result. Leave blank to skip. One final plan, up to 16 awards.',
           )}
         </small>
         {results.length > 1 && results.length <= 16 && (
@@ -69,7 +70,7 @@ export function AwardPlan({ p, act }) {
           </label>
         ))}
         <span aria-live="polite">
-          {left < 0 ? t('超出悬赏', 'Over budget') : remainder} · {dollars(Math.abs(left))}
+          {left < 0 ? t('超出悬赏', 'Over budget') : remainder} · {dollars(Math.abs(left), p.currency)}
         </span>
         {review && (
           <p>
@@ -102,7 +103,7 @@ export function Assignments({ p }) {
         return (
           event && (
             <div className="row" key={x.id}>
-              <Person user={event.user} /> #{x.id} · {dollars(x.cents)}
+              <Person user={event.user} /> #{x.id} · {dollars(x.cents, p.currency)}
             </div>
           )
         )

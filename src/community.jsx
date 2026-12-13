@@ -3,6 +3,7 @@ import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
 import { useApp, useData, Page, Status, Person, When } from './common'
 export function Gallery({ initial = '' }) {
   const { t } = useApp()
+  const [tag, setTag] = React.useState(() => new URLSearchParams(location.search).get('tag') || '')
   const [offset, page] = React.useState(0)
   const [q, search] = React.useState(initial)
   const [term, apply] = React.useState(initial)
@@ -13,9 +14,21 @@ export function Gallery({ initial = '' }) {
     }, 220)
     return () => clearTimeout(id)
   }, [q])
-  const { data, error } = useData('gallery?offset=' + offset + '&q=' + encodeURIComponent(term))
+  const { data, error } = useData(
+    'gallery?offset=' + offset + '&q=' + encodeURIComponent(term) + '&tag=' + encodeURIComponent(tag),
+  )
   return (
     <section className="collection">
+      {tag && (
+        <button
+          onClick={() => {
+            setTag('')
+            page(0)
+          }}
+        >
+          #{tag} ×
+        </button>
+      )}
       <input
         type="search"
         placeholder={t('搜索成果、方法或提示词', 'Search work, methods and prompts')}
@@ -120,6 +133,53 @@ export function Trust({ d }) {
     x = d.trust
   return (
     <>
+      <details>
+        <summary>
+          {t('信用分明细', 'Credit breakdown')} · {x.total}
+        </summary>
+        <dl className="stats">
+          {[
+            ['base', '基础分', 'Base'],
+            ['github', '关联 GitHub', 'GitHub linked'],
+            ['accepted', '成果获采纳', 'Accepted work'],
+            ['completed', '完成协作', 'Completed'],
+            ['merged', 'PR 合并', 'Merged PRs'],
+            ['paid', '测试托管付款', 'Test payouts'],
+            ['received', '测试托管收款', 'Test receipts'],
+            ['moderation', '违规处理', 'Moderation'],
+            ['breach', '人工复核违约', 'Reviewed breaches'],
+          ].map(([key, zh, en]) => (
+            <div key={key}>
+              <dt>{t(zh, en)}</dt>
+              <dd>{x.parts[key]}</dd>
+            </div>
+          ))}
+        </dl>
+        <small>
+          {t(
+            '分值范围 0–1000。按公开协作的不同伙伴与已合并的 PR 计分，重复成果、互刷和直接致谢不加分。',
+            'Range 0–1000. Based on distinct public collaborators and merged PRs. Repeated work, reciprocal accepts and direct thanks earn no credit.',
+          )}
+        </small>
+      </details>
+      {!!d.history.length && (
+        <details>
+          <summary>
+            {t('公开协作履历', 'Public collaborations')} · {d.history.length}
+          </summary>
+          {d.history.map((e) => (
+            <div className="wrap entry" key={e.id}>
+              <Person user={e.owner} />
+              <span>→</span>
+              <Person user={e.user} />
+              <a className="link" href={'/work/' + e.id}>
+                {e.title}
+              </a>
+              <When at={e.at} />
+            </div>
+          ))}
+        </details>
+      )}
       <small>
         {t(
           '以下为公开记录。采纳与悬赏分开统计，直接交易不计入付款。',

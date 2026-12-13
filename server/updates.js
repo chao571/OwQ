@@ -8,17 +8,37 @@ import { activeSession, all, one, run, visible } from './store.js'
 // Only opaque invalidations cross this channel. The subsequent GET enforces field-level access.
 const live = new Map()
 const allowed = (c) => (!c.uid || activeSession(c)) && (!c.id || visible(c.id, c.uid))
+export function closeStreams() {
+  for (const c of live.keys()) disconnect(c)
+}
 function disconnect(c, reason) {
   live.delete(c)
   clearTimeout(c.expiry)
   if (!c.res.destroyed && !c.res.writableEnded)
-    c.res.end(reason ? 'event: revoked\ndata: {}\n\n' : undefined)
+    c.res.end(
+      reason
+        ? (c.legacy && c.uid && !activeSession(c) ? 'event: expired\ndata: {}\n\n' : '') +
+            'event: revoked\ndata: {}\n\n'
+        : undefined,
+    )
 }
-function send(c, kind = 'change') {
+function send(c, kind = 'change', detail) {
   if (c.res.destroyed || c.res.writableEnded) return disconnect(c)
   if (!allowed(c)) return disconnect(c, true)
   const message = kind === 'heartbeat' ? ': keepalive\n\n' : 'event: ' + kind + '\ndata: {}\n\n'
-  if (!c.res.write(message)) disconnect(c)
+  const legacy =
+    c.legacy && kind !== 'heartbeat'
+      ? 'data: ' +
+        JSON.stringify(kind === 'change' ? { kind: detail || 'post', post: c.id } : { kind }) +
+        '\n\n'
+      : ''
+  if (!c.res.write(message + legacy)) disconnect(c)
+}
+export function changed(post, kind) {
+  for (const c of live.keys()) if (c.legacy && c.id === post) send(c, 'change', kind)
+}
+export function personal(user, kind) {
+  for (const c of live.keys()) if (c.uid === user) send(c, kind)
 }
 function expire(c, at) {
   const remaining = at - Date.now()
@@ -29,6 +49,10 @@ function expire(c, at) {
 let cursor = 0
 const latest = () => one('select coalesce(max(id),0) id from events').id
 export function stream(req, res) {
+  if (req.query.post !== undefined) {
+    req.post = visible(z.coerce.number().int().positive().parse(req.query.post), req.uid)
+    check(req.post, 'Not found', 404)
+  }
   const { id, orderId, payMode } = req.post || {}
   check(id || req.uid, 'Sign in', 401)
   const session = req.uid && one('select expires from sessions where id=? and user=?', req.sid, req.uid)
@@ -42,6 +66,7 @@ export function stream(req, res) {
   const client = {
     id,
     orderId: payMode === env.PAY_MODE ? orderId : null,
+    legacy: req.path === '/api/stream',
     address,
     res,
     uid: req.uid,
@@ -197,30 +222,61 @@ if (env.SMTP_URL && env.SMTP_FROM) {
     console.warn('Mail disabled')
   }
 }
-const categories = ['submit', 'comment', 'accept', 'mention']
+const categories = ['submit', 'comment', 'accept', 'mention', 'dm']
 export function settings(app, limit) {
   app.get('/api/settings', (req, res) => {
     check(req.uid, 'Sign in', 401)
-    const row = one('select email,webhook,alerts from users where id=?', req.uid)
-    res.json({ ...row, alerts: JSON.parse(row.alerts), smtp: !!transport })
+    const row = one(
+      'select id,name,bio,tools,contact,links,coalesce(avatar,0) avatar,password is not null hasPassword,email,webhook,alerts from users where id=?',
+      req.uid,
+    )
+    res.json({ ...row, links: JSON.parse(row.links), alerts: JSON.parse(row.alerts), smtp: !!transport })
   })
   app.post('/api/settings', limit(8), async (req, res) => {
     const data = z
       .object({
-        email: z.union([z.email().max(254), z.literal('')]).default(''),
-        webhook: z.union([z.url({ protocol: /^https$/ }).max(1024), z.literal('')]).default(''),
-        alerts: z.array(z.enum(categories)).max(4).default(categories),
+        bio: z.string().trim().max(400),
+        tools: z
+          .array(
+            z
+              .string()
+              .trim()
+              .min(1)
+              .max(40)
+              .regex(/^[^,，\n]+$/),
+          )
+          .max(12),
+        contact: z.string().trim().max(400),
+        avatar: z.number().int().min(-6).max(15),
+        links: z
+          .array(
+            z
+              .url({ protocol: /^https$/ })
+              .max(800)
+              .refine((v) => !new URL(v).username && !new URL(v).password),
+          )
+          .max(3),
+        email: z.union([z.email().max(254), z.literal('')]),
+        webhook: z.union([z.url({ protocol: /^https$/ }).max(1024), z.literal('')]),
+        alerts: z.array(z.enum(categories)).max(categories.length),
       })
+      .partial()
       .parse(req.body)
     if (data.webhook) await publicAddress(data.webhook)
     check(activeSession(req), 'Session expired', 401)
-    run(
-      'update users set email=?,webhook=?,alerts=? where id=?',
-      data.email,
-      data.webhook,
-      JSON.stringify([...new Set(data.alerts)]),
-      req.uid,
-    )
+    const fields = Object.keys(data)
+    if (fields.length)
+      run(
+        'update users set ' + fields.map((k) => k + '=?').join(',') + ' where id=?',
+        ...fields.map((k) =>
+          k === 'tools'
+            ? data[k].join(',')
+            : Array.isArray(data[k])
+              ? JSON.stringify([...new Set(data[k])])
+              : data[k],
+        ),
+        req.uid,
+      )
     res.json({ ok: true })
   })
 }
@@ -238,25 +294,54 @@ function flush() {
       })
   }
 }
+export function notifyDM(event) {
+  const row = one('select recipient from direct_messages where id=? and hidden=0', event)
+  if (row && jobs.length < 150) jobs.push({ event, user: row.recipient, kind: 'dm' })
+  setImmediate(flush)
+}
 async function deliver(post, event, user, kind) {
   const row = one('select email,webhook,alerts from users where id=?', user)
   if (
     !row ||
+    (!row.email && !row.webhook) ||
     !JSON.parse(row.alerts).includes(kind) ||
-    !visible(post, user) ||
-    !one('select 1 from events where id=? and redacted=0', event)
+    !(kind === 'dm'
+      ? one('select 1 from direct_messages where id=? and recipient=? and hidden=0', event, user)
+      : visible(post, user) && one('select 1 from events where id=? and redacted=0', event))
   )
     return
-  const url = (env.PUBLIC_URL || env.ORIGIN || '').replace(/\/$/, '') + '/post/' + post
+  const sender =
+    kind === 'dm' &&
+    one(
+      'select sender from direct_messages where id=? and not exists(select 1 from blocks where blocker=recipient and blocked=sender)',
+      event,
+    )?.sender
+  if (kind === 'dm' && !sender) return
+  const url =
+    (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)).replace(/\/$/, '') +
+    (kind === 'dm' ? '/messages/' + sender : '/post/' + post)
+  const subject =
+    'OwQ · ' +
+    ({
+      dm: '新私聊 / New private message',
+      comment: '新回复 / New reply',
+      submit: '新成果 / New work',
+      accept: '成果已采纳 / Work accepted',
+      mention: '有人提到了你 / Mention',
+    }[kind] || kind)
+  const content = subject + '\n' + url
   const tasks = []
-  if (row.webhook) tasks.push(webhook(row.webhook, { kind, post, event, url }))
+  if (row.webhook)
+    tasks.push(
+      webhook(row.webhook, kind === 'dm' ? { kind, url, content } : { kind, post, event, url, content }),
+    )
   if (row.email && transport)
     tasks.push(
       transport.sendMail({
         from: env.SMTP_FROM,
         to: row.email,
-        subject: 'OwQ · ' + kind + ' #' + post,
-        text: url,
+        subject,
+        text: content,
       }),
     )
   await Promise.all(tasks)
@@ -276,7 +361,7 @@ export function alertParticipants(p, event, kind, actor, target) {
     for (const [, name] of body.matchAll(
       /(?:^|[^\p{L}\p{N}_.@-])@([\p{L}\p{N}_-]{2,30})(?![\p{L}\p{N}_-])/gu,
     )) {
-      if (++count > 12) break
+      if (++count > 20) break
       const user = one('select id from users where name=?', name)?.id
       if (user && user !== actor && visible(p.id, user)) {
         run('insert or ignore into mentions values(?,?)', event, user)
@@ -284,7 +369,18 @@ export function alertParticipants(p, event, kind, actor, target) {
       }
     }
   }
-  for (const [user, type] of recipients)
-    if (user !== actor && jobs.length < 150) jobs.push({ post: p.id, event, user, kind: type })
+  setImmediate(() => changed(p.id, kind))
+  for (const [user, type] of recipients) {
+    if (user === actor) continue
+    run(
+      'insert into notices(user,post,event,kind,created) values(?,?,?,?,?)',
+      user,
+      p.id,
+      event,
+      type,
+      Date.now(),
+    )
+    if (jobs.length < 150) jobs.push({ post: p.id, event, user, kind: type })
+  }
   setImmediate(flush)
 }

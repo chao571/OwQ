@@ -218,7 +218,7 @@ test('private access, rotating invites, replies, mention inbox, SSE and revocati
 test('opt-in destinations, safe webhook addresses, default subscriptions and acceptance locks', async () => {
   const a = await user('Editor'),
     b = await user('Maker')
-  assert.deepEqual((await a('settings')).alerts, ['submit', 'comment', 'accept', 'mention'])
+  assert.deepEqual((await a('settings')).alerts, ['submit', 'comment', 'accept', 'mention', 'dm'])
   for (const webhook of [
     'https://localhost/path',
     'https://[::1]/',
@@ -233,7 +233,7 @@ test('opt-in destinations, safe webhook addresses, default subscriptions and acc
   const path =
     'posts/' + (await a('posts', { ...post, mode: 'escrow', price: 30, terms: 'all checks' })).id
   await a(path + '/invoice', {})
-  await a(path + '/edit', { price: 40, terms: 'other' }, 400)
+  await a(path + '/edit', { price: 40, terms: 'other' }, 409)
   await a(path + '/simulate', {})
   await a(path + '/delete', {}, 409)
   await b(path + '/submit', { body: 'Working patch' })

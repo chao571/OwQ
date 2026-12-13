@@ -21,7 +21,7 @@ for (const service of ['payments', 'web']) {
   for (const key of Object.keys(childEnv))
     if (
       key.startsWith('SHK_') ||
-      (service === 'payments' && /^(SMTP_|GH_|AI_|DECISION_|CF_|S3_)/.test(key))
+      (service === 'payments' && /^(SMTP_|GH_|AI_|DECISION_|CF_|S3_|R2_)/.test(key))
     )
       delete childEnv[key]
   const c = spawn(process.execPath, ['server/' + service + '.js'], { env: childEnv, stdio: 'inherit' })

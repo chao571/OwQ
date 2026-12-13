@@ -48,11 +48,11 @@ export function Status({ error }) {
   )
 }
 export function Avatar({ user, size = 28 }) {
-  return user.avatar ? (
+  return user.avatar > 0 ? (
     <img width={size} height={size} className="avatar" src={'/faces/' + user.avatar + '.jpg'} alt="" />
   ) : (
     <span
-      className={'avatar letter c' + (user.id % 5)}
+      className={'avatar letter c' + (user.avatar < 0 ? -user.avatar - 1 : user.id % 5)}
       style={{ width: size, height: size, fontSize: size * 0.46 }}
     >
       {user.name.slice(0, 1).toUpperCase()}
@@ -102,13 +102,15 @@ export function Reward({ p }) {
     const amount = p.awarded ? p.price : p.awards?.reduce((sum, x) => sum + x.cents, 0) / 100
     return (
       <span className="reward free">
-        {label} · {t('已分配', 'Assigned')} {amount > 0 ? '$' + amount : ''}
+        {label} · {t('已分配', 'Assigned')}{' '}
+        {amount > 0 ? (p.currency === 'CNY' ? '¥' : '$') + amount : ''}
       </span>
     )
   }
   return (
     <span className={'reward' + (escrow && p.order?.state !== 'funded' ? ' unverified' : '')}>
-      {escrow && p.order?.state === 'funded' ? <ShieldCheck size={16} /> : <Coins size={16} />}$
+      {escrow && p.order?.state === 'funded' ? <ShieldCheck size={16} /> : <Coins size={16} />}
+      {p.currency === 'CNY' ? '¥' : '$'}
       {p.price.toLocaleString('en-US')} · {label}
       {escrow && !('order' in p) && t(' · 见详情', ' · Details')}
     </span>
@@ -215,6 +217,8 @@ export function Dialog({ title, children, wide = false, onClose }) {
   )
 }
 export const eventsText = {
+  thank: ['确认已致谢', 'confirmed thanks'],
+  receive: ['确认收到致谢', 'acknowledged thanks'],
   close: ['结束了协作', 'closed collaboration'],
   award: ['指定了悬赏归属', 'assigned the bounty'],
   remove: ['移除了成员', 'removed a member'],
@@ -240,13 +244,13 @@ export function Stream({ rows }) {
               <a href={'/user/' + e.user.id}>{e.user.name}</a>{' '}
               {e.mentioned
                 ? t('提到了你', 'mentioned you')
-                : e.recipient && e.recipient === home.me?.id
+                : ['accept', 'award'].includes(e.kind) && e.recipient && e.recipient === home.me?.id
                   ? e.kind === 'accept'
                     ? t('采纳了你的成果', 'accepted your work')
                     : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
-                  : t(...eventsText[e.kind])}
+                  : t(...(eventsText[e.kind] || ['更新了协作', 'updated collaboration']))}
               {e.result ? ' #' + e.result : ''}
-              {e.cents ? ' · $' + e.cents / 100 : ''}
+              {e.cents ? (e.currency === 'CNY' ? ' · ¥' : ' · $') + e.cents / 100 : ''}
             </div>
             <a
               className="subject"
@@ -285,4 +289,14 @@ export function RequestBody({ p }) {
       ? body.slice(p.title.length).trim()
       : body
   return rest ? <p>{rest}</p> : null
+}
+
+export function MessageLink({ user, post }) {
+  const { t, home } = useApp()
+  if (home.me?.id === user.id) return null
+  return (
+    <a className="link chat-link" href={'/messages/' + user.id + (post ? '?post=' + post : '')}>
+      {t('私聊', 'Message')}
+    </a>
+  )
 }

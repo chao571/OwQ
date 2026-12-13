@@ -67,6 +67,12 @@ function Repository({ draft, change, close, importIssue, action }) {
         placeholder={t('参考链接或 GitHub Issue 地址', 'Reference or GitHub Issue URL')}
         onChange={(e) => change({ link: e.target.value })}
       />
+      <textarea
+        rows={2}
+        placeholder={t('更多链接，每行一条', 'More links, one per line')}
+        value={draft.references || ''}
+        onChange={(e) => change({ references: e.target.value })}
+      />
       {connected && issueURL.test(draft.link) && (
         <button className="link" onClick={() => importIssue(draft.link)}>
           {t('导入 Issue', 'Import issue')}
@@ -127,7 +133,11 @@ export function Composer({ input, composing, mode }) {
     prev = useRef(-1)
   const filled = !!draft.body.trim(),
     paid = draft.mode !== 'free'
-  const dirty = files.length || draft.attached || Object.keys(empty).some((k) => draft[k] !== empty[k])
+  const dirty =
+    draft.references ||
+    files.length ||
+    draft.attached ||
+    Object.keys(empty).some((k) => draft[k] !== empty[k])
   const action = { draft, files }
   function change(fields) {
     const next = { ...draft, ...fields, key: undefined }
@@ -241,7 +251,7 @@ export function Composer({ input, composing, mode }) {
       (!draft.terms.trim() ||
         !Number.isInteger(+draft.price) ||
         +draft.price < 1 ||
-        +draft.price > 100000)
+        +draft.price > (draft.mode === 'direct' ? 10000000 : 100000))
     ) {
       show('reward')
       return invalid(t('请填写整数金额及验收标准', 'Enter a whole amount and criteria'))
@@ -266,6 +276,11 @@ export function Composer({ input, composing, mode }) {
                 .slice(0, 60)
                 .join(''),
             link: draft.link,
+            links: (draft.references || '')
+              .split('\n')
+              .map((x) => x.trim())
+              .filter(Boolean),
+            currency: draft.mode === 'direct' ? draft.currency || 'USD' : 'USD',
             repo: draft.repo,
             tags: draft.tags
               .split(/[,，]/)
@@ -432,15 +447,27 @@ export function Composer({ input, composing, mode }) {
                   ) : (
                     <>
                       <div className="row">
+                        {draft.mode === 'direct' && (
+                          <select
+                            value={draft.currency || 'USD'}
+                            aria-label={t('币种', 'Currency')}
+                            onChange={(e) => change({ currency: e.target.value })}
+                          >
+                            <option>USD</option>
+                            <option>CNY</option>
+                          </select>
+                        )}
                         <select {...field('mode')}>
                           <option value="direct">{t('自主交易', 'Direct')}</option>
-                          <option value="escrow">{t('平台担保（测试）', 'Escrow (test)')}</option>
+                          {home.escrow && (
+                            <option value="escrow">{t('平台担保（测试）', 'Escrow (test)')}</option>
+                          )}
                         </select>
                         <input
                           type="number"
                           min="1"
-                          max="100000"
-                          placeholder="USD"
+                          max={draft.mode === 'direct' ? 10000000 : 100000}
+                          placeholder={draft.mode === 'direct' ? draft.currency || 'USD' : 'USD'}
                           {...field('price')}
                         />
                         <button
@@ -513,7 +540,9 @@ export function Composer({ input, composing, mode }) {
                   }}
                 >
                   <Coins size={17} />
-                  {draft.price ? '$' + draft.price : t('添加悬赏', 'Bounty')}
+                  {draft.price
+                    ? (draft.mode === 'direct' && draft.currency === 'CNY' ? '¥' : '$') + draft.price
+                    : t('添加悬赏', 'Bounty')}
                 </button>
                 <button
                   className="end"

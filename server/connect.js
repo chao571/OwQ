@@ -1,25 +1,17 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { env, check, token, hash } from './common.js'
 import { one, run, atomic, activeSession, visible } from './store.js'
-export const githubEnabled = !!(
-  env.GH_CLIENT &&
-  env.GH_SECRET &&
-  env.ORIGIN &&
-  Buffer.from(env.GH_TOKEN_KEY || '', 'hex').length === 32
-)
+const key = Buffer.from(env.GH_TOKEN_KEY || hash(env.GH_SECRET || ''), 'hex')
+export const githubEnabled = !!(env.GH_CLIENT && env.GH_SECRET && key.length === 32)
 function encrypt(str) {
   const iv = randomBytes(12),
-    cipher = createCipheriv('aes-256-gcm', Buffer.from(env.GH_TOKEN_KEY, 'hex'), iv)
+    cipher = createCipheriv('aes-256-gcm', key, iv)
   const body = Buffer.concat([cipher.update(str), cipher.final()])
   return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64')
 }
 function decrypt(str) {
   const bytes = Buffer.from(str, 'base64')
-  const decipher = createDecipheriv(
-    'aes-256-gcm',
-    Buffer.from(env.GH_TOKEN_KEY, 'hex'),
-    bytes.subarray(0, 12),
-  )
+  const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12))
   decipher.setAuthTag(bytes.subarray(12, 28))
   return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString()
 }
@@ -111,7 +103,7 @@ export async function pull(user, post, number, author = true) {
 export async function syncPull(e, p, req) {
   const old = JSON.parse(e.pr)
   const user = req?.uid || e.user
-  check(visible(p.id, user), 'Not found', 404)
+  check(!JSON.parse(p.project)?.demo && visible(p.id, user), 'Not found', 404)
   const info = await pull(user, p, old.number, false)
   check(!old.authorId || old.authorId === info.authorId, 'Author changed', 409)
   atomic(() => {
@@ -144,9 +136,9 @@ function unchanged(req, account) {
   check(identity(req).secret === account.secret, 'GitHub account changed', 409)
 }
 const returnPath =
-  /^\/(?:(?:(?:en|zh)\/)?(?:post|work|user)\/\d+|invite\/[a-f0-9]{48}|explore|account|mine|saved|inbox|gallery|recent|help|transparency)?(?:\?[^#\s\\]*)?$/
+  /^\/(?:(?:(?:en|zh)\/)?(?:post|work|user)\/\d+|invite\/[a-f0-9]{48}|explore|messages(?:\/\d+)?|about|notifications|settings|account|mine|saved|inbox|gallery|recent|help|transparency)?(?:\?[^#\s\\]*)?$/
 export function oauth(app, signIn, options, limit) {
-  const redirect = env.ORIGIN + '/api/github/callback'
+  const redirect = (env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)) + '/api/github/callback'
   const flowCookie = options.secure ? '__Host-owq-flow' : 'owq-flow'
   app.post('/api/github', limit(20), (req, res) => {
     check(githubEnabled)
@@ -281,11 +273,15 @@ export function oauth(app, signIn, options, limit) {
     repoCache.set(req.uid, { key: hash(account.secret), page, until: Date.now() + 45000, result })
     res.json(result)
   })
-  app.post('/api/github/issue', limit(20), async (req, res) => {
+  const issueLimit = limit(20)
+  app.get('/api/github/issue', issueLimit, importIssue)
+  app.post('/api/github/issue', issueLimit, importIssue)
+  async function importIssue(req, res) {
+    const source = req.method === 'GET' ? req.query : req.body
     const account = identity(req)
     const match =
-      typeof req.body.url === 'string' &&
-      req.body.url.match(
+      typeof source.url === 'string' &&
+      source.url.match(
         /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/issues\/([1-9]\d{0,9})\/?(?:[?#].*)?$/i,
       )
     check(match && !/\/\.{1,2}$/.test(match[1]) && match[1].length <= 140)
@@ -305,7 +301,7 @@ export function oauth(app, signIn, options, limit) {
       body: issue.body || issue.title,
       link: 'https://github.com/' + repo + '/issues/' + number,
     })
-  })
+  }
   app.get('/api/posts/:id/my-prs', limit(40), async (req, res) => {
     const account = identity(req),
       p = visible(req.params.id, req.uid)
@@ -316,7 +312,7 @@ export function oauth(app, signIn, options, limit) {
     const query = 'repo:' + p.repo + ' is:pr is:open author:' + account.login
     const rows = await gh(req.uid, '/search/issues?per_page=100&q=' + encodeURIComponent(query))
     unchanged(req, account)
-    check(visible(p.id, req.uid), 'Not found', 404)
+    check(visible(p.id, req.uid)?.project === p.project, 'Not found', 404)
     const items = rows.items
       .filter(
         (x) =>

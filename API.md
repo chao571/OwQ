@@ -6,7 +6,24 @@
 
 `GET /api/home` 新增 `bubbles` 数组，按创建时间和需求 ID 倒序返回至多六条公开、未隐藏且开放的需求。每项只有 `id` 和 `title`。仅为兼容旧客户端保留。现在首页使用 `GET /api/posts?scope=home&status=open`。
 
-动态和通知列表 `recent` 与 `inbox` 每项新增 `private`、`result`、`recipient` 与 `cents`。提交、采纳和指定奖励的 `result` 指向对应成果事件。采纳和奖励的 `recipient` 是该成果作者 ID。奖励金额 `cents` 为整数美分，表示分配，到账情况以账本为准。不适用或关联成果不可见时对应字段为空。私有成果只能在原需求内查看。
+动态和通知列表 `recent` 与 `inbox` 每项新增 `private`、`result`、`recipient` 与 `cents`。提交、采纳和指定奖励的 `result` 指向对应成果事件。采纳和奖励的 `recipient` 是该成果作者 ID。奖励金额 `cents` 为所选币种的百分之一，测试托管固定为美元分，表示分配，到账情况以账本为准。不适用或关联成果不可见时对应字段为空。私有成果只能在原需求内查看。
+
+## 私聊与个人资料
+
+所有私聊操作都要求登录。`GET /api/home` 的 `dmUnread` 为未读私聊数，`escrow` 为 `sandbox`、`shkeeper-test` 或 null。`/messages`、`/messages/:peer?post=ID` 为独立页面，旧入口 `/settings`、`/notifications`、`/about` 分别指向账户、通知和指南。
+
+| 接口 | 行为 |
+| --- | --- |
+| GET /api/messages | 返回 `items`，每项含 `user,body,created,unread`，另有未读总数 `unread` |
+| GET /api/messages/:peer | 返回 `user,blocked,unavailable,context,items,more`。`before` 为排他的消息 ID 上界，按时间正序返回最近 60 条。`post` 仅在双方都有权限时提供上下文 |
+| POST /api/messages/:peer | `{body?,links?,post?}`，正文最多 12000 字符。正文、链接、截图至少一项。截图使用 multipart 的 `payload` 和 `files`，最多四张、每张 2 MiB，仅 PNG、JPEG、WebP、GIF。返回 `{id}` |
+| POST /api/messages/:peer/read | `{id}`，仅标记该对方发来的消息，读至含该编号 |
+| POST /api/messages/:peer/block 或 unblock | `{}`，拉黑阻止双方继续发送，保留已有对话 |
+| POST /api/messages/:peer/report | `{id,reason}`，仅收件人可以举报，原因 1–500 字符 |
+| GET /api/notifications | 最近 100 条可见定向通知和已读水位。`POST /api/seen` 接收 `{id}` 或 `{}` 标记已读 |
+| GET /api/users/:id | 公开 `bio,tools,links,credit,history,posts,works` 和原有 `user,published,results`，`trust` 同时保留贡献统计及 `total,parts,counts` |
+
+`GET /api/stream` 支持 `dm`、`read`、`notice` 事件；传 `?post=ID` 可监听有权查看的需求。也保留 `onmessage` 兼容格式。事件仅表示内容有变化，重新读取对应接口。会话失效或权限撤销时关闭连接。私聊的文件和预览仅对双方开放，隐藏后不再可取，缓存验证同样检查权限。私聊站外通知只含通用提醒和会话地址。
 
 ## GitHub 账号与交付
 
@@ -24,15 +41,21 @@
 
 成果 `pr` 增加 `title`、`head.ref`、`changed_files`、`additions`、`deletions` 和可选 `check:{name,status,conclusion}`。旧快照可能缺少这些字段。`ci` 仍表示整体检查信号。客户端 `src/handoff.js` 仅在本地解析开头的 `tools`、`prompt`、`link`、`pr` 行，支持中文冒号及外层 Markdown 围栏。复制上下文和解析不调用模型。提交仍用数字 `pr`，服务端核验本人 PR。
 
+`GET /api/github/issue?url=...` 与 POST 的结果相同。PR 快照同时提供 `branch/files` 和 `head.ref/changed_files`。关联账号未指定 `pr` 时，提交区可从正文或链接自动匹配同一仓库的 PR，传 `null` 跳过。
+
 ## 讨论、权限和提醒
+
+- 需求、讨论、成果和私聊可传最多八条 HTTPS 外链 `links`，支持旧版 `link`。`/api/gallery` 支持精确标签 `tag`、`hasPR`、`hasLinks`，后两者取 0 或 1。
+- `POST /api/posts/:id/thank` 和 `receive` 接收 `{id:成果编号}`。限已采纳的非托管成果，依次由发布者、贡献者确认，各限一次。详情含 `thanked,received,tipLinks`，`contact` 仅本人和采纳者能看见。确认不会触发任何支付或产生付款信用。
+- `POST /api/posts/:id/translate` 传 `{lang:"zh"或"en",event?:事件编号}` 返回 `{text}`，限可见公开文本。原有 `{en:boolean}` 异步整理接口继续可用。
 
 - `POST /api/posts/:id/comment` 可传 `replyTo`，指向同一需求下可见的评论或成果事件编号。详情事件返回 `replyTo`，正文中的 `@用户名` 可提醒有访问权的用户，`inbox` 中的 `mentioned` 标记提及。
 - `GET /api/stream` 为登录用户提供个人提醒。`notice` 表示有可见的新动态，重新请求 `GET /api/home` 获取 inbox。评论通知可跳转至 `/post/ID?event=事件ID`。需求页直接复用下列流接收 notice，每个标签页只需一个连接。
 - `GET /api/posts/:id/stream` 用同源 EventSource。`ready`、`change` 后重新请求详情，`revoked` 后关闭连接。两种流的事件数据仅为 `{}`，按最新状态读取，无事件回放。会话失效或失去权限会断开。
-- `POST /api/posts/:id/edit` 接收 `{title?,body?,tags?}`，编辑自己的评论或成果传 `{id,body}`。响应 `{ok:true}`，详情中的 `updated` 为编辑时间。价格、收款信息和验收条款不在可写字段内。
+- `POST /api/posts/:id/edit` 接收 `{title?,body?,tags?}`，编辑自己的评论或成果传 `{id,body}`。响应 `{ok:true}`，详情中的 `updated` 为编辑时间。开放需求可用 `links` 整体替换外链，`repo` 补绑或解绑仓库。`repoLocked` 表示已绑定 PR。未采纳且无订单时可编辑 `price,currency,mode,terms`，如 `{"mode":"escrow","price":20,"currency":"USD","terms":"提供复现脚本"}`。`rewardLocked` 为真时更改悬赏返回 409。收款地址、作者与可见性不可通过编辑修改。
 - `POST /api/posts/:id/delete` 传 `{id}` 删除自己的评论或未采纳成果。传 `{}` 隐藏自己无有效提交的需求，已创建的未入金订单需先取消。删除为逻辑删除，附件访问同步收回。
 - `POST /api/posts/:id/invite-link` 返回 `{"path":"/invite/随机串"}`，重发使旧链接失效。仅开放的私有需求可用。登录后 `POST /api/invite/:token` 加入，返回 `{id}`。既有成员不受重置影响。
-- `GET /api/settings` 返回本人 `{email,webhook,alerts,smtp}`。`POST /api/settings` 全量保存 `{email,webhook,alerts}`，空串清除地址。未传 alerts 时默认开启 `["submit","comment","accept","mention"]`，空数组关闭。站外通知只含定位信息。Webhook 使用 HTTPS POST 的 JSON `{kind,post,event,url}`，接收方不应据此执行授权或付款。
+- `GET /api/settings` 返回本人联系方式、提醒和资料。`POST /api/settings` 按字段更新，未传字段保持原值。`bio,contact` 各至多 400 字符，`avatar` 为 -6 至 15，`tools` 写数组读逗号分隔字符串，`links` 最多三个公开 HTTPS 地址。`email,webhook` 传空串清除，`alerts` 支持 `submit,comment,accept,mention,dm`，新账户默认全选，传空数组关闭。站外 Webhook 的 `content` 为通用文案，另附 `kind,url`，普通协作事件还附 `post,event`。
 
 
 ## 发布、附件和知识复用

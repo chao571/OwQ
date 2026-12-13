@@ -1,3 +1,5 @@
+import { MessageLink } from './common'
+import { Links } from './links'
 import { AwardPlan, Assignments, dollars } from './awards'
 import { Picture } from './files'
 import { Compose, CopyAI, Pull, Edit, threadDraft } from './delivery'
@@ -138,10 +140,10 @@ export function Login({ dismiss, done, action }) {
             type="password"
             name="password"
             autoComplete={signup ? 'new-password' : 'current-password'}
-            minLength={10}
+            minLength={signup ? 10 : 8}
             maxLength={128}
             required
-            placeholder={t('至少 10 个字符', 'At least 10 characters')}
+            placeholder={signup ? t('至少 10 个字符', 'At least 10 characters') : ''}
           />
         </label>
         <button className="primary" type="submit">
@@ -337,32 +339,36 @@ export function Account() {
             )}
           </small>
         )}
-        <hr />
-        <h3 className="row">
-          <Wallet size={18} />
-          {t('收款与退款钱包', 'Payout and refund wallet')}
-        </h3>
-        {sandbox ? (
-          <small>
-            {t(
-              '当前环境仅模拟收付款。账户使用独立的模拟钱包。',
-              'This sandbox uses simulated funds and wallets.',
-            )}
-          </small>
-        ) : (
+        {home.escrow && (
           <>
-            <small>
-              {t(
-                '仅限 ETH-USDT 测试网。发布或提交后，修改钱包不会影响已有记录。',
-                'Test ETH-USDT only. Changes apply to future requests and submissions.',
-              )}
-            </small>
-            <button className="outline" onClick={() => run(verify)}>
-              {t('签名验证钱包', 'Verify with signature')}
-            </button>
+            <hr />
+            <h3 className="row">
+              <Wallet size={18} />
+              {t('收款与退款钱包', 'Payout and refund wallet')}
+            </h3>
+            {sandbox ? (
+              <small>
+                {t(
+                  '当前环境仅模拟收付款。账户使用独立的模拟钱包。',
+                  'This sandbox uses simulated funds and wallets.',
+                )}
+              </small>
+            ) : (
+              <>
+                <small>
+                  {t(
+                    '仅限 ETH-USDT 测试网。发布或提交后，修改钱包不会影响已有记录。',
+                    'Test ETH-USDT only. Changes apply to future requests and submissions.',
+                  )}
+                </small>
+                <button className="outline" onClick={() => run(verify)}>
+                  {t('签名验证钱包', 'Verify with signature')}
+                </button>
+              </>
+            )}
+            <span className="code">{me.wallet}</span>
           </>
         )}
-        <span className="code">{me.wallet}</span>
       </div>
     </Page>
   )
@@ -378,6 +384,7 @@ export function Profile({ id }) {
           <div className="row">
             <Avatar user={d.user} size={48} />
             <h2>{d.user.name}</h2>
+            <MessageLink user={d.user} />
             {d.user.login && (
               <External url={'https://github.com/' + d.user.login}>
                 <Git />
@@ -385,7 +392,14 @@ export function Profile({ id }) {
               </External>
             )}
           </div>
+          <p>{d.bio}</p>
+          {d.tools && <small>{d.tools}</small>}
+          <Links items={d.links} />
           <div className="numbers">
+            <span>
+              <b>{d.credit}</b>
+              {t('信用分', 'Credit')}
+            </span>
             <span>
               <b>{d.count}</b>
               {t('份成果', 'submitted')}
@@ -467,16 +481,54 @@ function External({ url, children }) {
     </a>
   )
 }
+function TranslateWork({ p, e }) {
+  const { home, t, en, auth, run } = useApp()
+  const [translated, set] = useState()
+  if (!home.ai || p.private || e.redacted) return null
+  const lang = en ? 'en' : 'zh'
+  if (translated?.body === e.body && translated.lang === lang)
+    return (
+      <div className="hint">
+        <p>{translated.text}</p>
+        <button onClick={() => set(null)}>{t('收起译文', 'Hide translation')}</button>
+      </div>
+    )
+  return (
+    <button
+      className="link"
+      onClick={() =>
+        auth() &&
+        run(async () => {
+          const result = await api('posts/' + p.id + '/translate', { event: e.id, lang })
+          set({ ...result, body: e.body, lang })
+        })
+      }
+    >
+      {t('翻译成果', 'Translate work')}
+    </button>
+  )
+}
 function Resources({ p, e }) {
-  const url = e ? e.link : p.link
+  const item = e || p
   return (
     <>
-      {url && <External url={url} />}{' '}
+      {(item.links || [item.link]).filter(Boolean).map((url) => (
+        <External key={url} url={url} />
+      ))}
       {p.files
         .filter((f) => f.event === (e?.id ?? null))
         .map((f) => (
           <React.Fragment key={f.id}>
-            {!!f.preview && <Picture file={f} />}
+            {!!f.preview && (
+              <Picture
+                file={f}
+                original={
+                  e?.kind === 'submit'
+                    ? p.files.find((source) => source.event === null && source.preview)
+                    : null
+                }
+              />
+            )}
             <a className="link" href={'/api/files/' + f.id}>
               <Paperclip size={15} />
               {f.name}
@@ -645,6 +697,8 @@ export function Detail({ id, selected, derived }) {
       timer = setTimeout(() => update((n) => n + 1), 90)
     }
     events.addEventListener('notice', notice)
+    events.addEventListener('dm', notice)
+    events.addEventListener('read', notice)
     events.addEventListener('ready', changed)
     events.addEventListener('change', changed)
     events.addEventListener('revoked', () => {
@@ -740,6 +794,7 @@ function Thread({ p, selected, derived }) {
     <div className="flow">
       <div className="row meta">
         <Person user={p.owner} />
+        <MessageLink user={p.owner} post={p.id} />
         <When at={p.created} />
         <State p={p} />
         <Reward p={p} />
@@ -820,7 +875,8 @@ function Thread({ p, selected, derived }) {
       {!selected && p.price > 0 && (
         <div className="hint flow compact">
           <b>
-            {t('悬赏条件', 'Reward criteria')} · ${p.price}
+            {t('悬赏条件', 'Reward criteria')} · {p.currency === 'CNY' ? '¥' : '$'}
+            {p.price}
           </b>
           <p>{p.terms}</p>
           {p.accepted ? (
@@ -967,6 +1023,7 @@ function Thread({ p, selected, derived }) {
           >
             <div className="row meta">
               <Person user={e.user} />
+              <MessageLink user={e.user} post={p.id} />
               <When at={e.created} />
               {e.kind === 'submit' && (
                 <b className="on">
@@ -989,6 +1046,30 @@ function Thread({ p, selected, derived }) {
             <Markdown body={e.body} />
             {e.updated && <small>{t('已编辑', 'Edited')}</small>}
             <Edit p={p} e={e} act={act} />
+            <TranslateWork p={p} e={e} />
+            {!!e.recognized && p.mode !== 'escrow' && (owner || home.me?.id === e.user.id) && (
+              <div className="wrap">
+                {e.contact && <small>{e.contact}</small>}
+                <Links items={e.tipLinks} />
+                {e.received ? (
+                  <small>{t('已确认收到致谢', 'Thanks acknowledged')}</small>
+                ) : e.thanked ? (
+                  owner ? (
+                    <small>{t('已致谢', 'Thanked')}</small>
+                  ) : (
+                    <Confirm onConfirm={() => run(() => act('receive', { id: e.id }))}>
+                      {t('确认收到', 'Confirm receipt')}
+                    </Confirm>
+                  )
+                ) : (
+                  owner && (
+                    <Confirm onConfirm={() => run(() => act('thank', { id: e.id }))}>
+                      {t('确认已致谢', 'Confirm thanks')}
+                    </Confirm>
+                  )
+                )}
+              </div>
+            )}
             {e.knowledge && (
               <details className="hint">
                 <summary>{t('方法与提示词', 'Methods and prompts')}</summary>
@@ -1046,7 +1127,7 @@ function Thread({ p, selected, derived }) {
                   )}
                   {payouts.has(e.id) && (
                     <b className="ok">
-                      {t('获奖', 'Awarded')} {dollars(payouts.get(e.id))}
+                      {t('获奖', 'Awarded')} {dollars(payouts.get(e.id), p.currency)}
                     </b>
                   )}
                 </>
@@ -1083,11 +1164,15 @@ function Thread({ p, selected, derived }) {
                     className="primary small end"
                     disabled={p.mode === 'escrow' && p.order?.state !== 'funded'}
                     question={
-                      t('确认最终分配给 ', 'Confirm final payment to ') + e.user.name + ' · $' + p.price
+                      t('确认最终分配给 ', 'Confirm final payment to ') +
+                      e.user.name +
+                      (p.currency === 'CNY' ? ' · ¥' : ' · $') +
+                      p.price
                     }
                     onConfirm={() => run(() => act('award', { id: e.id }))}
                   >
-                    {t('指定悬赏', 'Assign bounty')} ${p.price}
+                    {t('指定悬赏', 'Assign bounty')} {p.currency === 'CNY' ? '¥' : '$'}
+                    {p.price}
                   </Confirm>
                 )
               ))}
@@ -1113,6 +1198,7 @@ function Thread({ p, selected, derived }) {
               <div tabIndex={-1} id={'event-' + e.id} className="message flow compact" key={e.id}>
                 <div className="row meta">
                   <Person user={e.user} />
+                  <MessageLink user={e.user} post={p.id} />
                   <When at={e.created} />
                   {e.updated && <small>{t('已编辑', 'Edited')}</small>}
                   {active && (
@@ -1150,20 +1236,23 @@ function Thread({ p, selected, derived }) {
         {p.events.map((e) => (
           <div className="row muted" key={e.id}>
             <Person user={e.user} size={21} />
-            {t(...eventsText[e.kind])}
+            {t(...(eventsText[e.kind] || ['协作动态', 'Activity']))}
             <When at={e.created} />
           </div>
         ))}
       </details>
-      {!selected && owner && active && (!p.price || !!p.accepted) && (
-        <Confirm
-          className="outline end"
-          question={t('结束后将不再接收提交。', 'Stop accepting submissions?')}
-          onConfirm={() => run(() => act('close'))}
-        >
-          {t('结束协作', 'Close request')}
-        </Confirm>
-      )}
+      {!selected &&
+        owner &&
+        active &&
+        (p.mode !== 'escrow' || (!!p.accepted && p.order?.state === 'paid')) && (
+          <Confirm
+            className="outline end"
+            question={t('结束后将不再接收提交。', 'Stop accepting submissions?')}
+            onConfirm={() => run(() => act('close'))}
+          >
+            {t('结束协作', 'Close request')}
+          </Confirm>
+        )}
       {!selected && owner && active && !!p.price && !p.accepted && (
         <Confirm
           className="danger end"

@@ -543,7 +543,77 @@ try {
   await buyer.getByText('获奖 $6.12').waitFor()
   await buyer.getByText('订单账本').click()
   await buyer.getByText('退款 · $2.83 · 已确认', { exact: false }).waitFor()
+  const portfolio = await (
+    await buyer.request.get(app.url + '/api/posts?tag=' + encodeURIComponent('旅行'))
+  ).json()
+  await buyer.goto(app.url + '/post/' + portfolio.items[0].id)
+  await buyer.locator('.compare').click()
+  assert.equal(await buyer.locator('.compare').getAttribute('aria-pressed'), 'true')
+  assert.equal(
+    await buyer.locator('.entry .picture img').first().getAttribute('src'),
+    await buyer.locator('.picture img').first().getAttribute('src'),
+  )
+  await buyer.locator('.compare').click()
   await buyer.close()
+  // Existing signed-in sessions at desktop and phone sizes, with no reload on receipt.
+  const who = async (page) => (await (await page.request.get(app.url + '/api/home')).json()).me
+  const alice = await who(a),
+    bob = await who(b)
+  await b.goto(app.url + '/user/' + alice.id)
+  await b.locator('.chat-link').first().waitFor()
+  await b.getByText(/信用分明细|Credit breakdown/).click()
+  await b
+    .getByText(/基础分|Base/)
+    .first()
+    .waitFor()
+  await a.goto(app.url + '/messages/' + bob.id + '?post=1')
+  const sendMessage = async (page, body) => {
+    await page.locator('.dm-compose textarea').fill(body)
+    await page.locator('.dm-compose textarea').press('Control+Enter')
+  }
+  await sendMessage(a, '能发一下 **检索基准** 的运行参数吗？')
+  await b.locator('.messages-link i').waitFor()
+  await b.locator('.chat-link').first().click()
+  await b.locator('.bubble').getByText('检索基准', { exact: true }).waitFor()
+  await b.locator('.messages-link i').waitFor({ state: 'detached' })
+  await sendMessage(b, '用相同的 500 条查询，预热 3 轮。')
+  await a
+    .locator('.bubble')
+    .getByText(/预热 3 轮/)
+    .waitFor()
+  await sendMessage(a, '收到，我把冷启动的数据也单独列出来。')
+  await b
+    .locator('.bubble')
+    .getByText(/冷启动/)
+    .waitFor()
+  for (const page of [a, b]) {
+    await page.evaluate(() => document.fonts.ready)
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <= innerWidth &&
+          document.querySelector('.dm-compose button.primary').getBoundingClientRect().right <=
+            innerWidth,
+      ),
+    )
+    if (process.env.UPDATE_SCREENSHOTS)
+      await page.screenshot({ path: page === a ? 'docs/messages.png' : 'docs/messages-mobile.png' })
+  }
+  await b.locator('.chat-head button').last().click()
+  await b.locator('.chat-head .review button').first().click()
+  await a.locator('.dm-compose').waitFor({ state: 'detached' })
+  await b.locator('.chat-head button').last().click()
+  await b.locator('.chat-head .review button').first().click()
+  await a.locator('.dm-compose').waitFor()
+  await b.goto(app.url + '/settings')
+  await b.locator('textarea[maxlength="400"]').first().fill('检索与测试')
+  await b.getByRole('button', { name: /保存设置|Save settings/ }).click()
+  await b
+    .getByText(/设置已保存|Saved/)
+    .first()
+    .waitFor()
+  await b.goto(app.url + '/user/' + bob.id)
+  await b.getByText('检索与测试', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
   console.log(
     'PASS · desktop + mobile, two sessions, posting → funding → collaboration → attachment → acceptance → receipt → search and saved, viewport sweep',

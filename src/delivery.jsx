@@ -1,3 +1,4 @@
+import { LinkEditor } from './links'
 import React, { useState, useEffect, useRef } from 'react'
 import { Paperclip, Send, GitPullRequest, RefreshCw } from 'lucide-react'
 import { useApp, useData, api, Confirm, When } from './common'
@@ -116,12 +117,14 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
     const parsed = sub ? { ...d, ...parseHandoff(d.body, p.repo) } : d
     const body =
       parsed.body.trim() ||
-      (parsed.pr ? 'PR #' + parsed.pr : parsed.link || files.map((f) => f.name).join(', '))
+      (parsed.pr
+        ? 'PR #' + parsed.pr
+        : parsed.link || parsed.links?.find(Boolean) || files.map((f) => f.name).join(', '))
     if (!body) return input.current.focus()
-    const fields = { body, link: parsed.link || '' }
+    const fields = { body, link: parsed.link || '', links: parsed.links?.filter(Boolean) }
     if (sub)
       Object.assign(fields, {
-        pr: parsed.pr,
+        pr: parsed.pr ?? (parsed.skipPR ? null : undefined),
         parent: target || undefined,
         knowledge:
           parsed.tools || parsed.prompt ? { tools: parsed.tools, prompt: parsed.prompt } : undefined,
@@ -165,7 +168,11 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
       ? d.body
       : d.body.slice(0, box.selectionStart) + body + d.body.slice(box.selectionEnd)
     if (next.length > 8000) return notify(t('说明过长', 'Description too long'))
-    set({ ...d, ...(sub ? fields : { link: fields.link }), body: next })
+    if (fields.link && d.link && d.link !== fields.link) {
+      fields.links = [...new Set([...(d.links || []), d.link])]
+      if (fields.links.length >= 8) return notify(t('最多 8 条链接', 'Maximum 8 links'))
+    }
+    set({ ...d, ...fields, body: next })
   }
   const ref = p.events.find((e) => e.id === target)
   const chosen = data?.items.find((x) => x.number === d.pr)
@@ -210,8 +217,8 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
       <textarea
         name="body"
         ref={input}
-        maxLength={8000}
-        required={!d.pr && !files.length && !d.link}
+        maxLength={12000}
+        required={!d.pr && !files.length && !d.link && !d.links?.some(Boolean)}
         rows={sub ? 4 : 2}
         onPaste={paste}
         readOnly={busy}
@@ -245,7 +252,7 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
                 key={k}
                 type="button"
                 title={String(d[k])}
-                onClick={() => set({ ...d, [k]: undefined })}
+                onClick={() => set({ ...d, [k]: undefined, skipPR: d.skipPR || k === 'pr' })}
               >
                 {k === 'pr' && <GitPullRequest size={14} />}
                 <span>
@@ -265,6 +272,7 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
         <Files files={files} setFiles={attach} />
       </div>
       <div className="row">
+        <LinkEditor value={d.links || []} onChange={(links) => set({ ...d, links })} />
         <input
           type="file"
           hidden
@@ -299,7 +307,7 @@ export function Compose({ p, sub = false, target, clear, show = true, local, rev
   )
 }
 export function Edit({ p, e, act }) {
-  const { t, run, home, go } = useApp(),
+  const { t, run, home, go, notify } = useApp(),
     [editing, toggle] = useState(false)
   if ((e || p).redacted || (e?.user || p.owner).id !== home.me?.id || p.pending) return null
   const canDelete = e
@@ -313,6 +321,27 @@ export function Edit({ p, e, act }) {
       onSubmit={(event) => {
         event.preventDefault()
         const data = Object.fromEntries(new FormData(event.currentTarget))
+        if (!e && data.terms === p.terms) delete data.terms
+        if (data.links !== undefined)
+          data.links = data.links
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        if (data.price !== undefined) {
+          data.price = Number(data.price)
+          if (!data.price) data.mode = 'free'
+          if (data.mode === 'escrow' && data.currency !== 'USD') {
+            event.currentTarget.elements.currency.focus()
+            return notify(
+              t(
+                '测试托管仅支持 USD，请确认币种和金额',
+                'Test escrow requires USD. Check currency and amount.',
+              ),
+            )
+          }
+          if (!data.price && !data.terms && !p.price && !p.terms)
+            for (const k of ['mode', 'price', 'terms', 'currency']) delete data[k]
+        }
         if (e) data.id = e.id
         else
           data.tags = data.tags
@@ -325,9 +354,63 @@ export function Edit({ p, e, act }) {
         })
       }}
     >
-      {!e && <input name="title" minLength={2} maxLength={120} required defaultValue={p.title} />}
-      <textarea name="body" required defaultValue={(e || p).body} rows={5} maxLength={8000} />
+      {!e && <input name="title" minLength={1} maxLength={120} required defaultValue={p.title} />}
+      <textarea name="body" required defaultValue={(e || p).body} rows={5} maxLength={12000} />
       {!e && <input name="tags" defaultValue={p.tags.join(', ')} />}
+      {!e && p.state === 'open' && (
+        <details>
+          <summary>{t('链接、仓库与悬赏', 'Links, repository and bounty')}</summary>
+          <div className="flow compact">
+            <label>
+              {t('参考链接，每行一条', 'References, one per line')}
+              <textarea name="links" defaultValue={p.links.join('\n')} />
+            </label>
+            {!p.repoLocked && (
+              <label>
+                GitHub
+                <input name="repo" defaultValue={p.repo || ''} placeholder="owner/repo" />
+              </label>
+            )}
+            {p.rewardLocked ? (
+              <small>
+                {t(
+                  '托管或采纳后，金额和验收标准已锁定。',
+                  'Budget and criteria locked after escrow or acceptance.',
+                )}
+              </small>
+            ) : (
+              <>
+                <div className="wrap">
+                  <select name="mode" defaultValue={p.mode === 'escrow' ? 'escrow' : 'direct'}>
+                    <option value="direct">{t('自主结算', 'Direct')}</option>
+                    {home.escrow && (
+                      <option value="escrow">{t('测试托管（USD）', 'Test escrow (USD)')}</option>
+                    )}
+                  </select>
+                  <select name="currency" defaultValue={p.currency}>
+                    <option>USD</option>
+                    <option>CNY</option>
+                  </select>
+                  <input
+                    type="number"
+                    name="price"
+                    aria-label={t('悬赏', 'Bounty')}
+                    min="0"
+                    max="10000000"
+                    defaultValue={p.price}
+                  />
+                </div>
+                <input
+                  name="terms"
+                  placeholder={t('验收标准', 'Acceptance criteria')}
+                  maxLength={Math.max(500, p.terms?.length || 0)}
+                  defaultValue={p.terms || ''}
+                />
+              </>
+            )}
+          </div>
+        </details>
+      )}
       <div className="wrap">
         <button type="submit" className="primary small">
           {t('保存', 'Save')}

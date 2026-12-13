@@ -55,10 +55,10 @@ export function contextForAI(p, base, en = false) {
     p.body !== p.title && p.body,
     p.terms && p.terms !== p.body && (en ? 'Criteria: ' : '验收：') + p.terms,
     p.repo && p.repo + ' · https://github.com/' + p.repo,
-    p.link,
+    ...(p.links || [p.link]),
     files(null),
     base && '#' + base.id + ' ' + base.body,
-    base?.link,
+    ...(base?.links || [base?.link]),
     base && files(base.id),
     base?.pr &&
       'https://github.com/' +

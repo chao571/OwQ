@@ -1,3 +1,4 @@
+import { signalLedger } from './pay-notify.js'
 // Local operator tool only. No API or payment dispatch. Requires access to the payments volume.
 import { database, check, env } from './common.js'
 import { z } from 'zod'
@@ -25,3 +26,4 @@ atomic(() => {
   )
 })
 console.log('Dispute reviewed. Settlement is available again. No transfer made.')
+await signalLedger(id)

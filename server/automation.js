@@ -56,6 +56,7 @@ export function evaluate(p, event, kind, user) {
   )
     queue(p.id, 'classify')
   if (!env.AI_KEY) return
+  if (!env.DECISION_KEY && kind === 'post' && !p.tags) queue(p.id, 'tags')
   if (kind === 'hold') queue(p.id, 'dispute')
   if (kind === 'comment' && count('comment') % 5 === 0) queue(p.id, 'summary')
   if (kind === 'submit' && count('submit') % 3 === 0) queue(p.id, 'review')
@@ -130,6 +131,33 @@ async function perform({ post: id, kind, generation }) {
     return
   }
   if (p.private || p.hidden) return
+  if (kind === 'tags') {
+    if (p.tags) return
+    const valid = () =>
+      one(
+        "select 1 from posts where id=? and hidden=0 and private=0 and tags='' and title=? and body=?",
+        id,
+        p.title,
+        p.body,
+      )
+    const result = await assist(
+      id,
+      'tags',
+      { title: p.title, body: p.body.slice(0, 1200) },
+      'the original language',
+      { valid },
+    )
+    const tags = [
+      ...new Set(
+        result
+          .split(/[,，\n]/)
+          .map((x) => x.trim())
+          .filter((x) => /^[\p{L}\p{N} .+#_-]{1,22}$/u.test(x)),
+      ),
+    ].slice(0, 3)
+    if (tags.length && valid()) run('update posts set tags=? where id=?', tags.join(','), id)
+    return
+  }
   const low = kind === 'classify'
   const translation = ['en', 'zh'].includes(kind)
   const candidates = low ? peers(p).map(({ id, title }) => ({ id, title })) : []

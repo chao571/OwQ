@@ -1,3 +1,4 @@
+import { signalLedger } from './pay-notify.js'
 import { awards } from './allocation.js'
 import { formatUnits } from 'ethers'
 import express from 'express'
@@ -5,7 +6,7 @@ import { createHmac } from 'node:crypto'
 import { isAddress, parseUnits } from 'ethers'
 import { z } from 'zod'
 import { database, sandbox, env, equal, check, errors } from './common.js'
-const { one, all, run, exec, atomic } = database('ledger-' + env.PAY_MODE)
+const { one, all, run, exec, atomic, close } = database('ledger-' + env.PAY_MODE)
 const app = express(),
   coin = 'ETH-USDT'
 app.disable('x-powered-by')
@@ -291,6 +292,11 @@ app.post(
         } else if (['cancelled', 'funded'].includes(o.state)) record(o.id, 'held', ref)
         else run('insert into entries(id,state,at,ref) values(?,?,?,?)', o.id, 'review', Date.now(), ref)
       })
+    await signalLedger(
+      p.external_id.startsWith('out-')
+        ? one('select id from payouts where transfer=?', p.external_id).id
+        : p.external_id,
+    )
     res.sendStatus(202)
   },
 )
@@ -451,6 +457,28 @@ app.post('/internal/:id/:action', async (req, res) => {
 })
 app.get('/health', (_, res) => res.json({ ok: true }))
 app.use(errors)
-app.listen(Number(env.PAY_PORT || 3901), env.PAY_HOST || '127.0.0.1', () =>
+const server = app.listen(Number(env.PAY_PORT || 3901), env.PAY_HOST || '127.0.0.1', () =>
   console.log('Payment service', env.PAY_MODE),
 )
+server.keepAliveTimeout = 65000
+server.headersTimeout = 66000
+let stopping = false
+function shutdown() {
+  if (stopping) return
+  stopping = true
+  server.closeIdleConnections?.()
+  const force = setTimeout(() => {
+    try {
+      close()
+    } catch {}
+    process.exit(0)
+  }, 4000)
+  force.unref()
+  server.close(() => {
+    try {
+      close()
+    } catch {}
+    process.exit(0)
+  })
+}
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, shutdown)

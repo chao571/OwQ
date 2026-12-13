@@ -133,3 +133,19 @@ docker compose exec payments node server/review.js ORDER_UUID CASE_NUMBER
 ```
 
 该操作只将最后事件为用户争议且没有后续入账或结算决策的订单恢复为 funded，写入复核记录。不会直接转账。异常金额、迟到入金和其他状态无法执行此操作。测试环境没有自动裁决机制。
+
+
+## 双版本数据库升级
+
+1. 先停写，完成两个服务的一致备份，包括 SQLite 的 WAL、外部对象、GitHub 加密密钥、测试网配置。推荐使用 SQLite backup 或完全停机后复制。先在副本启动服务核验。
+2. 默认在 `DATA_DIR` 内识别 `owq.sqlite` 和 `community.sqlite`。有用户的库优先。两个库均有用户且社区库标记为旧导入已完成（`user_version=3`）时选择社区库。其余歧义会阻止启动，确认哪份数据和账本对应后设置 `OWQ_DATABASE=owq` 或 `community`。导入中断（社区库版本 2）需恢复完整备份。演示环境仅访问 `demo.sqlite` 或 `community-demo.sqlite`。
+3. 正常升级直接启动主站。迁移在事务中补表、补字段，转换邀请摘要、Webhook 去重键、通知水位和队列，保留用户 ID、附件、已确认分账及待处理资金决策。旧版 8–9 字符密码可以登录，新设密码至少 10 字符。已配置站外渠道的订阅偏好保持原值。需要离线保留源库并换名时，可停机执行 `npm run migrate` 将 `owq.sqlite` 完整复制为 `community.sqlite`，不会覆盖已有目标。此命令不合并两个独立站点。
+4. 检查 `PRAGMA integrity_check`、`PRAGMA foreign_key_check`、订单 ID、待处理决定、分账金额、原账户登录、私有图片和私聊。恢复流量前再次启动验证幂等性。回滚同时恢复旧镜像、主库、账本和对象存储。不得对不明出款再次发起支付。
+
+账本的 `PAY_NOTIFY_URL` 指向主站内部源，通知只触发带认证的订单回读。两侧禁止公开 `/internal/`。外部对象可沿用 R2，需同时配置 `R2_ENDPOINT`、`R2_BUCKET`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`，优先于 S3。切换桶前先复制并验证旧对象。私聊截图经重新编码，仅保留静态 WebP；普通交付文件仍提供原件强制下载，原件可能含元数据。
+
+## 私聊复核与信用
+
+`node server/moderate.js list` 列出举报与信号。`dm-view ID` 只读查看对应举报的消息，`dm-hide ID` 隐藏，`dm-restore ID` 恢复。仅在授权环境操作，禁止记录消息正文。`breach POST USER CASE` 登记已人工复核的测试托管违约，`clear-breach POST USER` 撤销，均不操作账本。私聊不做端到端加密，限制数据库和备份访问权限。
+
+信用以 100 为基础，关联 GitHub 加 20。公开成果采纳、已结束协作、合并 PR、测试托管付款与收款分别按 `floor(权重 × √有效数量)` 计分，权重依次为 15、10、12、8、8。除 PR 外均按不同协作对象去重。复用 PR、重复成果、共用钱包、瞬间采纳、互刷、三角循环与集中采纳从计分中剔除。每次人工隐藏扣 20，已复核违约扣 50，总分限定在 0–1000。测试托管记录不证明实际资产或偿付能力。信用标记和原社区风控分表保存。
