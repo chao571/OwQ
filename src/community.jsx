@@ -17,7 +17,7 @@ import {
   useDraft,
   When,
 } from './common'
-import { PRCard, PRPicker, RepoTools, Escrow } from './tools'
+import { PRCard, PRPicker, RepoPicker, RepoTools, Escrow, Wallet } from './tools'
 import { imageFile, Links, LinkEditor, Media, preview, Text, Markdown, useFiles } from './files'
 const postPath = (id) => '/post/' + id
 const workPath = (id) => '/work/' + id
@@ -208,6 +208,7 @@ function Card({ p }) {
   )
 }
 function Tile({ e }) {
+  const { t } = useApp()
   const f = e.files.find(imageFile)
   return (
     <article>
@@ -215,9 +216,16 @@ function Tile({ e }) {
         {f ? (
           <img loading="lazy" className="art" alt={e.title} src={preview(f.id)} />
         ) : (
-          <div className="art text-art">{e.files[0]?.name || e.body.slice(0, 100)}</div>
+          <div className="art text-art">{headline(e.body).slice(0, 100)}</div>
         )}
         <h3>{e.title}</h3>
+        {(!!e.hasLinks || !!e.hasPR) && (
+          <small>
+            {[e.hasPR ? 'GitHub PR' : '', e.hasLinks ? t('附有链接', 'Links') : '']
+              .filter(Boolean)
+              .join(' · ')}
+          </small>
+        )}
       </a>
       <div className="row wrap">
         <Person user={e.user} />
@@ -227,7 +235,12 @@ function Tile({ e }) {
   )
 }
 function Edit({ p, event, done }) {
-  const { act, t } = useApp()
+  const { act, t, home } = useApp()
+  const [links, setLinks] = useState(p.links || [])
+  const linkEditor = useRef()
+  const [price, setPrice] = useState(p.price || '')
+  const [mode, setMode] = useState(p.mode === 'escrow' ? 'escrow' : 'direct')
+  const editable = !event && p.state === 'open'
   return (
     <form
       className="fields"
@@ -235,7 +248,19 @@ function Edit({ p, event, done }) {
         ev.preventDefault()
         const d = Object.fromEntries(new FormData(ev.target))
         if (event) d.id = event.id
-        else d.tags = split(d.tags)
+        else {
+          d.tags = split(d.tags)
+          if (editable) {
+            d.links = linkEditor.current.collect()
+            if (!d.links) return
+            if (!p.rewardLocked) {
+              d.price = Number(price)
+              d.mode = d.price ? mode : 'free'
+              if (d.mode === 'escrow') d.currency = 'USD'
+              if (!d.price) d.terms = ''
+            }
+          }
+        }
         act(async () => {
           await api(endpoint(p) + 'edit', d)
           done()
@@ -247,14 +272,89 @@ function Edit({ p, event, done }) {
       {!event && (
         <>
           <input name="tags" placeholder={t('标签', 'Tags')} defaultValue={p.tags.join(', ')} />
-          {!!p.price && (
-            <input
-              name="terms"
-              readOnly={p.mode === 'escrow'}
-              required
-              defaultValue={p.terms}
-              maxLength={500}
-            />
+          {editable && (
+            <>
+              <div className="row wrap">
+                <LinkEditor ref={linkEditor} value={links} onChange={setLinks} />
+              </div>
+              {p.repoLocked ? (
+                <small>
+                  {p.repo} · {t('已有 PR，仓库已锁定', 'Repository locked by a PR')}
+                </small>
+              ) : (
+                home.github && <RepoPicker field={{ name: 'repo', defaultValue: p.repo }} />
+              )}
+              {p.rewardLocked ? (
+                <div className="soft">
+                  <Reward p={p} />{' '}
+                  <small>
+                    {p.mode === 'escrow'
+                      ? t('已托管，悬赏与验收说明已锁定', 'Escrow has locked the reward and criteria')
+                      : t(
+                          '已采纳，悬赏与验收说明已锁定',
+                          'Acceptance has locked the reward and criteria',
+                        )}
+                  </small>
+                  {p.terms && <p>{p.terms}</p>}
+                </div>
+              ) : (
+                <>
+                  <div className="row wrap edit-reward">
+                    <select
+                      name="currency"
+                      aria-label={t('币种', 'Currency')}
+                      disabled={mode === 'escrow'}
+                      key={mode}
+                      defaultValue={mode === 'escrow' ? 'USD' : p.currency}
+                    >
+                      <option>USD</option>
+                      <option>CNY</option>
+                    </select>
+                    <input
+                      type="number"
+                      aria-label={t('预算', 'Budget')}
+                      value={price}
+                      onChange={(ev) => setPrice(ev.target.value)}
+                      min="1"
+                      max={mode === 'escrow' ? 100000 : 10000000}
+                      placeholder={t('悬赏金额 · 留空免费', 'Budget · blank for free')}
+                    />
+                    {home.escrow && !!price && (
+                      <select
+                        aria-label={t('结算方式', 'Settlement')}
+                        value={mode}
+                        onChange={(ev) => setMode(ev.target.value)}
+                      >
+                        <option value="direct">{t('自主结算', 'Settle directly')}</option>
+                        <option value="escrow">
+                          {t('测试托管', 'Test escrow')} · {home.escrow}
+                        </option>
+                      </select>
+                    )}
+                  </div>
+                  {price && (
+                    <input
+                      name="terms"
+                      placeholder={t('一句话验收说明', 'Acceptance criteria')}
+                      required
+                      defaultValue={p.terms}
+                      maxLength={500}
+                    />
+                  )}
+                  {price && mode === 'escrow' && (
+                    <>
+                      <small>
+                        {t(
+                          '仅限测试，保存后金额和条款将锁定。',
+                          'Test only. Saving locks the amount and terms.',
+                        )}
+                      </small>
+                      <Wallet />
+                    </>
+                  )}
+                </>
+              )}
+            </>
           )}
         </>
       )}
@@ -403,13 +503,13 @@ export function Detail({ id }) {
           {p.title !== p.body || (!p.private && home.ai) ? <Text p={p} /> : null}
         </>
       )}
-      {p.terms && (
+      {(!edit || !active) && p.terms && (
         <p className="note">
           {p.terms} {p.mode !== 'escrow' && t(' · 站外自主结算', ' · Settled off-site')}
         </p>
       )}
-      <Links items={p.links} />
-      {p.repo && <RepoTools p={p} />}
+      {(!edit || !active) && <Links items={p.links} />}
+      {p.repo && (!edit || !active) && <RepoTools key={p.repo} p={p} />}
       {p.mode === 'escrow' && p.order && <Escrow p={p} works={works} />}
       <Media files={p.files} />
       <div className="row wrap tools">
@@ -500,8 +600,9 @@ export function Detail({ id }) {
   )
 }
 function Contribution({ p, kind, compose, open, reply, quote }) {
-  const { t, act, me, toast, resuming, consume } = useApp()
+  const { t, act, me, home, toast, resuming, consume } = useApp()
   const submit = kind === 'submit'
+  const canBind = home.github && me?.login && p.repo && !p.project?.demo
   const [d, change] = useDraft('owq:' + p.id + ':' + kind + ':' + (me?.id || 'guest'), {})
   const pending = resuming?.kind === kind && resuming.post === p.id && resuming.key === d.key
   const f = useFiles(() => change({ key: undefined }), pending ? resuming.files : []),
@@ -524,6 +625,7 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
   const links = d.links ?? (d.link ? [d.link] : [])
   const target = p.events?.find((e) => e.id === d.replyTo)
 
+  const linkEditor = useRef()
   if (!compose)
     return d.body ? (
       <button className="link" onClick={() => open({})}>
@@ -532,10 +634,13 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
     ) : null
   function send(ev) {
     ev?.preventDefault()
+    const clean = linkEditor.current.collect()
+    if (!clean) return
     const key = crypto.getRandomValues(new Uint32Array(4)).join('-')
     if (!me) change({ key })
-    const data = { body: d.body, links }
-    if (submit) Object.assign(data, { parent: d.parent, pr: d.pr === null ? null : d.pr || undefined })
+    const data = { body: d.body, links: clean }
+    if (submit)
+      Object.assign(data, { parent: d.parent, pr: d.pr === null || !canBind ? null : d.pr || undefined })
     else data.replyTo = target?.id
     act(
       async () => {
@@ -576,7 +681,7 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
           const body = ev.target.value
           const match =
             submit &&
-            p.repo &&
+            canBind &&
             body.match(/https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)(?=$|[/?#\s)\],.])/i)
           const number = match && match[1].toLowerCase() === p.repo.toLowerCase() ? +match[2] : null
           change({
@@ -594,6 +699,7 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
       {f.list}
       {submit && p.project && (
         <PRPicker
+          key={p.repo}
           p={p}
           value={d.pr}
           onChange={(pr) => change({ pr, auto: false, skip: pr ? undefined : d.pr, key: undefined })}
@@ -601,7 +707,11 @@ function Contribution({ p, kind, compose, open, reply, quote }) {
       )}
       <div className="row wrap accessories">
         {f.picker}
-        <LinkEditor value={links} onChange={(links) => change({ links, key: undefined })} />
+        <LinkEditor
+          ref={linkEditor}
+          value={links}
+          onChange={(links) => change({ links, key: undefined })}
+        />
         <button className="primary push">
           {submit ? t('确认提交', 'Publish work') : t('发送', 'Send')}
         </button>
@@ -659,7 +769,7 @@ function Entry({ e, p, remix, quote, standalone = false }) {
     owner = me?.id === p.owner.id
   const k = e.knowledge
   return (
-    <article className={'entry ' + (work ? 'work' : 'comment')}>
+    <article id={'entry-' + e.id} className={'entry ' + (work ? 'work' : 'comment')}>
       <div className="row wrap">
         <Person user={e.user} />
         <MessageLink user={e.user} post={p.id} />
@@ -671,9 +781,22 @@ function Entry({ e, p, remix, quote, standalone = false }) {
         )}
       </div>
       {e.reply && (
-        <div className="citation">
-          {t('回复', 'Reply')} @{e.reply.name} · #{e.reply.id} {e.reply.body}
-        </div>
+        <button
+          type="button"
+          className="citation"
+          onClick={() => {
+            const node = document.getElementById('entry-' + e.reply.id)
+            if (!node) return
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            node.scrollIntoView({ block: 'center', behavior: reduce ? 'instant' : 'smooth' })
+            node.animate(
+              [{ backgroundColor: '#ebe9ff', offset: 0.45 }, { backgroundColor: 'transparent' }],
+              { duration: 1600, fill: 'backwards' },
+            )
+          }}
+        >
+          {t('回复', 'Reply')} @{e.reply.name} · #{e.reply.id} {headline(e.reply.body)}
+        </button>
       )}
       {e.sources.map((s) => (
         <a className="link" key={s.id} href={workPath(s.id)}>
@@ -923,8 +1046,8 @@ export function About() {
       </p>
       <p>
         {t(
-          '双方互相采纳、同一对用户在 24 小时内采纳至少 4 个不同需求、多人共用收款钱包，相关记录均不加分。同一作者重复正文、复用同一仓库 PR 只保留首条资格。每条经人工审核隐藏的内容扣 20，复核确认恶意违约每单扣 50。撤销处理后恢复，AI 不扣分。',
-          'Reciprocal acceptance, four distinct requests recognized by the same pair within 24 hours and shared payout wallets disqualify all affected records. Repeated work by one author and reused repository PRs keep only the first eligible record. Human moderation costs 20 per hidden item and reviewed malicious default 50 per order. Reversals restore points. AI never subtracts credit.',
+          '发布后不足 15 秒即采纳、两人互相采纳、三人闭环采纳、同一对用户在 24 小时内采纳至少 4 个不同需求、多人共用收款钱包，相关记录均不加分。同一作者重复成果（合并比对正文、链接、PR 和截图摘要）、复用同一仓库 PR 只保留首条资格。每条经人工审核隐藏的内容扣 20，复核确认恶意违约每单扣 50。撤销处理后恢复，AI 不扣分。',
+          'Acceptance within less than 15 seconds of posting, two- or three-person acceptance cycles, four distinct requests recognized by the same pair within 24 hours and shared payout wallets disqualify all affected records. Repeated work by one author (matching text, links, PR and image hashes) and reused repository PRs keep only the first eligible record. Human moderation costs 20 per hidden item and reviewed malicious default 50 per order. Reversals restore points. AI never subtracts credit.',
         )}
       </p>
       <h2>{t('尊重隐私', 'Respect privacy')}</h2>

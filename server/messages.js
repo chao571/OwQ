@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { one, run, all, atomic, activeSession, person, visible, linksOf } from './store.js'
 import { multipart, uploads, attach } from './storage.js'
+import { notifyDM } from './notify.js'
 import { personal } from './stream.js'
 import { check } from './common.js'
 export const url = z
@@ -122,6 +123,7 @@ export function messages(app, limit) {
     })
     personal(u, 'dm')
     personal(v, 'dm')
+    notifyDM(mid)
     res.json({ id: mid })
   })
   app.post('/api/messages/:peer/:action', limit(100), (req, res) => {

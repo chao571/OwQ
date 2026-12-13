@@ -108,10 +108,7 @@ export async function prepare(name, data) {
           : data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
             ? 'webp'
             : null
-  check(
-    (format && name.toLowerCase().endsWith('.' + format)) || (format === 'jpeg' && /\.jpg$/i.test(name)),
-    'Screenshots only / 仅支持 PNG、JPEG、WebP、GIF 图片',
-  )
+  check(format, 'Screenshots only / 仅支持 PNG、JPEG、WebP、GIF 图片')
   let bytes
   try {
     const img = sharp(data, { limitInputPixels: 20000000, failOn: 'warning' })
@@ -127,7 +124,7 @@ export async function prepare(name, data) {
   }
   check(bytes.length <= 2 * MiB, 'Converted image exceeds 2 MiB', 413)
   return {
-    name: name.replace(/\.[^.]+$/, '.webp'),
+    name: (name.replace(/\.[^.]+$/, '') || 'screenshot') + '.webp',
     data: bytes,
     mime: 'image/webp',
     thumb: bytes,

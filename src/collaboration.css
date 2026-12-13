@@ -281,3 +281,28 @@ main:has(.messages) {
     width: 100%;
   }
 }
+
+.link-chips {
+  flex-basis: 100%;
+  order: 4;
+  min-width: 0;
+  gap: 6px;
+}
+.link-chips .chip {
+  max-width: 100%;
+  min-width: 0;
+}
+.link-chips .chip span,
+.actions .link-chips .chip span:not(.short) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-reward input {
+  flex: 1 1 160px;
+}
+.edit-reward select {
+  width: auto;
+  max-width: 100%;
+}

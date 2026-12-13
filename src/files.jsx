@@ -112,10 +112,16 @@ export function useFiles(onChange, initial = []) {
     onChange?.(next)
   }
   function add(list) {
-    const next = [...files, ...list]
+    const incoming = Array.from(list)
+    const next = [...files, ...incoming]
     if (
       next.length > 4 ||
-      next.some((f) => !f.size || f.size > 2 * 1024 ** 2 || !/\.(png|jpe?g|gif|webp)$/i.test(f.name))
+      next.some(
+        (f) =>
+          !f.size ||
+          f.size > 2 * 1024 ** 2 ||
+          (!f.type?.startsWith('image/') && !/\.(png|jpe?g|gif|webp)$/i.test(f.name)),
+      )
     )
       return toast(
         t(
@@ -123,7 +129,13 @@ export function useFiles(onChange, initial = []) {
           'Up to 4 PNG, JPEG, GIF or WebP images, 2 MiB each. Link code on GitHub and large files on cloud storage.',
         ),
       )
-    replace(next)
+    replace(
+      next.map((f) =>
+        /\.[^.]+$/.test(f.name || '')
+          ? f
+          : new File([f], 'screenshot.png', { type: f.type, lastModified: f.lastModified }),
+      ),
+    )
   }
   const input = useRef()
   return {
@@ -277,9 +289,39 @@ export function Links({ items = [] }) {
     </div>
   )
 }
-export function LinkEditor({ value = [], onChange }) {
+function validLink(value) {
+  const s = value.trim()
+  if (!s) return true
+  try {
+    const u = new URL(s)
+    return (
+      s.length <= 800 && /^https:\/\/[^\s\\]+$/i.test(s) && !!u.hostname && !u.username && !u.password
+    )
+  } catch {
+    return false
+  }
+}
+export function LinkEditor({ value = [], onChange, ref }) {
   const { t } = useApp()
   const [open, set] = useState(false)
+  const inputs = useRef([])
+  const [warn, warning] = useState(false)
+  const invalid = value.findIndex((v) => !validLink(v))
+  function showError() {
+    set(true)
+    warning(true)
+    requestAnimationFrame(() => inputs.current[invalid]?.focus())
+  }
+  React.useImperativeHandle(ref, () => ({
+    collect() {
+      if (invalid !== -1) {
+        showError()
+        return null
+      }
+      return value.map((v) => v.trim()).filter(Boolean)
+    },
+  }))
+  const remove = (i) => onChange(value.filter((_, j) => j !== i))
   return (
     <div className="link-editor">
       <button
@@ -289,8 +331,27 @@ export function LinkEditor({ value = [], onChange }) {
         onClick={() => set(!open)}
       >
         <Link2 size={18} />
-        {value.length || ''}
       </button>
+      {!open && value.some((v) => v.trim()) && (
+        <div className="row wrap link-chips">
+          {value.map(
+            (v, i) =>
+              v.trim() && (
+                <button
+                  type="button"
+                  className="chip"
+                  key={i}
+                  title={v}
+                  aria-label={t('移除链接', 'Remove link') + ' ' + v}
+                  onClick={() => remove(i)}
+                >
+                  <span>{source(v)}</span>
+                  <X size={14} />
+                </button>
+              ),
+          )}
+        </div>
+      )}
       {open && (
         <div className="fields">
           <small>
@@ -299,11 +360,27 @@ export function LinkEditor({ value = [], onChange }) {
               'Use GitHub for code and cloud links for large files. Up to 8 links.',
             )}
           </small>
+          {warn && invalid !== -1 && (
+            <small role="alert" className="danger">
+              {t(
+                '请填写以 https:// 开头的有效链接，不能包含账号或密码。',
+                'Use a valid https:// link without credentials.',
+              )}
+            </small>
+          )}
           {[...value, ...(value.length < 8 ? [''] : [])].map((url, i) => (
             <div key={i} className="row">
               <input
                 type="url"
                 maxLength={800}
+                ref={(node) => {
+                  inputs.current[i] = node
+                }}
+                onInvalid={(ev) => {
+                  ev.preventDefault()
+                  showError()
+                }}
+                aria-invalid={warn && !validLink(url)}
                 placeholder="https://"
                 value={url}
                 onPaste={(e) => {
@@ -314,17 +391,21 @@ export function LinkEditor({ value = [], onChange }) {
                     urls.length + value.length <= 8
                   ) {
                     e.preventDefault()
-                    onChange([...new Set([...value, ...urls])])
+                    onChange([...value, ...urls])
                   }
                 }}
                 onChange={(e) => {
                   const list = value.slice()
                   list[i] = e.target.value
-                  onChange(list.filter(Boolean))
+                  onChange(list)
                 }}
               />
-              {url && (
-                <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              {i < value.length && (
+                <button
+                  type="button"
+                  aria-label={t('移除链接', 'Remove link') + ' ' + (i + 1)}
+                  onClick={() => remove(i)}
+                >
                   <X size={16} />
                 </button>
               )}

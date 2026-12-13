@@ -1,6 +1,17 @@
 import React, { useEffect, useState, useRef } from 'react'
 import { ArrowLeft, ArrowUp, MessageCircle } from 'lucide-react'
-import { useApp, useData, api, Avatar, Person, Confirm, Status } from './common'
+import {
+  useApp,
+  useData,
+  api,
+  Avatar,
+  Person,
+  Confirm,
+  Status,
+  headline,
+  read as loadDraft,
+  write,
+} from './common'
 import { useFiles, LinkEditor, Links, Markdown, Media } from './files'
 
 export function Messages({ id }) {
@@ -25,7 +36,7 @@ export function Messages({ id }) {
               <Avatar user={user} />
               <div className="grow">
                 <strong>{user.name}</strong>
-                <small>{body || t('附件', 'Attachment')}</small>
+                <small>{headline(body || '') || t('附件', 'Attachment')}</small>
               </div>
               {!!unread && <b>{unread}</b>}
             </a>
@@ -33,7 +44,7 @@ export function Messages({ id }) {
         )}
       </aside>
       {id ? (
-        <Chat peer={id} />
+        <Chat key={id} peer={id} />
       ) : (
         <div className="no-chat">
           <MessageCircle />
@@ -58,9 +69,16 @@ function Chat({ peer }) {
   const path = 'messages/' + peer
   const post = new URLSearchParams(location.search).get('post')
   const { data, error } = useData(path + (/^\d+$/.test(post) ? '?post=' + post : ''))
-  const [body, type] = useState(''),
-    [links, attach] = useState([]),
+  const key = 'owq:dm:' + me.id + ':' + peer
+  const [draft] = useState(() => loadDraft(key, {}))
+  const linkEditor = useRef(),
+    scheduleRead = useRef()
+  const [body, type] = useState(draft.body || ''),
+    [links, attach] = useState(draft.links || []),
     [context, include] = useState(true)
+  useEffect(() => {
+    write(key, body || links.some(Boolean) ? { body, links } : null)
+  }, [key, body, links])
   const [older, prepend] = useState([]),
     [more, setMore] = useState(),
     [report, select] = useState(null)
@@ -82,10 +100,18 @@ function Chat({ peer }) {
     }
     read()
     document.addEventListener('visibilitychange', read)
-    node.addEventListener('scrollend', read)
+    let timer
+    scheduleRead.current = () => {
+      if (!timer)
+        timer = setTimeout(() => {
+          timer = null
+          read()
+        }, 160)
+    }
     return () => {
       document.removeEventListener('visibilitychange', read)
-      node.removeEventListener('scrollend', read)
+      clearTimeout(timer)
+      scheduleRead.current = null
     }
   }, [data])
   if (!data) return <Status error={error} />
@@ -103,8 +129,11 @@ function Chat({ peer }) {
   }
   function send(e) {
     e.preventDefault()
+    const clean = linkEditor.current.collect()
+    if (!clean || (!body.trim() && !clean.length && !f.files.length)) return
     act(async () => {
-      await api(path, { body, links, post: context ? data.context?.id : undefined }, f.files)
+      await api(path, { body, links: clean, post: context ? data.context?.id : undefined }, f.files)
+      write(key, null)
       type('')
       attach([])
       f.clear()
@@ -131,6 +160,7 @@ function Chat({ peer }) {
         onScroll={(e) => {
           const n = e.currentTarget
           atEnd.current = n.scrollHeight - n.scrollTop - n.clientHeight < 64
+          if (atEnd.current) scheduleRead.current?.()
         }}
       >
         {(more ?? data.more) && (
@@ -141,7 +171,7 @@ function Chat({ peer }) {
         {items.map((m) => (
           <article key={m.id} className={'bubble ' + (m.sender === me.id ? 'out' : '')}>
             <Origin post={m.post} />
-            <Markdown body={m.body} />
+            {m.body && <Markdown body={m.body} />}
             <Media files={m.files} />
             <Links items={m.links} />
             <div className="row">
@@ -210,10 +240,10 @@ function Chat({ peer }) {
           {f.list}
           <div className="row wrap accessories">
             {f.picker}
-            <LinkEditor value={links} onChange={attach} />
+            <LinkEditor ref={linkEditor} value={links} onChange={attach} />
             <button
               className="primary push"
-              disabled={busy || (!body.trim() && !links.length && !f.files.length)}
+              disabled={busy || (!body.trim() && !links.some(Boolean) && !f.files.length)}
               aria-label={t('发送', 'Send')}
             >
               <ArrowUp size={17} />

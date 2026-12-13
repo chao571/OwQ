@@ -33,19 +33,36 @@ async function webhook(target, text) {
     req.end(JSON.stringify({ content: text, text }))
   })
 }
-async function send(id) {
-  const n = one(
-    'select n.*,u.email,u.webhook,u.alerts from notices n join users u on u.id=n.user where n.id=?',
-    id,
-  )
-  if (!n || !JSON.parse(n.alerts).includes(n.kind) || !visible(n.post, n.user)) return
+export function notifyDM(id) {
+  if (outbox.length < 500) {
+    outbox.push({ dm: id })
+    setImmediate(drain)
+  }
+}
+async function send(job) {
+  const n = job.dm
+    ? one(
+        "select 'dm' kind,m.sender,u.email,u.webhook,u.alerts from direct_messages m join users u on u.id=m.recipient where m.id=? and m.hidden=0 and not exists(select 1 from blocks where blocker=m.recipient and blocked=m.sender)",
+        job.dm,
+      )
+    : one(
+        'select n.*,u.email,u.webhook,u.alerts from notices n join users u on u.id=n.user where n.id=?',
+        job,
+      )
+  if (!n || !JSON.parse(n.alerts).includes(n.kind) || (!job.dm && !visible(n.post, n.user))) return
   const subject =
     'OwQ · ' +
-    { comment: '新回复 / New reply', submit: '新成果 / New work', accept: '成果已采纳 / Work accepted' }[
-      n.kind
-    ]
+    {
+      dm: '新私聊 / New private message',
+      comment: '新回复 / New reply',
+      submit: '新成果 / New work',
+      accept: '成果已采纳 / Work accepted',
+    }[n.kind]
   const text =
-    subject + '\n' + (env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)) + '/post/' + n.post
+    subject +
+    '\n' +
+    (env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)) +
+    (job.dm ? '/messages/' + n.sender : '/post/' + n.post)
   const deliveries = []
   if (mail && n.email)
     deliveries.push(mail.sendMail({ from: env.SMTP_FROM, to: n.email, subject, text }))

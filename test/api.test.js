@@ -60,7 +60,6 @@ test('image magic, size, quotas, sanitized derivatives, links', async (t) => {
     ['x.html', 'ok'],
     ['x.webm', 'ok'],
     ['x.mp3', '123'],
-    ['fake.png', picture],
     ['fake.jpg', 'oops'],
     ['fake.png', Buffer.from('89504e470d0a1a0a', 'hex')],
   ])
@@ -69,12 +68,19 @@ test('image magic, size, quotas, sanitized derivatives, links', async (t) => {
   await a('posts', form(draft, Array(5).fill(['x.jpg', picture])), 413)
   const links = ['https://pan.quark.cn/file', 'https://github.com/sti348/owq']
   await a('posts', { ...draft, links: ['http://unsafe.org'] }, 400)
-  const { id } = await a('posts', form({ ...draft, links }, [['湖.jpg', picture]]))
+  const { id } = await a(
+    'posts',
+    form({ ...draft, links }, [
+      ['湖.png', picture],
+      ['clipboard', picture],
+    ]),
+  )
   const p = await a('posts/' + id)
   assert.deepEqual(p.links, links)
   assert.equal(p.link, links[0])
   const [image] = p.files
   assert.equal(image.name, '湖.webp')
+  assert.equal(p.files[1].name, 'clipboard.webp')
   for (const path of ['files/', 'preview/']) {
     const r = await a.request(path + image.id)
     assert.equal(r.headers.get('content-type'), 'image/webp')
@@ -215,7 +221,7 @@ test('public routes, sharing and reports hide all projections', async () => {
 test('default notification channels, legacy empty preferences and explicit opt-out', async () => {
   const user = client(app)
   await user('auth/register', creds('MailUser'))
-  const defaults = ['submit', 'comment', 'accept']
+  const defaults = ['submit', 'comment', 'accept', 'dm']
   const profile = await user('settings')
   assert.deepEqual(profile.alerts, defaults)
   const preferences = { ...profile, tools: [], alerts: [] }
@@ -351,4 +357,26 @@ test('a stream disconnects at session expiry without another user action', async
   }
   assert.match(text, /event: expired/)
   await user('stream', undefined, 401)
+})
+
+test('open requests allow new rewards and links, freeze after recognition or closure', async () => {
+  const p = 'posts/' + (await a('posts', draft)).id
+  const links = ['https://github.com/sti348/owq', 'https://drive.google.com/file']
+  const budget = { price: 9, currency: 'CNY', terms: 'deliver', mode: 'direct' }
+  await b(p + '/edit', budget, 403)
+  await a(p + '/edit', { price: 9 }, 400)
+  await a(p + '/edit', { links: ['http://example.org'] }, 400)
+  await a(p + '/edit', { ...budget, links })
+  const info = await a(p)
+  for (const [k, v] of Object.entries(budget)) assert.equal(info[k], v)
+  assert.deepEqual(info.links, links)
+  assert.equal(info.link, links[0])
+  await a(p + '/edit', { price: 15 })
+  await a(p + '/accept', await b(p + '/submit', { body: 'done' }))
+  await a(p + '/edit', { price: 2 }, 409)
+  await a(p + '/edit', { terms: 'changed' }, 409)
+  await a(p + '/edit', { links: [] })
+  assert.equal((await a(p)).link, '')
+  await a(p + '/close', {})
+  await a(p + '/edit', { links }, 409)
 })

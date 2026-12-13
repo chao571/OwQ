@@ -57,6 +57,19 @@ const create = editable.extend({
   currency: z.enum(['USD', 'CNY']).default('USD'),
   private: z.boolean().default(false),
 })
+const rewardLocked = (p) =>
+  !!p.orderId || !!one('select 1 from recognition r join events e on e.id=r.event where e.post=?', p.id)
+const repoLocked = (p) => !!one('select 1 from events where post=? and pr is not null', p.id)
+function reward(p, u) {
+  check(!p.price || p.terms, 'Add acceptance criteria / 请填写验收说明')
+  const escrow = p.mode === 'escrow'
+  const refund = escrow ? wallet(u) : null
+  check(
+    !escrow || (payEnabled && refund && p.currency === 'USD' && p.price >= 1 && p.price <= 100000),
+    'Use USD 1–100000 and a verified wallet / 请验证退款钱包并使用美元',
+  )
+  return { escrow, refund }
+}
 const settings = z.object({
   bio: z.string().trim().max(400),
   tools: tags,
@@ -64,7 +77,7 @@ const settings = z.object({
   contact: z.string().trim().max(400),
   email: z.union([z.email().max(254), z.literal('')]),
   webhook: url.refine((value) => !value || !new URL(value).port),
-  alerts: z.array(z.enum(['submit', 'comment', 'accept'])).max(3),
+  alerts: z.array(z.enum(['submit', 'comment', 'accept', 'dm'])).max(4),
   avatar: z.number().int().min(-6).max(15),
 })
 function profile(user) {
@@ -161,7 +174,7 @@ export function community(app, limit) {
     )
     const alerts = JSON.parse(row.alerts)
     // Existing databases defaulted to []. Keep deliberate opt-outs on configured channels.
-    if (!alerts.length && !row.email && !row.webhook) alerts.push('submit', 'comment', 'accept')
+    if (!alerts.length && !row.email && !row.webhook) alerts.push('submit', 'comment', 'accept', 'dm')
     res.json({ ...profile(req.uid), ...row, alerts })
   })
   app.post('/api/settings', limit(15), (req, res) => {
@@ -242,7 +255,7 @@ export function community(app, limit) {
     res.json(
       pageOf(
         all(
-          `select e.id,e.body,e.post,e.created,e.user,p.title,r.at from events e join posts p on p.id=e.post left join recognition r on r.event=e.id where ${filters.join(' and ')} order by (r.at is not null) desc,e.created desc limit 13 offset ?`,
+          `select e.id,e.body,e.post,e.created,e.user,p.title,r.at,e.pr is not null hasPR,(e.link!='' or json_array_length(e.links)>0) hasLinks from events e join posts p on p.id=e.post left join recognition r on r.event=e.id where ${filters.join(' and ')} order by (r.at is not null) desc,e.created desc limit 13 offset ?`,
           ...args,
           page.parse(req.query.offset),
         ),
@@ -281,6 +294,8 @@ export function community(app, limit) {
       ...summary(p, u),
       files: files(p.id),
       events,
+      rewardLocked: rewardLocked(p),
+      repoLocked: repoLocked(p),
       order,
       joined: !!one('select 1 from members where post=? and user=?', p.id, u),
       members:
@@ -292,7 +307,6 @@ export function community(app, limit) {
   app.post('/api/posts', limit(20), multipart, async (req, res) => {
     const p = create.parse(req.body),
       u = req.uid
-    check(!p.price || p.terms, 'Add acceptance criteria / 请填写验收说明')
     const key = z
       .string()
       .regex(/^[\w.-]{8,100}$/)
@@ -310,12 +324,7 @@ export function community(app, limit) {
     }
     const prev = replay()
     if (prev) return res.json({ id: prev })
-    const escrow = p.mode === 'escrow'
-    const refund = escrow ? wallet(u) : null
-    check(
-      !escrow || (payEnabled && refund && p.currency === 'USD' && p.price >= 1 && p.price <= 100000),
-      'Use USD 1–100000 and a verified wallet / 请验证退款钱包并使用美元',
-    )
+    const { escrow, refund } = reward(p, u)
     const links = linksJSON(p)
     const repo = p.repo ? await project(u, p.repo, p.private) : null
     const items = await uploads(req)
@@ -389,7 +398,14 @@ export function community(app, limit) {
       check(kind === 'comment' || u !== p.owner, 'Cannot submit to your own request', 403)
       check(p.state === 'open', 'Closed', 409)
       const links = linksJSON(b)
-      if (kind === 'submit' && p.repo && b.pr === undefined) {
+      if (
+        kind === 'submit' &&
+        p.repo &&
+        b.pr === undefined &&
+        githubEnabled &&
+        !JSON.parse(p.project)?.demo &&
+        one('select github from users where id=?', u)?.github
+      ) {
         const urls = [b.body, ...JSON.parse(links)].join('\n')
         for (const m of urls.matchAll(
           /https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)(?=$|[/?#\s)\],.])/gi,
@@ -405,11 +421,20 @@ export function community(app, limit) {
         'Verify payout wallet / 请验证收款钱包',
         409,
       )
-      check(!b.pr || (kind === 'submit' && p.repo && p.project))
+      check(!b.pr || (kind === 'submit' && p.repo && p.project && !JSON.parse(p.project)?.demo))
       const pr = b.pr ? await pull(u, p, b.pr) : null
       const items = await uploads(req)
       const event = atomic(() => {
-        check(activeSession(req) && postFor(req).state === 'open', 'Request changed', 409)
+        const fresh = postFor(req)
+        check(
+          activeSession(req) &&
+            fresh.state === 'open' &&
+            fresh.orderId === p.orderId &&
+            fresh.repo === p.repo &&
+            fresh.project === p.project,
+          'Request changed / 需求已更新，请重新提交',
+          409,
+        )
         if (pr)
           check(
             one('select 1 from users where id=? and github=?', u, pr.authorId),
@@ -449,17 +474,6 @@ export function community(app, limit) {
           kind === 'submit' ? b.stage : null,
           kind === 'submit' && b.knowledge ? JSON.stringify(b.knowledge) : null,
         ).lastInsertRowid
-        check(!dest || wallet(u) === dest, 'Wallet changed', 409)
-        if (b.replyTo)
-          check(
-            kind === 'comment' &&
-              one(
-                "select 1 from events where id=? and post=? and kind in ('submit','comment') and redacted=0",
-                b.replyTo,
-                p.id,
-              ),
-            'Reply unavailable',
-          )
         run(
           'update events set link=?,links=?,replyTo=?,dest=? where id=?',
           JSON.parse(links)[0] || '',
@@ -479,15 +493,38 @@ export function community(app, limit) {
       res.json({ id: event })
     },
   )
-  app.post('/api/posts/:id/:action', limit(60), (req, res) => {
-    const p = postFor(req),
-      u = req.uid,
+  app.post('/api/posts/:id/:action', limit(60), async (req, res) => {
+    let p = postFor(req)
+    const u = req.uid,
       b = req.body,
       a = req.params.action,
       owner = p.owner === u,
       now = Date.now()
     const requireOwner = () => check(owner, 'Owner only', 403)
+    let verified = null
+    if (a === 'edit' && !b.id && b.repo !== undefined && b.repo !== p.repo) {
+      requireOwner()
+      check(p.state === 'open', 'Closed', 409)
+      check(!repoLocked(p), 'PR already bound / 已绑定 PR，不能换仓库', 409)
+      const repo = create.shape.repo.parse(b.repo)
+      if (repo) verified = await project(u, repo, p.private)
+    }
+    if (a === 'close' && p.orderId && !['paid', 'refunded', 'cancelled'].includes(p.settlement)) {
+      requireOwner()
+      await orderFor(p, u)
+    }
     const result = atomic(() => {
+      // GitHub and the ledger run outside SQLite. Recheck the author and locks after any external wait.
+      if (verified || (a === 'close' && p.orderId)) {
+        check(activeSession(req), 'Session expired', 401)
+        const current = postFor(req)
+        check(
+          current.updated === p.updated && current.repo === p.repo && current.orderId === p.orderId,
+          'Request changed',
+          409,
+        )
+        p = current
+      }
       if (a === 'report') {
         const event = b.id ? id.parse(b.id) : 0
         check(!event || one('select 1 from events where id=? and post=? and redacted=0', event, p.id))
@@ -534,19 +571,51 @@ export function community(app, limit) {
         }
       } else if (a === 'edit' && !b.id) {
         requireOwner()
-        check(
-          !p.orderId || (!p.decision && (!b.terms || b.terms === p.terms)),
-          'Escrow terms are fixed',
-          409,
-        )
-        const data = editable.parse({ ...p, tags: p.tags.split(',').filter(Boolean), ...b })
-        check(!p.price || data.terms)
+        const data = create.parse({
+          ...p,
+          tags: p.tags.split(',').filter(Boolean),
+          private: !!p.private,
+          link: '',
+          links: b.link === undefined ? linksOf(p) : [],
+          ...b,
+        })
+        const repoChanged = data.repo !== p.repo
+        const links = linksJSON(data)
+        const termsChanged = ['price', 'currency', 'mode', 'terms'].some((k) => data[k] !== p[k])
+        if (termsChanged || repoChanged || b.links !== undefined || b.link !== undefined)
+          check(p.state === 'open', 'Closed / 需求已结束', 409)
+        if (repoChanged) check(!repoLocked(p), 'PR already bound / 已绑定 PR，不能换仓库', 409)
+        if (termsChanged) {
+          check(!rewardLocked(p), 'Locked after escrow or acceptance / 托管或采纳后悬赏已锁定', 409)
+          const { escrow, refund } = reward(data, u)
+          run(
+            'update posts set price=?,currency=?,mode=?,terms=?,orderId=?,payMode=?,refund=? where id=?',
+            data.price,
+            data.currency,
+            escrow ? 'escrow' : data.price ? 'direct' : 'free',
+            data.terms,
+            escrow ? randomUUID() : null,
+            escrow ? env.PAY_MODE : null,
+            refund,
+            p.id,
+          )
+          if (escrow) {
+            for (const e of all(
+              "select id,user from events where post=? and kind='submit' and redacted=0",
+              p.id,
+            ))
+              run('update events set dest=? where id=?', wallet(e.user) ?? null, e.id)
+          }
+        }
         run(
-          'update posts set title=?,body=?,tags=?,terms=?,updated=? where id=?',
+          'update posts set title=?,body=?,tags=?,links=?,link=?,repo=?,project=?,updated=? where id=?',
           data.title,
           data.body,
           data.tags.join(','),
-          data.terms,
+          links,
+          JSON.parse(links)[0] || '',
+          data.repo,
+          repoChanged ? verified && JSON.stringify(verified) : p.project,
           now,
           p.id,
         )

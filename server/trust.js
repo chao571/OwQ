@@ -1,13 +1,14 @@
-import { one, all, run, atomic } from './store.js'
+import { one, all, run, atomic, linksOf } from './store.js'
 import { normalized, hash } from './common.js'
 
 // Public evidence only. Re-evaluate both sides when a later transaction exposes a cycle.
 let version = -1
 let evidence = new Map()
+const cache = new Map()
 function build() {
   const rows =
-    all(`select e.id,e.post,e.user,e.body,e.dest,e.pr,p.owner,p.state,p.settlement,p.repo,p.project,
- r.at,a.cents from events e join posts p on p.id=e.post left join recognition r on r.event=e.id
+    all(`select e.id,e.post,e.user,e.body,e.link,e.links,e.dest,e.pr,p.created,p.owner,p.state,p.settlement,p.repo,p.project,
+ (select json_group_array(digest order by digest) from files where event=e.id) digests,r.at,a.cents from events e join posts p on p.id=e.post left join recognition r on r.event=e.id
  left join awards a on a.event=e.id where e.kind='submit' and e.redacted=0 and p.hidden=0 and p.private=0 and e.user!=p.owner order by e.id`)
   const pairs = new Map(),
     wallets = new Map(),
@@ -23,23 +24,47 @@ function build() {
     run('insert or ignore into flags values(?,?,?)', row.post, row.id, reason)
   }
   for (const row of rows) {
-    const key = row.user + ':' + hash(normalized(row.body))
-    if (works.has(key)) flag(row, 'repeated work')
-    works.add(key)
+    let prKey = null
     if (row.dest) group(wallets, row.dest.toLowerCase(), row)
     if (row.pr) {
       const pr = JSON.parse(row.pr)
-      const key = (JSON.parse(row.project)?.id || row.repo.toLowerCase()) + '#' + pr.number
-      if (prs.has(key)) flag(row, 'reused PR')
-      prs.add(key)
+      prKey = (JSON.parse(row.project)?.id || row.repo.toLowerCase()) + '#' + pr.number
+      if (prs.has(prKey)) flag(row, 'reused PR')
+      prs.add(prKey)
       row.merged = pr.state === 'merged' && !!pr.authorId && !!pr.sha
     }
-    if (row.at) group(pairs, row.owner + ':' + row.user, row)
+    const key =
+      row.user +
+      ':' +
+      hash(JSON.stringify([normalized(row.body), linksOf(row).sort(), prKey, row.digests]))
+    if (works.has(key)) flag(row, 'repeated work')
+    works.add(key)
+    if (row.at != null && row.at - row.created < 15000) flag(row, 'instant recognition')
+    if (row.at != null) group(pairs, row.owner + ':' + row.user, row)
   }
   for (const list of wallets.values())
     if (new Set(list.map((x) => x.user)).size > 1) for (const r of list) flag(r, 'shared payout wallet')
+  // A → B belongs to a triangle iff B's successors intersect A's predecessors.
+  const outgoing = new Map(),
+    incoming = new Map()
+  for (const [{ owner, user }] of pairs.values()) {
+    if (!outgoing.has(owner)) outgoing.set(owner, new Set())
+    if (!incoming.has(user)) incoming.set(user, new Set())
+    outgoing.get(owner).add(user)
+    incoming.get(user).add(owner)
+  }
   for (const list of pairs.values()) {
     const { user, owner } = list[0]
+    const left = outgoing.get(user),
+      right = incoming.get(owner)
+    if (left && right) {
+      const [small, large] = left.size <= right.size ? [left, right] : [right, left]
+      for (const third of small)
+        if (large.has(third)) {
+          for (const r of list) flag(r, 'triangular recognition')
+          break
+        }
+    }
     if (pairs.has(user + ':' + owner)) for (const r of list) flag(r, 'reciprocal recognition')
     // Mark every member of a 24h cluster, not only the last acceptance.
     list.sort((a, b) => a.at - b.at)
@@ -86,7 +111,9 @@ export function trust(id) {
   if (n !== version) {
     evidence = atomic(build)
     version = n
+    cache.clear()
   }
+  if (cache.has(id)) return cache.get(id)
   const parts = { base: 100, github: one('select github from users where id=?', id)?.github ? 20 : 0 }
   const counts = {}
   for (const [key, weight] of Object.entries(weights)) {
@@ -104,7 +131,7 @@ export function trust(id) {
   )
   parts.moderation = -20 * hidden
   parts.breach = -50 * breaches
-  return {
+  const result = {
     total: Math.max(
       0,
       Math.min(
@@ -115,4 +142,6 @@ export function trust(id) {
     parts,
     counts,
   }
+  cache.set(id, result)
+  return result
 }

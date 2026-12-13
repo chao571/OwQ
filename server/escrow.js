@@ -37,11 +37,13 @@ async function payment(p, action, data = {}) {
     )
   if (result)
     run(
-      'update posts set settlement=?,ledgerSeq=? where id=? and ledgerSeq<?',
+      'update posts set settlement=?,ledgerSeq=? where id=? and ledgerSeq<=? and (ledgerSeq<? or settlement is not ?)',
       result.state,
       result.entries.length,
       p.id,
       result.entries.length,
+      result.entries.length,
+      result.state,
     )
   return result
 }
@@ -177,7 +179,7 @@ export async function orderFor(p, u) {
 }
 export function escrow(app, limit) {
   if (!payEnabled) return
-  app.post('/internal/payment-changed', express.json({ limit: '1kb' }), async (req, res) => {
+  app.post('/internal/payment-changed', limit(120), express.json({ limit: '1kb' }), async (req, res) => {
     check(equal(req.get('authorization'), 'Bearer ' + env.PAY_SECRET), 'Forbidden', 403)
     const p = one('select * from posts where orderId=?', z.uuid().parse(req.body.id))
     if (p) {
@@ -207,6 +209,13 @@ export function escrow(app, limit) {
     }
     check(!/^0x0{40}$/i.test(address), 'Invalid address')
     run('update users set wallet=?,challenge=null where id=?', address, req.uid)
+    // A free request can be upgraded after a contribution. Never change a pinned destination.
+    run(
+      "update events set dest=? where user=? and kind='submit' and dest is null and post in (select id from posts where payMode=? and state='open' and decision is null and accepted is null)",
+      address,
+      req.uid,
+      env.PAY_MODE,
+    )
     res.json({ address })
   })
   app.post(

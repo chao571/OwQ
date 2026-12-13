@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
+import { DatabaseSync } from 'node:sqlite'
 import { Wallet } from 'ethers'
 import { ledger as start } from './ledger.js'
 import { client } from './helpers.js'
@@ -14,13 +15,25 @@ test('isolated sandbox, split balance, dispute and reviewed credit, idempotent p
   await a('auth/register', creds('buyer'))
   const { id: user } = await b('auth/register', creds('helper'))
   await c('auth/register', creds('partner'))
-  const { id } = await a('posts', post),
+  const denied = await fetch(app.url + '/internal/payment-changed', { method: 'POST' })
+  assert.equal(denied.status, 403)
+  assert.equal(denied.headers.get('ratelimit-limit'), '120')
+  const { id } = await a('posts', { title: post.title, body: post.body }),
     p = 'posts/' + id
+  const db = new DatabaseSync(app.env.DATA_DIR + '/community.sqlite')
+  t.after(() => db.close())
+  db.prepare('update posts set created=created-20000 where id=?').run(id)
+  const x = await b(p + '/submit', { body: 'part one' })
+  await a(p + '/edit', { ...post, currency: 'CNY' }, 400)
+  await a(p + '/edit', post)
+  assert.ok((await a(p)).rewardLocked)
+  for (const change of [{ price: 11 }, { terms: '' }, { mode: 'free' }, { currency: 'CNY' }])
+    await a(p + '/edit', change, 409)
+  await a(p + '/edit', { links: ['https://example.org'] })
   await b(p + '/invoice', {}, 403)
   await a(p + '/invoice', {})
   await a(p + '/simulate', {})
-  const x = await b(p + '/submit', { body: 'part one' }),
-    y = await c(p + '/submit', { body: 'part two' })
+  const y = await c(p + '/submit', { body: 'part two' })
   await a(p + '/award', x, 409)
   await a(p + '/accept', x)
   await a(p + '/accept', y)
@@ -65,6 +78,11 @@ test('isolated sandbox, split balance, dispute and reviewed credit, idempotent p
   assert.equal((await b('users/' + user)).trust.parts.received, 8)
   assert.equal((await a('users/1')).trust.parts.paid, 11)
   await a(p + '/cancel', {}, 409)
+  db.prepare("update posts set settlement='sending' where id=?").run(id)
+  await a(p + '/close', {})
+  const closed = db.prepare('select state,settlement from posts where id=?').get(id)
+  assert.equal(closed.state, 'done')
+  assert.equal(closed.settlement, 'paid')
   const other = 'posts/' + (await a('posts', post)).id
   await a(other + '/invoice', {})
   await a(other + '/simulate', {})

@@ -185,10 +185,14 @@ function App({ resume }) {
         await api(post + '/' + resuming.kind, {})
       })
   }, [home?.me, resuming])
+  const [view, id] = route.split('?')[0].slice(1).split('/')
+  const gated =
+    !!home && !home.me && ['messages', 'settings', 'mine', 'saved', 'notifications'].includes(view)
+  useEffect(() => {
+    if (gated) ask({})
+  }, [gated, route])
   if (!home) return <p className="page">{error || 'OwQ…'}</p>
   const me = home.me
-  const [view, id] = route.split('?')[0].slice(1).split('/')
-  const gated = !me && ['messages', 'settings', 'mine', 'saved', 'notifications'].includes(view)
   function page() {
     if (gated)
       return (
@@ -315,7 +319,11 @@ function App({ resume }) {
             )}
           </div>
         </header>
-        <main key={route + ':' + (me?.id || 0)} className={view ? 'page' : ''} aria-busy={busy}>
+        <main
+          key={(view === 'messages' ? view : route) + ':' + (me?.id || 0)}
+          className={view ? 'page' : ''}
+          aria-busy={busy}
+        >
           {page()}
         </main>
         <footer className="row wrap">

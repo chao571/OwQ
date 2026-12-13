@@ -7,7 +7,7 @@ exec(`
 create table if not exists users(
  id integer primary key,name text unique collate nocase,password text,recovery text,avatar integer,github text unique,login text,secret text,
  bio text default '',tools text default '',links text default '[]',contact text default '',
- email text default '',webhook text default '',alerts text default '["submit","comment","accept"]',seen integer default 0);
+ email text default '',webhook text default '',alerts text default '["submit","comment","accept","dm"]',seen integer default 0);
 create table if not exists sessions(id text primary key,user integer references users,expires integer);
 create index if not exists sessions_user on sessions(user);
 create index if not exists expiry on sessions(expires);
@@ -91,6 +91,11 @@ export function linksOf(row) {
   return [...new Set([row.link, ...JSON.parse(row.links || '[]')].filter(Boolean))]
 }
 
+// Existing SQLite tables retain their original column default. Preserve configured opt-outs.
+if (!one("select 1 from sqlite_master where type='trigger' and name='default_dm'"))
+  exec(`create trigger if not exists default_dm after insert on users when new.alerts='["submit","comment","accept"]' and new.email='' and new.webhook=''
+ begin update users set alerts=json_insert(alerts,'$[#]','dm') where id=new.id; end;
+update users set alerts=json_insert(alerts,'$[#]','dm') where alerts='["submit","comment","accept"]' and email='' and webhook='';`)
 export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
 // Negative rowids identify the request, positive rowids identify individual contributions.
@@ -167,7 +172,10 @@ exec(`create index if not exists manual_post_penalty on posts(owner) where hidde
 create index if not exists manual_work_penalty on events(user) where redacted=1;
 create index if not exists manual_dm_penalty on direct_messages(sender) where hidden=1;
 create table if not exists credit_version(id integer primary key,n integer);
-insert or ignore into credit_version values(1,0);`)
+insert or ignore into credit_version values(1,0);
+create trigger if not exists credit_github after update of github on users when new.github is not old.github begin update credit_version set n=n+1; end;
+create trigger if not exists credit_links after update of links,link on events when new.kind='submit' begin update credit_version set n=n+1; end;
+create trigger if not exists credit_digest after update of digest on files when new.event is not null begin update credit_version set n=n+1; end;`)
 for (const [table, changes] of Object.entries({
   events: 'body,pr,dest,redacted',
   posts: 'state,hidden,settlement',

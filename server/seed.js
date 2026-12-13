@@ -111,6 +111,33 @@ export async function seed() {
         JSON.stringify({ tools: [i === 3 ? 'Python' : i === 1 ? 'JavaScript' : 'SVG'], prompt }),
         at + 180000,
       ).lastInsertRowid
+      if (i === 1) {
+        const project = { id: 0, name: 'androidx/media', language: 'Java', private: false, demo: true }
+        const pr = {
+          demo: true,
+          number: 42,
+          title: 'Re-sync subtitle cues after reconnect',
+          branch: 'fix/subtitle-clock',
+          files: 3,
+          additions: 42,
+          deletions: 7,
+          ci: 'success',
+          state: 'open',
+          sha: 'b'.repeat(40),
+          at: at + 195000,
+        }
+        run('update posts set repo=?,project=? where id=?', project.name, JSON.stringify(project), post)
+        run('update events set pr=? where id=?', JSON.stringify(pr), work)
+        run(
+          "insert into pr_history values(?,?,'open','pending',?),(?,?,'open','success',?)",
+          work,
+          'a'.repeat(40),
+          at + 180000,
+          work,
+          pr.sha,
+          pr.at,
+        )
+      }
       attach(post, work, assets[i])
       run('insert into recognition(event,at) values(?,?)', work, at + 200000)
       if (i === 3) {

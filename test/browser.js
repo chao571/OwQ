@@ -258,7 +258,8 @@ try {
   await register(b, 'Maker')
   await b.goto(app.url + '/settings')
   await b.locator('input[type=checkbox]').first().waitFor()
-  assert.equal(await b.locator('input[type=checkbox]:checked').count(), 3)
+  assert.equal(await b.locator('input[type=checkbox]:checked').count(), 4)
+  await b.getByText(/当前站点未配置 GitHub App/).waitFor()
   await b.locator('input[type=url]').first().fill('https://ko-fi.com/owq')
   await b.locator('textarea').nth(1).fill('only-author')
   await click(b, '保存设置')
@@ -277,6 +278,22 @@ try {
   await b.locator('#work button[title="附加链接"]').click()
   await b.locator('#work input[type=url]').last().fill('https://pan.baidu.com/s/a')
   await b.locator('#work input[type=url]').last().fill('https://drive.google.com/a')
+  const urls = b.locator('#work input[type=url]')
+  await urls.first().fill('')
+  assert.equal(await urls.nth(1).inputValue(), 'https://drive.google.com/a')
+  assert.ok(await urls.first().evaluate((el) => el === document.activeElement))
+  await urls.first().fill('http://bad.example.org')
+  const toggle = b.locator('#work button[title="附加链接"]')
+  await toggle.click()
+  assert.equal(await b.locator('#work .link-chips .chip').count(), 2)
+  await click(b, '确认提交')
+  await b.locator('#work [role=alert]').waitFor()
+  await urls.first().fill('https://pan.baidu.com/s/a')
+  await urls.last().fill('https://example.org')
+  await toggle.click()
+  await b.locator('#work .link-chips .chip').last().click()
+  assert.equal(await b.locator('#work .link-chips .chip').count(), 2)
+  await ready(b)
   await click(b, '确认提交')
   await b.locator('.entry.work').waitFor()
   await ready(b)
@@ -288,7 +305,8 @@ try {
   assert.equal(await b.locator('iframe,video,audio,.escrow').count(), 0)
   await click(b.locator('.work'), '回复')
   await click(b, '发送')
-  await b.locator('.comment .citation').waitFor()
+  await b.locator('.comment .citation').click()
+  assert.ok(await b.locator('.entry.work').evaluate((node) => node.getAnimations().length > 0))
   await click(b, '接着完善')
   await b
     .locator('#work form')
@@ -320,24 +338,6 @@ try {
   await b.waitForURL(/\/user\/\d+/)
   await b.getByText(/站外双方已确认/).waitFor()
   await ready(b)
-  for (const p of [a, b]) {
-    for (const path of [
-      '/explore',
-      '/mine',
-      '/saved',
-      '/settings',
-      '/about',
-      '/notifications',
-      '/zh/post/1',
-      '/en/work/3',
-      '/zh/user/1',
-    ]) {
-      await p.goto(app.url + path)
-      await p.locator('main h1').first().waitFor()
-      await ready(p)
-      assert.equal(await p.locator('iframe,audio,video').count(), 0)
-    }
-  }
   const post = async (path, data = {}) => {
     const r = await a.request.post(app.url + '/api/' + path, { headers: { 'X-OWQ': '1' }, data })
     assert.equal(r.status(), 200)
@@ -350,10 +350,10 @@ try {
   const png = await sharp(readFileSync('server/lake.jpg')).resize(80).png().toBuffer()
   await b.locator('.dm-compose textarea').evaluate((node, bytes) => {
     const clipboardData = new DataTransfer()
-    clipboardData.items.add(new File([new Uint8Array(bytes)], 'pasted.png', { type: 'image/png' }))
+    clipboardData.items.add(new File([new Uint8Array(bytes)], 'clipboard', { type: 'image/png' }))
     node.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
   }, Array.from(png))
-  await b.getByText('pasted.png').waitFor()
+  await b.getByText('screenshot.png').waitFor()
   await click(b, '发送')
   await b.locator('.bubble .picture img').waitFor()
   await ready(b)
@@ -362,8 +362,51 @@ try {
   await a.locator('.thread').first().click()
   await a.locator('.bubble strong').getByText('私聊测试').waitFor()
   await a.locator('.bubble .origin').waitFor()
+  assert.equal(await a.locator('.thread small').first().innerText(), '私聊测试')
+  const firstChat = a.url()
+  await a.locator('.dm-compose textarea').fill('保留草稿')
+  await a.locator('.messages aside').evaluate((node) => (node.dataset.keep = 'yes'))
+  await post('messages/1', { body: '', links: ['https://example.org'] })
+  await a.locator('.thread[href="/messages/1"]').click()
+  await a.locator('.bubble .sources').waitFor()
+  assert.equal(await a.locator('.bubble .markdown').count(), 0)
+  assert.equal(await a.locator('.dm-compose textarea').inputValue(), '')
+  await a.locator('.thread[href="' + new URL(firstChat).pathname + '"]').click()
+  await a.locator('.bubble strong').waitFor()
+  assert.equal(await a.locator('.messages aside').getAttribute('data-keep'), 'yes')
+  assert.equal(await a.locator('.dm-compose textarea').inputValue(), '保留草稿')
+  await a.reload()
+  await a.locator('.dm-compose textarea').waitFor()
+  assert.equal(await a.locator('.dm-compose textarea').inputValue(), '保留草稿')
+  await click(a, '发送')
+  await a.locator('.bubble.out').getByText('保留草稿').waitFor()
+  assert.ok(await a.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('owq:dm:'))))
   await a.locator('a[href="/messages"] sup').waitFor({ state: 'detached' })
   await ready(a)
+  // Simulate browsers where scrollend is unavailable. Reading older messages must not clear the badge.
+  const flowPane = a.locator('.flow')
+  await flowPane.evaluate((el) =>
+    el.addEventListener('scrollend', (e) => e.stopImmediatePropagation(), true),
+  )
+  await b.locator('.dm-compose textarea').fill('行程记录\n'.repeat(50))
+  await click(b, '发送')
+  await a
+    .locator('.bubble')
+    .getByText(/行程记录/)
+    .first()
+    .waitFor()
+  await flowPane.evaluate((el) => {
+    el.scrollTop = 0
+    el.dispatchEvent(new Event('scroll'))
+  })
+  await b.locator('.dm-compose textarea').fill('读到这里')
+  await click(b, '发送')
+  await a.locator('.bubble').getByText('读到这里').waitFor()
+  await a.locator('a[href="/messages"] sup').waitFor()
+  await flowPane.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+  })
+  await a.locator('a[href="/messages"] sup').waitFor({ state: 'detached' })
   await confirmInline(a, '拉黑')
   await b.locator('.dm-compose').waitFor({ state: 'detached' })
   await confirmInline(a, '取消拉黑')
@@ -371,14 +414,18 @@ try {
   await b.locator('.back-list').click()
   await b.locator('.thread').first().waitFor()
   await ready(b)
-  const escrow = await post('posts', {
-    title: '测试托管',
-    body: '交付',
-    price: 10,
-    terms: '截图',
-    mode: 'escrow',
-  })
+  const escrow = await post('posts', { title: '测试托管', body: '交付' })
   await a.goto(app.url + '/post/' + escrow.id)
+  await click(a, '编辑 / 补充说明')
+  await a.locator('input[aria-label=预算]').fill('10')
+  await a.locator('select[aria-label=结算方式]').selectOption('escrow')
+  await a.locator('input[name=terms]').fill('截图')
+  await click(a, '保存')
+  await a.locator('.escrow').waitFor()
+  await click(a, '编辑 / 补充说明')
+  await a.getByText(/悬赏与验收说明已锁定/).waitFor()
+  assert.equal(await a.locator('input[aria-label=预算]').count(), 0)
+  await click(a.locator('form:has(input[name=title])'), '取消')
   await click(a, '创建测试账单')
   await click(a, '模拟注资')
   await a
@@ -417,6 +464,68 @@ try {
   assert.equal(await a.getByText('生成或重置邀请链接').count(), 0)
   await b.goto(app.url + '/post/3')
   await b.locator('.picture').first().waitFor()
+  // Isolate route sweeps so the browser suite stays within the production per-IP limits.
+  const testnet = await start(4187, {
+    DEMO: '1',
+    PAY_MODE: 'shkeeper-test',
+    PAY_SECRET: 'a'.repeat(32),
+    ORIGIN: 'http://127.0.0.1:4187',
+  })
+  try {
+    const visitor = await page(390)
+    await visitor.goto(testnet.url + '/gallery')
+    await visitor
+      .locator('article')
+      .filter({ hasText: 'Reproduce missing subtitles' })
+      .getByText(/GitHub PR/)
+      .waitFor()
+    await ready(visitor)
+    await visitor.goto(testnet.url + '/post/2')
+    await visitor.getByText(/演示 PR #42/).waitFor()
+    await visitor
+      .getByText(/CI success/)
+      .first()
+      .waitFor()
+    await ready(visitor)
+    await visitor.locator('.detail > .row .message-link').first().click()
+    await visitor.locator('.login').waitFor()
+    const chatURL = visitor.url()
+    assert.match(chatURL, /messages\/2\?post=2$/)
+    await click(visitor.locator('.login'), '关闭')
+    await click(visitor, '登录后查看')
+    await register(visitor, 'ChatVisitor')
+    await visitor.locator('.dm-compose .origin').waitFor()
+    assert.equal(visitor.url(), chatURL)
+    await ready(visitor)
+    await visitor.close()
+    const p = await page(390)
+    await p.goto(testnet.url + '/settings')
+    await register(p, 'WalletUser')
+    await p.getByText('签名验证测试网钱包').waitFor()
+    await ready(p)
+    for (const width of [390, 1440]) {
+      await p.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+      for (const path of [
+        '/explore',
+        '/mine',
+        '/saved',
+        '/settings',
+        '/about',
+        '/notifications',
+        '/zh/post/1',
+        '/en/work/3',
+        '/zh/user/1',
+      ]) {
+        await p.goto(testnet.url + path)
+        await p.locator('main h1').first().waitFor()
+        await ready(p)
+        assert.equal(await p.locator('iframe,audio,video').count(), 0)
+      }
+    }
+    await p.close()
+  } finally {
+    await testnet.stop()
+  }
   const oauth = await start(4091, {
     DEMO: '1',
     NODE_OPTIONS: '--import=./test/services.js',
@@ -444,6 +553,9 @@ try {
         await p.goto(oauth.url + '/')
         const input = p.locator('.composer textarea')
         await input.click()
+        await click(p, '标题与标签')
+        await p.locator('.composer a[href="/settings"]').waitFor()
+        await click(p, '标题与标签')
         await p.locator('.composer button[title*="AI"]').click()
         await p.getByText('先写下你的想法吧').waitFor()
         assert.equal(await p.locator('.login').count(), 0)
@@ -494,6 +606,24 @@ try {
           data: { title: 'PR', repo: 'owq/test', body: 'fix' },
         })
         const { id } = await created.json()
+        const unlinked = await page(390)
+        await unlinked.goto(oauth.url + '/post/' + id)
+        await click(unlinked, '登录')
+        await register(unlinked, 'GuestContributor')
+        await click(unlinked, '提交成果')
+        await unlinked.locator('#work a[href="/settings"]').waitFor()
+        await unlinked.locator('#work textarea').fill('**供参考** https://github.com/owq/test/pull/7')
+        await click(unlinked, '确认提交')
+        await unlinked.locator('.work .markdown strong').waitFor()
+        assert.equal(await unlinked.locator('.pr-meta').count(), 0)
+        await unlinked.goto(oauth.url + '/gallery')
+        await unlinked.locator('.text-art').filter({ hasText: '供参考' }).waitFor()
+        assert.doesNotMatch(
+          await unlinked.locator('.text-art').filter({ hasText: '供参考' }).innerText(),
+          /\*\*/,
+        )
+        await ready(unlinked)
+        await unlinked.close()
         await p.goto(oauth.url + '/post/' + id)
         await click(p, '提交成果')
         await p.locator('#work textarea').fill('https://github.com/owq/test/pull/7')

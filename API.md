@@ -21,7 +21,7 @@
 | GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history、credit 与 trust（total、parts、counts） |
 | GET /notifications、POST /seen | 最近 100 条可见通知。已读传最新通知 id |
 
-新账户默认勾选 submit、comment、accept 三项。旧库中尚未配置渠道且 alerts 为空的账户，读取时也会预选三项。已有邮箱或 Webhook 且主动清空选项的账户保持关闭。
+新账户默认勾选 submit、comment、accept、dm 四项。旧库中未配置渠道且使用旧默认值的账户也会预选这四项。已配置邮箱或 Webhook 的账户保留原选择，可在设置中主动开启 dm。私聊站外提醒仅包含「OwQ · 新私聊 / New private message」和本站 /messages/:sender 地址，不发送正文、附件、外链或来源需求。
 
 设置写入示例。avatar 可用 -6 至 -1 的内置色块、0 自动选择或 1 至 15 的内置头像。tools 写入数组，读取为逗号分隔字符串。links 最多三个 HTTPS 地址。contact 仅本人和已采纳该用户成果的需求发布者可见，email、webhook 与 alerts 只对本人返回。
 
@@ -34,7 +34,7 @@
   "contact": "",
   "email": "",
   "webhook": "",
-  "alerts": ["submit", "comment", "accept"]
+  "alerts": ["submit", "comment", "accept", "dm"]
 }
 ```
 
@@ -43,8 +43,8 @@
 | 方法与路径 | 行为 |
 | --- | --- |
 | GET /posts | q 搜索标题、标签、正文、成果与方法。可选 tag 精确匹配单个完整标签，忽略大小写，参数需 URL 编码。scope 可选 mine 或 saved，默认公开。status=open，tab=paid 或 free，sort=hot、price、match，默认按相关度及时间 |
-| GET /gallery | 公开成果，可按 q 搜索或按所属需求的 tag 筛选，recognized=1 仅已采纳 |
-| GET /posts/:id | 需求详情、files 和按时间正序的 events，按 kind 区分 submit 与 comment。私有成员列表仅发布者可见 |
+| GET /gallery | 公开成果，可按 q 搜索或按所属需求的 tag 筛选，recognized=1 仅已采纳。hasPR、hasLinks 为 0 或 1 |
+| GET /posts/:id | 需求详情、files 和按时间正序的 events，按 kind 区分 submit 与 comment。rewardLocked 表示已有托管订单或采纳，repoLocked 表示已有绑定 PR。私有成员列表仅发布者可见 |
 | GET /work/:id | 成果、原需求 request、来源 sources、衍生 derived、可选采纳记录 accepted |
 | POST /posts | 创建需求。可带 Idempotency-Key 请求头，8–100 个字母、数字、下划线、点或短横线。同一用户同键同内容重试返回原 ID，换内容返回 409。客户端修改任一字段或增删附件时需更换键 |
 | POST /posts/:id/comment | body，选填同需求可见讨论或成果的 replyTo、links 和截图。正文 @用户名 通知可见用户，最多处理 20 个提及 |
@@ -67,7 +67,7 @@ const response = await fetch('/api/posts', {
 })
 ```
 
-GET /files/:id 下载处理后的 WebP，GET /preview/:id 内联显示同一安全图。两者检查对应需求、内容或私聊双方权限。仅接收 PNG、JPEG、WebP、GIF，扩展名、文件头与解码结果必须匹配，最多 2000 万像素，单边最多 12000。转为最长边不超过 2400 的静态 WebP，去除元数据，动图取首帧。旧的非图片文件不再提供下载。
+GET /files/:id 下载处理后的 WebP，GET /preview/:id 内联显示同一安全图。两者检查对应需求、内容或私聊双方权限。仅接收 PNG、JPEG、WebP、GIF，根据魔数及 sharp 解码结果校验格式，不依赖扩展名或浏览器的 MIME 声明，最多 2000 万像素，单边最多 12000。转为最长边不超过 2400 的静态 WebP，去除元数据，动图取首帧。旧的非图片文件不再提供下载。
 
 ## 一对一私聊与实时刷新
 
@@ -87,12 +87,12 @@ GET /stream 使用 EventSource。登录后接收本人 dm、read 和 notice，�
 ## GitHub
 
 - GET /github/repos?page=1 返回授权仓库 items、more，每页 100。GET /github/issue?url=编码后的链接 返回 title、body、repo、private。私有仓库只可用于私有需求。
-- GET /posts/:id/my-prs 返回本人开放 PR。POST /posts/:id/fork 返回 url。POST /posts/:id/sync 接收成果 id。提交时 pr 指定编号，省略时从正文及链接匹配同仓库 PR，校验作者与目标仓库 ID。成果的 pr 为最新快照，versions 为最近 50 次状态变化。
+- GET /posts/:id/my-prs 返回本人开放 PR。POST /posts/:id/fork 返回 url。POST /posts/:id/sync 接收成果 id。提交时 pr 指定编号，省略时，已关联 GitHub 的用户可从正文及链接自动匹配同仓库 PR，服务端校验作者与目标仓库 ID。传 null、未关联账号或站点未启用 GitHub 时，普通链接不触发自动绑定。演示 PR 仅供展示。成果的 pr 为最新快照，versions 为最近 50 次状态变化。
 - 站点根路径 POST /hooks/github 校验原始 JSON 的 X-Hub-Signature-256。按载荷摘要去重，队列触发 API 回读。无 Checks 权限显示 unknown。
 
 ## 测试托管
 
-创建需求时 mode 可选 direct 或 escrow。默认零预算免费，正预算自主结算。托管仅允许 1–100000 整数 USD，必须填写固定的 terms。沙盒使用模拟地址。测试网先 POST /challenge 再用钱包 personal_sign 签署返回的 message，五分钟内 POST /wallet 传 address、signature。发布和提交时分别锁定退款、收款地址。
+创建需求时 mode 可选 direct 或 escrow。默认零预算免费，正预算自主结算。托管仅允许 1–100000 整数 USD，必须填写固定的 terms。沙盒使用模拟地址。测试网先 POST /challenge 再用钱包 personal_sign 签署返回的 message，五分钟内 POST /wallet 传 address、signature。创建托管时锁定退款地址。提交时锁定收款地址，先有贡献再启用托管时使用贡献者已验证的钱包。缺失的测试网收款地址由贡献者在设置中签名后补齐，已锁定的地址保持不变。
 
 以下均 POST /posts/:id/操作。只有发布者能创建账单 invoice、沙盒模拟注资 simulate、分配 award、取消 cancel、重试 retry 和对账 reconcile。发布者或已提交有效成果的贡献者可用 hold 暂停已注资订单。除 award 外传空对象。award 传已采纳成果 id 全额分配，或传 `{"awards":[{"id":5,"cents":300},{"id":8,"cents":250}]}`，最多 16 份，按美元分计，余款退回。付款决定写入后不可换收款人。详情 order 提供状态、时间线、分账及确认结果，仅发布者看到订单号和退款地址。支付服务独立接收 POST /callback，内部接口禁止对公网开放。
 
@@ -102,9 +102,9 @@ GET /stream 使用 EventSource。登录后接收本人 dm、read 和 notice，�
 
 | 操作 | 权限和请求体 |
 | --- | --- |
-| edit | 发布者可传 title、body、tags、terms 中的任意项。评论或成果作者传 id、body。记录 updated |
+| edit | 发布者可修改 title、body、tags。开放期间可传 links 数组整体替换外链，空数组清除。未绑定 PR 时可补绑或更换 repo，空串解绑，私有仓库仅限私有需求。未托管且无任何采纳时可修改 price、currency、terms、mode。锁定后修改返回 409。评论或成果作者传 id、body。记录 updated |
 | delete | 空对象删除无他人成果的自有需求。传 id 删除自己的评论或未采纳成果 |
-| close | 发布者结束需求，停止新交稿和回复，保留既有成果 |
+| close | 发布者结束需求，停止新交稿和回复，保留既有成果。托管结算状态未同步或仍在发送时先回查账本。未结清或决定未完成时返回 409 |
 | join、save | 加入可访问的开放需求，或切换收藏状态 |
 | invite、remove | 私有需求发布者传 name 邀请，传用户 id 移除。已有可见成果的贡献者受到保护 |
 | invite-link | 仅开放中的私有需求可由发布者生成或重置邀请，关闭后生成链接或按用户名邀请均返回 409。成功时返回 path。访问 /invite/:token 后，已登录客户端自动调用 POST /api/invite/:token 加入开放需求 |
@@ -113,8 +113,10 @@ GET /stream 使用 EventSource。登录后接收本人 dm、read 和 notice，�
 | report | reason 必填，最多 500 字。可传 id 举报单条评论或成果 |
 | translate | lang 为 zh 或 en。选填 event 成果 ID。仅公开内容，返回 text |
 
+例如为免费需求追加测试托管，可向 `POST /api/posts/12/edit` 发送 `{"price":20,"currency":"USD","mode":"escrow","terms":"提交脱敏日志和复现步骤"}`。校验与新建一致，成功后立即锁定悬赏。选择自主结算时使用 `"mode":"direct"`。
+
 POST /polish 接收 2–8000 字符的 body，返回 text。翻译与润色需要配置 AI，调用前请取得用户同意。
 
 ## 网页和索引
 
-网页使用 /、/explore、/gallery、/mine、/saved、/settings、/notifications、/about、/invite/:token、/post/:id、/work/:id、/user/:id。公开需求、成果与有公开活动的用户支持 /zh/ 和 /en/ 前缀，路径追加 .png 返回分享图。/sitemap.xml、/robots.txt 和 /health 均位于站点根路径。
+网页使用 /messages、/messages/:peer、/、/explore、/gallery、/mine、/saved、/settings、/notifications、/about、/invite/:token、/post/:id、/work/:id、/user/:id。公开需求、成果与有公开活动的用户支持 /zh/ 和 /en/ 前缀，路径追加 .png 返回分享图。/sitemap.xml、/robots.txt 和 /health 均位于站点根路径。

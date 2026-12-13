@@ -65,6 +65,8 @@ globalThis.fetch = async (input, opts) => {
       return Response.json({ items: [{ number: 7, title: 'Fix bug', user: { id: 23 } }] })
     if (url.pathname === '/repos/owq/test/forks' && opts.method === 'POST')
       return Response.json({ html_url: 'https://github.com/octo/test' })
+    if (url.pathname === '/repos/owq/private')
+      return Response.json({ ...repo, id: 28, full_name: 'owq/private', private: true })
     if (url.pathname === '/repos/owq/test') return Response.json(repo)
     if (url.pathname.endsWith('/pulls/7'))
       return Response.json({

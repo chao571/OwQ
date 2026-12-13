@@ -153,10 +153,14 @@ export function Composer({ composing, switchMode }) {
     toast(message)
     focus()
   }
+  const linkEditor = useRef()
   async function importIssue(e) {
+    if (working) return
     const url = e.clipboardData.getData('text').trim()
     if (!home.me?.login || !/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/\d+\/?$/i.test(url)) return
     e.preventDefault()
+    if (d.links?.filter((v) => v.trim()).length >= 8 && !d.links.includes(url))
+      return invalid(t('最多 8 条链接，请先移除一条。', 'Remove a link before importing another.'))
     work(true)
     try {
       const issue = await api('github/issue?url=' + encodeURIComponent(url))
@@ -165,7 +169,7 @@ export function Composer({ composing, switchMode }) {
         body: d.body.trim() ? d.body + '\n\n' + issue.body : issue.body,
         repo: issue.repo,
         private: d.private || issue.private,
-        links: [...new Set([...(d.links || []), url])],
+        links: [...new Set([...(d.links || []).filter((v) => v.trim()), url])],
       })
       show('more')
     } catch (err) {
@@ -203,6 +207,8 @@ export function Composer({ composing, switchMode }) {
     }
     if (d.attached && !f.files.length)
       return invalid(t('请重新添加附件，或移除附件提示', 'Reattach your files or dismiss the reminder'))
+    const links = kind === 'publish' ? linkEditor.current.collect() : []
+    if (!links) return
     const key = d.key || crypto.getRandomValues(new Uint32Array(4)).join('-')
     save({ key })
     act(
@@ -221,6 +227,8 @@ export function Composer({ composing, switchMode }) {
             'posts',
             {
               ...draft,
+              links,
+              link: '',
               mode: d.price ? d.mode : 'direct',
               body,
               title: d.title.trim() || (headline(body) || body).slice(0, 110),
@@ -442,6 +450,7 @@ export function Composer({ composing, switchMode }) {
               <div className="row actions">
                 {f.picker}
                 <LinkEditor
+                  ref={linkEditor}
                   value={d.links?.length ? d.links : d.link ? [d.link] : []}
                   onChange={(links) => change({ links, link: '' })}
                 />

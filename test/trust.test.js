@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { start, client } from './helpers.js'
+import { normalized } from '../server/common.js'
 import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 test('credit components, distinct peers, concentration, cycles, reused work, wallet and moderation', async (t) => {
@@ -16,6 +17,7 @@ test('credit components, distinct peers, concentration, cycles, reused work, wal
   let sequence = 0
   async function accept(owner, helper, body = 'different work ' + ++sequence) {
     const path = 'posts/' + (await owner('posts', { title: 'task', body: 'help' })).id
+    db.prepare('update posts set created=created-20000 where id=?').run(+path.split('/')[1])
     const entry = await helper(path + '/submit', { body })
     await owner(path + '/accept', entry)
     await owner(path + '/close', {})
@@ -53,4 +55,55 @@ test('credit components, distinct peers, concentration, cycles, reused work, wal
   assert.equal((await credit(2)).parts.moderation, -20)
   cli('restore')
   assert.equal((await credit(2)).parts.moderation, 0)
+})
+
+test('credit uses PR, link and image identity, invalidates GitHub cache, excludes triangles and instant accepts', async (t) => {
+  const app = await start(4183)
+  t.after(app.stop)
+  const [a, b, c, d] = Array.from({ length: 4 }, () => client(app))
+  for (const [i, u] of [a, b, c, d].entries())
+    await u('auth/register', { name: 'User' + i, password: 'testpass' })
+  const db = new DatabaseSync(app.env.DATA_DIR + '/community.sqlite')
+  db.function('fold', { deterministic: true }, normalized)
+  t.after(() => db.close())
+  const credit = async (id) => (await a('users/' + id)).trust
+  async function accept(owner, user, body, { instant = false, pr, links = [], digest } = {}) {
+    const { id } = await owner('posts', { title: 'test', body: 'detail' })
+    const path = 'posts/' + id
+    if (!instant) db.prepare('update posts set created=created-20000 where id=?').run(id)
+    const entry = await user(path + '/submit', { body, links })
+    if (digest)
+      db.prepare('insert into files(post,event,digest) values(?,?,?)').run(id, entry.id, digest)
+    if (pr) {
+      db.prepare("update posts set repo='a/b' where id=?").run(id)
+      db.prepare('update events set pr=? where id=?').run(
+        JSON.stringify({ number: pr, sha: 'test', authorId: 1, state: 'merged' }),
+        entry.id,
+      )
+    }
+    await owner(path + '/accept', entry)
+    await owner(path + '/close', {})
+  }
+  await accept(a, b, 'first')
+  assert.equal((await credit(2)).total, 115)
+  await accept(b, c, 'second')
+  await accept(c, a, 'third')
+  for (const id of [1, 2, 3]) assert.equal((await credit(id)).total, 100)
+  await accept(a, d, 'instant', { instant: true })
+  assert.equal((await credit(4)).total, 100)
+  const reasons = (r) => db.prepare('select count(*) n from flags where reason=?').get(r).n
+  assert.equal(reasons('triangular recognition'), 3)
+  assert.equal(reasons('instant recognition'), 1)
+  await accept(a, d, '见 PR', { pr: 1 })
+  await accept(b, d, '见 PR', { pr: 2 })
+  await accept(c, d, '见链接', { links: ['https://example.org/1'] })
+  await accept(c, d, '见链接', { links: ['https://example.org/2'] })
+  await accept(b, d, '截图', { digest: 'image-a' })
+  await accept(b, d, '截图', { digest: 'image-b' })
+  const score = await credit(4)
+  assert.equal(score.counts.merged, 2)
+  assert.equal(score.counts.accepted, 3)
+  assert.equal(reasons('repeated work'), 0)
+  db.prepare("update users set github='123' where id=4").run()
+  assert.equal((await credit(4)).total, score.total + 20)
 })

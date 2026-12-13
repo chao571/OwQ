@@ -2,11 +2,23 @@ import React, { useEffect, useState } from 'react'
 import { GitPullRequest } from 'lucide-react'
 import { useApp, api, Confirm, External, CopyButton } from './common'
 
+function ConnectHint() {
+  const { t } = useApp()
+  return (
+    <small>
+      {t('使用仓库或 PR 前，请先', 'To use repositories or PRs, ')}
+      <a className="link" href="/settings">
+        {t('关联 GitHub', 'connect GitHub')}
+      </a>
+    </small>
+  )
+}
 export function RepoPicker({ field }) {
-  const { me, t, toast } = useApp()
+  const { me, t, toast, home } = useApp()
   const [list, set] = useState([])
   const [page, next] = useState(1)
   const [loading, load] = useState(false)
+  if (home.github && !me?.login) return <ConnectHint />
   async function more() {
     if (loading || !page || !me?.login) return
     load(true)
@@ -44,14 +56,16 @@ export function RepoPicker({ field }) {
   )
 }
 export function RepoTools({ p }) {
-  const { me, t, act } = useApp()
+  const { me, t, act, home } = useApp()
   const [url, set] = useState('')
   return (
     <div className="soft row wrap">
       <External url={'https://github.com/' + p.repo}>
-        {p.repo} · {p.project?.language} ★ {p.project?.stars}
+        {p.repo} · {p.project?.language} {p.project?.stars != null && '★ ' + p.project.stars}
       </External>
-      {me?.login &&
+      {home.github &&
+        me?.login &&
+        !p.project?.demo &&
         (url ? (
           <External url={url}>Fork ↗</External>
         ) : (
@@ -66,14 +80,16 @@ export function RepoTools({ p }) {
   )
 }
 export function PRPicker({ p, value, onChange }) {
-  const { me, t, toast } = useApp()
+  const { me, t, toast, home } = useApp()
   const [list, set] = useState([])
   useEffect(() => {
-    if (!me?.login) return
+    if (!home.github || !me?.login || p.project?.demo) return
     api('posts/' + p.id + '/my-prs')
       .then((d) => set(d.items))
       .catch((e) => toast(e.message))
-  }, [p.id, me?.login])
+  }, [p.id, me?.login, home.github])
+  if (!home.github || p.project?.demo) return null
+  if (!me?.login) return <ConnectHint />
   return (
     <div className="row wrap">
       {value && (
@@ -109,9 +125,15 @@ export function PRCard({ p, e }) {
     <div className="soft pr-meta">
       <div className="row wrap">
         <GitPullRequest size={17} />
-        <External url={url}>
-          #{r.number} {r.title}
-        </External>
+        {r.demo ? (
+          <span>
+            {t('演示 PR', 'Demo PR')} #{r.number} · {r.title}
+          </span>
+        ) : (
+          <External url={url}>
+            #{r.number} {r.title}
+          </External>
+        )}
         <strong>
           {r.state} · CI {r.ci}
         </strong>
@@ -120,13 +142,19 @@ export function PRCard({ p, e }) {
         <small>
           {r.branch} · {r.sha?.slice(0, 7)}
         </small>
-        <External url={url + '/files'}>
-          {r.files != null
-            ? r.files + t(' 个文件', ' files') + ' · +' + r.additions + ' −' + r.deletions
-            : 'Files'}{' '}
-          ↗
-        </External>
-        {me?.login && (
+        {r.demo ? (
+          <span>
+            {r.files} files · +{r.additions} −{r.deletions}
+          </span>
+        ) : (
+          <External url={url + '/files'}>
+            {r.files != null
+              ? r.files + t(' 个文件', ' files') + ' · +' + r.additions + ' −' + r.deletions
+              : 'Files'}{' '}
+            ↗
+          </External>
+        )}
+        {me?.login && !r.demo && (
           <button onClick={() => act(() => api('posts/' + p.id + '/sync', { id: e.id }))}>
             {t('同步', 'Sync')}
           </button>

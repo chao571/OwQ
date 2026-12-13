@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { Wallet } from './tools'
 import { X } from 'lucide-react'
 import { api, useApp, useData, Status, split, Avatar, CopyButton, Confirm } from './common'
 import { remember } from './oauth'
@@ -271,6 +272,7 @@ function Settings({ initial }) {
             ['submit', t('新成果', 'New work')],
             ['comment', t('新回复', 'Replies')],
             ['accept', t('被采纳', 'Accepted')],
+            ['dm', t('新私聊', 'Private messages')],
           ].map(([key, label]) => (
             <label key={key}>
               <input
@@ -289,6 +291,20 @@ function Settings({ initial }) {
         </div>
         <button className="primary">{t('保存设置', 'Save settings')}</button>
       </form>
+      {home.escrow === 'shkeeper-test' && (
+        <section className="stack">
+          <strong>{t('测试网钱包', 'Testnet wallet')}</strong>
+          <Wallet />
+        </section>
+      )}
+      {!home.github && (
+        <small>
+          {t(
+            '当前站点未配置 GitHub App，可直接使用普通 GitHub 链接',
+            'GitHub App is not configured. You can still attach GitHub links.',
+          )}
+        </small>
+      )}
       {initial.login ? (
         <div>
           GitHub · {initial.login}{' '}

@@ -111,8 +111,19 @@ test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR sn
   const repo = 'owq/test'
   const data = { title: 'code', body: 'change this', tags: ['js'], repo }
   const maintainer = await login('second')
-  const { id } = await maintainer('posts', data)
+  const { id } = await maintainer('posts', { ...data, repo: '' })
   const p = 'posts/' + id
+  await maintainer(p + '/edit', { repo })
+  assert.equal((await maintainer(p)).project.id, 19)
+  await maintainer(p + '/edit', { repo: 'owq/private', private: true }, 400)
+  const hidden = await maintainer('posts', { ...data, private: true })
+  await maintainer('posts/' + hidden.id + '/edit', { repo: 'owq/private' })
+  assert.equal((await maintainer('posts/' + hidden.id)).project.private, true)
+  const ordinary = await b(p + '/submit', { body: 'https://github.com/owq/test/pull/7' })
+  assert.equal((await b('work/' + ordinary.id)).pr, null)
+  await maintainer(p + '/edit', { repo: '' })
+  assert.equal((await maintainer(p)).project, null)
+  await maintainer(p + '/edit', { repo })
   assert.equal((await next('github/repos')).items[0].name, repo)
   assert.equal(
     (await next('github/issue?url=https://github.com/owq/test/issues/12')).title,
@@ -121,6 +132,8 @@ test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR sn
   assert.equal((await next(p + '/my-prs')).items[0].number, 7)
   assert.equal((await next(p + '/fork', {})).url, 'https://github.com/octo/test')
   const work = await next(p + '/submit', { body: 'done https://github.com/owq/test/pull/7' })
+  await maintainer(p + '/edit', { repo: '' }, 409)
+  assert.ok((await maintainer(p)).repoLocked)
   const info = () => next('work/' + work.id)
   assert.equal((await info()).pr.files, 4)
   await next(p + '/sync', work)
@@ -197,5 +210,36 @@ test('R2 bucket URL, auto region SigV4 and private WebP readback', async (t) => 
       .subarray(8, 12)
       .toString(),
     'WEBP',
+  )
+})
+
+test('private alerts send only a generic subject and conversation URL and respect opt-out', async () => {
+  const prefs = {
+    ...(await a('settings')),
+    tools: [],
+    alerts: ['dm'],
+    email: 'owner@example.org',
+    webhook: 'https://hooks.example.org/a',
+  }
+  await a('settings', prefs)
+  const offset = records().length
+  await b('messages/1', { body: 'dm secret', links: ['https://private.example.org'] })
+  await delay(160)
+  const deliveries = records()
+    .slice(offset)
+    .filter((r) => r.mail || r.hook)
+  assert.equal(deliveries.length, 2)
+  const text = 'OwQ · 新私聊 / New private message\nhttp://localhost:4098/messages/2'
+  assert.equal(deliveries.find((r) => r.mail).mail.text, text)
+  assert.equal(deliveries.find((r) => r.hook).hook.content, text)
+  assert.doesNotMatch(JSON.stringify(deliveries), /dm secret|private.example.org/)
+  await a('settings', { ...prefs, alerts: [] })
+  await b('messages/1', { body: 'another dm' })
+  await delay(120)
+  assert.equal(
+    records()
+      .slice(offset)
+      .filter((r) => r.mail || r.hook).length,
+    2,
   )
 })

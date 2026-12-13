@@ -36,7 +36,23 @@ docker compose up -d web
 - 单实例使用本地支持文件锁的磁盘。SQLite 开启 WAL。备份时停止写入后复制完整目录，或使用 SQLite 在线备份接口。同步备份私有桶与密钥。定期在隔离目录还原并检查 `PRAGMA integrity_check` 和 `PRAGMA foreign_key_check`。隐藏和作者删除均保留底层记录与附件，需按实际隐私和留存要求管理备份。
 - 每小时清理过期会话、授权状态、翻译与超过一天的发布重试键。监控 /health、数据卷空间、内存与请求错误率。/health 只表示进程可响应。
 
-## 从社区分支 ab3e494 或 f15af4a 升级
+主站 3000 端口与账本端口都必须仅限内网或回环访问。主站的公网反向代理也必须拦截 /internal 及其子路径。以下为主站 Caddy 示例，替换域名并按实际网络调整上游。
+
+```caddyfile
+owq.example.org {
+    @private path /internal /internal/*
+    handle @private {
+        respond 404
+    }
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
+}
+```
+
+从外网向主站 POST /internal/payment-changed 应收到代理层 404。内网端点仍校验 Bearer 密钥，并按来源 IP 每分钟限 120 次。主站关单时会向账本核对尚未同步的结算状态，账本不可用时不会跳过结算检查。
+
+## 从社区分支 ab3e494、f15af4a 或 62163a8 升级
 
 当前 community.sqlite 启动时自动补充缺失列和表（含私聊、关联截图、PR 历史、风控与结算）。先备份数据库，原有社区数据就地升级，无需重新导入。GitHub 授权在手机或弹窗受限时使用当前标签页，沿用同一个回调地址。客户端将待继续动作保存在 localStorage，带附件的授权会在浏览器 IndexedDB 暂存文件。授权返回时一次性取出并清除，过期记录在下次载入时清理。普通页面刷新仍需重选附件。
 
@@ -46,8 +62,8 @@ docker compose up -d web
 | --- | --- |
 | GH_CLIENT、GH_SECRET | GitHub OAuth 回调填 `<ORIGIN>/api/github/callback`。支持直接登录或在设置关联。建议使用 GitHub App 并仅安装到所需仓库，授予元数据、Issues、Pull requests、Checks 和内容读取权限。Fork 还需要 GitHub 允许创建目标仓库及相应的写权限。仓库列表按授权范围分页。推荐单独配置 GH_TOKEN_KEY（`openssl rand -hex 32`），否则从 GH_SECRET 派生。密钥变化会影响既有令牌解密，需要重新授权。 |
 | AI_KEY、AI_BASE、AI_MODEL、AI_DAILY_LIMIT | 默认使用 OpenAI v1 的 gpt-4o-mini，兼容 /chat/completions。无 Key 时关闭。按 UTC 日期限制全站调用尝试，默认每天 100 次。仅无标签公开需求自动补标签。公开需求及成果按需翻译，按原文和语言缓存 30 天。润色只发送主动提交的文字。请勿发送敏感信息。 |
-| SMTP_URL、SMTP_FROM | 两项均配置才启用邮件，推荐 smtps://。用户可勾选新成果、回复和采纳通知。无 SMTP 仍有站内通知，也可独立配置 Webhook。 |
-| Webhook | 用户在设置填写公网 HTTPS 地址，默认端口，支持公网 IPv4，不跟随重定向。发送 JSON 的 content 和 text 字段，仅含事件类型及需求地址。站外通知使用有界内存队列，尽力投递，重启或投递失败可能丢失，站内记录独立保存。 |
+| SMTP_URL、SMTP_FROM | 两项均配置才启用邮件，推荐 smtps://。用户可勾选新成果、回复、采纳和私聊通知。已配置渠道的旧账号保留原选项，新账号默认勾选四项。无 SMTP 仍有站内通知，也可独立配置 Webhook。 |
+| Webhook | 用户在设置填写公网 HTTPS 地址，默认端口，支持公网 IPv4，不跟随重定向。发送 JSON 的 content 和 text 字段，仅含事件类型及需求或会话地址。站外通知使用有界内存队列，尽力投递，重启或投递失败可能丢失，站内记录独立保存。 |
 | S3_BUCKET_URL、S3_REGION、S3_KEY、S3_SECRET | 可选私有桶 HTTPS 根地址，不带尾斜杠。授权 owq/ 前缀的读写，关闭公共访问。站点验权后代理下载，新截图处理后只存私有桶，站内保留摘要和元数据。S3_CLEANUP=yes 每小时尝试清理超过一天且未关联的暂存对象，需另授删除权限。 |
 
 ## 举报处理
@@ -60,7 +76,7 @@ docker compose exec web node server/moderate.js restore 12
 
 数字是举报编号。核实后隐藏对应需求或单条内容，恢复命令不会恢复作者自行删除的记录。命令只允许有服务器权限的管理员执行。直接部署时省略 docker compose exec web，并设置相同 DATA_DIR。
 
-`dm-view 3` 只查看编号 3 的被举报私聊，`dm-hide 3` 与 `dm-restore 3` 隐藏或恢复。限制管理员访问并保护数据库和备份。私聊未端到端加密，不进入全文索引、分享页、AI 或外发通知。移除私有成员会使双方的来源卡片失效，已发出的私聊正文不会撤回。
+`dm-view 3` 只查看编号 3 的被举报私聊，`dm-hide 3` 与 `dm-restore 3` 隐藏或恢复。限制管理员访问并保护数据库和备份。私聊未端到端加密，正文、外链和截图不进入全文索引、分享页、AI 或外发通知。私聊草稿使用浏览器 localStorage，共用设备应在离开前清除未发送的敏感内容。移除私有成员会使双方的来源卡片失效，已发出的私聊正文不会撤回。
 
 ## 实时更新和存储
 
@@ -76,5 +92,5 @@ GitHub Webhook 指向站点 /hooks/github，类型 application/json，设置独�
 - 仅把支付服务 POST /callback 映射至独立 HTTPS 回调域。拒绝外网访问两侧 /internal/。主站通过 PAY_URL 查询账本。PAY_NOTIFY_URL 指向内部 web 源，回调或人工解冻后触发回读和 SSE。Compose 已配置内部地址。自托管时主站和账本使用不同系统账号、数据目录及环境变量，使用同一 PAY_MODE、PAY_SECRET。两侧均可用 /health 检查进程。
 - 回调要求原始 JSON、X-Shkeeper-Timestamp（秒，时差不超过五分钟）及 X-Shkeeper-Signature（以 SHK_KEY 对时间戳、点号、原始字节串计算 HMAC SHA256 十六进制）。核验币种、地址、金额和交易唯一性。出款需要回查网关确认。确认服务器时钟和 SHKeeper 版本的签名及查单约定完全一致后再联调。
 - 部分付款、超额或异常回调需查账，禁止修改 SQLite 强制放款。发送中先对账，不要手动重复支付。失败或超时只重试原决定。争议暂停后，管理员核实最后一条记录确为 dispute 且没有后续资金动作，才可运行 `docker compose exec payments node server/review.js 订单UUID 复核编号`。此操作仅恢复可结算状态。违规内容涉及未结订单时先处理托管再隐藏。
-- 经人工复核确认恶意违约后，在 web 服务执行 `node server/moderate.js breach 需求ID 用户ID 复核编号`，撤销用 `clear-breach 需求ID 用户ID`。该操作只影响信用，不转账。信用算法和防刷排除条件见 /about 和 server/trust.js。公开数据变化后按版本重算，跨进程审核也会失效。测试记录的信用仅供本环境参考。
+- 经人工复核确认恶意违约后，在 web 服务执行 `node server/moderate.js breach 需求ID 用户ID 复核编号`，撤销用 `clear-breach 需求ID 用户ID`。该操作只影响信用，不转账。信用算法和防刷排除条件见 /about 和 server/trust.js。信用明细按用户缓存，credit_version 变化后重算，包含跨进程审核和 GitHub 关联变动。测试网可从账户设置提前签名验证钱包。测试记录的信用仅供本环境参考。
 - 升级时保持原账本卷和模式。旧 main 安装需先核对所有未完成订单，保留原加密密钥及独立账本备份。已用早期社区版导入且未保留订单映射的实例，不会自动合并两套业务数据，必须在旧环境结清并留档。

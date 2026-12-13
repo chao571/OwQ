@@ -276,7 +276,7 @@ export async function syncPull(e, p, req) {
 }
 function visiblePost(req) {
   const p = visible(z.coerce.number().int().positive().parse(req.params.id), req.uid)
-  check(req.uid && p?.repo && p.project, 'Unavailable', 404)
+  check(req.uid && p?.repo && p.project && !JSON.parse(p.project)?.demo, 'Unavailable', 404)
   return p
 }
 function githubRoutes(app, limit) {
@@ -316,7 +316,7 @@ function githubRoutes(app, limit) {
     check(repo.id === JSON.parse(p.project).id)
     const search = 'repo:' + p.repo + ' is:pr is:open author:' + u.login
     const result = await gh(req.uid, '/search/issues?per_page=100&q=' + encodeURIComponent(search))
-    check(activeSession(req) && visiblePost(req), 'Expired', 401)
+    check(activeSession(req) && visiblePost(req).project === p.project, 'Expired', 401)
     res.json({
       items: result.items
         .filter((r) => String(r.user.id) === u.github)
@@ -326,7 +326,11 @@ function githubRoutes(app, limit) {
   app.post('/api/posts/:id/fork', limit(10), async (req, res) => {
     const p = visiblePost(req),
       repo = await project(req.uid, p.repo, p.private)
-    check(repo.id === JSON.parse(p.project).id && activeSession(req) && visiblePost(req))
+    check(
+      repo.id === JSON.parse(p.project).id &&
+        activeSession(req) &&
+        visiblePost(req).project === p.project,
+    )
     const fork = await gh(req.uid, '/repos/' + p.repo + '/forks', null, 'POST')
     check(/^https:\/\/github\.com\//.test(fork.html_url))
     res.json({ url: fork.html_url })
