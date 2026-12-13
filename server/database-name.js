@@ -5,8 +5,9 @@ import { env, check } from './common.js'
 export function databaseName() {
   const demo = env.DEMO === '1'
   const names = demo ? ['demo', 'community-demo'] : ['owq', 'community']
-  const selected = !demo && env.OWQ_DATABASE
-  check(!selected || names.includes(selected), 'OWQ_DATABASE must be owq or community')
+  const key = demo ? 'OWQ_DEMO_DATABASE' : 'OWQ_DATABASE'
+  const selected = env[key]
+  check(!selected || names.includes(selected), `${key} must be ${names.join(' or ')}`)
   const candidates = names.flatMap((name) => {
     const file = (env.DATA_DIR || 'data') + '/' + name + '.sqlite'
     if (!existsSync(file)) return []
@@ -23,6 +24,20 @@ export function databaseName() {
     }
   })
   const populated = candidates.filter((c) => c.populated)
+  if (demo) {
+    if (selected) {
+      check(
+        !candidates.length || candidates.some((c) => c.name === selected),
+        `Selected demo database ${selected}.sqlite does not exist`,
+      )
+      return selected
+    }
+    if (populated.length > 1)
+      console.warn(
+        'Using demo.sqlite. Set OWQ_DEMO_DATABASE=community-demo to open community-demo.sqlite.',
+      )
+    return populated[0]?.name || candidates[0]?.name || names[0]
+  }
   const target = selected
     ? candidates.find((c) => c.name === selected)
     : populated.length > 1

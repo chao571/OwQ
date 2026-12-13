@@ -164,3 +164,30 @@ test('community-only configuration cannot enable escrow without payment credenti
   assert.equal((await member('users/1')).credit, 100)
   assert.equal((await member('transparency')).funds, null)
 })
+
+test('dev prefers demo when both demo databases contain users and allows explicit selection', (t) => {
+  const dir = directory(t)
+  const choose = (value = '') =>
+    spawnSync(
+      process.execPath,
+      ['-e', "import {databaseName} from './server/database-name.js';console.log(databaseName())"],
+      {
+        env: {
+          ...process.env,
+          DEMO: '1',
+          DATA_DIR: dir,
+          OWQ_DATABASE: 'community',
+          OWQ_DEMO_DATABASE: value,
+        },
+        encoding: 'utf8',
+      },
+    )
+  for (const name of ['community-demo', 'demo']) {
+    const db = new DatabaseSync(join(dir, name + '.sqlite'))
+    db.exec('CREATE TABLE users(id INTEGER); INSERT INTO users VALUES(1)')
+    db.close()
+    assert.equal(choose().stdout.trim(), name)
+  }
+  assert.equal(choose('community-demo').stdout.trim(), 'community-demo')
+  assert.notEqual(choose('owq').status, 0)
+})
