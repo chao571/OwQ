@@ -1,63 +1,93 @@
-# OwQ 服务端接口与前端集成
+# OwQ HTTP API · 0.3
 
-适用于同一站点下的浏览器和 API 客户端。原发布、认领、采纳和单人奖励流程不变。以下功能都是可选扩展。服务端以 Cookie 识别账号，写请求使用 `POST`、`Content-Type: application/json` 和 `X-OWQ: 1`，没有参数也发送 `{}`。若携带 Origin，须与配置一致。错误体为 `{"error":"..."}`。400 表示参数无效，401 需登录或认证失败，403 无操作权限，404 包含不可见资源，409 需核对当前状态，413 体积过大，429 触发限额，502/503 外部服务或核验失败。
+以下路径以 `/api` 为前缀。时间戳为 Unix 毫秒，ID 为正整数。浏览器使用同源 HttpOnly 会话 Cookie，默认有效 14 天。写请求需带 `X-OWQ: 1`，配置 ORIGIN 时浏览器 Origin 必须匹配。默认使用 `application/json`，上限 128 KiB。无参数的 POST 也发送 `{}`。除了认证和发起 GitHub 登录，写操作都需要会话。
 
-## 首页与通知
+成功返回 JSON，创建内容返回 `{"id":123}`。失败返回 `{"error":"…"}`。常见状态有 400 参数错误、401 未登录、403 无权操作、404 不存在或不可见、409 状态冲突、413 超限、429 限流与 503 服务未配置。文件、分享图与 OAuth 跳转使用各自的响应类型。
 
-`GET /api/home` 新增 `bubbles` 数组，按创建时间和需求 ID 倒序返回至多六条公开、未隐藏且开放的需求。每项只有 `id` 和 `title`。示例仅用于补齐首页的写作提示，不进入数据库或统计。
+## 账户和通知
 
-动态和通知列表 `recent` 与 `inbox` 每项新增 `private`、`result`、`recipient` 与 `cents`。提交、采纳和指定奖励的 `result` 指向对应成果事件。采纳和奖励的 `recipient` 是该成果作者 ID。奖励金额 `cents` 为整数美分，表示分配，到账情况以账本为准。不适用或关联成果不可见时对应字段为空。私有成果只能在原需求内查看。
+| 方法与路径 | 参数和返回 |
+| --- | --- |
+| GET /home | me 或 null、demo、github、ai、smtp、unread |
+| POST /auth/register、/auth/login | name、password。用户名 2–30 个字母、数字、下划线或短横线，密码 8–128 字符 |
+| POST /auth/logout、/auth/demo | 退出当前会话或创建演示临时账户。后者仅 DEMO=1 可用 |
+| POST /security/password、/security/sessions | 前者传 old、next，更新密码并作废恢复码。两者均退出其他设备 |
+| POST /security/recovery | 传 password，返回一次性 code。再次生成会替换上一次 |
+| POST /auth/recover | name、code、next。重设密码、作废会话并解除 GitHub 关联，需重新登录 |
+| POST /github | 返回授权 url 和此次流程的 completion 标识。浏览器打开 url，已登录时关联账户 |
+| GET /github/callback | GitHub 回传 code、state。校验十分钟内的单次状态、Cookie 和发起会话，成功后重定向 |
+| POST /unlink | 解除关联，仅已有密码的账户可用 |
+| GET /settings、POST /settings | 本人设置。写入完整对象，字段见下文 |
+| GET /users/:id | 公开简介、工具、打赏链接、公开需求 posts、成果 works、双方协作履历 history |
+| GET /notifications、POST /seen | 最近 100 条可见通知。已读传最新通知 id |
 
-## 发布、附件和知识复用
-
-- `POST /api/posts` 可附加 `Idempotency-Key` 请求头。长度 8 至 100，使用字母、数字、点、下划线或连字符。相同用户、相同键和相同解析后内容返回原 `{id}`，内容变化返回 409。至少保留 24 小时，每小时清理。重试使用原键，新需求生成新键。未带键按原逻辑发布。
-- 发布、`POST /api/posts/:id/comment` 和 `POST /api/posts/:id/submit` 可使用原 `file` 或 `files` 数组，合计最多 8 个文件、解码后共 2 MiB，JSON 上限 3 MiB。名称最多 120 字符，数据用标准 Base64，不带 data URL 前缀。下载仍用 `GET /api/files/:id`，新文件带 `digest`（SHA-256 十六进制）与 `bytes`，旧记录允许为空。原件始终作为下载处理，校验一致性不代表内容安全。
-- 提交仍需非空 `body`。同一需求内可用 `parent` 延续某个版本，另以 `sources` 引用最多 8 个成果事件 ID。同一私有需求内允许引用，跨需求只接受可见的公开来源。每次提交产生独立事件，原内容保留。可任选 `knowledge` 字段，`prompt` 最多 3000 字符，`method` 和 `lessons` 各 2000，`tools` 最多 12 个名称，每个 80 字符。公开内容会被索引，请勿提交密钥和私人材料。
-
-例如，向 `POST /api/posts/10/submit` 提交阶段性成果时可以发送
+设置写入示例。avatar 可用 -6 至 -1 的内置色块、0 自动选择或 1 至 15 的内置头像。tools 写入数组，读取为逗号分隔字符串。links 最多三个 HTTPS 地址。contact 仅本人和已采纳该用户成果的需求发布者可见，email、webhook 与 alerts 只对本人返回。
 
 ```json
 {
-  "body": "补充了列名校验和可复用的测试样例。",
-  "stage": "step",
-  "parent": 31,
-  "sources": [19, 22],
-  "files": [{"name":"a.txt","data":"YQ=="},{"name":"b.txt","data":"Yg=="}],
-  "knowledge": {
-    "tools": ["Python"],
-    "prompt": "列出每行缺少的字段，不推测缺失值。",
-    "method": "先验证字段，再分批处理。",
-    "lessons": "保留失败样本，方便复查。"
-  }
+  "bio": "喜欢画地图",
+  "avatar": -1,
+  "tools": ["Blender"],
+  "links": ["https://ko-fi.com/example"],
+  "contact": "",
+  "email": "",
+  "webhook": "",
+  "alerts": ["submit", "comment", "accept"]
 }
 ```
 
-- `GET /api/posts/:id` 事件新增 `knowledge`、`sources`、`versions`。后者记录 GitHub 最近 50 次 SHA、生命周期或 Checks 状态变化。提交 PR 时验证绑定账号与作者、目标仓库 ID。手动 `POST /api/posts/:id/sync` 仍传 `{"id":事件号}`，使用调用者自己的 GitHub 权限。
-- `GET /api/posts?q=关键词&sort=match` 支持原筛选参数。普通检索优先标题、标签和正文，再匹配成果，最多 8 个不同词，按 AND 组合。热度 `hot` 考虑最近 30 天去重互动、采纳和时间衰减。个性化 `match` 取本人可见的最近 50 个参与需求，按采纳、提交、认领、讨论等行为和先后次序加权，取前 16 个标签。无匹配依据时使用默认排序。私有需求仍只在有权限的 mine、saved 范围内出现。
-- `GET /api/gallery?q=校验&stage=step&knowledge=1&recognized=1&offset=0` 各参数可选。关键词只搜成果正文和知识内容，阶段可为 step 或 solution。每页 12 条，`more` 标记后续页。 `GET /api/work/:id` 的 ID 是公开成果事件号，新增 `knowledge`、来源 `sources`、最近 50 条公开衍生 `derived` 和附件元数据 `files`。
+## 浏览与发布
 
-## 奖励、争议与对账
+| 方法与路径 | 行为 |
+| --- | --- |
+| GET /posts | q 搜索标题、标签、正文、成果与方法。scope 可选 mine 或 saved，默认公开。status=open，tab=paid 或 free，sort=hot、price、match，默认按相关度及时间 |
+| GET /gallery | 公开成果，可按 q 搜索，recognized=1 仅已采纳 |
+| GET /posts/:id | 需求详情、files 和按时间正序的 events，按 kind 区分 submit 与 comment。私有成员列表仅发布者可见 |
+| GET /work/:id | 成果、原需求 request、来源 sources、衍生 derived、可选采纳记录 accepted |
+| POST /posts | 创建需求。可带 Idempotency-Key 请求头，8–100 个字母、数字、下划线、点或短横线。同一用户同键同内容重试返回原 ID，换内容返回 409 |
+| POST /posts/:id/comment | body，选填 link 和附件 |
+| POST /posts/:id/submit | body，选填 link、stage（step 或 solution）、parent（同需求来源成果 ID）、knowledge、pr（本人 PR 编号）和附件。发布者不能给自己交稿 |
 
-采纳仍为 `POST /api/posts/:id/accept`，每次传一个成果 ID。指定悬赏使用 `POST /api/posts/:id/award`，只允许发布者调用。原 `{"id":31}` 是单人全额。分配方案改用如下请求，两种写法互斥。
+列表均返回 `{items,more}`，每页最多 12 条，offset 从 0 起按记录数递增。需求必填 title（1–120 字符）和 body（1–12000 字符）。选填 tags（最多 10 个）、link（HTTPS）、repo（owner/name）、private（默认 false）、price（整数，默认 0，最大 10000000）、currency（USD 或 CNY）和 terms（最多 500 字，非零预算必填）。预算单位是元或美元。成果 knowledge 可包含 tools 字符串数组、prompt、method 和 lessons。
 
-```json
-{"awards":[{"id":31,"cents":305},{"id":42,"cents":612}]}
+## 附件
+
+上述三个创建接口都接受 multipart/form-data。一个文本字段 payload 存放 JSON，对每个文件重复字段 files。最多 8 个非空文件，每个至多 10 MiB，合计至多 25 MiB。包含边界与文本的整个请求需提供 Content-Length 且不超过 26 MiB。浏览器示例需在已登录的同源页面执行。
+
+```js
+const form = new FormData()
+form.append('payload', JSON.stringify({ title: '海报', body: '请做成横版' }))
+form.append('files', file)
+const response = await fetch('/api/posts', {
+  method: 'POST',
+  headers: { 'X-OWQ': '1' },
+  body: form,
+})
 ```
 
-- `price` 保持整数美元。分配项为 1 至 16 个不同的、已采纳且可见的本需求成果，金额为正整数美分。总额不可超过悬赏。每个需求仅确认一次最终方案。以 12 美元为例，以上方案奖励 9.17 美元，担保余额 2.83 美元退回冻结的退款地址。直付只记录约定，没有站内资金流。
-- `GET /api/posts/:id` 的 `awards` 是实际指定列表。兼容字段 `accepted` 保存按 ID 升序的第一项，旧版界面按单人全额解释它。**接入分配前，客户端须按 awards 展示各自金额**。采纳看事件 `recognized`，到账看独立账本 `order.state` 和 `order.payouts`。后者含 `event`、`cents`、`confirmed`，退款项的事件号为空。只有发布者与对应成果作者可看各自范围内的交易号，旁观者看不到地址和哈希。
-- `hold` 在 funded 阶段由发布者或已提交者发起。争议仅由支付运维离线复核。原 `cancel` 处理未分配的撤销或全额退款。出现 `pending` 时，发布者可 `POST /api/posts/:id/retry` 继续同一方案。已经登记发送的出款不会再发。若网关没有确认接收且仍无交易结果，后续分项暂停，先执行 reconcile。确认后，未开始的分项可能首次发出。
-- 仅测试链可用 `POST /api/posts/:id/reconcile`，发布者传 `{}`，查询 sending 中已开始的出款并核对结果，无出款请求。核验失败保留原状态。若主站仍显示 pending，再用 retry 对齐已经固定的方案。禁止人工清空发送标记。
-- `GET /api/transparency/orders?after=0` 每页最多 100 个当前模式的公开担保需求，按需求号递增，`next` 为空时结束。使用 `post`、`state`、`cents`、`returnedCents`、`disputed`、`resolved` 核对汇总，无钱包或支付订单号。未查到发票时状态为空。比较同一 `asOf` 时间的快照，跨页数据如有变化应重新获取。paid 的奖励为面额减已退余额，refunded 为全额退款。sending、held 按整单面额统计，待全部分项确认后再计入支付与退款。
-- `GET /api/transparency` 增加 `demo`、`fundsAsOf`、`usage`。支付服务不可用或面额不符时资金汇总为 null。模型用量按 UTC 当日分层，`calls` 含失败尝试，`hits` 含并发合并，`input/output` 是供应商报告的 Token 数，`unmetered/unpriced/errors/pending` 分别记录用量缺失、未定价、失败和未结束的调用。费用单位为美元，`knownUSD` 只合计已计价部分，无法完整估算时 `estimatedUSD` 为空。账单以供应商为准。
-- `GET /api/users/:id` 的 `trust.collaborators` 统计发布者采纳过的不同贡献者，`peers` 统计贡献者获得采纳的不同发布者，都剔除触发风控的成果。资金收发按已支付的公开测试订单去重，直付不计入。风险标记仅供复核，不能证明作弊或真实身份。
+- GET /files/:id 强制下载原件。GET /preview/:id 仅对支持预览的附件开放。两者均检查需求及对应内容的可见性。
+- 图片解码后生成最长边 2400 像素的 WebP。MP3、WAV、OGG、M4A、MP4、WebM 由浏览器解码，媒体与原件支持单段 Range（206 或 416）。
+- HTML、HTM、SVG 只在用户点击运行后通过 `<iframe sandbox="allow-scripts">` 加载，要求 Sec-Fetch-Dest 为 iframe。响应独立设置 sandbox 和 CSP，限制脚本、样式、资源、表单和嵌套。下载后在浏览器外打开的文件不受此保护。
 
-## 账号恢复和申诉
+## 协作操作
 
-| 接口 | 请求与效果 |
+下表路径接在 `POST /posts/:id/` 后。请求体里的 id 表示目标记录编号，和路径里的需求编号不同。
+
+| 操作 | 权限和请求体 |
 | --- | --- |
-| POST /api/security/recovery | 登录并提交当前 `password`，返回一次显示的随机 `code`。请离线保存。重新生成或改密使旧码失效。临时账号不支持。 |
-| POST /api/auth/recover | 提交 `name`、`code` 和新密码 `next`（10 至 128 字符）。成功后该码失效，注销全部会话，清除 GitHub 令牌和未完成的钱包挑战。重新登录后按需重新授权。无法凭用户名或站外截图找回。 |
-| POST /api/posts/:id/report | 既有 `reason` 和可选事件 `id`，响应新增 `report` 编号。 |
-| GET /api/security/moderation | 登录查看本人最近 100 条举报进度 `reports` 和针对本人内容的最近 100 个处理结果 `decisions`，不披露举报者身份与举报理由。 |
-| POST /api/security/appeal | 被隐藏内容的作者可提交 `report` 编号和 2 至 500 字符的 `reason`，每次处理可申诉一次。状态 open、upheld、restored 依次表示待审、维持、恢复。 |
+| edit | 发布者可传 title、body、tags、terms 中的任意项。评论或成果作者传 id、body。记录 updated |
+| delete | 空对象删除无他人成果的自有需求。传 id 删除自己的评论或未采纳成果 |
+| close | 发布者结束需求，停止新交稿和回复，保留既有成果 |
+| join、save | 加入可访问的开放需求，或切换收藏状态 |
+| invite、remove | 私有需求发布者传 name 邀请，传用户 id 移除。已有可见成果的贡献者受到保护 |
+| invite-link | 私有需求发布者生成或重置邀请，返回 path。访问 /invite/:token 后，已登录客户端自动调用 POST /api/invite/:token 加入开放需求 |
+| accept | 发布者传成果 id，可采纳多份。重复采纳同一份不会重复通知 |
+| thank、receive | 发布者及贡献者依次传已采纳成果 id，自行确认站外致谢和收到。重复或顺序错误返回 409 |
+| report | reason 必填，最多 500 字。可传 id 举报单条评论或成果 |
+| translate | lang 为 zh 或 en。选填 event 成果 ID。仅公开内容，返回 text |
+
+POST /polish 接收 2–8000 字符的 body，返回 text。翻译与润色需要配置 AI，调用前请取得用户同意。
+
+## 网页和索引
+
+网页使用 /、/explore、/gallery、/mine、/saved、/settings、/notifications、/about、/invite/:token、/post/:id、/work/:id、/user/:id。公开需求、成果与有公开活动的用户支持 /zh/ 和 /en/ 前缀，路径追加 .png 返回分享图。/sitemap.xml、/robots.txt 和 /health 均位于站点根路径。

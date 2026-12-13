@@ -1,66 +1,162 @@
-import React from 'react'
-import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
-import { useApp, useData, Dialog, Status, Person, When } from './common'
-export function Gallery({ initial = '' }) {
-  const { t } = useApp()
-  const [offset, page] = React.useState(0)
-  const [q, search] = React.useState(initial)
-  const [term, apply] = React.useState(initial)
-  React.useEffect(() => {
-    const id = setTimeout(() => {
-      apply(q)
-      page(0)
-    }, 220)
-    return () => clearTimeout(id)
-  }, [q])
-  const { data, error } = useData('gallery?offset=' + offset + '&q=' + encodeURIComponent(term))
+import React, { useEffect, useState, useRef } from 'react'
+import { ArrowRight, GitPullRequest, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import {
+  api,
+  Confirm,
+  CopyButton,
+  External,
+  Person,
+  Reward,
+  Save,
+  split,
+  Status,
+  headline,
+  useApp,
+  useData,
+  useDraft,
+  When,
+} from './common'
+import { imageFile, Media, preview, Text, Markdown, useFiles } from './files'
+const postPath = (id) => '/post/' + id
+const workPath = (id) => '/work/' + id
+const endpoint = (p) => 'posts/' + p.id + '/'
+function Tags({ p }) {
   return (
-    <section className="collection">
-      <input
-        type="search"
-        placeholder={t('搜索成果、方法或提示词', 'Search work, methods and prompts')}
-        maxLength={120}
-        value={q}
-        onChange={(e) => search(e.target.value)}
-      />
+    <div className="row wrap tags">
+      {p.tags.map((tag) => (
+        <small key={tag}>#{tag}</small>
+      ))}
+    </div>
+  )
+}
+export function Feed({ scope = 'explore', landing = false }) {
+  const { t } = useApp()
+  const [tab, select] = useState(scope === 'gallery' ? 'works' : landing ? 'open' : 'all')
+  const [term, type] = useState(''),
+    [q, search] = useState(''),
+    [sort, order] = useState(''),
+    [offset, page] = useState(0)
+  const works = tab === 'works',
+    personal = scope === 'mine' || scope === 'saved'
+  const title = landing
+    ? t('社区动态', 'In the community')
+    : {
+        mine: t('我的协作', 'Workspace'),
+        saved: t('我的收藏', 'Saved'),
+        gallery: t('成果展厅', 'Gallery'),
+      }[scope] || t('探索', 'Explore')
+  const params = new URLSearchParams({
+    scope,
+    q,
+    offset,
+    sort,
+    tab,
+    status: tab,
+    recognized: landing ? '1' : '0',
+  })
+  const { data, error } = useData((works ? 'gallery?' : 'posts?') + params)
+  const Heading = landing ? 'h2' : 'h1'
+  useEffect(() => {
+    const id = setTimeout(() => {
+      search(term)
+      page(0)
+    }, 250)
+    return () => clearTimeout(id)
+  }, [term])
+  return (
+    <section className={'feed ' + (landing ? 'landing-feed' : '')}>
+      <div className="row wrap heading">
+        <Heading>{title}</Heading>
+        {scope === 'mine' && (
+          <a className="link" href="/saved">
+            {t('我的收藏', 'Saved')}
+          </a>
+        )}
+        {landing ? (
+          <a className="push" href="/explore">
+            {t('探索更多', 'Explore')} <ArrowRight size={16} />
+          </a>
+        ) : (
+          <label className="row search">
+            <Search size={16} />
+            <input
+              type="search"
+              maxLength={120}
+              placeholder={t('搜索需求、成果和方法', 'Search requests, work and methods')}
+              value={term}
+              onChange={(e) => type(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+      <div className="row tabs wrap">
+        {[
+          ['open', t('正在求助', 'Open')],
+          ...(personal
+            ? []
+            : [['works', landing ? t('精选成果', 'Featured') : t('成果展厅', 'Gallery')]]),
+          ['all', t('全部', 'All')],
+          ...(landing
+            ? []
+            : [
+                ['paid', t('悬赏', 'Bounties')],
+                ['free', t('免费', 'Free')],
+              ]),
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            aria-pressed={tab === key}
+            onClick={() => {
+              select(key)
+              page(0)
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        {!landing && !works && (
+          <select
+            className="push"
+            aria-label={t('排序', 'Sort')}
+            value={sort}
+            onChange={(e) => {
+              order(e.target.value)
+              page(0)
+            }}
+          >
+            <option value="">{t('最新', 'Latest')}</option>
+            <option value="hot">{t('热门', 'Popular')}</option>
+            <option value="match">{t('为我匹配', 'For me')}</option>
+            <option value="price">{t('预算', 'Budget')}</option>
+          </select>
+        )}
+      </div>
       {!data ? (
         <Status error={error} />
       ) : (
         <>
-          <div className="portfolio">
-            {data.items.map((e) => (
-              <a className="piece" key={e.id} href={'#work/' + e.id}>
-                {e.preview ? (
-                  <img src={'/api/preview/' + e.preview} alt="" />
-                ) : e.art ? (
-                  <img src={'/' + e.art + '.svg'} alt="" />
-                ) : (
-                  <div className={'initial c' + (e.user.id % 5)}>{e.user.name[0]}</div>
-                )}
-                <div>
-                  <strong>{e.body.split('\n')[0]}</strong>
-                  <p>{e.title}</p>
-                  <small>
-                    {e.user.name} {e.recognized ? ' · ' + t('已采纳', 'Accepted') : ''}
-                  </small>
-                </div>
-              </a>
-            ))}
-          </div>
           {!data.items.length && (
-            <div className="empty">
-              {term
-                ? t('没有匹配的成果', 'No results')
-                : t('这里将展示公开贡献', 'Public work will appear here.')}
-            </div>
+            <p className="empty">
+              {t('这里还没有内容。', 'Nothing here yet.')}{' '}
+              <a href="/" className="link">
+                {t('提出需求', 'Ask for help')}
+              </a>
+            </p>
           )}
-          {(data.more || offset > 0) && (
-            <div className="paging row">
+          <div className={works ? 'grid' : ''}>
+            {data.items.map((item) =>
+              works ? <Tile key={item.id} e={item} /> : <Card key={item.id} p={item} />,
+            )}
+          </div>
+          {(offset > 0 || data.more) && (
+            <div className="row pages">
               <button disabled={!offset} onClick={() => page(offset - 12)}>
+                <ChevronLeft size={16} />
                 {t('上一页', 'Previous')}
               </button>
               <button disabled={!data.more} onClick={() => page(offset + 12)}>
                 {t('下一页', 'Next')}
+                <ChevronRight size={16} />
               </button>
             </div>
           )}
@@ -69,175 +165,666 @@ export function Gallery({ initial = '' }) {
     </section>
   )
 }
-export function Work({ id, Detail }) {
-  const { data, error } = useData('work/' + encodeURIComponent(id))
-  return data ? (
-    <Detail id={data.post} selected={data.id} derived={data.derived} />
-  ) : (
-    <Dialog title="OwQ">
-      <Status error={error} />
-    </Dialog>
+function Card({ p }) {
+  const { t } = useApp()
+  return (
+    <article className="card row">
+      <div className="grow">
+        <div className="row wrap">
+          <Person user={p.owner} />
+          <When item={p} />
+          <Reward p={p} />
+          <div className="push">
+            <Save p={p} />
+          </div>
+        </div>
+        <h3>
+          <a href={postPath(p.id)}>{p.title}</a>
+        </h3>
+        {p.body !== p.title && <p className="excerpt">{headline(p.body)}</p>}
+        <div className="row wrap">
+          <Tags p={p} />
+          <small>
+            {p.works} {t('成果', 'works')} · {p.comments} {t('讨论', 'comments')}
+          </small>
+        </div>
+      </div>
+      {p.preview && (
+        <a href={postPath(p.id)}>
+          <img className="thumb" loading="lazy" src={preview(p.preview)} alt={p.title} />
+        </a>
+      )}
+    </article>
   )
 }
-export function Report({ act, id }) {
-  const { t, auth, run } = useApp()
+function Tile({ e }) {
+  const f = e.files.find(imageFile)
   return (
-    <button
-      className="ico"
-      title={t('举报', 'Report')}
-      onClick={() => {
-        if (!auth()) return
-        const reason = prompt(
-          t('请简述举报理由，内容仅供人工复核。', 'Describe the issue for confidential review.'),
-        )
-        if (reason) run(() => act('report', { id, reason }), t('已收到举报', 'Report received'))
+    <article>
+      <a href={workPath(e.id)}>
+        {f ? (
+          <img loading="lazy" className="art" alt={e.title} src={preview(f.id)} />
+        ) : (
+          <div className="art text-art">{e.files[0]?.name || e.body.slice(0, 100)}</div>
+        )}
+        <h3>{e.title}</h3>
+      </a>
+      <Person user={e.user} />
+    </article>
+  )
+}
+function Edit({ p, event, done }) {
+  const { act, t } = useApp()
+  return (
+    <form
+      className="fields"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        const d = Object.fromEntries(new FormData(ev.target))
+        if (event) d.id = event.id
+        else d.tags = split(d.tags)
+        act(async () => {
+          await api(endpoint(p) + 'edit', d)
+          done()
+        })
       }}
     >
-      <Flag size={15} />
-    </button>
+      {!event && <input name="title" required maxLength={120} defaultValue={p.title} />}
+      <textarea name="body" rows={5} required maxLength={12000} defaultValue={(event || p).body} />
+      {!event && (
+        <>
+          <input name="tags" placeholder={t('标签', 'Tags')} defaultValue={p.tags.join(', ')} />
+          {!!p.price && <input name="terms" required defaultValue={p.terms} maxLength={500} />}
+        </>
+      )}
+      <div className="row">
+        <button className="primary">{t('保存', 'Save')}</button>
+        <button type="button" onClick={done}>
+          {t('取消', 'Cancel')}
+        </button>
+      </div>
+    </form>
   )
 }
-export function Trust({ d }) {
-  const { t } = useApp(),
-    x = d.trust
+function Report({ p, event }) {
+  const { t, act, toast } = useApp()
+  const [open, set] = useState(false)
+  return open ? (
+    <div className="row">
+      <input
+        aria-label={t('举报原因', 'Reason')}
+        maxLength={500}
+        onChange={(e) => set({ reason: e.target.value })}
+      />
+      <button
+        onClick={() =>
+          act(async () => {
+            await api(endpoint(p) + 'report', { id: event?.id, reason: open.reason })
+            set(false)
+            toast(t('举报已提交', 'Report sent'))
+          })
+        }
+      >
+        {t('提交举报', 'Report')}
+      </button>
+      <button onClick={() => set(false)}>{t('取消', 'Cancel')}</button>
+    </div>
+  ) : (
+    <button onClick={() => set(true)}>{t('举报', 'Report')}</button>
+  )
+}
+function Invitations({ p }) {
+  const { t, act } = useApp()
+  const [url, set] = useState(''),
+    [name, type] = useState('')
   return (
-    <>
-      <small>
-        {t(
-          '以下为公开记录。采纳与悬赏分开统计，直接交易不计入付款。',
-          'Public records. Acceptance and awards are separate. Direct payments are unverified.',
-        )}
-      </small>
-      <dl className="stats">
-        {[
-          [x.issued, '发布需求', 'Requests'],
-          [x.adopted, '采纳过成果的需求', 'With accepted work'],
-          [x.peers, '不同认可者', 'Distinct endorsers'],
-          [x.merged, '已合并 PR', 'Merged PRs'],
-          [x.sent, '测试付款', 'Test payouts sent'],
-          [x.received, '测试收款', 'Test payouts received'],
-          [x.resolved, '已复核争议（发布方）', 'Disputes reviewed as host'],
-        ].map(([value, z, e]) => (
-          <div key={z}>
-            <dt>{t(z, e)}</dt>
-            <dd>{value ?? '—'}</dd>
+    <details>
+      <summary>{t('邀请与成员', 'Invitations & members')}</summary>
+      <div className="stack">
+        <small>
+          {t(
+            '持链接并登录即可加入。重置后旧链接失效，已加入成员不受影响。',
+            'Anyone with this link can sign in to join. Resetting keeps existing members.',
+          )}
+        </small>
+        <div className="row wrap">
+          <Confirm
+            run={() =>
+              act(async () => set(location.origin + (await api(endpoint(p) + 'invite-link', {})).path))
+            }
+          >
+            {t('生成或重置邀请链接', 'Create or reset invitation link')}
+          </Confirm>
+          {url && <CopyButton value={url} />}
+        </div>
+        {url && <code>{url}</code>}
+        <div className="row">
+          <input
+            placeholder={t('用户名', 'Username')}
+            value={name}
+            onChange={(e) => type(e.target.value)}
+          />
+          <button
+            onClick={() =>
+              act(async () => {
+                await api(endpoint(p) + 'invite', { name })
+                type('')
+              })
+            }
+          >
+            {t('邀请', 'Invite')}
+          </button>
+        </div>
+        {p.members.map((m) => (
+          <div className="row" key={m.id}>
+            <Person user={m} />
+            <Confirm run={() => act(() => api(endpoint(p) + 'remove', { id: m.id }))}>
+              {t('移除', 'Remove')}
+            </Confirm>
           </div>
         ))}
-      </dl>
-      <details>
-        <summary>
-          {t('近期发布', 'Recent requests')} · {d.published.length}
-        </summary>
-        {d.published.map((p) => (
-          <p key={p.id}>
-            <a href={'#post/' + p.id}>{p.title}</a>
-          </p>
-        ))}
-      </details>
-    </>
+      </div>
+    </details>
   )
 }
-export function Transparency() {
-  const { data: d, error } = useData('transparency'),
-    { t, home } = useApp()
+function Share({ p, event }) {
+  const { t, en } = useApp()
+  const path = (p.private ? '' : en ? '/en' : '/zh') + (event ? workPath(event.id) : postPath(p.id))
+  return <CopyButton value={location.origin + path}>{t('复制链接', 'Copy link')}</CopyButton>
+}
+export function Detail({ id }) {
+  const { data: p, error } = useData('posts/' + id)
+  const { me, t, act, go, home } = useApp()
+  const [edit, set] = useState(false),
+    [compose, open] = useState(false)
+  useEffect(() => {
+    document.title = p?.title ? p?.title + ' · OwQ' : 'OwQ'
+  }, [p?.title])
+  if (!p) return <Status error={error} />
+  const owner = me?.id === p.owner.id,
+    active = p.state === 'open'
+  const works = p.events.filter((e) => e.kind === 'submit'),
+    comments = p.events.filter((e) => e.kind === 'comment')
+  function remix(e) {
+    open({ parent: e.id })
+  }
   return (
-    <Dialog wide title={t('透明度中心', 'Transparency')}>
-      {!d ? (
-        <Status error={error} />
-      ) : (
-        <div className="flow rules">
-          <h2>{t('社区如何运作', 'How OwQ works')}</h2>
-          <small>
-            {t('仅统计公开内容。', 'Public activity only. ')}
-            {home.demo && t('当前包含演示数据。', 'Includes demo activity.')}
-          </small>
-          <dl className="stats">
-            {[
-              [d.posts, '需求', 'Requests'],
-              [d.people, '协作成员', 'Members'],
-              [d.results, '贡献', 'Contributions'],
-              [d.accepted, '采纳', 'Accepted'],
-              [d.reviewed, '已处理举报', 'Reports reviewed'],
-            ].map(([v, z, e]) => (
-              <div key={z}>
-                <dt>{t(z, e)}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <h3>
-            {t('收费与资金', 'Fees and funds')} ·{' '}
-            {d.sandbox ? t('模拟', 'Sandbox') : t('测试网', 'Testnet')}
-          </h3>
-          <p>
-            {t(
-              '平台费率 0%。自主交易由双方结算。每笔担保可奖励多份已采纳成果，未分配余额退回。争议暂停结算，人工复核后才可恢复。',
-              '0% platform fee. Direct payments are independent. Escrow may fund multiple accepted results and refunds any remainder. A dispute freezes settlement until human review.',
-            )}
-          </p>
-          <small>
-            {t(
-              '公开担保订单按约定美元面额汇总，非钱包余额。最多延迟 15 秒。',
-              'Public escrow face values in USD, not wallet balances. Up to 15 seconds behind.',
-            )}
-          </small>
-          {d.funds ? (
-            <dl className="stats">
-              {[
-                ['funded', '托管中', 'Funded'],
-                ['held', '冻结', 'Held'],
-                ['sending', '核对中', 'Pending'],
-                ['paid', '已付', 'Paid'],
-                ['refunded', '已退', 'Refunded'],
-                ['disputes', '争议订单', 'Disputed'],
-                ['resolved', '已复核', 'Reviewed'],
-              ].map(([k, z, e], i) => (
-                <div key={k}>
-                  <dt>{t(z, e)}</dt>
-                  <dd>
-                    {i < 5 ? '$' : ''}
-                    {d.funds[k]}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p>{t('账本暂不可用', 'Ledger offline')}</p>
-          )}
-          <h3>{t('发现与信任', 'Discovery and trust')}</h3>
-          <p>
-            {t(
-              '默认按发布时间排序。热度只数不同讨论者和贡献者，排除发布者。匹配按最近参与的标签重合数排序。成果展示优先收录已采纳内容，再按提交时间排序。无付费排名。',
-              'Newest first. Activity counts distinct commenters and contributors excluding the author. Matching counts overlapping recent tags. Accepted results appear first, then newest. No paid ranking.',
-            )}
-          </p>
-          <p>
-            {t(
-              '重复提交、异常频率和互相授奖会触发复核标记。不同认可者按发布者去重，排除带风险标记的成果。信誉不限制参与。',
-              'Duplicate work, bursts and reciprocal awards can flag a result. Distinct endorsers exclude flagged results. No reputation threshold applies.',
-            )}
-          </p>
-          <h3>{t('自动化与隐私', 'Automation and privacy')}</h3>
-          <p>
-            {t(
-              '仅处理公开文本。分类模型建议标签与关联内容，通用模型按讨论量、成果数量或争议生成参考意见。AI 无权付款或处罚。',
-              'Public text only. Classification suggests tags and related requests. Discussion, results and disputes can trigger summaries. AI cannot move funds or impose penalties.',
-            )}
-          </p>
-          <small>
-            {t('每日调用上限 · 分类 ', 'Daily limits · classification ')}
-            {d.decision ? d.lowLimit : 0} · {t('通用 ', 'general ')}
-            {d.ai ? d.limit : 0}
-          </small>
-          <h3>{t('规则变更', 'Changes')}</h3>
-          <p>
-            {t(
-              'v2 · 允许持续协作与多份采纳，悬赏单独指定。新增公开贡献页与双向记录。\nv1 · 单份采纳后关闭需求，历史记录保留。',
-              'v2 · Ongoing contributions, multiple acceptances and separate awards. Public work and two-sided records.\nv1 · Single result closed the request. Historical records preserved.',
-            )}
-          </p>
+    <div className="detail">
+      {history.state?.published && (
+        <div className="notice row wrap">
+          {t('已发布。有人提交成果时会通知你。', 'Published. We’ll notify you of new work.')}
+          <Share p={p} />
         </div>
       )}
-    </Dialog>
+      <div className="row wrap">
+        <Person user={p.owner} />
+        <When item={p} />
+        <Reward p={p} />
+        <div className="push">
+          <Save p={p} />
+        </div>
+      </div>
+      {edit ? (
+        <Edit p={p} done={() => set(false)} />
+      ) : (
+        <>
+          <h1>{p.title}</h1>
+          <Tags p={p} />
+          {p.title !== p.body || (!p.private && home.ai) ? <Text p={p} /> : null}
+        </>
+      )}
+      {p.terms && (
+        <p className="note">
+          {p.terms} · {t('站外自主结算', 'Settled off-site')}
+        </p>
+      )}
+      <External url={p.link} />
+      {p.repo && (
+        <div className="soft">
+          <External url={'https://github.com/' + p.repo}>
+            {p.repo} · {p.project?.language} ★ {p.project?.stars}
+          </External>
+        </div>
+      )}
+      <Media files={p.files} />
+      <div className="row wrap tools">
+        {!history.state?.published && <Share p={p} />}
+        {owner ? (
+          <>
+            <button onClick={() => set(!edit)}>{t('编辑 / 补充说明', 'Edit / Add details')}</button>
+            {active && (
+              <Confirm run={() => act(() => api(endpoint(p) + 'close', {}))}>
+                {t('结束需求', 'Close request')}
+              </Confirm>
+            )}
+            {!works.length && (
+              <Confirm
+                run={() =>
+                  act(async () => {
+                    await api(endpoint(p) + 'delete', {})
+                    go('/mine')
+                  })
+                }
+              >
+                {t('删除需求', 'Delete request')}
+              </Confirm>
+            )}
+          </>
+        ) : (
+          <>
+            {active && !p.joined && (
+              <button onClick={() => act(() => api(endpoint(p) + 'join', {}))}>
+                {t('参与协作', 'Join')}
+              </button>
+            )}
+            {p.joined && <small>{t('已参与', 'Joined')}</small>}
+            <Report p={p} />
+          </>
+        )}
+      </div>
+      {owner && !!p.private && <Invitations p={p} />}
+      <section className="section" id="work">
+        <div className="row">
+          <h2>
+            {t('成果', 'Work')} · {works.length}
+          </h2>
+          {!owner && active && (
+            <button className="primary push" onClick={() => open(compose ? false : {})}>
+              {compose ? t('收起', 'Collapse') : t('提交成果', 'Submit work')}
+            </button>
+          )}
+        </div>
+        {!owner && active && <Contribution p={p} kind="submit" compose={compose} open={open} />}
+        {!works.length && !compose && (
+          <p className="empty">
+            {t('第一份成果会出现在这里。', 'The first contribution will appear here.')}
+          </p>
+        )}
+        {works.map((e) => (
+          <Entry key={e.id} p={p} e={e} remix={remix} />
+        ))}
+      </section>
+      <section className="section">
+        <h2>
+          {t('讨论', 'Discussion')} · {comments.length}
+        </h2>
+        {comments.map((e) => (
+          <Entry key={e.id} e={e} p={p} />
+        ))}
+        {active && <Contribution p={p} kind="comment" compose />}
+      </section>
+    </div>
+  )
+}
+function Contribution({ p, kind, compose, open }) {
+  const { t, act, me, toast } = useApp()
+  const submit = kind === 'submit'
+  const [d, change] = useDraft('owq:' + p.id + ':' + kind + ':' + (me?.id || 'guest'), {})
+  const f = useFiles(),
+    ref = useRef()
+  useEffect(() => {
+    if (compose?.parent) change({ parent: compose.parent })
+    if (compose && submit) ref.current?.focus()
+  }, [compose])
+  const field = (name) => ({ value: d[name] || '', onChange: (e) => change({ [name]: e.target.value }) })
+  if (!compose)
+    return d.body ? (
+      <button className="link" onClick={() => open({})}>
+        {t('继续草稿', 'Resume draft')}
+      </button>
+    ) : null
+  function send(ev) {
+    ev.preventDefault()
+    const data = { body: d.body, link: d.link }
+    if (submit) {
+      Object.assign(data, { stage: d.stage || 'solution', parent: d.parent, pr: d.pr || undefined })
+      if (d.tools || d.method || d.prompt || d.lessons)
+        data.knowledge = {
+          tools: split(d.tools || ''),
+          method: d.method,
+          prompt: d.prompt,
+          lessons: d.lessons,
+        }
+    }
+    act(async () => {
+      await api(endpoint(p) + kind, data, f.files)
+      f.clear()
+      change(null)
+      open?.(false)
+      toast(t('已提交', 'Sent'))
+    })
+  }
+  return (
+    <form className="contribution fields" onSubmit={send} {...f.handlers}>
+      {d.parent && (
+        <button type="button" onClick={() => change({ parent: undefined })}>
+          {t('基于成果', 'Based on')} #{d.parent} ×
+        </button>
+      )}
+      <textarea
+        required
+        ref={ref}
+        {...field('body')}
+        maxLength={12000}
+        placeholder={
+          submit ? t('介绍你的成果…', 'Describe your work…') : t('加入讨论…', 'Join the discussion…')
+        }
+      />
+      {f.list}
+      <details>
+        <summary>
+          {submit
+            ? t('分享工具、提示词与方法', 'Share tools, prompt and process')
+            : t('附加链接', 'Add link')}
+        </summary>
+        <div className="fields">
+          <input type="url" {...field('link')} placeholder="https://" />
+          {submit && (
+            <>
+              <input
+                {...field('tools')}
+                placeholder={t('AI 工具，逗号分隔', 'AI tools, comma-separated')}
+              />
+              <textarea {...field('prompt')} placeholder="Prompt" maxLength={3000} />
+              <textarea {...field('method')} placeholder={t('工作方法', 'Method')} maxLength={2000} />
+              <textarea {...field('lessons')} placeholder={t('经验', 'Lessons')} maxLength={2000} />
+              {p.project && <input type="number" min="1" placeholder="GitHub PR #" {...field('pr')} />}
+            </>
+          )}
+        </div>
+      </details>
+      <div className="row">
+        {f.picker}
+        {submit && (
+          <select {...field('stage')}>
+            <option value="solution">{t('完整方案', 'Solution')}</option>
+            <option value="step">{t('阶段成果', 'Milestone')}</option>
+          </select>
+        )}
+        <button className="primary push">
+          {submit ? t('确认提交', 'Publish work') : t('发送', 'Send')}
+        </button>
+      </div>
+    </form>
+  )
+}
+function Thanks({ p, e }) {
+  const { t, act, me } = useApp()
+  const a = e.accepted
+  const owner = me?.id === p.owner.id
+  const acknowledge = (key) => act(() => api(endpoint(p) + key, { id: e.id }))
+  return (
+    <div className="thanks stack">
+      <div className="row wrap">
+        <strong>{t('已采纳', 'Accepted')}</strong>
+        {e.links.map((url) => (
+          <External key={url} url={url}>
+            {t('打赏', 'Tip')} · {new URL(url).hostname}
+          </External>
+        ))}
+      </div>
+      {owner && e.contact && (
+        <p>
+          {t('私密收款说明', 'Private instructions')} · {e.contact}
+        </p>
+      )}
+      {(!!p.price || e.links.length > 0 || a.thanked || owner) && (
+        <div className="row wrap">
+          <small>
+            {t('站外自主结算', 'Settled off-site')} ·{' '}
+            {a.received
+              ? t('已收到', 'Received')
+              : a.thanked
+                ? t('已致谢，待确认', 'Sent, awaiting confirmation')
+                : t('双方自行联系', 'Arrange directly')}
+          </small>
+          {owner && !a.thanked && (
+            <Confirm run={() => acknowledge('thank')}>{t('已致谢 / 已支付', 'Mark as sent')}</Confirm>
+          )}
+          {me?.id === e.user.id && !!a.thanked && !a.received && (
+            <Confirm run={() => acknowledge('receive')}>{t('已收到', 'Mark as received')}</Confirm>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+function Entry({ e, p, remix, standalone = false }) {
+  const { me, t, act, go } = useApp()
+  const [edit, set] = useState(false)
+  const work = e.kind === 'submit',
+    mine = e.user.id === me?.id,
+    owner = me?.id === p.owner.id
+  const k = e.knowledge
+  return (
+    <article className={'entry ' + (work ? 'work' : 'comment')}>
+      <div className="row wrap">
+        <Person user={e.user} />
+        <When item={e} />
+        {work && (
+          <a className="push link" href={workPath(e.id)}>
+            {e.stage === 'step' ? t('阶段成果', 'Milestone') : t('成果', 'Work')} #{e.id}
+          </a>
+        )}
+      </div>
+      {e.sources.map((s) => (
+        <a className="link" key={s.id} href={workPath(s.id)}>
+          {t('基于成果', 'Based on')} #{s.id}{' '}
+        </a>
+      ))}
+      <Media files={e.files} original={work ? p.files.find(imageFile) : null} />
+      {edit ? (
+        <Edit p={p} event={e} done={() => set(false)} />
+      ) : work ? (
+        <Text p={p} event={e} />
+      ) : (
+        <Markdown body={e.body} />
+      )}
+      <External url={e.link} />
+      {e.pr && (
+        <div className="soft row">
+          <GitPullRequest size={18} />
+          <External url={'https://github.com/' + p.repo + '/pull/' + e.pr.number}>
+            PR #{e.pr.number} · {e.pr.state} · CI {e.pr.ci}
+          </External>
+        </div>
+      )}
+      {k && (
+        <details>
+          <summary>{t('工具、提示词与方法', 'Tools, prompt & process')}</summary>
+          <p>{k.tools?.join(' · ')}</p>
+          {k.prompt && (
+            <>
+              <pre>{k.prompt}</pre>
+              <CopyButton value={k.prompt} />
+            </>
+          )}
+          {k.method && <Markdown body={k.method} />}
+          {k.lessons && <Markdown body={k.lessons} />}
+        </details>
+      )}
+      {e.accepted && <Thanks p={p} e={e} />}
+      <div className="tools row wrap">
+        {work && <Share p={p} event={e} />}
+        {work && owner && !e.accepted && (
+          <Confirm run={() => act(() => api(endpoint(p) + 'accept', { id: e.id }))}>
+            {t('采纳成果', 'Accept work')}
+          </Confirm>
+        )}
+        {work && !owner && p.state === 'open' && (
+          <button onClick={() => remix(e)}>{t('接着完善', 'Remix')}</button>
+        )}
+        {mine ? (
+          <>
+            <button onClick={() => set(!edit)}>{t('编辑', 'Edit')}</button>
+            {!e.accepted && (
+              <Confirm
+                run={() =>
+                  act(async () => {
+                    await api(endpoint(p) + 'delete', { id: e.id })
+                    if (standalone) go(postPath(p.id))
+                  })
+                }
+              >
+                {t('删除', 'Delete')}
+              </Confirm>
+            )}
+          </>
+        ) : (
+          <Report p={p} event={e} />
+        )}
+      </div>
+    </article>
+  )
+}
+export function Work({ id }) {
+  const { data: e, error } = useData('work/' + id)
+  const { t } = useApp()
+  const [compose, open] = useState(false)
+  useEffect(() => {
+    document.title = e?.request.title ? e?.request.title + ' · OwQ' : 'OwQ'
+  }, [e?.request.title])
+  if (!e) return <Status error={error} />
+  const p = e.request
+  return (
+    <div className="detail">
+      <a className="link" href={postPath(p.id)}>
+        ← {t('查看需求', 'View request')}
+      </a>
+      <h1>{p.title}</h1>
+      <Entry p={p} e={e} standalone remix={() => open({ parent: e.id })} />
+      {compose && <Contribution p={p} kind="submit" compose={compose} open={open} />}
+      {e.derived.length > 0 && (
+        <div className="row wrap">
+          {t('衍生成果', 'Remixes')}
+          {e.derived.map((r) => (
+            <a className="link" key={r.id} href={workPath(r.id)}>
+              #{r.id}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+export function Profile({ id }) {
+  const { data: d, error } = useData('users/' + id)
+  const { t, me } = useApp()
+  useEffect(() => {
+    document.title = d?.name ? d?.name + ' · OwQ' : 'OwQ'
+  }, [d?.name])
+  if (!d) return <Status error={error} />
+  return (
+    <div className="stack narrow">
+      <div className="row">
+        <Person user={d} />
+        {d.id === me?.id && (
+          <a className="link push" href="/settings">
+            {t('编辑资料', 'Edit profile')}
+          </a>
+        )}
+      </div>
+      <h1>{d.name}</h1>
+      <p>{d.bio}</p>
+      <small>{d.tools}</small>
+      {d.links.map((url) => (
+        <External url={url} key={url} />
+      ))}
+      <h2>{t('协作履历', 'Collaborations')}</h2>
+      {d.history.map((r) => (
+        <div className="row wrap" key={r.id}>
+          <a href={workPath(r.id)}>
+            {r.title} #{r.id}
+          </a>
+          <small>
+            {r.owner.name} → {r.user.name} ·{' '}
+            {r.received
+              ? t('站外双方已确认', 'Confirmed off-site')
+              : r.thanked
+                ? t('站外已致谢', 'Sent off-site')
+                : t('已采纳', 'Accepted')}
+          </small>
+        </div>
+      ))}
+      <h2>{t('公开成果', 'Public work')}</h2>
+      {d.works.map((r) => (
+        <a key={r.id} href={workPath(r.id)}>
+          {r.title} #{r.id}
+        </a>
+      ))}
+      <h2>{t('发布的需求', 'Requests')}</h2>
+      {d.posts.map((r) => (
+        <a key={r.id} href={postPath(r.id)}>
+          {r.title}
+        </a>
+      ))}
+    </div>
+  )
+}
+export function Inbox() {
+  const { data, error } = useData('notifications')
+  const { t, execute } = useApp()
+  const newest = data?.items[0]?.id
+  useEffect(() => {
+    if (newest) execute(() => api('seen', { id: newest }))
+  }, [newest])
+  const labels = {
+    comment: t('新回复', 'New reply'),
+    submit: t('新成果', 'New work'),
+    invite: t('受邀协作', 'Invitation'),
+    accept: t('成果已采纳', 'Accepted'),
+    thank: t('对方已致谢', 'Sent off-site'),
+    receive: t('对方已收到', 'Received'),
+  }
+  return (
+    <div className="stack narrow">
+      <h1>{t('通知', 'Notifications')}</h1>
+      {!data ? (
+        <Status error={error} />
+      ) : data.items.length ? (
+        data.items.map((n) => (
+          <a key={n.id} href={postPath(n.post)}>
+            {labels[n.kind]} · {n.title}
+          </a>
+        ))
+      ) : (
+        t('暂无通知', 'No notifications yet')
+      )}
+    </div>
+  )
+}
+export function About() {
+  const { t } = useApp()
+  return (
+    <section className="narrow stack">
+      <h1>{t('关于与协作规则', 'About & rules')}</h1>
+      <p>
+        {t(
+          '任何人都可以提出需求。世界各地的人用自己喜欢的 AI 工具，一起把想法变成现实。',
+          'A place where anyone can ask for anything, and people use AI to make it happen.',
+        )}
+      </p>
+      <h2>{t('一起创造', 'Create together')}</h2>
+      <p>
+        {t(
+          '可以直接提交多个方案，分享提示词，或基于他人成果继续完善。尊重原作者，复用前请确认授权。',
+          'Submit alternatives, share prompts or remix existing work. Credit creators and check usage rights first.',
+        )}
+      </p>
+      <h2>{t('尊重隐私', 'Respect privacy')}</h2>
+      <p>
+        {t(
+          '公开内容可被搜索和翻译。请勿在公开内容里留下私密信息。邀请链接只分享给信任的人。',
+          'Public work can be indexed and translated. Keep sensitive data out of public posts. Share invitations only with people you trust.',
+        )}
+      </p>
+      <h2>{t('免费互助与悬赏', 'Free help & rewards')}</h2>
+      <p>
+        {t(
+          '默认免费。预算和验收说明由发布者提供，双方自行商定报酬并在站外结算。确认记录由成员自行填写，OwQ 不经手款项。',
+          'Help is free by default. Discuss rewards directly and settle off-site. Confirmations are self-reported. OwQ never handles funds.',
+        )}
+      </p>
+    </section>
   )
 }

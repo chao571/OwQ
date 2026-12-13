@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { normalized, check } from './common.js'
-import { all, one, run, access } from './store.js'
+import { all, access } from './store.js'
 
 export const knowledge = z
   .object({
@@ -36,7 +36,7 @@ export function rank(sort, u, terms, args) {
     args.push(Date.now() - 30 * 86400000, Date.now())
     return (
       `(select count(distinct e.user)+2*count(distinct case when r.event is not null then e.user end)
-    from events e left join recognition r on r.event=e.id where e.post=p.id and e.redacted=0 and e.kind in ('comment','submit') and e.user!=p.owner and e.created>? and not exists(select 1 from flags f where f.event=e.id))
+    from events e left join recognition r on r.event=e.id where e.post=p.id and e.redacted=0 and e.kind in ('comment','submit') and e.user!=p.owner and e.created>?)
     *1.0/(2+max(0,?-p.created)/86400000.0) desc,` + order
     )
   }
@@ -75,97 +75,6 @@ export function rank(sort, u, terms, args) {
   return order
 }
 
-function grams(text) {
-  const s = Array.from(normalized(text).replace(/[\p{P}\s]/gu, '')).slice(0, 240)
-  return new Set(s.slice(1).map((v, i) => s[i] + v))
-}
-export function peers(p) {
-  const title = grams(p.title)
-  const tags = new Set(p.tags.split(',').map(normalized).filter(Boolean))
-  return all(
-    'select id,title,tags from posts where private=0 and hidden=0 and id!=? order by created desc limit 300',
-    p.id,
-  )
-    .map((row) => {
-      const other = grams(row.title)
-      const common = [...title].filter((g) => other.has(g)).length
-      const similarity =
-        normalized(p.title) === normalized(row.title)
-          ? 1
-          : (2 * common) / Math.max(1, title.size + other.size)
-      const shared = row.tags.split(',').filter((t) => tags.has(normalized(t))).length
-      return { id: row.id, title: row.title, similarity, score: similarity + Math.min(shared, 3) * 0.15 }
-    })
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-}
-export function inspect(p, event, kind, user) {
-  const flag = (reason) => run('insert or ignore into flags values(?,?,?)', p.id, event, reason)
-  if (kind === 'post') {
-    const best = peers(p)[0]
-    if (best?.similarity >= 0.82) flag('similar title')
-    if (best?.score >= 0.3)
-      run("insert or replace into insights values(?,'related',?)", p.id, String(best.id))
-  }
-  if (['post', 'comment', 'submit'].includes(kind)) {
-    const body = kind === 'post' ? p.body : one('select body from events where id=?', event).body
-    if ((body.match(/https?:\/\//gi) || []).length > 6 || /(.)\1{24}/u.test(body))
-      flag('repetitive content')
-    if (
-      one(
-        "select 1 from events where user=? and created>? and kind in ('comment','post','submit') limit 1 offset 11",
-        user,
-        Date.now() - 60000,
-      )
-    )
-      flag('activity burst')
-  }
-  if (kind === 'submit') {
-    if (
-      one(
-        `select 1 from files f join files g on g.digest=f.digest and g.event!=f.event join events e on e.id=g.event join posts a on a.id=g.post where f.event=? and a.private=0 and a.hidden=0 and e.redacted=0 and e.user!=? and f.bytes>=256`,
-        event,
-        user,
-      )
-    )
-      flag('shared attachment')
-    if (
-      one(
-        `select 1 from events x join events e on e.post=x.post and e.user!=x.user and e.dest=x.dest collate nocase where x.id=? and x.dest is not null and e.redacted=0`,
-        event,
-      )
-    )
-      flag('shared payout wallet')
-    if (
-      p.repo &&
-      one(
-        `select 1 from events e join posts a on a.id=e.post join events x on x.id=? where a.private=0 and a.hidden=0 and e.redacted=0 and e.id!=x.id and a.repo=? and e.pr is not null and json_extract(e.pr,'$.number')=json_extract(x.pr,'$.number')`,
-        event,
-        p.repo,
-      )
-    )
-      flag('reused PR')
-  }
-  if (kind === 'award' || kind === 'accept') {
-    if (
-      one(
-        `select 1 from events e join posts a on a.id=e.post join recognition r on r.event=e.id where a.private=0 and a.hidden=0 and a.owner=? and e.user=? and e.redacted=0`,
-        user,
-        p.owner,
-      )
-    )
-      flag('reciprocal recognition')
-    if (
-      one(
-        `select count(distinct e.post) n from events e join posts a on a.id=e.post join recognition r on r.event=e.id where a.private=0 and a.hidden=0 and a.owner=? and e.user=? and e.redacted=0 and r.at>?`,
-        p.owner,
-        user,
-        Date.now() - 86400000,
-      ).n >= 4
-    )
-      flag('concentrated recognition')
-  }
-}
 export function sourcesFor(event) {
   return all(
     `select e.id,e.post,e.user,e.stage from sources s join events e on s.source=e.id join posts p on p.id=e.post join events child on child.id=s.event where s.event=? and child.redacted=0 and e.redacted=0 and p.hidden=0 and (p.private=0 or child.post=e.post)`,

@@ -1,10 +1,12 @@
 # 素材来源
 
-首页、导航和公开分享图共用 `public/mark.svg`。颜文字的 O 和 Q 是圆眼睛，眼白为实心白色，无瞳孔，w 是嘴巴，四款表情复用同一组 SVG 片段。仅首页颜文字使用 `src/face.jsx` 内的 SVG 滤镜表现凸起的字形，眼圈用浅色斜面和下沿高光表现凹陷，眼白为不透明白色，左上缘有淡淡的内阴影，CSS 控制眼圈开合、按压和回弹。导航及分享图沿用静态字标。站点图标使用 `public/symbol.svg`。背景气泡为可点选的网页文字。字标、图标和示例成果插图均为项目自绘 SVG。仓库截图和动图来自本地 Chromium，不打包进站点。
+首页、导航和公开分享图共用 `public/mark.svg`。颜文字的 O 和 Q 是圆眼睛，眼白为实心白色，无瞳孔，w 是嘴巴，四款表情复用同一组 SVG 片段。仅首页颜文字使用 `src/face.jsx` 内的 SVG 滤镜表现凸起的字形，眼圈用浅色斜面和下沿高光表现凹陷，眼白为不透明白色，左上缘有淡淡的内阴影，CSS 控制眼圈开合、按压和回弹。导航及分享图沿用静态字标。站点图标使用 `public/symbol.svg`。字标、图标和山峦、鲸鱼、行星示例插图均为项目自绘 SVG。仓库截图和动图来自本地 Chromium，不打包进站点。
 
 中文标题使用 [Noto Sans CJK SC Medium](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans) 的本地 WOFF 子集，仅包含首页和列表标题所需的汉字和标点。© 2014–2021 Adobe，遵循 [SIL Open Font License 1.1](public/heading-LICENSE.txt)。
 
 Inter 字体由 @fontsource-variable/inter 提供，遵循 SIL Open Font License。界面图标来自 lucide-react，遵循 ISC 等上游许可。GitHub 标识仅用于标示服务集成。
+
+旅行海报的[湖边照片](https://images.unsplash.com/photo-1470770841072-f978cf4d019e)来自 [Unsplash](https://unsplash.com/license)。原图保存在 `server/lake.jpg`，演示海报由 `server/seed.js` 在本地合成。
 
 演示头像来自 [Unsplash](https://unsplash.com/license)，本地保存为小尺寸 JPEG。示例姓名与活动均为虚构，照片人物与站点无关。下列编号对应 public/faces 下的文件名。
 

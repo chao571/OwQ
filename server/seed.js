@@ -1,156 +1,143 @@
-import { one, run, atomic, activity } from './store.js'
+import { readFileSync } from 'node:fs'
+import sharp from 'sharp'
+import { one, run, atomic } from './store.js'
+import { attach, prepare } from './storage.js'
+const timer = `<!doctype html><html lang="en"><meta charset=utf-8><style>
+body{background:#e1f2de;color:#184d38;text-align:center;margin:0;padding:32px;font:15px system-ui}
+time{display:block;font:660 clamp(56px,15vw,100px) system-ui;letter-spacing:-.05em}
+button{cursor:pointer;background:#184d38;border:0;padding:10px 24px;border-radius:32px;color:white;margin:12px 3px}button+button{background:white;color:#184d38}
+</style>FOCUS · 25 MIN<time>25:00</time><button id="play">Start</button><button id="reset">Reset</button><script>
+let left=1500,end=0
+function draw(){if(end)left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left)end=0
+document.querySelector('time').textContent=[Math.floor(left/60),left%60].map(x=>String(x).padStart(2,'0')).join(':')
+play.textContent=end?'Pause':'Start'}
+play.onclick=()=>{end=end?0:Date.now()+(left||1500)*1000;draw()}
+reset.onclick=()=>{end=0;left=1500;draw()}
+setInterval(draw,200)
+</script></html>`
 const requests = [
   [
-    '为开源 AI 笔记应用设计一套极简图标',
-    '需要 24 枚风格统一的线性图标，适配浅色和深色模式，交付 SVG 源文件。',
-    'UI 设计,Figma,图标设计',
-    120,
+    '把这张湖边小屋的照片做成旅行海报',
+    '请保留清晨的雾和山的轮廓，给徒步社设计一张横版海报。\n\n- 标题 **Somewhere quiet**\n- 日期 9 月 14 日\n- 地点 Dolomites',
+    '海报,旅行,设计',
+    '把标题放在山脊上方，底部只保留路线编号。试试切换原图。',
+    'Set an oversized editorial headline against a dark sky. Keep the lake visible.',
   ],
   [
-    '用 Python 构建一个自动整理论文的工具',
-    '根据 arXiv 链接自动提取摘要、生成中文要点，并按主题分类保存到 Notion。',
-    'Python,自动化,LLM',
-    80,
+    'Build a quiet focus timer I can use offline',
+    'One HTML file, no sign-in. **25 minutes**, pause and reset. A soft green palette would be lovely.',
+    'HTML,JavaScript,专注',
+    'Try Start, Pause and Reset below. Download the HTML to use it offline.',
+    'Use the end time rather than counting ticks so the timer survives background tabs.',
   ],
   [
-    '一起翻译开源 AI Agent 实战指南',
-    '正在将一份英文教程翻译成中文，欢迎一起校对术语、润色案例和补充实践经验。',
-    '翻译,AI Agent,开源',
-    0,
+    '为山野播客设计日落封面',
+    '想要暖色调的矢量封面，能做成小尺寸贴纸。',
+    '插画,SVG',
+    '用三个层次的山形表现黄昏，导出为矢量图和 PNG。',
+    '三层剪影，落日，保留大面积负空间。',
   ],
   [
-    '制作一段 30 秒的产品发布短片',
-    '为独立开发者工具生成简洁的动态演示，希望有流畅的界面过渡和字幕。',
-    '视频创作,动效',
-    200,
+    'Turn an interview into Markdown chapters',
+    'The transcript has timestamps like 02:15. Give me a small reusable function.',
+    'Python,Markdown',
+    'Convert timestamps to headings.\n\n```python\nimport re\ndef chapters(text):\n    return re.sub(r"(?m)^([0-9]{2}:[0-9]{2}) ", r"## \\1 ", text)\n```',
+    'Use stdlib only and show a runnable example.',
   ],
   [
-    '开发一个轻量级的 Markdown 在线编辑器',
-    '支持实时预览、快捷键和导出功能，移动端也能轻松编辑。',
-    'React,TypeScript,开源',
-    150,
+    '帮我画一只在夜空里游泳的鲸',
+    '孩子睡前故事的扉页，横构图，希望宁静、梦幻。',
+    '故事,插画',
+    '让鲸鱼和月亮在同一个画面里相遇。',
+    '蓝色夜空，极少的星星，圆润的鲸鱼。',
   ],
   [
-    '整理全球城市开放数据集',
-    '收集不同城市的公开交通信息，统一字段并保留每条记录的数据来源。',
-    '数据分析,Python',
-    0,
+    'What does a planet sound like?',
+    'Design a tiny orbital animation or a still for a science club.',
+    'Science,SVG',
+    'A still for the club newsletter, built with ellipses and a limited palette.',
+    'Show movement using only a few orbital paths.',
   ],
   [
-    '为播客生成多语言字幕',
-    '提供带时间轴的中英双语字幕，希望能自动识别不同说话人。',
-    '翻译,自动化,音频',
-    60,
+    '给社区花园做一份双语导览',
+    '周日来访的小朋友大多第一次接触种植。请用简单的中英文介绍堆肥和雨水收集。',
+    '双语,教育,园艺',
   ],
-  [
-    '优化本地大模型的检索准确率',
-    '通过小规模对照实验比较不同检索方法，输出可复现的测试报告。',
-    'LLM,Python,RAG',
-    100,
-  ],
-  ['为独立游戏设计环境音效', '创作森林、溪流和雨天三组可循环使用的背景音。', '游戏,音频', 0],
-  ['为开源社区设计首页原型', '面向开发者的简洁主页，适配手机与桌面。', 'UI 设计,Figma,开源', 90],
-  ['搭建个人知识库搜索助手', '将本地文本建立索引，并在回答中标记引用位置。', 'AI Agent,LLM', 0],
-  ['制作一张 AI 工具全景图', '按用途整理常见 AI 工具，以便新成员快速了解。', '数据分析,设计', 0],
 ]
-export function seed() {
-  if (one("select 1 from meta where key='seed'")) return
+export async function seed() {
+  if (one('select 1 from users')) return
+  const photo = readFileSync(new URL('lake.jpg', import.meta.url))
+  const layer = Buffer.from(
+    `<svg width="1400" height="933" xmlns="http://www.w3.org/2000/svg"><rect width="1400" height="933" fill="#082b36" opacity=".32"/><g fill="#fff9df" font-family="sans-serif"><text x="70" y="94" font-size="26" letter-spacing="5">WALKING CLUB     /     N° 04</text><text x="64" y="265" font-size="142" font-weight="bold" letter-spacing="-7">Somewhere quiet</text><path d="M70 816H1330" stroke="#fff9df" stroke-width="3"/><text x="70" y="877" font-size="35">14 SEP     /     DOLOMITES</text><text x="1240" y="877" font-size="35">04</text></g></svg>`,
+  )
+  const poster = await sharp(photo)
+    .resize(1400, 933)
+    .composite([{ input: layer }])
+    .jpeg({ quality: 91 })
+    .toBuffer()
+  const original = await prepare('dolomites.jpg', photo)
+  const art = async (name) => {
+    const svg = readFileSync('dist/' + name + '.svg')
+    return [
+      await prepare(name + '.png', await sharp(svg, { density: 216 }).png().toBuffer()),
+      await prepare(name + '.svg', svg),
+    ]
+  }
+  const assets = [
+    [await prepare('poster.jpg', poster)],
+    [await prepare('focus.html', Buffer.from(timer))],
+    await art('mountains'),
+    [],
+    await art('whale'),
+    await art('orbit'),
+  ]
   atomic(() => {
-    const ids = [
-      'Alex Chen',
-      'Mia Lin',
-      'Leo Zhang',
-      'Sofia',
-      'Ethan Wu',
-      'Amara',
-      'Kai',
-      'Chloe',
-      'Noah',
-      'Yuki',
-      'James Li',
-      'Anna',
-      'Ryan',
-      'Luna',
-      'Oliver',
-    ].map((name, i) => run('insert into users(name,avatar) values(?,?)', name, i + 1).lastInsertRowid)
-    const ago = (m) => Date.now() - 60000 * m
-    const posts = requests.map(([title, body, tags, price], i) => {
-      const created = ago([6, 18, 32, 55, 74, 95, 130, 210, 340, 540, 660, 740][i])
-      const id = run(
-        "insert into posts(owner,title,body,tags,price,mode,private,created,link,repo) values(?,?,?,?,?,?,0,?,'','')",
-        ids[i],
+    const users = ['June', '树里', 'Ana', 'Noah', '小溪', 'Milo', 'Luna'].map(
+      (name, i) => run('insert into users(name,avatar) values(?,?)', name, i + 1).lastInsertRowid,
+    )
+    requests.forEach(([title, body, tags, answer, prompt], i) => {
+      const at = Date.now() - (i + 1) * 3600000
+      const post = run(
+        'insert into posts(owner,title,body,tags,created,price,currency,terms) values(?,?,?,?,?,?,?,?)',
+        users[i],
         title,
         body,
         tags,
-        price,
-        price ? 'direct' : 'free',
-        created,
+        at,
+        i === 0 ? 100 : i === 1 ? 20 : 0,
+        i === 0 ? 'CNY' : 'USD',
+        i < 2 ? '交付可直接使用的文件 / Ready-to-use file' : '',
       ).lastInsertRowid
-      activity(id, ids[i], 'post', '', '', null, null, created)
-      for (let j = 0; j < [5, 3, 8, 2, 4, 3, 5, 2, 4, 1, 2, 3][i]; j++)
-        activity(
-          id,
-          ids[(i * 3 + j + 7) % 15 === i ? 14 : (i * 3 + j + 7) % 15],
-          'join',
-          '',
-          '',
-          null,
-          null,
-          created + 3000 * (j + 1),
+      if (!i) attach(post, null, [original])
+      if (!answer) return
+      const work = run(
+        "insert into events(post,user,kind,body,knowledge,stage,created) values(?,?,'submit',?,?,'solution',?)",
+        post,
+        users[(i + 1) % 7],
+        answer,
+        JSON.stringify({ tools: [i === 3 ? 'Python' : i === 1 ? 'JavaScript' : 'SVG'], prompt }),
+        at + 180000,
+      ).lastInsertRowid
+      attach(post, work, assets[i])
+      run('insert into recognition(event,at) values(?,?)', work, at + 200000)
+      if (i === 3) {
+        const child = run(
+          "insert into events(post,user,kind,body,created) values(?,?,'submit',?,?)",
+          post,
+          users[1],
+          '补充小时格式。\n\n```python\nimport re\ndef chapters(text):\n    return re.sub(r"(?m)^((?:\\d+:)?\\d{2}:\\d{2}) ", r"## \\1 ", text)\n```',
+          at + 500000,
+        ).lastInsertRowid
+        run('insert into sources values(?,?)', child, work)
+      }
+      if (!i)
+        run(
+          "insert into events(post,user,kind,body,created) values(?,?,'comment',?,?)",
+          post,
+          users[0],
+          '谢谢！可以再试一版竖排标题吗？',
+          at + 600000,
         )
-      return id
     })
-    const notes = [
-      [
-        '图标的基础网格尺寸是多少？',
-        '按 24 × 24 设计就好，描边用 1.5px。',
-        '我可以先做导航相关的图标。',
-        '我来负责编辑工具这一组。',
-      ],
-      ['需要支持批量导入历史链接吗？', '是的，最好能从文本文件逐行读取。'],
-      ['我来整理术语对照表。', '可以保留关键术语的英文原文吗？', '可以，首次出现时放在括号里。'],
-      ['有品牌色参考吗？'],
-      ['我可以做预览部分。'],
-      ['我来整理上海的数据。'],
-    ]
-    notes.forEach((rows, i) =>
-      rows.forEach((body, j) =>
-        activity(
-          posts[i],
-          ids[j === 1 ? i : (i + j + 8) % 15],
-          'comment',
-          body,
-          '',
-          null,
-          null,
-          ago([5, 15, 25, 45, 70, 90][i] - j * 0.2),
-        ),
-      ),
-    )
-    activity(
-      posts[9],
-      ids[4],
-      'submit',
-      '建议将首页按项目、最新动态和贡献指南分区，使用左对齐的双栏布局。',
-      '',
-      null,
-      null,
-      ago(40),
-    )
-    const accepted = one('select max(id) id from events').id
-    run("update posts set state='done',accepted=? where id=?", accepted, posts[9])
-    activity(posts[9], ids[9], 'accept', '', '', null, null, ago(10))
-    activity(posts[6], ids[12], 'join', '', '', null, null, ago(3))
-    activity(
-      posts[4],
-      ids[3],
-      'submit',
-      '提供基于双栏布局的实现方案。预览区复用 CommonMark 解析器，编辑状态自动保存到 IndexedDB。',
-      '',
-      null,
-      null,
-      ago(1),
-    )
-    run("insert into meta values('seed','1')")
   })
 }

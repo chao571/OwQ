@@ -1,248 +1,190 @@
-import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
-import { X, Coins, HeartHandshake, Bookmark, UserRound, LockKeyhole, ShieldCheck } from 'lucide-react'
+import React, { useContext, createContext, useState, useEffect } from 'react'
+import { Bookmark, Check, Copy, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
-export async function api(path, body) {
-  const r = await fetch(
-    '/api/' + path,
-    body === undefined
-      ? {}
-      : {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-OWQ': '1' },
-          body: JSON.stringify(body),
-        },
-  )
-  const data = await r.json().catch(() => ({ error: 'Unavailable / 服务暂不可用' }))
-  if (!r.ok) throw Error(data.error || 'Error')
-  return data
+export async function api(path, data, files = [], key) {
+  const init = { headers: {} }
+  if (data !== undefined) {
+    init.method = 'POST'
+    init.headers['X-OWQ'] = '1'
+    if (key) init.headers['Idempotency-Key'] = key
+    if (files.length) {
+      init.body = new FormData()
+      init.body.append('payload', JSON.stringify(data))
+      for (const f of files) init.body.append('files', f)
+    } else {
+      init.headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(data)
+    }
+  }
+  const r = await fetch('/api/' + path, init)
+  const result = await r.json().catch(() => ({ error: 'Unavailable / 服务暂不可用' }))
+  if (!r.ok) throw Error(result.error || 'Unavailable')
+  return result
 }
 export function useData(path) {
   const { revision } = useApp()
   const [result, set] = useState({})
   useEffect(() => {
-    let valid = true
+    let current = true
     api(path)
-      .then((data) => valid && set({ data, path }))
-      .catch((e) => valid && set({ error: e.message, path }))
+      .then((data) => current && set({ path, data }))
+      .catch((e) => current && set({ path, error: e.message }))
     return () => {
-      valid = false
+      current = false
     }
   }, [path, revision])
   return result.path === path ? result : {}
 }
 export function Status({ error }) {
   const { t } = useApp()
-  return (
-    <div className="status" role="status">
-      {error || t('正在加载…', 'Loading…')}
-    </div>
-  )
+  return <p role="status">{error || t('正在加载…', 'Loading…')}</p>
 }
-export function Avatar({ user, size = 28 }) {
-  return user.avatar ? (
-    <img width={size} height={size} className="avatar" src={'/faces/' + user.avatar + '.jpg'} alt="" />
+export function Avatar({ user }) {
+  return user.avatar > 0 ? (
+    <img className="avatar" src={'/faces/' + user.avatar + '.jpg'} alt="" />
   ) : (
-    <span
-      className={'avatar letter c' + (user.id % 5)}
-      style={{ width: size, height: size, fontSize: size * 0.46 }}
-    >
+    <span className={'avatar tone' + (user.avatar ? -user.avatar - 1 : user.id % 6)}>
       {user.name.slice(0, 1).toUpperCase()}
     </span>
   )
 }
-export function Person({ user, size = 28, only = false }) {
+export function Person({ user }) {
   return (
-    <a className="person" href={'#user/' + user.id} title={user.name}>
-      <Avatar user={user} size={size} />
-      {!only && <b>{user.name}</b>}
+    <a className="person row" href={'/user/' + user.id}>
+      <Avatar user={user} />
+      {user.name}
     </a>
   )
 }
-export function When({ at }) {
-  const { t } = useApp(),
-    n = Math.floor((Date.now() - at) / 60000)
+export function When({ item }) {
+  const { t, en } = useApp()
   return (
-    <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString()}>
-      {n < 1
-        ? t('刚刚', 'now')
-        : n < 60
-          ? n + t(' 分钟前', 'm ago')
-          : n < 1440
-            ? Math.floor(n / 60) + t(' 小时前', 'h ago')
-            : Math.floor(n / 1440) + t(' 天前', 'd ago')}
-    </time>
+    <small>
+      {new Date(item.created).toLocaleDateString(en ? 'en' : 'zh-CN', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })}
+      {item.updated ? ' · ' + t('已编辑', 'Edited') : ''}
+    </small>
   )
 }
 export function Reward({ p }) {
-  const { t, home } = useApp()
-  if (p.state === 'cancelled') return null
-  if (p.mode === 'free')
-    return (
-      <span className="reward free">
-        <HeartHandshake size={16} />
-        {t('免费协作', 'Volunteer')}
-      </span>
-    )
-  const escrow = p.mode === 'escrow'
-  const label = escrow
-    ? home.sandbox
-      ? t('模拟', 'Sandbox')
-      : t('测试网', 'Testnet')
-    : t('自主结算', 'Direct')
-  if (p.awarded || (p.accepted && p.awarded === undefined)) {
-    const amount = p.awarded ? p.price : p.awards?.reduce((sum, x) => sum + x.cents, 0) / 100
-    return (
-      <span className="reward free">
-        {label} · {t('已分配', 'Assigned')} {amount > 0 ? '$' + amount : ''}
-      </span>
-    )
-  }
-  return (
-    <span className={'reward' + (escrow && p.order?.state !== 'funded' ? ' unverified' : '')}>
-      {escrow && p.order?.state === 'funded' ? <ShieldCheck size={16} /> : <Coins size={16} />}$
-      {p.price.toLocaleString('en-US')} · {label}
-      {escrow && !('order' in p) && t(' · 见详情', ' · Details')}
-    </span>
-  )
-}
-export function State({ p }) {
   const { t } = useApp()
   return (
     <>
       {!!p.private && <LockKeyhole size={15} />}{' '}
-      {p.state !== 'open' && (
-        <span className="tag">
-          {p.state === 'done' ? t('已结束', 'Closed') : t('已取消', 'Cancelled')}
-        </span>
+      {!!p.price && (
+        <strong className="reward">
+          {p.currency === 'CNY' ? '¥' : '$'}
+          {p.price}
+        </strong>
       )}
+      {p.state !== 'open' && <small>{t('已结束', 'Closed')}</small>}
     </>
   )
 }
-export function Save({ p, label }) {
-  const { t, run, auth } = useApp()
+export function Save({ p }) {
+  const { t, act } = useApp()
   return (
     <button
-      className={'ico save ' + (p.saved ? 'active' : '')}
-      title={p.saved ? t('取消收藏', 'Unsave') : label || t('收藏', 'Save')}
+      aria-label={t('收藏', 'Save')}
       aria-pressed={p.saved}
-      onClick={() =>
-        auth() &&
-        run(
-          () => api('posts/' + p.id + '/save', {}),
-          p.saved ? t('已取消收藏', 'Removed') : t('已收藏', 'Saved'),
-        )
-      }
+      onClick={() => act(() => api('posts/' + p.id + '/save', {}))}
     >
-      <Bookmark fill={p.saved ? 'currentColor' : 'none'} size={19} />
+      <Bookmark size={18} fill={p.saved ? 'currentColor' : 'none'} />
     </button>
   )
 }
-export function Dialog({ title, children, wide = false, onClose }) {
-  const ref = useRef(null),
-    { close: exit, t } = useApp()
-  const close = onClose || exit
-  useEffect(() => {
-    const el = ref.current
-    el.showModal()
-    return () => el.close()
-  }, [])
+export function CopyButton({ value, children }) {
+  const { t, toast } = useApp()
+  const [ok, set] = useState(false)
   return (
-    <dialog
-      ref={ref}
-      className={wide ? 'wide' : ''}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
+    <button
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value)
+          set(true)
+          setTimeout(() => set(false), 1800)
+        } catch {
+          toast(t('请手动复制', 'Please copy manually'))
+        }
       }}
     >
-      <div>
-        <div className="dialogHead row">
-          <strong>{title}</strong>
-          <button className="ico end" aria-label={t('关闭', 'Close')} onClick={close}>
-            <X size={21} />
-          </button>
-        </div>
-        <div className="content">{children}</div>
-      </div>
-    </dialog>
+      {ok ? <Check size={15} /> : <Copy size={15} />}
+      {ok ? t('已复制', 'Copied') : children || t('复制', 'Copy')}
+    </button>
   )
 }
-export const eventsText = {
-  close: ['结束了协作', 'closed collaboration'],
-  award: ['指定了悬赏归属', 'assigned the bounty'],
-  remove: ['移除了成员', 'removed a member'],
-  post: ['发布了需求', 'posted a request'],
-  join: ['参与了协作', 'joined'],
-  submit: ['提交了成果', 'submitted work'],
-  comment: ['发表了讨论', 'commented'],
-  accept: ['采纳了成果', 'accepted work'],
-  cancel: ['取消了需求', 'cancelled'],
-  invite: ['邀请了成员', 'invited a member'],
-  hold: ['暂停了结算', 'paused settlement'],
+export function Confirm({ children, run }) {
+  const [ask, set] = useState(false)
+  const { t } = useApp()
+  return ask ? (
+    <span className="row">
+      <button
+        className="danger"
+        onClick={() => {
+          set(false)
+          run()
+        }}
+      >
+        {t('确认', 'Confirm')} · {children}
+      </button>
+      <button onClick={() => set(false)}>{t('取消', 'Cancel')}</button>
+    </span>
+  ) : (
+    <button onClick={() => set(true)}>{children}</button>
+  )
 }
-export function Stream({ rows }) {
-  const { t, home } = useApp()
+export function External({ url, children }) {
+  if (!/^https:\/\//i.test(url || '')) return null
   return (
-    <div className="stream">
-      {!rows.length && <div className="empty">{t('暂无动态', 'No updates yet')}</div>}
-      {rows.map((e, i) => (
-        <div className="event" key={i}>
-          <Person user={e.user} size={32} only />
-          <div>
-            <div className="actor">
-              <a href={'#user/' + e.user.id}>{e.user.name}</a>{' '}
-              {e.recipient && e.recipient === home.me?.id
-                ? e.kind === 'accept'
-                  ? t('采纳了你的成果', 'accepted your work')
-                  : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
-                : t(...eventsText[e.kind])}
-              {e.result ? ' #' + e.result : ''}
-              {e.cents ? ' · $' + e.cents / 100 : ''}
-            </div>
-            <a
-              className="subject"
-              href={e.result && !e.private ? '#work/' + e.result : '#post/' + e.post}
-            >
-              {e.title}
-            </a>
-            <When at={e.created} />
-          </div>
-        </div>
-      ))}
-    </div>
+    <a href={url} className="link" target="_blank" rel="noopener noreferrer nofollow ugc">
+      {children || url} ↗
+    </a>
   )
 }
-export function Git({ size = 18 }) {
-  return (
-    <svg width={size} height={size} fill="currentColor" viewBox="0 0 24 24">
-      <path d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.8-.25.8-.56v-2.17c-3.24.71-3.92-1.37-3.92-1.37-.53-1.34-1.3-1.7-1.3-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.73 1.26 3.39.96.1-.76.4-1.27.74-1.56-2.59-.3-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19 1.86-.52 3.92-.52 5.8 0 2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.12 0 4.47-2.72 5.45-5.32 5.74.42.36.79 1.07.79 2.16v3.19c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z" />
-    </svg>
-  )
+export function read(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback
+  } catch {
+    return fallback
+  }
 }
+export function write(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+export function useDraft(key, initial) {
+  const guest = key.replace(/:\d+$/, ':guest')
+  const [value, set] = useState(() => read(key, read(guest, initial)))
+  useEffect(() => {
+    if (guest !== key && read(key, null) === null && read(guest, null) !== null) {
+      write(key, value)
+      write(guest, null)
+    }
+  }, [key])
+  function update(changes) {
+    const next = changes === null ? null : { ...value, ...changes }
+    write(key, next)
+    set(next ?? initial)
+  }
+  return [value, update]
+}
+export const split = (s) =>
+  s
+    .split(/[,，]/)
+    .map((v) => v.trim())
+    .filter(Boolean)
 
-export async function readFile(input) {
-  if (!input?.name) return
-  if (!input.size || input.size > 2097152) throw Error('1 B – 2 MB')
-  const reader = new FileReader()
-  return new Promise((resolve, reject) => {
-    reader.onload = () => resolve({ name: input.name, data: reader.result.split(',')[1] })
-    reader.onerror = () => reject(Error('File error'))
-    reader.readAsDataURL(input)
-  })
-}
-
-export function RequestBody({ p }) {
-  const body = p.body.trim()
-  const rest =
-    body.startsWith(p.title) &&
-    (body.length === p.title.length ||
-      /^\s/.test(body.slice(p.title.length)) ||
-      /[。！？]$/.test(p.title))
-      ? body.slice(p.title.length).trim()
-      : body
-  return rest ? <p>{rest}</p> : null
-}
+export const headline = (body) =>
+  body
+    .split('\n')[0]
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^[#>]+\s*|[*`]/g, '')
+    .trim()

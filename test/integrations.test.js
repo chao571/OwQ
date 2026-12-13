@@ -1,0 +1,118 @@
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
+import { start, client } from './helpers.js'
+let app, a, b
+before(async () => {
+  app = await start(4098, {
+    NODE_OPTIONS: '--import=./test/services.js',
+    GH_CLIENT: 'test',
+    GH_SECRET: 'secret',
+    SMTP_URL: 'smtp://example.org',
+    SMTP_FROM: 'test@example.org',
+    AI_KEY: 'test',
+    AI_BASE: 'https://model.example.org/v1',
+    S3_BUCKET_URL: 'https://storage.example.org',
+    S3_KEY: 'test',
+    S3_SECRET: 'secret',
+    S3_REGION: 'us-east-1',
+  })
+  a = client(app)
+  b = client(app)
+  await a('auth/register', { name: 'Owner', password: '12345678' })
+  await b('auth/register', { name: 'Helper', password: '12345678' })
+})
+after(() => app?.stop())
+function records() {
+  return readFileSync(app.env.DATA_DIR + '/deliveries', 'utf8')
+    .trim()
+    .split('\n')
+    .map((x) => JSON.parse(x))
+}
+test('public-only AI tags, translation cache and edit invalidation, polish', async () => {
+  const data = { title: 'timer', body: 'use a clock' }
+  const { id } = await a('posts', data)
+  const hidden = await a('posts', { ...data, body: 'private words', private: true })
+  await a('posts/' + hidden.id + '/translate', { lang: 'zh' }, 404)
+  const p = 'posts/' + id
+  for (let i = 0; i < 50 && !(await a(p)).tags.length; i++) await delay(100)
+  assert.deepEqual((await a(p)).tags, ['计时', '工具', '设计'])
+  for (let i = 0; i < 2; i++)
+    assert.equal((await a(p + '/translate', { lang: 'zh' })).text, 'response timer\n\nuse a clock')
+  assert.equal(records().filter((r) => r.model === 'timer\n\nuse a clock').length, 1)
+  await a(p + '/edit', { body: 'revised' })
+  assert.match((await a(p + '/translate', { lang: 'zh' })).text, /revised/)
+  assert.equal((await a('polish', { body: 'help' })).text, 'response help')
+  assert.ok(!records().some((r) => r.model?.includes('private words')))
+})
+test('opt-in mail and public HTTPS webhook exclude private text, block local DNS; S3 readback', async () => {
+  const settings = {
+    ...(await a('settings')),
+    tools: [],
+    email: 'owner@example.org',
+    webhook: 'https://hooks.example.org/a',
+    alerts: ['comment'],
+  }
+  await a('settings', settings)
+  const f = new FormData()
+  f.append('payload', JSON.stringify({ title: 'closed group', body: 'private words', private: true }))
+  f.append('files', new Blob(['object contents']), 'notes.txt')
+  const { id } = await a('posts', f)
+  const p = 'posts/' + id
+  const file = 'files/' + (await a(p)).files[0].id
+  assert.equal(await (await a.request(file)).text(), 'object contents')
+  await b(file, undefined, 404)
+  await a(p + '/invite', { name: 'Helper' })
+  await b(p + '/comment', { body: 'private words' })
+  await delay(100)
+  const first = records()
+  assert.equal(first.filter((r) => r.mail).length, 1)
+  assert.equal(first.find((r) => r.hook).address, '93.184.216.34')
+  assert.ok(!JSON.stringify(first).includes('private words'))
+  await a('settings', { ...settings, webhook: 'https://localhost/' })
+  await b(p + '/comment', { body: 'private words' })
+  await b(p + '/submit', { body: 'private words' })
+  await delay(100)
+  assert.equal(records().filter((r) => r.mail).length, 2)
+  assert.equal(records().filter((r) => r.hook).length, 1)
+})
+test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR snapshot', async () => {
+  async function login(code = 'ok') {
+    const g = client(app)
+    const { url, completion } = await g('github', {})
+    const state = new URL(url).searchParams.get('state')
+    const path = 'github/callback?code=' + code + '&state=' + state
+    const cookie = 'owq_state=' + state
+    assert.equal((await g.request(path, undefined, { cookie: '' })).status, 403)
+    const r = await g.request(path, undefined, { cookie })
+    assert.equal(r.status, 302)
+    assert.equal(r.headers.get('location'), '/?github=' + completion)
+    assert.equal((await g.request(path, undefined, { cookie })).status, 403)
+    const session = r.headers
+      .getSetCookie()
+      .find((v) => v.startsWith('owq='))
+      .split(';')[0]
+    return (path, data, status) => g(path, data, status, { cookie: session })
+  }
+  const first = await login(),
+    next = await login()
+  const me = (await first('home')).me
+  assert.equal(me.login, 'octo')
+  assert.equal((await next('home')).me.id, me.id)
+  await next('unlink', {}, 403)
+  const repo = 'owq/test'
+  const data = { title: 'code', body: 'change this', tags: ['js'], repo }
+  const maintainer = await login('second')
+  const { id } = await maintainer('posts', data)
+  const work = await next('posts/' + id + '/submit', { body: 'done', pr: 7 })
+  assert.equal((await maintainer('work/' + work.id)).pr.ci, 'success')
+  const owner = client(app)
+  const register = await owner.request('auth/register', { name: 'Coder', password: '12345678' })
+  const session = register.headers.get('set-cookie').split(';')[0]
+  const flow = await owner('github', {})
+  const state = new URL(flow.url).searchParams.get('state')
+  await owner('github/callback?state=' + state + '&code=ok', undefined, 409, {
+    cookie: session + '; owq_state=' + state,
+  })
+})

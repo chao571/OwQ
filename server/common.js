@@ -58,9 +58,6 @@ export function errors(e, req, res, next) {
   if (e.status === 413) return res.status(413).json({ error: 'File too large / 文件过大' })
   if (e.status === 400 || e instanceof SyntaxError)
     return res.status(400).json({ error: 'Invalid request' })
-  console.error(req.method, req.path, e.name, e.code || '')
+  console.error(req.method, req.route?.path, e.name, e.code || '')
   res.status(500).json({ error: 'Service error / 服务暂不可用' })
 }
-export const sandbox = env.PAY_MODE === 'sandbox'
-check(sandbox || env.PAY_MODE === 'shkeeper-test', 'Choose sandbox or shkeeper-test')
-check(env.PAY_SECRET?.length >= 32, 'Set PAY_SECRET to a random secret (32+ characters)')

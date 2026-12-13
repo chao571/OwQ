@@ -1,116 +1,54 @@
-# 测试与运维手册
+# 运行 OwQ
 
-## 主站和隐私
+## 全新部署
 
-SQLite 启用 WAL、外键和写锁等待。每个服务运行一个实例，使用本地持久卷。主站的 users、sessions、posts、members、saves、events、files 和 meta 记录账号、会话、需求、访问控制、收藏、贡献、附件以及辅助缓存。附件通过权限检查后强制下载。应用不执行用户代码，也不拉取任意附件 URL。
+```sh
+cp .env.example .env
+docker compose up -d --build
+docker compose ps
+curl -f http://localhost:3000/health
+```
 
-会话令牌取自 24 字节随机数，数据库仅保存摘要。密码用随机盐和 scrypt 派生。Cookie 有效期 14 天，HttpOnly、SameSite=Lax。HTTPS 来源启用 Secure 和 __Host- 前缀。写操作要求同源 JSON 与 X-OWQ 请求头，启用 Helmet、IP 限流及参数化查询。OAuth 回调单独验证一次性 state。管理员需限制反向代理访问路径，避免信任用户伪造的转发地址。
+Compose 仅运行一个非 root 的 web 服务。容器使用只读根目录、临时 /tmp 和持久卷 site（挂在 /data）。构建会下载并校验用于中文分享图的 Noto 字体。默认绑定 127.0.0.1:3000。若调整 WEB_PORT，请同步修改 ORIGIN。用浏览器打开与 ORIGIN 完全一致的地址，默认是 http://localhost:3000。
 
-备份时先暂停写入和结算，分别对两个库执行 SQLite 在线备份或停服后保存两个完整数据卷，包含 WAL。另行加密保管配置和令牌加密密钥。恢复后先与 SHKeeper 逐笔对账，再开放结算，防止旧快照造成重复付款。当前适合单机小规模测试，可用一次性恢复码找回账号，支持单次人工申诉。尚无横向扩容、邮件找回、文件病毒扫描或多级申诉系统。邀请前请确认准确用户名。
+直接运行时使用 Node.js 24.14+、`npm ci && npm run build`，然后 `npm start`。需要加载 .env 时用 `node --env-file=.env server/web.js`。PORT、HOST、DATA_DIR 默认分别为 3000、127.0.0.1、data。正式环境请勿设置 DEMO=1。开发命令会自动启用独立演示库与临时账户。
 
-## GitHub App
+## 从旧版升级
 
-1. 创建 GitHub App，将回调地址设为 `{ORIGIN}/api/github/callback`。配置 `GH_CLIENT`（Client ID）、`GH_SECRET` 和独立的 `GH_TOKEN_KEY`（openssl rand -hex 32）。`GH_INSTALL` 填该 App 的 HTTPS 安装链接，通常为 `https://github.com/apps/APP-SLUG/installations/new`。
-2. 仅安装到需要授权的仓库。基础功能按需启用 Metadata、Contents、Pull requests 和 Checks 读取权限。Fork 视 GitHub 的 API 授权与组织策略而定，需按 [创建 Fork 的权限要求](https://docs.github.com/en/rest/repos/forks#create-a-fork) 单独授权。拒绝时可继续使用普通链接。不要给无关仓库额外权限。
-3. 用户通过头像菜单进入账户设置，选择仓库后关联 GitHub。GitHub App 用户访问令牌经 AES-256-GCM 加密存储。过期后重新授权。解除关联删除本地令牌，彻底撤销还需在 GitHub 取消授权。
-4. 发布时在附件区输入 owner/repo。只能把私有仓库绑定到私有需求，受邀者可见仓库名和提交快照。仓库访问、Fork 和查询仍受各自 GitHub 账号权限约束。
-5. 提交本人 PR 编号。服务端检查目标仓库 ID 和作者，记录 head SHA、PR 生命周期及最近一次同步的 Checks 快照。单次最多读取 100 条检查，无法确定时显示 unknown。此处不运行 CI，不涵盖旧版 commit statuses、分支保护或合并操作。
+导入器面向已运行过上一版 main（e4e3589）的 owq.sqlite。更早的库请先在副本上升级至该版本。迁移前停止旧站，备份整个数据目录、私有对象和密钥。保留原 Compose 项目名与 site 卷，核对卷实际内容。预留至少一份完整副本和重建索引、图像预览所需的额外空间。
 
-6. 在 GitHub App 配置 JSON Webhook，地址为 `{ORIGIN}/hooks/github`。用随机生成的独立 `GH_WEBHOOK_SECRET` 对应 GitHub Secret，订阅 pull_request、check_run、check_suite 和可选的 push。代理保留原始请求体及 GitHub 签名头，最大 2 MiB。服务校验 HMAC-SHA256，按载荷摘要去重七天，通过仓库 ID 和 PR 编号或 SHA 匹配，再用提交者令牌重新读取 GitHub。未授权、令牌过期或重试耗尽时，重新授权并在成果上手动同步。
+```sh
+docker compose build web
+docker compose run --rm --no-deps web npm run migrate
+docker compose up -d web
+```
 
-## 升级、账号与审核
+非 Docker 部署在同一个 DATA_DIR 下执行 `npm run migrate`。不要使用演示库。检测到旧库且导入未完成时正式服务会拒绝启动。导入只写空的 community.sqlite，保留原 ID、账户、公开及私有需求、成员、收藏、讨论、成果、来源、采纳、举报与附件。原预算按 USD 展示。旧的非开放状态统一为已结束。登录会话和历史通知不迁移。重新登录后检查私有成员、下载、搜索和公开分享页。
 
-升级前暂停写入，备份主库、账本、附件和密钥。先在旧版核对并完成待处理结算，再启动新版本。启动事务补充字段并建立 recognition、reports、flags、work、insights、deliveries 等表。旧采纳迁移到 recognition，历史关闭状态保留。付费需求的 posts.accepted 保留首个获奖事件，完整分配见 awards，旧需求默认正文为条件。回滚须恢复成套备份，不能直接用旧程序处理新库。
+本地文件会重新计算摘要并生成预览。对象存储沿用旧键和已有缩略图，缺少预览的旧对象仍可下载。沿用原 GH_TOKEN_KEY 和 S3 配置。数据复制在事务中完成，重建预览中断后可重复执行导入命令。成功后拒绝再次导入。回退时停站，使用升级前的程序与备份，单独保留新库以便核对升级后的写入。
 
-账户设置支持退出其他会话和修改密码。恢复码和申诉走 [API](API.md)。私有成员可由发布者移除，未结清的担保贡献者保留访问权限。私有文件在下载前和返回前都检查权限。外部平台的成员权限仍须独立维护。举报入口在需求和讨论旁的旗标。运维通过主站容器本地处理，以下 ID 指举报编号。
+## 生产配置
+
+- 在 HTTPS 反向代理后运行，ORIGIN 写完整外部源，不带尾斜杠。PROXY_HOPS 只设置为实际可信代理层数。代理应覆盖转发头并支持至少 26 MiB 请求体，向上游发送 Content-Length。保留 X-OWQ、Cookie、Range、Sec-Fetch-Dest 和安全响应头。仅缓存静态资源，对公开 HTML 和分享图按响应头重新验证。不要缓存 API、邀请链接或记录 OAuth 参数、邀请令牌与 Cookie。
+- 单实例使用本地支持文件锁的磁盘。SQLite 开启 WAL。备份时停止写入后复制完整目录，或使用 SQLite 在线备份接口。同步备份私有桶与密钥。定期在隔离目录还原并检查 `PRAGMA integrity_check` 和 `PRAGMA foreign_key_check`。隐藏和作者删除均保留底层记录与附件，需按实际隐私和留存要求管理备份。
+- 每小时清理过期会话、授权状态、翻译与超过一天的发布重试键。监控 /health、数据卷空间、内存与请求错误率。/health 只表示进程可响应。
+
+## 可选服务
+
+| 配置 | 行为与边界 |
+| --- | --- |
+| GH_CLIENT、GH_SECRET | GitHub OAuth 回调填 `<ORIGIN>/api/github/callback`。支持直接登录或在设置关联。只读取授权范围内的仓库、本人 PR 及提交时的检查快照。推荐单独配置 GH_TOKEN_KEY（`openssl rand -hex 32`），否则从 GH_SECRET 派生。密钥变化会影响既有令牌解密，需要重新授权。 |
+| AI_KEY、AI_BASE、AI_MODEL、AI_DAILY_LIMIT | 默认使用 OpenAI v1 的 gpt-4o-mini，兼容 /chat/completions。无 Key 时关闭。按 UTC 日期限制全站调用尝试，默认每天 100 次。仅无标签公开需求自动补标签。公开需求及成果按需翻译，按原文和语言缓存 30 天。润色只发送主动提交的文字。请勿发送敏感信息。 |
+| SMTP_URL、SMTP_FROM | 两项均配置才启用邮件，推荐 smtps://。用户可勾选新成果、回复和采纳通知。无 SMTP 仍有站内通知，也可独立配置 Webhook。 |
+| Webhook | 用户在设置填写公网 HTTPS 地址，默认端口，支持公网 IPv4，不跟随重定向。发送 JSON 的 content 和 text 字段，仅含事件类型及需求地址。站外通知使用有界内存队列，尽力投递，重启或投递失败可能丢失，站内记录独立保存。 |
+| S3_BUCKET_URL、S3_REGION、S3_KEY、S3_SECRET | 可选私有桶 HTTPS 根地址，不带尾斜杠。授权 owq/ 前缀的读写，关闭公共访问。站点验权后代理下载，预览图仍存 SQLite。S3_CLEANUP=yes 每小时尝试清理超过一天且未关联的暂存对象，需另授删除权限。 |
+
+## 举报处理
 
 ```sh
 docker compose exec web node server/moderate.js list
-docker compose exec web node server/moderate.js dismiss ID
-docker compose exec web node server/moderate.js redact ID
-docker compose exec web node server/moderate.js restore ID
-docker compose exec web node server/moderate.js uphold ID
+docker compose exec web node server/moderate.js hide 12
+docker compose exec web node server/moderate.js restore 12
 ```
 
-list 包含受限举报、申诉与风险信号，请勿公开。dismiss 结束复核，redact 隐藏并保留可恢复记录，restore 恢复内容并处理待审申诉，uphold 维持隐藏决定，均用原举报编号。未处理完的悬赏须先人工核对，必要时暂停结算。审核命令不转移资金。公开分享平台可能已经缓存历史卡片，站内隐藏不会立即清除第三方缓存。
-
-### 第三轮迁移
-
-主站和支付服务配套升级。先暂停流量，确认旧库没有等待执行的决策，完成一致备份，再启动支付服务和主站。不要混用新旧镜像。支付内网请求还会校验 `X-OwQ-Mode`，两端的 PAY_MODE 和 PAY_SECRET 必须一致。默认用 sandbox。部署前在备份副本验证 `PRAGMA integrity_check` 为 ok，`PRAGMA foreign_key_check` 无结果。迁移后再运行一次，核对采纳数、金额、附件下载及私有权限。回滚同时恢复两个数据库、旧版镜像、对象存储和密钥，先核对可能发生的出款。
-
-- 使用带 FTS5 trigram 的 Node.js 24 SQLite。首次启动自动补列、建索引，从历史采纳和父版本补齐 awards、sources，保存已有 PR 快照。建全文索引时会额外占用空间和写锁，按库大小预留时间。索引中包含非公开文本，数据库、备份与检索权限同等敏感。服务只在权限过滤后返回结果。依赖 fold 函数的触发器由服务注册，避免用外部 SQLite 客户端直接改内容。
-- 账本补充 receipts.units 及 payouts。原出款沿用旧 external_id，历史发送记录按已开始对待。旧入金没有逐笔金额时，须由签名回调补齐，否则无法确认的余额转人工复核。已有附件不自动迁移或补摘要。
-- 单实例运行。生产测试站请不要设置 DEMO。演示页面使用独立主库，仍建议为整个演示栈使用独立 DATA_DIR、私有桶和凭据。应用只在沙盒或明确确认的隔离测试链运行。禁止用真实资产测试。
-
-## 本地规则与自动化
-
-搜索和推荐由本地规则执行，详情见 [接口说明](API.md)。发帖时用最近 300 条可见公开标题的二元字符重合与标签选出关联需求。风险信号包括相近标题、短时密集活动、重复提交、共用大附件、重复 PR、相同收款钱包、集中和相互采纳。风控信号有误报可能，只影响部分统计和复核，不会自动处罚、授奖、删除或转账。
-
-未设置密钥时不调用模型。仅将可见公开需求及近期讨论、成果正文片段、候选标题送给配置的处理方，发送前需告知用户。公开文字可能含用户自行填写的信息。不会读取附件内容或单独发送钱包、私有需求、knowledge 字段。模型结果仅作为整理建议，缺标签时可自动补充。
-
-### Cloudflare Clef 原生决策
-
-参阅 [Cloudflare 模型与请求格式](https://developers.cloudflare.com/ai/models/@cf/cloudflare/clef-flash/) 和 [决策模型说明](https://developers.cloudflare.com/workers-ai/concepts/decision-models/)。使用专用 Workers AI 令牌和 32 位十六进制账号 ID。以下为配置模板，手动替换尖括号内容。
-
-```ini
-DECISION_PROVIDER=clef
-CF_ACCOUNT_ID=<account_id>
-DECISION_KEY=<workers_ai_token>
-DECISION_MODEL=clef-flash
-DECISION_DAILY_LIMIT=300
-```
-
-支持 clef 和 clef-flash，默认 clef-flash。直接 POST 到 Cloudflare 的 `/client/v4/accounts/{account}/ai/run/@cf/cloudflare/{model}`，使用 model、state、questions 和 result.answers。用 noul 评估垃圾和重复概率，用 choice 选主题与候选。主题置信度至少 0.70 才补标签，关联阈值 0.75，风险和重复复核阈值分别为 0.80、0.90。上线前用社区样本校准。无标签的新公开需求、首份成果及每五份成果触发，短时间事件合并。
-
-保留 `DECISION_PROVIDER=openai` 兼容方式，配置 DECISION_BASE、DECISION_MODEL、DECISION_KEY。要求返回 `{"tags":["Design"],"related":null,"duplicate":false,"risk":"low"}`，风险也可返回 review。通用层使用 AI_KEY、AI_BASE（默认 https://api.openai.com/v1）和 AI_MODEL（默认 gpt-4.1-mini）。兼容接口以 /v1 结尾，不带尾斜杠。每五条讨论、每三份成果或发起争议时生成摘要、分析或证据整理。登录后可按需翻译和请求辅助意见。
-
-### 成本与失败处理
-
-DECISION_DAILY_LIMIT 和 AI_DAILY_LIMIT 按 UTC 日限制尝试次数，默认 300 和 100，0 禁用新调用。在供应商控制台另设费用上限。按当前合同填写 `AI_INPUT_USD_PER_M`、`AI_OUTPUT_USD_PER_M`、`DECISION_INPUT_USD_PER_M`、`DECISION_OUTPUT_USD_PER_M`，单位为每百万 Token 美元。免费输出须显式填 0。模型报告字段支持 input_tokens/output_tokens 和 prompt_tokens/completion_tokens。优惠、阶梯价和额外费用以账单为准。统计只覆盖升级后的调用，历史当日调用仍占预算。
-
-缓存按需求、动作、实际请求和端点隔离，保留七天。相同请求共享进行中的调用。工作队列按到期时间消费，达到日限额等到下个 UTC 日，其他失败按 30、60、120 秒退避，耗尽后存入 failed_work。排查授权、模型、网络和返回格式后在主站容器执行
-
-```sh
-docker compose exec web node server/jobs.js list
-docker compose exec web node server/jobs.js retry POST_ID KIND
-```
-
-只能重排已失败任务。GitHub 任务也走此队列，支付决策不走此队列。运维输出包含内部编号，勿公开。
-
-## 存储与索引
-
-默认附件存 SQLite。配置私有桶的完整 HTTPS `S3_BUCKET_URL`、`S3_REGION`、`S3_KEY` 和 `S3_SECRET` 后，新原件由服务器以 SigV4 写入 owq/ 随机对象键。只授予该前缀的读写权限，禁用公开访问。已存对象不会自动迁移，须保留桶及配置，定期核对孤立对象。图片预览仅对公开成果的 JPEG、PNG、WebP 尝试生成，限制 1200 万像素，转为去元数据的 WebP。单次最多 8 个原件、共 2 MiB。新文件下载时校验长度与 SHA-256。上传后未成功提交的对象记在 pending_objects。默认只记录。独立私有桶为 owq/ 前缀授权 DeleteObject 后可设 S3_CLEANUP=yes，每小时最多清理 20 个超过 24 小时且无附件引用的待处理对象。恢复或更换桶前关闭清理，核对数据后再启用。
-
-配置 ORIGIN 为对外主站地址。站点地图 `/sitemap.xml` 每 5000 个公开对象分页，超过一页时入口返回站点地图索引。中英文链接相互标注，用户页要求有可见公开需求或成果。动态页面和分享图须重新验证 ETag，静态构建资源可长期缓存。公开页面与分享卡默认使用 ORIGIN，本地开发时可独立指定 PUBLIC_URL。当前不包含自动提交搜索引擎或真实收录保证。
-
-## SHKeeper 测试网
-
-以 [SHKeeper API 文档](https://github.com/vsys-host/shkeeper.io#api) 和 [签名说明](https://github.com/vsys-host/shkeeper-docs/blob/main/docs/getting-started/webhook_verification.md) 为准。该项目为独立服务，OwQ 镜像中没有区块链节点、私钥或 SHKeeper 实例。
-
-**仅可使用隔离的测试网络和无价值测试资产。** 代码仅接受 sandbox 与 shkeeper-test。确认标志无法证明对端的实际链别，误接真实钱包依然会产生真实转账。上线前须单独核验链、代币合约、节点、密钥隔离、额度、人工复核、对账和适用辖区的托管、许可、身份验证、反洗钱、制裁、税务与隐私义务。
-
-1. 独立部署支持带签名回调及按 external_id 查询付款状态的 SHKeeper。启用仅供测试的 ETH-USDT，关闭额外费用及汇差容忍，准备出账所需测试 gas。必须启用成功付款回调。确认实例不会触及主网。
-2. 设 `PAY_MODE=shkeeper-test`、`TESTNET_CONFIRMED=yes`，`ORIGIN` 为测试站 HTTPS 地址。设置 HTTPS 的 `SHK_URL`（实例根地址）和 `CALLBACK_BASE`（回调域名根地址），均无尾斜杠。仅支付服务接收 `SHK_KEY`（API Key）及 `SHK_BASIC`（专用测试账号的 username:password，服务自行编码）。网关必须原样保留回调体和签名头。不同环境分别使用独立数据卷和密钥，避免在订单未结清时切换模式。
-3. 付款者与贡献者分别连接测试钱包，用 personal_sign 签署 5 分钟内有效的站点、账号和随机挑战，服务核验恢复地址。发布时冻结退款地址，提交时冻结贡献者收款地址。可选择与实际入金来源不同的退款钱包，之后更换地址只影响新记录。
-4. 创建订单时用固定 UUID 调用 payment_request。悬赏以美元整数输入，账本存储美分，支付按 SHKeeper 报价的 ETH-USDT 数量，最多六位有效小数。用测试代币精确入金，核验账本 funded 后，先采纳，再单独指定获奖者，或取消退款。每笔入金按交易号去重并累计最小单位，校验回调余额、状态和可选法币及费用。部分入金不会触发结算，异常金额和迟到资金需人工核对。多份奖励按成果编号升序用整数比例向下取整，最后一项承担微量舍入差额，有余额时最后一项为退款。出现零额分项则拒绝。
-5. 支付服务对时间戳、点号与原始请求体计算 HMAC-SHA256，常量时间比对，容许时差 300 秒。入账验证订单、币种、地址、金额与交易 ID。重复回调幂等返回 202。出账调用 payout，成功回调后再按 external_id 查询 payout/status 核对地址、金额、币种与交易哈希。
-
-### 订单状态及恢复
-
-| 状态 | 操作 |
-| --- | --- |
-| creating / waiting / partial | 创建发票、等待或部分到账。部分到账需补足或人工对账。未付款取消进入 cancelled。 |
-| funded | 精确到账，允许付款者指定已采纳成果获奖或取消退款。已提交的贡献者或付款者可发起争议。 |
-| held / review 事件 | 冻结争议或标记异常，禁止自动再次转账。 |
-| sending | 已记录出账意图，可能尚未得到 SHKeeper 的确认。查原始订单和 payouts 各行的 external_id，单笔为 out-加订单号，多笔再加从 0 开始的序号。 |
-| paid / refunded | 已确认支付或退款，模拟环境只写模拟交易编号。 |
-
-主站用条件更新固定唯一方案，独立支付库用 orders、receipts、entries、payouts 存储状态、唯一入账交易号、流水及每笔出款。先持久化出账意图再调用网关。网络故障后可在详情恢复同一决策，支付服务不会再次发出已登记的转账。请求被网关拒绝、宕机发生在登记与发送之间、回调丢失等情况可能停在 sending。优先用 reconcile 只读查询外部状态，核验通过后更新本地账本。retry 只续办原方案，可能首次发出尚未开始的分项。已开始但无法确认的分项必须人工对账，不得直接清除状态或重新汇款。应监控长时间未终结的订单与异常流水。
-
-人工核实争议且双方同意恢复后，支付服务运维人员可执行以下命令。参数为订单 UUID 和不含个人信息的复核工单号。
-
-```sh
-docker compose exec payments node server/review.js ORDER_UUID CASE_NUMBER
-```
-
-该操作只将最后事件为用户争议且没有后续入账或结算决策的订单恢复为 funded，写入复核记录。不会直接转账。异常金额、迟到入金和其他状态无法执行此操作。测试环境没有自动裁决机制。
+数字是举报编号。核实后隐藏对应需求或单条内容，恢复命令不会恢复作者自行删除的记录。命令只允许有服务器权限的管理员执行。直接部署时省略 docker compose exec web，并设置相同 DATA_DIR。

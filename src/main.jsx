@@ -1,687 +1,274 @@
-import { Gallery, Work, Transparency } from './community'
-import { Images, ChartNoAxesColumn } from 'lucide-react'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  Bookmark,
-  Search,
-  Plus,
-  Bell,
-  Globe,
-  ChevronDown,
-  MessageCircle,
-  ArrowDownWideNarrow,
-  SlidersHorizontal,
-  Activity,
-  X,
-  Check,
-  LogOut,
-  UserRound,
-  CircleHelp,
-  Compass,
-  PanelsTopLeft,
-} from 'lucide-react'
-import { OwQ } from './face'
-import {
-  Context,
-  RequestBody,
-  api,
-  useData,
-  useApp,
-  Status,
-  Avatar,
-  Person,
-  When,
-  Reward,
-  State,
-  Save,
-  Dialog,
-  Stream,
-} from './common'
-import { Detail, Account, Profile, Login, Help } from './panels'
+import { Bell, Bookmark, Globe, Settings, Plus } from 'lucide-react'
+import { Context, api, Avatar, useApp, useData, Status, read, write } from './common'
+import { Composer } from './composer'
+import { Feed, Detail, Work, Profile, About, Inbox } from './community'
+import { Account, Login } from './account'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
-import './round.css'
-import { Composer } from './composer'
 import './home.css'
-import './bubbles.css'
-import { Motion } from './bubbles'
-const nav = [
-  ['explore', '探索', 'Explore'],
-  ['mine', '我的协作', 'Workspace'],
-  ['saved', '我的收藏', 'Saved'],
-]
-const tabs = [
-  ['', '全部需求', 'All requests'],
-  ['paid', '有悬赏', 'Bounties'],
-  ['free', '免费协作', 'Volunteer'],
-]
-const sorts = [
-  ['', '最新发布', 'Newest'],
-  ['hot', '最多互动', 'Most active'],
-  ['price', '最高悬赏', 'Top bounty'],
-  ['match', '为我匹配', 'For me'],
-]
-const states = [
-  ['', '全部状态', 'All statuses'],
-  ['open', '开放中', 'Open'],
-  ['done', '已结束', 'Closed'],
-  ['cancelled', '已取消', 'Cancelled'],
-]
-const methods = [
-  ['', '全部方式', 'All methods'],
-  ['direct', '自主交易', 'Direct'],
-  ['escrow', '平台担保（测试）', 'Escrow (test)'],
-]
-const preferences = (() => {
-  try {
-    return window.localStorage
-  } catch {
-    return {}
-  }
-})()
-const isPage = (key) => nav.some(([name]) => name === key)
-const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
-function currentRoute() {
-  return (
-    location.hash.slice(1) ||
-    location.pathname.match(/^\/(?:zh|en)\/((?:post|work|user)\/\d+)$/)?.[1] ||
-    ''
+
+const legacy = location.hash.match(
+  /^#((?:post|work|user)\/\d+|mine|saved|explore|account|transparency)$/,
+)
+if (legacy)
+  history.replaceState(
+    {},
+    '',
+    '/' + ({ account: 'settings', transparency: 'about' }[legacy[1]] || legacy[1]),
   )
+const callback = location.search.match(/^\?github=([a-f0-9]{64})$/)
+if (callback) {
+  history.replaceState({}, '', '/')
+  write('owq:oauth', callback[1])
+  window.close()
 }
+const path = () => location.pathname.replace(/^\/(en|zh)\//, '/').replace(/\/$/, '') || '/'
 function App() {
-  const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
-    t = (zh, eng) => (en ? eng : zh)
+  const [route, setRoute] = useState(path)
+  const [en, language] = useState(
+    () =>
+      location.pathname.startsWith('/en/') ||
+      (!location.pathname.startsWith('/zh/') && read('owq:en', false)),
+  )
+  const t = (zh, eng) => (en ? eng : zh)
   const [home, setHome] = useState(),
-    [err, setError] = useState(''),
-    [revision, revise] = useState(0)
-  const [route, setRoute] = useState(currentRoute()),
-    scope = isPage(route) ? route : isPage(history.state?.scope) ? history.state.scope : 'home'
-  const [menu, open] = useState(''),
-    [q, search] = useState(''),
-    [tag, filterTag] = useState(''),
-    [toast, show] = useState(''),
-    [busy, lock] = useState(false)
-  const timer = useRef(),
-    pending = useRef(false),
-    input = useRef(),
-    draft = useRef()
-  const [view, id] = route.split('/')
-  const refresh = () => revise((n) => n + 1)
-  const go = (hash) => {
-    open('')
-    if (hash === 'home') hash = ''
-    if (!hash) {
-      if (location.pathname !== '/' || location.hash) history.pushState(null, '', '/')
-      setRoute('')
-    } else {
-      const page = isPage(hash)
-      history.pushState({ scope: page ? hash : scope }, '', '/#' + hash)
-      setRoute(hash)
-    }
-  }
-  const close = () => go(scope)
-  const notify = (message) => {
+    [error, fail] = useState(''),
+    [message, setMessage] = useState(''),
+    [login, ask] = useState(null),
+    [revision, refresh] = useState(0),
+    [busy, setBusy] = useState(false)
+  const lock = useRef(false),
+    timer = useRef()
+  const toast = (msg) => {
     clearTimeout(timer.current)
-    show(message)
-    timer.current = setTimeout(() => show(''), 3400)
+    setMessage(msg)
+    timer.current = setTimeout(() => setMessage(''), 3800)
   }
-  const [prompt, ask] = useState(null)
-  function auth(resume) {
-    if (home.me) return true
-    ask({ resume, route })
-    return false
-  }
-  async function run(fn, message) {
-    if (pending.current) return
-    pending.current = true
-    lock(true)
-    try {
-      await fn()
-      if (message) notify(message)
-      refresh()
-    } catch (e) {
-      notify(e.message)
-    } finally {
-      pending.current = false
-      lock(false)
-    }
-  }
+  const reload = () =>
+    api('home').then((data) => {
+      setHome(data)
+      return data
+    })
   useEffect(() => {
-    const change = () => {
+    reload().catch((e) => fail(e.message))
+    const pop = () => {
+      if (/^\/(en|zh)\//.test(location.pathname)) language(location.pathname.startsWith('/en/'))
+      setRoute(path())
       ask(null)
-      setRoute(currentRoute())
-      open('')
-      show('')
-      if (location.hash && !history.state?.scope && !isPage(currentRoute()))
-        history.replaceState({ scope }, '', location.href)
     }
-    const click = (e) => {
-      if (!e.target.closest('.dropdown')) open('')
-    }
-    const keyboard = (e) => {
-      if (
-        e.key === '/' &&
-        !e.isComposing &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.target.closest('input,textarea,select,dialog')
-      ) {
-        e.preventDefault()
-        open('')
-        const target = scope === 'home' ? draft : input
-        target.current?.focus()
-      }
-      if (e.key === 'Escape') open('')
-    }
-    window.addEventListener('hashchange', change)
-    window.addEventListener('popstate', change)
-    document.addEventListener('click', click)
-    document.addEventListener('keydown', keyboard)
-    const tick = setInterval(() => {
-      if (!document.hidden) refresh()
+    window.addEventListener('popstate', pop)
+    const id = setInterval(() => {
+      if (!document.hidden && !lock.current && !document.querySelector('.overlay'))
+        reload().catch(() => {})
     }, 30000)
     return () => {
-      removeEventListener('hashchange', change)
-      removeEventListener('popstate', change)
-      document.removeEventListener('click', click)
-      document.removeEventListener('keydown', keyboard)
-      clearInterval(tick)
+      clearInterval(id)
+      window.removeEventListener('popstate', pop)
     }
-  }, [scope])
+  }, [])
   useEffect(() => {
     document.documentElement.lang = en ? 'en' : 'zh-CN'
-    preferences.lang = en ? 'en' : 'zh'
-    if (!initial) document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
-  }, [en])
-  useEffect(() => {
-    let valid = true
-    async function load() {
-      let data = await api('home')
-      if (data.demo && !data.me && !preferences.noDemo && valid) {
-        await api('auth/demo', {})
-        data = await api('home')
-      }
-      if (valid) {
-        setHome(data)
-        setError('')
-      }
-    }
-    load().catch((e) => valid && setError(e.message))
-    return () => {
-      valid = false
-    }
-  }, [revision])
-  function navigate(key) {
-    if (['mine', 'saved'].includes(key) && !auth(() => go(key))) return
-    search('')
-    filterTag('')
-    go(key)
+    if (!/^\/(post|work|user)\//.test(route))
+      document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
+  }, [route, en])
+  function go(target, state = {}) {
+    history.pushState(state, '', target)
+    setRoute(path())
+    ask(null)
     window.scrollTo(0, 0)
   }
-  function tagClick(s) {
-    navigate('explore')
-    filterTag(s)
+  async function execute(fn) {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    try {
+      await fn()
+      refresh((x) => x + 1)
+      await reload()
+      return true
+    } catch (e) {
+      toast(e.message)
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
   }
-  async function logout() {
-    preferences.noDemo = '1'
-    await api('auth/logout', {})
-    location.replace('/')
-    location.reload()
+  function act(fn) {
+    if (!home.me) {
+      ask({ fn })
+      return
+    }
+    return execute(fn)
   }
-  const ctx = { en, t, home, revision, run, auth, notify, go, close, menu, open, busy, tagClick }
-  if (!home)
-    return (
-      <Context.Provider value={ctx}>
-        <Status error={err} />
-      </Context.Provider>
-    )
-  const { me, inbox, demo } = home
-  const panels = {
-    gallery: (
-      <Dialog wide title={t('成果展厅', 'Showcase')}>
-        <Gallery initial={q} />
-      </Dialog>
-    ),
-    transparency: <Transparency />,
-    work: <Work id={id} Detail={Detail} />,
-    post: <Detail id={id} />,
-    help: <Help />,
-    account: me ? <Account /> : <Login />,
-    user: <Profile id={id} />,
-    login: <Login />,
-    recent: (
-      <Dialog title={t('社区动态', 'Community activity')}>
-        <Stream rows={home.recent} />
-      </Dialog>
-    ),
-    inbox: (
-      <Dialog title={t('通知', 'Notifications')}>
-        <Stream rows={inbox} />
-      </Dialog>
-    ),
+  async function signed() {
+    const data = await api('home')
+    if (!data.me) throw Error(t('请重新登录', 'Please sign in again'))
+    ask(null)
+    if (login?.fn && (await execute(login.fn))) return
+    setHome(data)
+    refresh((x) => x + 1)
   }
+  if (!home) return <p className="page">{error || 'OwQ…'}</p>
+  const me = home.me
+  const [view, id] = route.slice(1).split('/')
+  const gated = !me && ['settings', 'mine', 'saved', 'notifications'].includes(view)
+  function page() {
+    if (gated)
+      return (
+        <button className="primary" onClick={() => ask({})}>
+          {t('登录后查看', 'Sign in to continue')}
+        </button>
+      )
+    switch (view) {
+      case '':
+        return (
+          <>
+            <Composer />
+            <Feed landing />
+          </>
+        )
+      case 'post':
+        return <Detail id={id} />
+      case 'work':
+        return <Work id={id} />
+      case 'user':
+        return <Profile id={id} />
+      case 'invite':
+        return <Invite token={id} />
+      case 'settings':
+        return <Account />
+      case 'notifications':
+        return <Inbox />
+      case 'about':
+        return <About />
+      default:
+        return <Feed scope={view} />
+    }
+  }
+  const nav = [
+    ['explore', t('探索', 'Explore')],
+    ['mine', t('我的协作', 'Workspace')],
+  ]
   return (
-    <Context.Provider value={ctx}>
-      <div className={busy ? 'shell busy' : 'shell'}>
+    <Context.Provider value={{ home, me, t, en, act, execute, go, toast, revision, busy, route }}>
+      <div
+        className="shell"
+        onClick={(e) => {
+          const link = e.target.closest('a[href^="/"]')
+          if (
+            !link ||
+            link.origin !== location.origin ||
+            link.hasAttribute('download') ||
+            link.target ||
+            e.ctrlKey ||
+            e.metaKey ||
+            e.shiftKey ||
+            e.altKey ||
+            e.button
+          )
+            return
+          e.preventDefault()
+          go(link.pathname)
+        }}
+      >
         <header className="mast row">
-          {scope !== 'home' && (
-            <a
-              className="home-link"
-              href="/"
-              aria-label={t('OwQ 首页', 'OwQ home')}
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('home')
-              }}
-            >
-              <img width="72" src="/mark.svg" alt="OwQ" />
+          {view && (
+            <a href="/" aria-label={t('首页', 'Home')}>
+              <img src="/mark.svg" width="54" alt="OwQ" />
             </a>
           )}
-          <nav aria-label={t('主要导航', 'Main navigation')}>
-            {nav.slice(0, 2).map(([key, zh, eng]) => (
-              <button
-                key={key}
-                aria-current={scope === key ? 'page' : undefined}
-                onClick={() => navigate(key)}
-              >
-                {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
-                {t(zh, eng)}
-              </button>
-            ))}
-          </nav>
-          <div className="tools row end">
-            {me && (
-              <button
-                className="ico bell"
-                title={t('通知', 'Notifications')}
-                onClick={() => {
-                  if (auth()) {
-                    go('inbox')
-                    run(() => api('seen', {}))
-                  }
-                }}
-              >
-                <Bell size={20} />
-                {inbox.some((e) => e.created > me?.seen) && <i />}
-              </button>
+          {nav.map(([key, label]) => (
+            <a key={key} aria-current={view === key ? 'page' : undefined} href={'/' + key}>
+              {label}
+            </a>
+          ))}
+          <div className="push row">
+            {view && (
+              <a href="/" title={t('发布需求', 'Post request')}>
+                <Plus size={19} />
+              </a>
             )}
             {me ? (
-              <Drop name="account" className="avatarButton" label={<Avatar size={32} user={me} />}>
-                <div className="menuTitle">
-                  {me.name}
-                  {demo && me.name.startsWith('Mika_') && (
-                    <small>{t('临时体验账户', 'Temporary demo')}</small>
-                  )}
-                </div>
-                <a href={'#user/' + me.id}>
-                  <UserRound size={16} />
-                  {t('贡献记录', 'Contributions')}
+              <>
+                <a href="/saved" title={t('收藏', 'Saved')}>
+                  <Bookmark size={18} />
                 </a>
-                <button onClick={() => navigate('saved')}>
-                  <Bookmark size={16} />
-                  {t('我的收藏', 'Saved')}
-                </button>
-                <a href="#account">
-                  <SlidersHorizontal size={16} />
-                  {t('账户设置', 'Account settings')}
+                <a href="/notifications" title={t('通知', 'Notifications')}>
+                  <Bell size={18} />
+                  {home.unread > 0 && <sup>{home.unread}</sup>}
                 </a>
-                <a href="#transparency">
-                  <ChartNoAxesColumn size={16} />
-                  {t('透明度中心', 'Transparency')}
+                <a href="/settings" title={t('设置', 'Settings')}>
+                  <Settings size={18} />
                 </a>
-                <a href="#help">
-                  <CircleHelp size={16} />
-                  {t('协作指南', 'How it works')}
+                <a href={'/user/' + me.id} title={me.name}>
+                  <Avatar user={me} />
                 </a>
-                <button onClick={() => run(logout)}>
-                  <LogOut size={16} />
-                  {t('退出登录', 'Sign out')}
-                </button>
-              </Drop>
+              </>
             ) : (
-              <button className="primary small" onClick={() => go('login')}>
+              <button className="primary" onClick={() => ask({})}>
                 {t('登录', 'Sign in')}
               </button>
             )}
           </div>
         </header>
-        <main className="landing" hidden={scope !== 'home'}>
-          <Composer input={draft} visible={scope === 'home'} />
+        <main key={route + ':' + (me?.id || 0)} className={view ? 'page' : ''} aria-busy={busy}>
+          {page()}
         </main>
-        {scope !== 'home' && (
-          <main className="directory">
-            <div className="row pageTitle">
-              <h1>{t(...nav.find((n) => n[0] === scope).slice(1))}</h1>
-              <button className="primary end" onClick={() => navigate('home')}>
-                <Plus size={17} />
-                {t('发布需求', 'Post request')}
-              </button>
-            </div>
-            <div className="row browse">
-              <label className="search row">
-                <Search size={17} />
-                <input
-                  type="search"
-                  ref={input}
-                  value={q}
-                  maxLength={120}
-                  placeholder={t('搜索需求、标签…', 'Search requests…')}
-                  onChange={(e) => search(e.target.value)}
-                />
-                {!q && <kbd>/</kbd>}
-              </label>
-
-              <button onClick={() => go('gallery')}>
-                <Images size={17} />
-                {t('成果展厅', 'Showcase')}
-              </button>
-              <button onClick={() => go('recent')}>
-                <Activity size={17} />
-                {t('社区动态', 'Activity')}
-              </button>
-              <button onClick={() => navigate('saved')}>
-                <Bookmark size={17} />
-                {t('我的收藏', 'Saved')}
-              </button>
-            </div>
-            {tag && (
-              <button className="tag" onClick={() => filterTag('')}>
-                # {tag}
-                <X size={15} />
-              </button>
-            )}
-            <Feed
-              key={scope + tag}
-              scope={scope}
-              q={q}
-              tag={tag}
-              navigate={navigate}
-              onClear={() => {
-                search('')
-                filterTag('')
-              }}
-            />
-          </main>
-        )}
-        {err && <small role="alert">{err}</small>}
-        {scope === 'home' && <Motion />}
-        <footer className="foot">
-          <a href="#help">{t('协作指南', 'How it works')}</a>
-          <a href="#transparency">{t('透明度中心', 'Transparency')}</a>
-          <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
-            <Globe size={15} />
-            {t('简体中文', 'English')}
-          </button>
-        </footer>
-        {Object.hasOwn(panels, view) && <React.Fragment key={route}>{panels[view]}</React.Fragment>}
-        {prompt && prompt.route === route && !me && (
-          <Login
-            dismiss={() => ask(null)}
-            done={() => {
-              ask(null)
-              prompt.resume?.()
+        <footer className="row wrap">
+          <a href="/about">{t('关于与协作规则', 'About & rules')}</a>
+          <button
+            onClick={() => {
+              language(!en)
+              write('owq:en', !en)
+              if (/^\/(en|zh)\//.test(location.pathname))
+                history.replaceState({}, '', (en ? '/zh' : '/en') + route)
             }}
-          />
+          >
+            <Globe size={14} />
+            {t('English', '简体中文')}
+          </button>
+          {home.demo && <small>{t('演示环境', 'Demo')}</small>}
+        </footer>
+        {login && <Login close={() => ask(null)} done={signed} />}
+        {message && (
+          <div className="toast" role="status">
+            {message}
+          </div>
         )}
-        {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>
   )
 }
-function Notice({ message }) {
-  const ref = useRef()
+function Invite({ token }) {
+  const { act, go, t, me } = useApp()
+  const [error, set] = useState('')
+  const started = useRef(false)
+  const join = () =>
+    act(async () => {
+      started.current = true
+      try {
+        const r = await api('invite/' + token, {})
+        go('/post/' + r.id)
+      } catch (e) {
+        set(e.message)
+      }
+    })
   useEffect(() => {
-    ref.current.showPopover()
-  }, [message])
+    if (!started.current && me) join()
+  }, [me?.id])
   return (
-    <div className="notice" ref={ref} role="status" popover="manual">
-      {message}
-    </div>
-  )
-}
-function Drop({ name, label, children, className = '' }) {
-  const { menu, open, t } = useApp()
-  return (
-    <div className="dropdown">
-      <button
-        className={className}
-        aria-label={
-          { account: t('账户菜单', 'Account'), sort: t('排序', 'Sort'), filter: t('筛选', 'Filter') }[
-            name
-          ]
-        }
-        aria-expanded={menu === name}
-        onClick={() => open(menu === name ? '' : name)}
-      >
-        {label}
-      </button>
-      {menu === name && (
-        <div className={'menu ' + name} onClick={() => open('')}>
-          {children}
-        </div>
-      )}
-    </div>
-  )
-}
-function Feed({ scope, q, tag, navigate, onClear }) {
-  const { t } = useApp()
-  const [tab, setTab] = useState(''),
-    [sort, order] = useState(''),
-    [status, state] = useState(''),
-    [method, setMethod] = useState(''),
-    [offset, page] = useState(0)
-  const [term, setTerm] = useState(q)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setTerm(q.trim())
-      page(0)
-    }, 200)
-    return () => clearTimeout(timer)
-  }, [q])
-  const { data, error } = useData(
-    'posts?' + new URLSearchParams({ tab: method || tab, sort, status, offset, q: term, tag, scope }),
-  )
-  const filtered = term || tag || tab || status || method
-  function resetFilters() {
-    setTab('')
-    state('')
-    setMethod('')
-    page(0)
-    onClear()
-  }
-  function choices(list, current, setter) {
-    return list.map(([key, zh, en]) => (
-      <button
-        key={key}
-        className={current === key ? 'on' : ''}
-        onClick={() => {
-          setter(key)
-          page(0)
-        }}
-      >
-        {t(zh, en)}
-        {key === current && <Check size={15} className="end" />}
-      </button>
-    ))
-  }
-  return (
-    <section className="feed">
-      <div className="bar row">
-        <div className="tabs">
-          {tabs.map(([key, zh, en]) => (
-            <button
-              key={key}
-              onClick={() => {
-                setTab(key)
-                setMethod('')
-                page(0)
-              }}
-              aria-pressed={tab === key}
-              className={tab === key ? 'selected' : ''}
-            >
-              {t(zh, en)}
-            </button>
-          ))}
-        </div>
-        <div className="row end options">
-          <Drop
-            name="sort"
-            label={
-              <>
-                <ArrowDownWideNarrow size={17} />
-                <span>{t(...sorts.find((s) => s[0] === sort).slice(1))}</span>
-                <ChevronDown size={14} />
-              </>
-            }
-          >
-            {choices(sorts, sort, order)}
-          </Drop>
-          <Drop
-            name="filter"
-            className={status || method ? 'on' : ''}
-            label={
-              <>
-                <SlidersHorizontal size={16} />
-                <span>{t('筛选', 'Filter')}</span>
-              </>
-            }
-          >
-            {choices(states, status, state)}
-            <hr />
-            {choices(methods, method, (x) => {
-              setMethod(x)
-              setTab(x ? 'paid' : '')
-            })}
-          </Drop>
-        </div>
-      </div>
-      {sort === 'match' && (
-        <p className="muted">
-          {t(
-            '根据你最近参与的标签匹配，暂无记录时按时间排序。',
-            'Matches your recent collaboration tags. Newest first without history.',
-          )}
-        </p>
-      )}
-      {!data ? (
+    <>
+      <h1>{t('受邀加入私有协作', 'Private collaboration')}</h1>
+      {me ? (
         <Status error={error} />
       ) : (
-        <>
-          {data.items.map((p) => (
-            <Card key={p.id} p={p} />
-          ))}
-          {!data.items.length && (
-            <div className="empty">
-              <OwQ expression="rest" />
-              {filtered ? (
-                <>
-                  {t('没找到符合条件的需求', 'No matches for this search')}
-                  <button className="outline small" onClick={resetFilters}>
-                    {t('清除筛选', 'Clear filters')}
-                  </button>
-                </>
-              ) : scope === 'explore' ? (
-                t('发布社区的第一条需求吧', 'Be the first to post a request')
-              ) : (
-                <>
-                  {scope === 'mine'
-                    ? t('你还没有参与协作', 'No collaborations yet')
-                    : t('你还没有收藏需求', 'No saved requests yet')}
-                  <button className="outline small" onClick={() => navigate('explore')}>
-                    {t('去探索', 'Explore requests')}
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-          {(data.more || offset > 0) && (
-            <div className="paging row">
-              <button
-                disabled={!offset}
-                className="outline"
-                onClick={() => {
-                  page(offset - 10)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                {t('上一页', 'Previous')}
-              </button>
-              {offset / 10 + 1}
-              <button
-                disabled={!data.more}
-                className="outline"
-                onClick={() => {
-                  page(offset + 10)
-                  window.scrollTo(0, 0)
-                }}
-              >
-                {t('下一页', 'Next')}
-              </button>
-            </div>
-          )}
-        </>
+        <button className="primary" onClick={() => act(null)}>
+          {t('登录并加入', 'Sign in to join')}
+        </button>
       )}
-    </section>
+    </>
   )
 }
-function Card({ p }) {
-  const { t, go, tagClick } = useApp()
-  return (
-    <article
-      className="panel card"
-      onClick={(e) => {
-        if (!e.target.closest('a,button') && !window.getSelection().toString()) go('post/' + p.id)
-      }}
-    >
-      <div className="row meta">
-        <Person user={p.owner} />
-        <span>·</span>
-        <When at={p.created} />
-        <State p={p} />
-        {p.recognized > 0 && (
-          <span className="ok">
-            {p.recognized}
-            {t(' 份采纳', ' accepted')}
-          </span>
-        )}
-        <div className="row end">
-          <Reward p={p} />
-          <Save p={p} />
-        </div>
-      </div>
-      <h2>
-        <a href={'#post/' + p.id}>{p.title}</a>
-      </h2>
-      <RequestBody p={p} />
-      <div className="row base">
-        <div className="wrap tags">
-          {p.tags.map((tag) => (
-            <button key={tag} className="tag" onClick={() => tagClick(tag)}>
-              {tag}
-            </button>
-          ))}
-        </div>
-        <div className="participants end row">
-          {!!p.people.length && (
-            <div className="stack">
-              {p.people.slice(0, 3).map((u) => (
-                <Avatar key={u.id} user={u} size={23} />
-              ))}
-            </div>
-          )}
-          <span>
-            {p.people.length}
-            {t(' 人参与', ' joined')}
-          </span>
-          <span className="comments">
-            <MessageCircle size={16} />
-            {p.comments}
-          </span>
-        </div>
-      </div>
-    </article>
-  )
-}
-createRoot(document.querySelector('#root')).render(<App />)
+createRoot(document.getElementById('root')).render(<App />)
