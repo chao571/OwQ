@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" fill="white" color="#4945e9" width="168" height="72" viewBox="0 0 168 72">
   <g id="frame" stroke="currentColor" stroke-width="8" stroke-linecap="round">
     <circle cx="29" cy="30" r="22.5"/>
-    <circle cx="139" cy="30" r="22.5"/>
     <path d="m154 47 9 11"/>
+    <circle cx="139" cy="30" r="22.5"/>
   </g>
   <path id="mouth" stroke-linejoin="round" d="M63 34c-1 21 21 21 21 4 0 17 22 17 21-4" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
   <path id="blush" d="M19 60l-2 5m10-4-2 5m111-6-2 5m10-4-2 5" fill="none" stroke="#ff95a9" stroke-linecap="round" stroke-width="4"/>
   <defs>
     <g id="curious" stroke="currentColor" stroke-width="7" stroke-linecap="round">
       <circle cx="33" cy="35" r="16"/>
-      <circle cx="137" cy="29" r="24"/>
       <path d="m153 47 10 11"/>
+      <circle cx="137" cy="29" r="24"/>
     </g>
     <path id="smile" d="M8 40Q28-2 48 40M120 40Q140-2 160 40"
       fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
     <g id="wink" stroke="currentColor" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round">
       <path fill="none" d="m14 17 32 16-32 12"/>
-      <circle cx="139" cy="30" r="22.5"/>
       <path d="m154 47 9 11"/>
+      <circle cx="139" cy="30" r="22.5"/>
     </g>
   </defs>
 </svg>

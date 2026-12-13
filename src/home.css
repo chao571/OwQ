@@ -112,25 +112,25 @@
 }
 .hero-face {
   width: 160px;
-  color: #554fe9;
+  color: #6b63f3;
   overflow: visible;
-  filter: drop-shadow(-2px -3px 2px white) drop-shadow(3px 4px 2.5px #4253824a);
+  filter: drop-shadow(1px 2px 1.5px #5553802b);
 }
 .hero-face .features {
   filter: url(#owq-relief);
 }
 .face-switch:active .hero-face {
   transform: translateY(2px) scale(0.97);
-  filter: drop-shadow(1px 1px 1px #42538254);
+  filter: drop-shadow(0 1px 1px #55538024);
 }
 .hero-face[data-look='curious'] {
-  color: #067567;
+  color: #148f82;
 }
 .hero-face[data-look='smile'] {
-  color: #bb335b;
+  color: #d94b77;
 }
 .hero-face[data-look='wink'] {
-  color: #30313b;
+  color: #62647e;
 }
 .owq-face .mouth {
   transform-origin: 84px 42px;
@@ -158,6 +158,7 @@
 }
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
   .hero-face .rings {
+    paint-order: stroke fill;
     fill: url(#owq-inset) white;
   }
 }

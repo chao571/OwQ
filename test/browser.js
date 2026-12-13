@@ -79,7 +79,9 @@ try {
     data[Math.floor((y * info.height) / 72) * info.width + Math.floor((x * info.width) / 168)]
   for (const x of [29, 139]) {
     assert.ok(lightAt(x, 30) > 245, 'white eye centre')
-    assert.ok(lightAt(x + 10, 40) - lightAt(x - 10, 20) > 35, 'recessed upper-left edge')
+    assert.ok(lightAt(x, 50) - lightAt(x, 10) > 45, 'light catches the lower bevel')
+    const contrast = lightAt(x + 10, 40) - lightAt(x - 10, 20)
+    assert.ok(contrast > 35 && contrast < 80, 'soft inner shadow without a dark eye socket')
   }
   const changeFace = a.getByRole('button', { name: /切换表情/ })
   const animations = (page) =>
