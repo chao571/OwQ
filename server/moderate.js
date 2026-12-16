@@ -1,5 +1,5 @@
-// Local, privileged, human-only. Preserve the original for later review.
-// Never change the reward recipient, order state, terms, membership or recognition.
+// Local privileged moderation, including a separate credit decision before any penalty.
+import { resolveCredit } from './credits.js'
 import { one, run, all, atomic } from './store.js'
 import { check } from './common.js'
 const [, , command = 'list', id, user, ref] = process.argv
@@ -7,6 +7,9 @@ const action = command === 'hide' ? 'redact' : command
 if (action === 'list') {
   console.log(
     JSON.stringify({
+      pendingCredits: all(
+        "select * from reports where status in ('credit_review','proposed') order by id limit 100",
+      ),
       dmReports: all('select * from dm_reports order by id desc limit 100'),
       credit: all('select * from credit_flags order by rowid desc limit 100'),
       reports: all("select * from reports where status='open' order by id limit 100"),
@@ -32,6 +35,22 @@ if (action === 'list') {
 } else
   atomic(() => {
     const report = one('select * from reports where id=?', id)
+    if (['credit_review', 'proposed'].includes(report?.status)) {
+      if (action === 'inspect') {
+        console.log(
+          JSON.stringify({
+            report,
+            content: report.event
+              ? one('select * from events where id=?', report.event)
+              : one('select * from posts where id=?', report.post),
+            appeal: one('select * from appeals where report=?', id),
+            votes: all('select * from votes where post=? and event=?', report.post, report.event),
+          }),
+        )
+        return
+      }
+      return resolveCredit(report, action)
+    }
     if (action === 'uphold') {
       check(
         report?.status === 'redact' &&

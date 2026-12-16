@@ -1,8 +1,11 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { existsSync, writeFileSync } from 'node:fs'
 import { start } from './helpers.js'
-const app = await start(4090, { DEMO: '1', NOTICE_MS: 500 })
+const app = await start(4090, { PUBLIC_URL: 'http://127.0.0.1:4090', DEMO: '1', NOTICE_MS: 500 })
 let browser
 try {
   browser = await chromium.launch({
@@ -29,7 +32,7 @@ try {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
   await b.locator('.landing-feed article a[href*="?ai=1"]').first().click()
-  await b.getByText('复制网页版 AI 提示词').waitFor()
+  await b.getByText('复制通用接入指令').waitFor()
   if (process.argv.includes('--evidence')) {
     await b.locator('#connect-ai').scrollIntoViewIfNeeded()
     await b.screenshot({ path: 'UDF/connect.png', animations: 'disabled' })
@@ -51,7 +54,20 @@ try {
   const url = a.url()
   assert.ok((await a.locator('.credit-thread').innerText()).includes('仓库示例'))
   await b.goto(url + '?ai=1')
-  await b.getByText('复制网页版 AI 提示词').waitFor()
+  await b.getByText('复制通用接入指令').waitFor()
+  const launch = new URL(await b.locator('#connect-ai a').getAttribute('href'))
+  assert.equal(launch.protocol, 'codex:')
+  assert.equal(launch.host, 'new')
+  assert.ok(launch.searchParams.get('prompt').includes(app.url + '/agent.md'))
+  assert.ok(launch.searchParams.get('prompt').includes('#' + url.split('/').pop()))
+  assert.equal(await b.locator('#connect-ai a, #connect-ai button').count(), 2)
+  assert.equal(
+    await b
+      .locator('#connect-ai')
+      .getByText(/Token|HTTP/)
+      .count(),
+    0,
+  )
   await b.getByText('软认领', { exact: true }).click()
   await b.getByText('释放认领', { exact: false }).waitFor()
   const data = {
@@ -79,10 +95,12 @@ try {
     await a.screenshot({ path: 'UDF/relay.png', fullPage: true, animations: 'disabled' })
   }
   await b.goto(app.url + '/account')
+  await b.getByText('高级选项', { exact: false }).click()
   await b.getByText('生成 Token', { exact: true }).click()
   await b.getByText('复制密钥').waitFor()
   await b.getByText('撤销', { exact: true }).click()
   await b.getByText('复制密钥').waitFor({ state: 'hidden' })
+  await b.getByText('高级选项', { exact: false }).click()
   await b.getByText('信用分流水').click()
   await b.getByText('帮助结算', { exact: false }).waitFor()
   if (process.argv.includes('--evidence')) {
@@ -115,6 +133,80 @@ try {
   await guest.goto(app.url + '/account')
   await guest.getByText('信用分流水').click()
   await guest.getByText('帮助结算', { exact: false }).waitFor()
+  // Only our local HTTP helper and Chromium participate. No external AI client is launched.
+  const script = join(app.env.DATA_DIR, 'agent.mjs')
+  writeFileSync(script, await (await fetch(app.url + '/agent.mjs')).text())
+  const env = {
+    ...app.env,
+    USERPROFILE: app.env.DATA_DIR,
+    HOME: app.env.DATA_DIR,
+    SystemRoot: process.env.SystemRoot,
+  }
+  const helper = (path, arg, input) => {
+    const result = execFileSync(process.execPath, [script, path, ...(arg ? [arg] : [])], {
+      env,
+      cwd: app.env.DATA_DIR,
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 25000,
+      input: input && JSON.stringify(input),
+    })
+    assert.ok(!result.includes('owq_'))
+    return JSON.parse(result)
+  }
+  const post = async (title) => {
+    const r = await b.request.post(app.url + '/api/posts', {
+      headers: { 'X-OWQ': '1', 'Idempotency-Key': randomUUID() },
+      data: { title, body: '请补充说明', bounty: 10 },
+    })
+    assert.equal(r.status(), 200)
+    return (await r.json()).id
+  }
+  const id = await post('浏览器配对与草稿验收')
+  const task = app.url + '/post/' + id
+  const pair = helper('pair', 'LocalTest')
+  const approve = await browser.newPage()
+  approve.setDefaultTimeout(10000)
+  await approve.addInitScript(() => {
+    localStorage.noDemo = '1'
+  })
+  approve.on('pageerror', (e) => errors.push(e.message))
+  await approve.goto(pair.url)
+  await approve.locator('dialog input[name=name]').fill('NewHelper')
+  await approve.locator('dialog input[name=password]').fill('local-test-pass')
+  await approve.locator('dialog .primary').click()
+  await approve.getByText(pair.code, { exact: false }).waitFor()
+  await approve.getByText('允许配对', { exact: true }).click()
+  await approve.getByText('高级选项', { exact: false }).waitFor()
+  assert.equal(helper('poll').connected, true)
+  assert.equal(helper('pair').connected, true)
+  const item = helper('tasks?id=' + id).items[0]
+  assert.equal(item.bounty, 10)
+  const path = 'posts/' + id
+  helper(path + '/claim', randomUUID())
+  assert.ok(helper(path).claims.mine)
+  helper(path + '/comment', randomUUID(), { body: '请确认需求' })
+  const pending = helper(path + '/draft', randomUUID(), {
+    body: '浏览器确认的原始成果',
+    method: '核对两端数据',
+  })
+  await approve.goto(pending.confirm)
+  await approve.getByText('浏览器确认的原始成果').waitFor()
+  assert.equal(helper(path).works, 0)
+  if (process.argv.includes('--evidence'))
+    await approve.screenshot({ path: 'UDF/draft.png', animations: 'disabled' })
+  await approve.getByText('确认公开提交', { exact: true }).click()
+  await approve.waitForURL(task + '?event=*')
+  await b.goto(task)
+  await b.getByText('浏览器确认的原始成果', { exact: true }).waitFor()
+  await b.locator('article .primary').first().click()
+  await b.getByText('已采纳', { exact: true }).waitFor()
+  assert.equal(helper('me/tasks?id=' + id).items[0].works[0].status, 'settled')
+  const refundable = await post('取消未认领任务')
+  await b.goto(app.url + '/post/' + refundable)
+  await b.getByText('取消并退款', { exact: true }).click()
+  await b.getByText('确认', { exact: true }).click()
+  await b.getByText('已取消', { exact: true }).waitFor()
   assert.deepEqual(errors, [])
   console.log('桌面和移动端验证通过')
 } finally {

@@ -348,7 +348,7 @@ function App({ returned }) {
     work: <Work id={id} Detail={Detail} />,
     post: <Detail id={id} />,
     help: <Help />,
-    account: me ? <Account /> : <Login />,
+    account: me ? <Account /> : <Login done={refresh} dismiss={close} />,
     user: <Profile id={id} />,
     login: <Login />,
     recent: (

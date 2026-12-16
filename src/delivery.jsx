@@ -55,7 +55,7 @@ export function Pull({ p, e, act }) {
     </section>
   )
 }
-import { Person, MessageLink, Save, State, Reward } from './common'
+import { Confirm, Person, MessageLink, Save, State, Reward } from './common'
 import { AI, ResourceEditor, Resources } from './credits'
 import { Markdown } from './text'
 import { Picture } from './files'
@@ -387,9 +387,9 @@ export function Thread({ p, selected, derived }) {
                   target={e}
                   user={e.user.id}
                   act={act}
-                  closed={b?.state === 'settled' && b.winner === e.id}
+                  closed={p.paused || (b?.state === 'settled' && b.winner === e.id)}
                 />
-                {owner && b?.state === 'open' && !e.disputed && (
+                {owner && !p.paused && b?.state === 'open' && !e.disputed && (
                   <div className="wrap">
                     <button
                       className="primary small"
@@ -409,11 +409,13 @@ export function Thread({ p, selected, derived }) {
                   </b>
                 )}
                 {owner &&
+                  !p.paused &&
                   e.user.id !== me &&
                   !p.pools.some((x) => x.parent === e.id && ['notice', 'open'].includes(x.state)) && (
                     <Relay e={e} act={act} />
                   )}
                 {!owner &&
+                  !p.paused &&
                   e.user.id !== me &&
                   (relay || p.pools.some((x) => !x.parent && x.state === 'open')) && (
                     <button
@@ -459,7 +461,7 @@ export function Thread({ p, selected, derived }) {
       <Markdown body={p.body} />
       <small>{p.tags.join(' · ')}</small>
       <Attachments p={p} />
-      <Votes target={p} user={p.owner.id} act={act} />
+      <Votes target={p} user={p.owner.id} act={act} closed={p.paused || p.state === 'cancelled'} />
       {p.repo && (
         <div className="wrap">
           <a className="link" target="_blank" rel="noreferrer" href={'https://github.com/' + p.repo}>
@@ -491,18 +493,35 @@ export function Thread({ p, selected, derived }) {
           ))}
         </div>
       )}
+      {p.paused && (
+        <strong>
+          {t('人工复核中，暂缓提交与结算', 'Under review. Submissions and settlement paused.')}
+        </strong>
+      )}
       {p.pools.map((x) => (
         <small key={x.id}>
           {x.parent ? '接着完善 #' + x.parent : '原悬赏'} · {x.amount} 分 ·{' '}
           {{ open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state]}{' '}
-          {x.winner ? '#' + x.winner : ''}{' '}
+          {x.winner ? '#' + x.winner : ''}
+          {owner &&
+            !p.paused &&
+            x.state === 'open' &&
+            !p.claims.count &&
+            !works.some((e) => e.pool === x.id) && (
+              <Confirm
+                question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
+                onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
+              >
+                {t('取消并退款', 'Cancel and refund')}
+              </Confirm>
+            )}{' '}
           {x.closed && x.state === 'settled'
             ? ' · 帮助者 ' + (x.amount - x.fee - x.share) + ' · 溯源 ' + x.share + ' · 销毁 ' + x.fee
             : ''}
         </small>
       ))}
       {!p.pools.length && <small>历史求助，无冻结信用分</small>}
-      {!!p.bounty && (
+      {!p.paused && !!p.bounty && (
         <div className="wrap">
           <span>
             {p.claims.count} {t('人进行中，允许同时参与', 'working · nonexclusive')}
@@ -519,7 +538,7 @@ export function Thread({ p, selected, derived }) {
           )}
         </div>
       )}
-      {!p.private && !!p.bounty && (
+      {!p.paused && !p.private && !!p.bounty && (
         <details open={params.has('ai')}>
           <summary>{t('接入我的 AI 帮忙', 'Connect my AI')}</summary>
           <AI post={p.id} />
@@ -534,7 +553,7 @@ export function Thread({ p, selected, derived }) {
           ↳ #{e.id}
         </a>
       ))}
-      {!owner && !!p.bounty && (
+      {!p.paused && !owner && !!p.bounty && (
         <Compose p={p} sub act={act} initial={initial} target={parent} select={base} />
       )}
       <Compose p={p} act={act} initial={{}} target={reply} select={to} />

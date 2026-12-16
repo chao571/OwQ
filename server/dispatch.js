@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { env, hash, token, check } from './common.js'
+import { devices } from './device.js'
+import { env, hash, check } from './common.js'
 import { one, all, run, atomic, summaries, votesFor } from './store.js'
 import { rules } from './rules.js'
 import { resources } from './resources.js'
 
-const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)).replace(
+export const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)).replace(
   /\/$/,
   '',
 )
@@ -24,13 +25,20 @@ export function authenticate(req) {
   req.agent = hash(header.slice(7))
   req.uid = one('select user from agent_tokens where digest=?', req.agent)?.user
   check(req.uid, 'Invalid token', 401)
-  const read = req.method === 'GET' && /^\/(?:tasks(?:\.md)?|posts\/\d+|preview\/\d+)$/.test(req.path)
-  const write = req.method === 'POST' && /^\/posts\/\d+\/(claim|release|submit|comment)$/.test(req.path)
+  const read =
+    req.method === 'GET' && /^\/(?:tasks(?:\.md)?|me\/tasks|posts\/\d+|preview\/\d+)$/.test(req.path)
+  const write = req.method === 'POST' && /^\/posts\/\d+\/(claim|release|draft|comment)$/.test(req.path)
   check(read || write, 'Token scope denied', 403)
 }
 function tasks(query, user) {
   const f = filters.parse(query)
-  const conditions = ['p.private=0', 'p.hidden=0', "p.state='open'", 'b.amount>=?']
+  const conditions = [
+    'p.private=0',
+    'p.hidden=0',
+    "p.state='open'",
+    "not exists(select 1 from reports where post=p.id and status in ('credit_review','proposed'))",
+    'b.amount>=?',
+  ]
   const params = [Date.now(), rules.threshold, f.min]
   if (f.tag) {
     conditions.push("instr(','||fold(p.tags)||',',','||fold(?)||',')>0")
@@ -108,24 +116,40 @@ export function dispatch(app, limit) {
       items: all('select id,name,created from agent_tokens where user=? order by id desc', req.uid),
     })
   })
-  app.post('/api/tokens', limit(12), (req, res) => {
-    const name = z.string().trim().min(1).max(60).default('AI').parse(req.body.name)
-    const secret = 'owq_' + token()
-    const id = atomic(() => {
-      check(
-        one('select count(*) n from agent_tokens where user=?', req.uid).n < 10,
-        '最多 10 个 Token',
-        409,
-      )
-      return run(
-        'insert into agent_tokens(user,name,digest,created) values(?,?,?,?)',
-        req.uid,
-        name,
-        hash(secret),
-        Date.now(),
-      ).lastInsertRowid
+  devices(app, limit, origin)
+  app.get('/api/me/tasks', (req, res) => {
+    check(req.uid, 'Sign in', 401)
+    const { id: post, offset } = filters.pick({ id: true, offset: true }).parse(req.query)
+    const items = all(
+      `select id,title,state,exists(select 1 from reports r where r.post=p.id and r.status in ('credit_review','proposed')) paused,
+      (select expires from claims where post=p.id and user=$user and expires>$now) claimedUntil
+      from posts p where p.private=0 and p.hidden=0 and ($post is null or p.id=$post)
+      and (claimedUntil is not null or exists(select 1 from events where post=p.id and user=$user and kind='submit')
+      or exists(select 1 from drafts where post=p.id and user=$user and agent=$agent and expires>$now))
+      order by id desc limit 21 offset $offset`,
+      { user: req.uid, agent: req.agent || '', now: Date.now(), post: post ?? null, offset },
+    )
+    res.json({
+      more: items.length > 20,
+      items: items.slice(0, 20).map((p) => ({
+        ...p,
+        drafts: all(
+          'select id,expires,pool from drafts where post=? and user=? and agent=? and expires>?',
+          p.id,
+          req.uid,
+          req.agent || '',
+          Date.now(),
+        ).map((d) => ({ ...d, confirm: origin + '/account?draft=' + d.id })),
+        works: all(
+          `select e.id,e.parent,e.pool,e.created,e.disputed,b.due,
+      case when e.redacted then 'folded' when b.winner=e.id then b.state
+      when b.state='settled' then 'not_selected' when e.disputed is not null then 'disputed' else 'submitted' end status
+      from events e left join pools b on b.id=e.pool where e.post=? and e.user=? and e.kind='submit' order by e.id desc`,
+          p.id,
+          req.uid,
+        ),
+      })),
     })
-    res.json({ id, name, token: secret })
   })
   app.post('/api/tokens/:id/revoke', (req, res) => {
     check(

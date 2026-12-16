@@ -1,6 +1,7 @@
 import { MessageLink } from './common'
 import { Links } from './links'
-import { AI, Ledger, Guide as Help } from './credits'
+import { Pair, Draft, Decisions } from './approval'
+import { AI, Advanced, Ledger, Guide as Help } from './credits'
 import { Thread } from './delivery'
 export { Help }
 
@@ -183,6 +184,15 @@ function Recovery() {
 export function Account() {
   const { t, run, home } = useApp(),
     { me, githubEnabled, install } = home
+  const params = new URLSearchParams(location.search)
+  const pair = params.get('pair'),
+    draft = params.get('draft')
+  if (pair || draft)
+    return (
+      <Page title={t('账户确认', 'Account approval')}>
+        {pair ? <Pair code={pair} /> : <Draft id={draft} />}
+      </Page>
+    )
   return (
     <Page title={t('账户设置', 'Account settings')}>
       <div className="flow">
@@ -190,8 +200,10 @@ export function Account() {
         <a className="link" href={'/user/' + me.id}>
           {t('我的求助与帮助记录', 'My requests and solutions')}
         </a>
+        <Decisions />
         <Ledger />
         <AI />
+        <Advanced />
         {me.registered && <Recovery />}
         {me.registered && (
           <details>

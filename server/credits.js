@@ -75,6 +75,7 @@ export function choosePool(p, parent, user) {
   return pool.id
 }
 function reward(post, event, direction) {
+  if (!r.daily) return
   const day = Math.floor(Date.now() / 86400000) * 86400000
   for (const { user } of all(
     'select user from votes where post=? and event=? and valid and direction=?',
@@ -131,9 +132,32 @@ function settle(p, b, e, now) {
   const id = activity(p.id, p.owner, 'accept', String(e.id))
   alertParticipants(p, id, 'accept', p.owner, e.user)
 }
+export function paused(post) {
+  return !!one("select 1 from reports where post=? and status in ('credit_review','proposed')", post)
+}
+export function cancel(p, pool) {
+  const b = one("select * from pools where id=? and post=? and state='open'", pool, p.id)
+  const now = Date.now()
+  check(
+    b &&
+      !paused(p.id) &&
+      !one('select 1 from claims where post=? and expires>?', p.id, now) &&
+      !one("select 1 from events where pool=? and kind='submit'", pool) &&
+      !one('select 1 from drafts where pool=? and expires>?', pool, now) &&
+      !one("select 1 from reports where post=? and status='open' and event=0", p.id),
+    '已有认领、草稿、贡献或待处理举报，无法取消',
+    409,
+  )
+  run("update pools set state='returned',closed=? where id=?", now, pool)
+  entry(p.owner, 'cancel', pool, p.id, { delta: b.amount, held: -b.amount, pool })
+  refresh(p.id)
+  if (!b.parent) run("update posts set state='cancelled' where id=?", p.id)
+  run('update revisions set version=version+1 where post=?', p.id)
+  return { pool, refunded: b.amount }
+}
 function decide(p, pool, now = Date.now()) {
   const b = one("select * from pools where id=? and post=? and state in ('open','notice')", pool, p.id)
-  if (!b || p.hidden) return
+  if (!b || p.hidden || paused(p.id)) return
   if (b.state === 'notice') {
     if (b.due <= now) settle(p, b, work(p.id, b.winner), now)
     return
@@ -158,9 +182,9 @@ export function advance(post) {
 export function sweep() {
   const now = Date.now()
   const rows = all(
-    `select distinct post from pools b where (state='notice' and due<=?) or
+    `select distinct post from pools b where not exists(select 1 from reports where post=b.post and status in ('credit_review','proposed')) and ((state='notice' and due<=?) or
  (state='open' and exists(select 1 from events e where e.pool=b.id and redacted=0 and (disputed is not null or created<=?)
- and (select sum(valid*direction) from votes where post=e.post and event=e.id)>=?)) limit 100`,
+ and (select sum(valid*direction) from votes where post=e.post and event=e.id)>=?))) limit 100`,
     now,
     now - r.timeout,
     r.threshold,
@@ -200,13 +224,14 @@ function spamPost(p) {
   run("update posts set hidden=1,state='spam' where id=?", p.id)
   run('delete from claims where post=?', p.id)
 }
-function spamWork(p, e) {
+function foldWork(p, e, malicious) {
   run('update events set redacted=1 where id=?', e.id)
-  entry(e.user, 'work_penalty', e.id, p.id, {
-    delta: -r.workPenalty,
-    rep: account(e.user).reputation ? -1 : 0,
-    event: e.id,
-  })
+  if (malicious)
+    entry(e.user, 'work_penalty', e.id, p.id, {
+      delta: -r.workPenalty,
+      rep: account(e.user).reputation ? -1 : 0,
+      event: e.id,
+    })
   run("update pools set winner=null,due=null,state='open' where winner=? and state='notice'", e.id)
   // A deleted source cannot attract new submissions. Preserve already submitted work.
   for (const b of all(
@@ -230,19 +255,107 @@ export function vote(p, user, event, direction) {
     '已经投票',
     409,
   )
-  const valid = +account(user).reviewer
+  check(p.state !== 'cancelled', '已取消', 409)
+  // Parties with a direct stake or a recent settlement with the author only cast display votes.
+  const target = e?.user ?? p.owner
+  const valid = +(
+    account(user).reviewer &&
+    user !== p.owner &&
+    !one("select 1 from events where post=? and user=? and kind='submit'", p.id, user) &&
+    !one(
+      'select 1 from pairs where a=? and b=? and at>?',
+      Math.min(user, target),
+      Math.max(user, target),
+      Date.now() - r.cooldown,
+    )
+  )
   check(!e || !one("select 1 from pools where winner=? and state='settled'", event), '已结算', 409)
   run('insert into votes values(?,?,?,?,?,?)', p.id, event, user, direction, valid, Date.now())
   run('insert into revisions values(?,1) on conflict(post) do update set version=version+1', p.id)
   const votes = votesFor(p.id, event, user)
-  if (votes.net <= -r.threshold) {
-    if (e) spamWork(p, e)
-    else spamPost(p)
-    reward(p.id, event, -1)
-    return { votes, hidden: true }
-  }
+  if (queueReview(p.id, event, votes.net)) return { votes, hidden: true, pending: true }
   if (e) decide(p, e.pool)
   return { votes }
+}
+
+export function joinedCompetition(post, user) {
+  const changed = all(
+    `update votes set valid=0 where post=? and user=? and valid=1 and
+    (event=0 or exists(select 1 from events e join pools b on b.id=e.pool
+    where e.id=votes.event and e.redacted=0 and b.state in ('open','notice')))
+    returning event,direction`,
+    post,
+    user,
+  )
+  for (const { event, direction } of changed)
+    if (direction === 1) queueReview(post, event, votesFor(post, event, user).net)
+}
+
+function queueReview(post, event, net) {
+  if (
+    net <= -r.threshold &&
+    !one(
+      "select 1 from reports where post=? and event=? and status in ('cleared','quality','credit_review','proposed')",
+      post,
+      event,
+    )
+  ) {
+    run(
+      "insert into reports(post,event,reason,created,status) values(?,?,'有效净踩达到阈值',?,'credit_review')",
+      post,
+      event,
+      Date.now(),
+    )
+    if (event) run('update events set redacted=1 where id=?', event)
+    else run('update posts set hidden=1 where id=?', post)
+    return true
+  }
+  return false
+}
+// Operator-only. No penalty before an explicit decision and opportunity to appeal.
+export function resolveCredit(report, action) {
+  const { id, post, event, status, reviewed } = report
+  const p = one('select * from posts where id=?', post)
+  const now = Date.now()
+  check(['credit_review', 'proposed'].includes(status), '已复核')
+  if (action === 'propose') {
+    check(status === 'credit_review', '已拟处罚')
+    run("update reports set status='proposed',reviewed=? where id=?", now, id)
+    return
+  }
+  const appeal = one("select * from appeals where report=? and status='open'", id)
+  const malicious = action === 'penalize'
+  check(
+    action === 'clear' || action === 'quality' || malicious,
+    '使用 clear、quality、propose 或 penalize',
+  )
+  if (malicious)
+    check(
+      status === 'proposed' && (appeal || now >= reviewed + r.appeal),
+      '请先拟处罚并等待申诉或申诉期结束',
+    )
+  const result = malicious ? 'malicious' : action === 'clear' ? 'cleared' : 'quality'
+  run('update reports set status=?,reviewed=? where id=?', result, now, id)
+  if (appeal)
+    run(
+      'update appeals set status=?,reviewed=? where report=?',
+      malicious ? 'upheld' : 'restored',
+      now,
+      id,
+    )
+  if (event) {
+    const e = one(
+      "select * from events where id=? and post=? and kind='submit' and redacted=1",
+      event,
+      post,
+    )
+    check(e)
+    if (action === 'clear') run('update events set redacted=0 where id=?', event)
+    else foldWork(p, e, malicious)
+  } else if (malicious) spamPost(p)
+  else run('update posts set hidden=0 where id=?', post)
+  if (malicious) reward(post, event, -1)
+  advance(post)
 }
 export function claim(p, user) {
   check(

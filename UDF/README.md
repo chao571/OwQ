@@ -22,13 +22,13 @@
 
 ## 数据与接口
 
-server/rules.js 定义整数参数及建表迁移。users 增加 balance、frozen、reputation，events 增加 pool、method、disputed。pools 的 open、notice、settled、burned、returned 分别表示开放、公示、已结算、销毁和来源失效退回。votes 以求助、目标、用户为主键。pairs 按无序账号对存最近结算时间。journal 以用户、原因、业务引用唯一，只追加，插入触发器同时更新账户。operations 以用户和请求键绑定摘要及返回值。claims 记录有效期，agent_tokens 只保留密钥摘要及管理信息。
+server/rules.js 定义整数参数及建表迁移。users 增加 balance、frozen、reputation，events 增加 pool、method、disputed。pools 的 open、notice、settled、burned、returned 分别表示开放、公示、已结算、销毁和退回（来源失效或正常取消）。votes 以求助、目标、用户为主键。pairs 按无序账号对存最近结算时间。journal 以用户、原因、业务引用唯一，只追加，插入触发器同时更新账户。operations 以用户和请求键绑定摘要及返回值。claims 记录有效期，agent_tokens 只保留密钥摘要及管理信息。
 
 历史有据可查的采纳按同一对账号最多一次回填声誉，排除私密、隐藏和有异常标记的记录。无旧金额兑换。没有胜出成果或达标评审时，赏池继续冻结。公开任务的 AI 直读标记按链接类型推断，服务端不代替用户探测资源权限。
 
 新增接口和重试约定见 [API.md](../API.md)。部署、备份、旧账核对和回滚见 [OPERATIONS.md](../OPERATIONS.md)。代码保持现有 Vite 与 Express 入口。旧支付进程、分配器、签名依赖、自动模型以及相关前端和过期测试已移除。当前的信用回归测试覆盖替换后的规则。
 
-## 本地验收记录
+## 基线验收记录
 
 2026-12-16，Node.js 24.14.1，Windows，当前工作区。
 
@@ -45,4 +45,22 @@ server/rules.js 定义整数参数及建表迁移。users 增加 balance、froze
 
 [接力详情](relay.png) · [移动端接入面板](connect.png) · [个人账本](account.png)
 
-未迁移工作区现有 data，未使用线上数据库、真实 R2 或 GitHub 授权。正式切换须先核对旧系统待处理订单和备份。未提交、推送或部署。
+未迁移工作区现有 data，未使用线上数据库、真实 R2 或 GitHub 授权。正式切换须先核对旧系统待处理订单和备份。此基线已在 PR #1 提交，未部署。
+
+## PR #1 增量设计 · Agent 授权与信用保护
+
+本轮保留首页、任务分发 SQL、GitHub、R2 和账本。新增两按钮入口、按部署域名输出的 /agent.md、设备配对以及账户内的审批页。不开发插件、独立任务源或模型评判。
+
+1. server/dispatch.js 和设备授权模块复用 agent_tokens。短码与设备密钥分离，审批依赖登录会话，限速轮询只能兑换一次。密码更换与主动撤销使关联草稿失效。客户端凭据必须隔离于聊天和项目目录。
+2. server/web.js 复用现有贡献校验、图片转码和提交事务。绑定本人、原凭据、赏池和内容的短时草稿只能通过网页确认。受限查询只覆盖本人参与的公开任务。
+3. server/credits.js 在同一写事务内核验无人认领、无成果或争议才可退回对应赏池。净踩触发现有 reports 和 appeals 流程，先暂停，区分低质量、误判和恶意，拟处罚可申诉，最终执行由本地人工完成。默认关闭评审奖励。
+4. 验收使用临时库、Node 全套测试、Playwright 桌面与移动浏览器、git diff --check。按本轮范围跳过真实 AI 客户端，不改现有 data，不部署。设计、实现与隔离验证均已完成。
+
+### 增量实现与验证记录
+
+- server/rules.js 增量创建 devices、drafts、到期与复核索引。设备和短码只存摘要。会话删除级联清除未兑换授权，原凭据删除级联清除关联草稿。沿用 reports.status、appeals 和原账本，不重发赠分。
+- server/device.js、server/agent.md 和 server/agent.mjs 提供统一说明和设备授权。src/credits.jsx 仅显示两个接入操作，src/approval.jsx 使用账户登录态审批配对和确认草稿。服务器从草稿取原文并复核目标池。任务详情的网页手动提交保留，所有 Bearer 凭据的直接提交权限已移除。
+- server/credits.js 将取消和新流水放在同一事务，短期重复账户对沿用原冷却。直接利益相关方和近期交易对的投票仅展示，评审者参赛时重新计算其尚未结算的有效票。server/moderate.js 增加拟处罚、申诉复查与终判，详见[操作说明](../OPERATIONS.md)。
+- Windows、Node.js 24.14.1，npm test 完成生产构建和 34 项测试，0 失败，0 跳过。原两种库样本重复升级，配对超时、退避和重放，撤销、跨账户、原文及 R2 图片，接力赏池变化，退款并发、注入故障回滚，人工复核、申诉和反互刷均通过。故障注入会有两条预期的 SQLite 错误日志。修复了首次构建发现的 JSX 括号问题，以及容器白名单漏收接入资源的问题。
+- npm run e2e -- --evidence 通过。Playwright 使用 Chrome 桌面及移动视口，独立测试用户和临时主目录运行本站 Node 助手，验证首次登录批准、Windows DPAPI 持久化复用、分发、软认领、详情、讨论、生成草稿、网页确认、验收状态和取消退款。截图见[两按钮入口](connect.png)、[确认页](draft.png)、[账本](account.png)和[接力](relay.png)。
+- 按要求不启动 Codex、Claude Code 或 Antigravity。仅校验 Deep Link 的协议、地址和任务编号。未验证外部应用唤起、模型执行、非 Windows 助手、容器构建与真实 R2。未修改生产或本地存量数据。

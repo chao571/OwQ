@@ -17,8 +17,21 @@ import { oauth, githubEnabled, project, gh, pull, syncPull } from './connect.js'
 import { publicPages } from './public.js'
 import { seed } from './seed.js'
 import { rules } from './rules.js'
-import { account, freeze, choosePool, review, claim, advance, vote, sweep } from './credits.js'
-import { dispatch, authenticate } from './dispatch.js'
+import {
+  paused,
+  joinedCompetition,
+  cancel,
+  account,
+  freeze,
+  choosePool,
+  review,
+  claim,
+  advance,
+  vote,
+  sweep,
+} from './credits.js'
+import { draftRoutes, readDraft, saveDraft, draftId } from './drafts.js'
+import { dispatch, authenticate, origin } from './dispatch.js'
 import { links, resources } from './resources.js'
 const app = express(),
   demo = env.DEMO === '1',
@@ -42,6 +55,8 @@ indexContent()
 setInterval(() => drain().catch(() => console.warn('Worker unavailable')), 1000).unref()
 setInterval(() => {
   try {
+    run('delete from drafts where expires<=?', Date.now())
+    run('delete from devices where expires<=?', Date.now())
     run('delete from github_flow where expires<=?', Date.now())
     run('delete from sessions where expires<=?', Date.now())
   } catch {
@@ -108,6 +123,7 @@ app.use(
     req.uid ??= one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
     if (
       !['GET', 'HEAD'].includes(req.method) &&
+      !['/device/start', '/device/poll'].includes(req.path) &&
       req.path !== '/github' &&
       !req.path.startsWith('/auth/')
     )
@@ -118,7 +134,7 @@ app.use(
     // Reserve the larger JSON allowance for endpoints accepting files.
     const uploadRoute =
       /^\/messages\/\d+\/?$/i.test(req.path) ||
-      /^\/posts(?:\/\d+\/(?:submit|comment))?\/?$/i.test(req.path)
+      /^\/posts(?:\/\d+\/(?:submit|draft|comment))?\/?$/i.test(req.path)
     if (req.is('multipart/form-data')) {
       check(uploadRoute && req.method === 'POST', 'Invalid request', 403)
       return multipart(req, res, next)
@@ -135,6 +151,8 @@ app.use(
 )
 settings(app, limit)
 dispatch(app, limit)
+draftRoutes(app, limit)
+app.post('/api/posts/:id/draft', limit(15))
 app.post('/api/security/set-password', limit(4), async (req, res) => {
   const pass = z.string().min(10).max(128).parse(req.body.next),
     salt = token()
@@ -174,6 +192,7 @@ app.post('/api/security/password', limit(6, 300000), async (req, res) => {
       409,
     )
     run('delete from sessions where user=? and id!=?', req.uid, req.sid)
+    run('delete from devices where user=?', req.uid)
     run('delete from agent_tokens where user=?', req.uid)
   })
   res.json({ ok: true })
@@ -245,7 +264,7 @@ app.get('/api/security/moderation', (req, res) => {
       req.uid,
     ),
     decisions: all(
-      `select r.id,r.post,r.event,r.status,r.reviewed,a.status appeal from reports r join posts p on p.id=r.post left join events e on e.id=r.event left join appeals a on a.report=r.id where r.status in ('redact','restore') and (case when r.event=0 then p.owner else e.user end)=? order by r.reviewed desc limit 100`,
+      `select r.id,r.post,r.event,r.status,r.reviewed,a.status appeal from reports r join posts p on p.id=r.post left join events e on e.id=r.event left join appeals a on a.report=r.id where r.status in ('redact','restore','credit_review','proposed','malicious','quality','cleared') and (case when r.event=0 then p.owner else e.user end)=? order by r.status in ('proposed','credit_review') desc,r.id desc limit 100`,
       req.uid,
     ),
   })
@@ -257,7 +276,7 @@ app.post('/api/security/appeal', limit(10, 300000), (req, res) => {
   atomic(() => {
     check(
       one(
-        `select 1 from reports r join posts p on p.id=r.post left join events e on e.id=r.event where r.id=? and r.status='redact' and (case when r.event=0 then p.owner else e.user end)=?`,
+        `select 1 from reports r join posts p on p.id=r.post left join events e on e.id=r.event where r.id=? and r.status in ('redact','proposed') and (case when r.event=0 then p.owner else e.user end)=?`,
         report,
         req.uid,
       ),
@@ -278,6 +297,7 @@ app.post('/api/security/appeal', limit(10, 300000), (req, res) => {
   })
   res.json({ ok: true })
 })
+app.post('/api/auth/register', limit(8, 3600000))
 app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   const a = req.params.action
   check(
@@ -402,6 +422,7 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
     for (const t of p.tags.split(',')) if (t) tags.set(t, (tags.get(t) || 0) + 1)
   res.json({
     me,
+    origin,
     github: githubEnabled,
     rules,
     smtp: !!(env.SMTP_URL && env.SMTP_FROM),
@@ -684,7 +705,14 @@ async function execute(req, res, prepare, required = false) {
   check(key || !required, '需要 Idempotency-Key')
   const digest =
     key &&
-    hash(JSON.stringify([req.path, req.body, req.files?.map((f) => [f.originalname, hash(f.buffer)])]))
+    hash(
+      JSON.stringify([
+        req.path,
+        req.body,
+        req.files?.map((f) => [f.originalname, hash(f.buffer)]),
+        ...(req.params.action === 'draft' ? [req.agent] : []),
+      ]),
+    )
   function previous() {
     if (!key) return
     const row = one('select digest,result from operations where user=? and key=?', req.uid, key)
@@ -802,6 +830,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
     ...summaries([p], u)[0],
     events,
     files,
+    paused: paused(p.id),
     repoLocked: events.some((e) => e.pr),
     members:
       p.private && req.owner
@@ -865,21 +894,40 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
     await syncPull(e, p, req)
     return res.json({ ok: true })
   }
-  if (['vote', 'accept', 'reject', 'relay', 'submit', 'claim'].includes(a)) atomic(() => advance(p.id))
+  const creditAction = [
+    'vote',
+    'accept',
+    'reject',
+    'relay',
+    'submit',
+    'claim',
+    'confirm',
+    'draft',
+    'cancel',
+  ].includes(a)
+  if (creditAction) atomic(() => advance(p.id))
   return execute(
     req,
     res,
     async () => {
-      const sub = a === 'submit'
-      const input = sub || a === 'comment' ? contribution.parse(b) : null
+      const drafting = a === 'draft',
+        confirming = a === 'confirm'
+      const sub = a === 'submit' || drafting || confirming
+      if (drafting) check(req.agent, 'Agent only', 403)
+      const draft = confirming ? readDraft(req, z.strictObject({ draft: draftId }).parse(b).draft) : null
+      if (draft) check(draft.post === p.id, '任务不匹配', 409)
+      let input = null
+      if (draft) input = draft.content
+      else if (drafting) input = contribution.omit({ pr: true, knowledge: true, replyTo: true }).parse(b)
+      else if (sub || a === 'comment') input = contribution.parse(b)
       let pics,
         pr = null,
         secret
       if (input) {
         check(sub ? !input.replyTo : !input.parent && !input.pr)
         if (sub) choosePool(p, input.parent ?? null, u)
-        secret = one('select secret from users where id=?', u).secret
-        if (sub && secret && p.repo && !req.agent && !input.pr) {
+        if (a === 'submit') secret = one('select secret from users where id=?', u).secret
+        if (secret && p.repo && !input.pr) {
           const m = input.body.match(/https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)/i)
           if (m && m[1].toLowerCase() === p.repo.toLowerCase()) input.pr = Number(m[2])
         }
@@ -887,7 +935,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           check(!req.agent && p.repo && !JSON.parse(p.project)?.demo, '请从网页关联 PR')
           pr = await pull(u, p, input.pr)
         }
-        pics = await images(req, input)
+        pics = draft ? draft.pictures : await images(req, input)
       }
       const repoEdit = a === 'edit' && b.repo !== undefined && !b.id
       if (repoEdit) check(owner, 'Owner only', 403)
@@ -895,6 +943,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
       return () => {
         const fresh = visible(p.id, u)
         check(fresh && (!req.agent || !fresh.private), 'Not found', 404)
+        if (creditAction || a === 'edit') check(!paused(p.id), '人工复核中，请稍后再试', 409)
         if (input) {
           check(
             fresh.repo === p.repo &&
@@ -904,6 +953,12 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           )
           const parent = input.parent ?? null
           const pool = sub ? choosePool(fresh, parent, u) : null
+          if (drafting) return saveDraft(req, pool, input, pics)
+          if (draft) {
+            check(readDraft(req, draft.id).pool === pool, '悬赏发生变化，请重新生成草稿', 409)
+            run('delete from drafts where id=?', draft.id)
+          }
+          const kind = sub ? 'submit' : 'comment'
           const reply =
             input.replyTo &&
             one(
@@ -928,14 +983,14 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
               'select 1 from events where post=? and user=? and kind=? and fingerprint=? and created>?',
               p.id,
               u,
-              a,
+              kind,
               fingerprint,
               Date.now() - 60000,
             ),
             '请勿重复提交',
             409,
           )
-          const id = activity(p.id, u, a, input.body, '', pr)
+          const id = activity(p.id, u, kind, input.body, '', pr)
           run(
             'update events set pool=?,parent=?,replyTo=?,method=?,stage=?,knowledge=?,links=?,fingerprint=? where id=?',
             pool,
@@ -952,9 +1007,12 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           )
           if (pr) run('insert into pr_history values(?,?,?,?,?)', id, pr.sha, pr.state, pr.ci, pr.at)
           if (parent) run('insert into sources values(?,?)', id, parent)
-          if (sub) run('delete from claims where post=? and user=?', p.id, u)
+          if (sub) {
+            run('delete from claims where post=? and user=?', p.id, u)
+            joinedCompetition(p.id, u)
+          }
           attach(p.id, id, pics)
-          alertParticipants(fresh, id, a, u, reply?.user)
+          alertParticipants(fresh, id, kind, u, reply?.user)
           return { id }
         }
         if (a === 'claim') return claim(fresh, u)
@@ -1033,8 +1091,9 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
               .id,
           }
         }
-        check(['accept', 'reject', 'relay', 'remove', 'edit'].includes(a), 'Not found', 404)
+        check(['accept', 'reject', 'relay', 'remove', 'edit', 'cancel'].includes(a), 'Not found', 404)
         check(owner, '仅求助者可以操作', 403)
+        if (a === 'cancel') return cancel(fresh, positive.parse(b.pool))
         if (a === 'relay') {
           const pool = freeze(fresh, bounty.parse(b.bounty), positive.parse(b.parent))
           activity(p.id, u, 'relay', String(b.parent))
@@ -1089,7 +1148,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
         return review(fresh, positive.parse(b.id), a === 'accept')
       }
     },
-    a === 'relay',
+    ['relay', 'draft', 'confirm', 'cancel'].includes(a),
   )
 })
 

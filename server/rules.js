@@ -12,7 +12,8 @@ export const rules = Object.freeze({
   parentShare: setting('CREDIT_PARENT_PERCENT', 15, 1, 49),
   reputation: setting('REVIEW_REPUTATION', 3, 1),
   threshold: setting('REVIEW_THRESHOLD', 3, 1),
-  daily: setting('REVIEW_DAILY_CAP', 10),
+  daily: setting('REVIEW_DAILY_CAP', 0),
+  appeal: 3 * day,
   notice: setting('NOTICE_MS', day, 1),
   timeout: setting('UNHANDLED_MS', 2 * day, 1),
   cooldown: setting('PAIR_COOLDOWN_MS', 7 * day, 1),
@@ -40,6 +41,17 @@ export function creditSchema({ exec, run, one }) {
  create table if not exists claims(post integer references posts,user integer references users,expires integer not null,primary key(post,user));
  create index if not exists claims_user on claims(user,expires);
  create table if not exists agent_tokens(id integer primary key,user integer not null references users,name text not null,digest text unique not null,created integer not null);
+ create table if not exists devices(
+ digest text primary key,code text unique not null,name text not null,expires integer not null,
+ next integer not null,interval integer not null,session text references sessions(id) on delete cascade,user integer references users,denied integer not null default 0);
+ create index if not exists device_expiry on devices(expires);
+ create table if not exists drafts(
+ id text primary key,user integer not null references users,post integer not null references posts,
+ pool integer not null references pools,agent text not null references agent_tokens(digest) on delete cascade,
+ content text not null,pictures text not null,expires integer not null);
+ create index if not exists draft_owner on drafts(user,post,expires);
+ create index if not exists draft_expiry on drafts(expires);
+ create index if not exists credit_review on reports(post,status,event);
  create table if not exists operations(user integer references users,key text,digest text not null,result text not null,primary key(user,key));
  create table if not exists journal(
  id integer primary key,user integer not null references users,reason text not null,ref text not null,

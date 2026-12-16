@@ -1,6 +1,8 @@
 **
 !server/
 !server/*.js
+!server/agent.md
+!server/agent.mjs
 !public/
 !public/**
 !src/
