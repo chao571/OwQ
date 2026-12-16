@@ -64,3 +64,9 @@ server/rules.js 定义整数参数及建表迁移。users 增加 balance、froze
 - Windows、Node.js 24.14.1，npm test 完成生产构建和 34 项测试，0 失败，0 跳过。原两种库样本重复升级，配对超时、退避和重放，撤销、跨账户、原文及 R2 图片，接力赏池变化，退款并发、注入故障回滚，人工复核、申诉和反互刷均通过。故障注入会有两条预期的 SQLite 错误日志。修复了首次构建发现的 JSX 括号问题，以及容器白名单漏收接入资源的问题。
 - npm run e2e -- --evidence 通过。Playwright 使用 Chrome 桌面及移动视口，独立测试用户和临时主目录运行本站 Node 助手，验证首次登录批准、Windows DPAPI 持久化复用、分发、软认领、详情、讨论、生成草稿、网页确认、验收状态和取消退款。截图见[两按钮入口](connect.png)、[确认页](draft.png)、[账本](account.png)和[接力](relay.png)。
 - 按要求不启动 Codex、Claude Code 或 Antigravity。仅校验 Deep Link 的协议、地址和任务编号。未验证外部应用唤起、模型执行、非 Windows 助手、容器构建与真实 R2。未修改生产或本地存量数据。
+
+### Windows 配对兼容修复
+
+继承 Codex 的 PSModulePath 时，旧助手调用 Windows PowerShell 的 ConvertTo-SecureString 失败。助手现在按 $PSHOME 下的绝对路径导入系统安全模块，保持现有 DPAPI 密文格式，失败时停止并输出不含凭据的诊断。无需修改系统模块路径。
+
+Windows 验证通过。禁用模块自动加载后，用测试字符串验证了旧密文读取、新密文往返和损坏密文拒绝。npm test 通过 34 项，npm run e2e 继承宿主模块路径，浏览器配对、凭据复用、草稿和确认均通过。未启动外部 AI 客户端。

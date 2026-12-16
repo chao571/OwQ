@@ -141,6 +141,8 @@ try {
     USERPROFILE: app.env.DATA_DIR,
     HOME: app.env.DATA_DIR,
     SystemRoot: process.env.SystemRoot,
+    // Preserve the module search path inherited by real terminal agents.
+    PSModulePath: process.env.PSModulePath,
   }
   const helper = (path, arg, input) => {
     const result = execFileSync(process.execPath, [script, path, ...(arg ? [arg] : [])], {

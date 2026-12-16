@@ -9,16 +9,37 @@ const origin = '{{origin}}'
 const root = join(homedir(), '.owq')
 const file = join(root, createHash('sha256').update(origin).digest('hex'))
 const windows = process.platform === 'win32'
+class CredentialError extends Error {}
 function protect(value, decode) {
   if (!windows) return value
-  const script = decode
+  // The calling terminal may export a PowerShell 7 module path to Windows PowerShell.
+  const setup =
+    '$ErrorActionPreference="Stop"; Import-Module ($PSHOME + "/Modules/Microsoft.PowerShell.Security/Microsoft.PowerShell.Security.psd1"); '
+  const operation = decode
     ? '$s=ConvertTo-SecureString ([Console]::In.ReadToEnd());[System.Net.NetworkCredential]::new("",$s).Password'
     : 'ConvertFrom-SecureString (ConvertTo-SecureString ([Console]::In.ReadToEnd()) -AsPlainText -Force)'
-  return execFileSync(
-    join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
-    ['-NoProfile', '-NonInteractive', '-Command', script],
-    { input: value, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true },
-  ).trim()
+  try {
+    const result = execFileSync(
+      join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-NonInteractive', '-Command', setup + operation],
+      {
+        input: value,
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'ignore'],
+        windowsHide: true,
+        timeout: 15000,
+      },
+    ).trim()
+    if (!result) throw Error()
+    return result
+  } catch {
+    // Never forward PowerShell output or treat a missing executable as a missing credential.
+    throw new CredentialError(
+      decode
+        ? 'Windows 凭据解密失败，请使用原 Windows 账户并检查系统 PowerShell 安全模块。'
+        : 'Windows 凭据加密失败，请检查系统 PowerShell 安全模块。未保存明文。',
+    )
+  }
 }
 function save(state) {
   const tmp = file + '.' + randomUUID()
@@ -110,7 +131,11 @@ async function main() {
 try {
   const result = await main()
   if (result) console.log(JSON.stringify(result))
-} catch {
-  console.error('请检查站点、网络、参数和本机私有凭据存储。请勿输出凭据文件。')
+} catch (error) {
+  console.error(
+    error instanceof CredentialError
+      ? error.message
+      : '请检查站点、网络、参数和本机私有凭据存储。请勿输出凭据文件。',
+  )
   process.exitCode = 1
 }
