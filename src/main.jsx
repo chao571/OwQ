@@ -1,3 +1,4 @@
+import { Reactions } from './reactions'
 import { Messages } from './messages'
 import { Latest, Gallery, Work, Transparency } from './community'
 import { Images, ChartNoAxesColumn } from 'lucide-react'
@@ -11,12 +12,7 @@ import {
   Globe,
   ChevronDown,
   MessageCircle,
-  ThumbsUp,
-  ThumbsDown,
   Sparkles,
-  Star,
-  Heart,
-  Sparkle,
   ArrowDownWideNarrow,
   SlidersHorizontal,
   Activity,
@@ -135,13 +131,6 @@ function Home({ input, navigate }) {
     <main className="landing" data-mode={composing ? 'compose' : 'browse'}>
       <Composer input={input} composing={composing} mode={set} />
       <div className="shelf" inert={composing}>
-        <div className="charms" aria-hidden="true">
-          {[Sparkle, Heart, Star, Star, Heart, Sparkle].map((Shape, i) => (
-            <i key={i}>
-              <Shape />
-            </i>
-          ))}
-        </div>
         <Latest composing={composing} />
         <section className="directory landing-feed" inert={composing}>
           <div className="shelf-heading">
@@ -395,6 +384,7 @@ function App({ returned }) {
           go(a.pathname.slice(1) + a.search)
         }}
         className={busy ? 'shell busy' : 'shell'}
+        data-motion={paused ? 'paused' : 'play'}
       >
         <header className="mast row">
           {scope !== 'home' && (
@@ -813,10 +803,7 @@ function Card({ p }) {
       {p.cover && <img className="cover" loading="lazy" src={'/api/preview/' + p.cover} alt="" />}
       <RequestBody p={p} />
       <footer className="wrap">
-        <ThumbsUp size={14} />
-        {p.votes.up}
-        <ThumbsDown size={14} />
-        {p.votes.down}
+        <Reactions post={p} />
         <span>
           {p.works}
           {t(' 份成果', ' works')}

@@ -9,9 +9,6 @@ import {
   Hourglass,
   FlagTriangleRight,
   BookOpen,
-  Radio,
-  Search,
-  Orbit,
   ArrowUpRight,
   BadgeCheck,
   ShieldCheck,
@@ -22,34 +19,18 @@ import { useApp, useData, Page, Status, Avatar, When, eventsText, eventPath } fr
 
 function WorkCard({ e }) {
   const { t } = useApp()
-  const type = /文档|docs/i.test(e.title)
-    ? 0
-    : /重连|socket/i.test(e.title)
-      ? 1
-      : /检索|search/i.test(e.title)
-        ? 2
-        : e.id % 4
-  const Icon = [BookOpen, Radio, Search, Orbit][type]
   return (
     <a className="work-card" href={'/work/' + e.id}>
-      <div className={'jewel tone-' + type} aria-hidden="true">
-        {e.preview || e.art ? (
-          <img src={e.preview ? '/api/preview/' + e.preview : '/' + e.art + '.svg'} alt="" />
-        ) : (
-          <>
-            <i />
-            <b>
-              <Icon size={44} strokeWidth={1.5} />
-            </b>
-            <span>✦</span>
-          </>
-        )}
+      <div className="frame-top">
+        <Avatar user={e.user} size={22} />
+        <strong>{e.user.name}</strong>
+        <ArrowUpRight className="end" size={15} />
       </div>
+      {e.preview && <img className="work-preview" src={'/api/preview/' + e.preview} alt="" />}
       <h3>{e.title}</h3>
       <p>{e.body}</p>
       <footer className="row">
-        <Avatar user={e.user} size={22} />
-        {e.user.name}
+        <When at={e.created} />
         {!!e.recognized && (
           <span className="row end">
             <BadgeCheck size={15} />
@@ -75,33 +56,24 @@ function UpdateCard({ event: e, work, copy }) {
   const [Icon, tone] = types[e.kind]
   return (
     <a
-      className="work-card update-card"
+      className={'work-card update-card tone-' + tone}
       title={e.title}
       href={eventPath(e)}
       tabIndex={copy ? -1 : undefined}
     >
-      <div className={'jewel tone-' + tone} aria-hidden="true">
-        {work?.preview ? (
-          <img src={'/api/preview/' + work.preview} alt="" />
-        ) : (
-          <>
-            <i />
-            <b>
-              <Icon />
-            </b>
-            <span>✦</span>
-          </>
-        )}
+      <div className="frame-top">
+        <Icon size={16} />
+        <span>{t(...eventsText[e.kind])}</span>
+        <ArrowUpRight className="end" size={15} />
       </div>
-      <div className="row update-meta">
-        <Avatar user={e.user} size={19} />
-        <strong>{e.user.name}</strong>
-        {t(...eventsText[e.kind])}
-      </div>
+      {work?.preview && <img className="work-preview" src={'/api/preview/' + work.preview} alt="" />}
       <h3>{work?.body?.split('\n')[0] || e.title}</h3>
       <footer className="row">
-        <When at={e.created} />
-        <ArrowUpRight className="end" size={15} />
+        <Avatar user={e.user} size={19} />
+        <strong>{e.user.name}</strong>
+        <span className="end">
+          <When at={e.created} />
+        </span>
       </footer>
     </a>
   )

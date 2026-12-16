@@ -72,6 +72,8 @@ export function creditSchema({ exec, run, one }) {
  create view if not exists vote_totals as select post,event,count(*) filter(where direction=1) up,count(*) filter(where direction=-1) down,
  count(*) filter(where direction=1 and valid) validUp,count(*) filter(where direction=-1 and valid) validDown,sum(direction*valid) net from votes group by post,event;
  `)
+  if (!one("select 1 from pragma_table_info('votes') where name='emoji'"))
+    exec('alter table votes add column emoji text')
   run("insert or replace into meta values('credit-start',?)", String(rules.starter))
   if (!one("select 1 from meta where key='credit-v1'")) {
     run(

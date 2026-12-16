@@ -628,3 +628,75 @@ test('接力草稿不跨赏池，提交后公示禁止退款，私有参与不�
   await c(q + '/draft', { body: '私密' }, 404, headers)
   assert.equal((await c('me/tasks?id=2', undefined, 200, headers)).items.length, 0)
 })
+
+test('表情互斥、撤回、旧票兼容，按评审方向结算和复核', async (t) => {
+  const {
+    users: [a, b, c, d, e],
+    db,
+  } = await fixture(t, 4716, { REVIEW_THRESHOLD: 2 }, 5)
+  reviewers(db, [3, 4])
+  const p = await create(a),
+    w = await submit(b, p)
+  const path = p + '/vote'
+  await a(path, { emoji: '❤️' }, 403)
+  await b(path, { id: w.id, emoji: '🔥' }, 403)
+  await c(path, { emoji: '🤔' }, 400)
+  await c(path, { emoji: '👍', direction: -1 }, 400)
+  await c(path, { direction: 1 })
+  assert.equal((await c(p)).votes.reaction, '👍')
+  assert.deepEqual((await c(path, { emoji: null })).votes.counts, [])
+  for (const [symbol, net] of [
+    ['❤️', 1],
+    ['👍', 1],
+    ['💯', 1],
+    ['🔥', 1],
+    ['🔥', 1],
+    ['👎', -1],
+    ['😞', -1],
+    ['😡', -1],
+    ['💔', -1],
+  ]) {
+    const { votes } = await c(path, { emoji: symbol })
+    assert.deepEqual(votes.counts, [{ symbol, count: 1 }])
+    assert.equal(votes.net, net)
+  }
+  const { votes } = await e(path, { emoji: '💔' })
+  assert.equal(votes.net, -1)
+  assert.equal(votes.counts[0].count, 2)
+  for (let i = 0; i < 2; i++) assert.equal((await c(path, { emoji: null })).votes.net, 0)
+  await a(p + '/reject', w)
+  await c(path, { id: w.id, emoji: '🔥' })
+  await d(path, { id: w.id, emoji: '💯' })
+  assert.equal((await a(p)).pools[0].state, 'settled')
+  await d(path, { id: w.id, emoji: null }, 409)
+  const q = await create(a)
+  await c(q + '/vote', { emoji: '😞' })
+  await d(q + '/vote', { emoji: '👍' })
+  assert.equal((await d(q + '/vote', { emoji: '👎' })).pending, true)
+  assert.equal(db.prepare("select count(*) n from reports where status='credit_review'").get().n, 1)
+})
+
+test('旧票表连续升级保留表情方向与快照', async (t) => {
+  const {
+    users: [a, b, c],
+    db,
+  } = await fixture(t, 4717)
+  const p = await create(a)
+  reviewers(db, [2])
+  await b(p + '/vote', { direction: 1 })
+  await c(p + '/vote', { direction: -1 })
+  const { creditSchema } = await import('../server/rules.js')
+  const adapter = {
+    exec: (sql) => db.exec(sql),
+    one: (sql, ...args) => db.prepare(sql).get(...args),
+    run: (sql, ...args) => db.prepare(sql).run(...args),
+  }
+  db.exec('begin immediate; alter table votes drop column emoji')
+  creditSchema(adapter)
+  creditSchema(adapter)
+  db.exec('commit')
+  const { votes } = await b(p)
+  assert.deepEqual([votes.reaction, votes.up, votes.down, votes.net], ['👍', 1, 1, 1])
+  assert.equal((await c(p)).votes.reaction, '👎')
+  assert.equal((await c(p + '/vote', { emoji: '❤️' })).votes.up, 2)
+})

@@ -385,12 +385,23 @@ export function pullSnapshot(value) {
 }
 
 export function votesFor(post, event, user) {
+  const symbol = "coalesce(emoji,case direction when 1 then '👍' else '👎' end)"
+  const own = one(
+    `select direction,${symbol} as symbol from votes where post=? and event=? and user=?`,
+    post,
+    event,
+    user,
+  )
   const row = one('select * from vote_totals where post=? and event=?', post, event)
   return {
     ...(row || { up: 0, down: 0, validUp: 0, validDown: 0, net: 0 }),
-    mine:
-      one('select direction from votes where post=? and event=? and user=?', post, event, user)
-        ?.direction || 0,
+    mine: own?.direction || 0,
+    reaction: own?.symbol || null,
+    counts: all(
+      `select ${symbol} as symbol,count(*) as count from votes where post=? and event=? group by symbol order by count desc,symbol`,
+      post,
+      event,
+    ),
   }
 }
 export function claimStatus(post, user) {

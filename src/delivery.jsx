@@ -1,5 +1,6 @@
+import { Reactions } from './reactions'
 import React, { useState, useEffect, useRef } from 'react'
-import { GitPullRequest, RefreshCw, Link2, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { GitPullRequest, RefreshCw, Link2 } from 'lucide-react'
 import { useApp, api, When } from './common'
 import { CopyText } from './text'
 export function Pull({ p, e, act }) {
@@ -63,32 +64,6 @@ import { useScreenshots } from './links'
 import { Report } from './community'
 import { freshKey } from './session'
 
-function Votes({ target, user, act, closed }) {
-  const { home, t, run, auth } = useApp(),
-    v = target.votes
-  return (
-    <div className="wrap ratings">
-      {[1, -1].map((d) => (
-        <button
-          key={d}
-          className="rating"
-          aria-pressed={v.mine === d}
-          disabled={closed || !!v.mine || home.me?.id === user}
-          onClick={() =>
-            auth() && run(() => act('vote', { id: target.kind ? target.id : 0, direction: d }))
-          }
-        >
-          {d === 1 ? <ThumbsUp size={14} /> : <ThumbsDown size={14} />}
-          {d === 1 ? v.up : v.down}{' '}
-          <small>
-            {t('有效 ', 'Valid ')}
-            {d === 1 ? v.validUp : v.validDown}
-          </small>
-        </button>
-      ))}
-    </div>
-  )
-}
 function draftFromLink(raw) {
   try {
     if (!raw && !location.hash.startsWith('#draft=')) return {}
@@ -465,14 +440,9 @@ export function Thread({ p, selected, derived }) {
                       {new Date(b.due).toLocaleString()}
                     </b>
                   ) : e.disputed ? (
-                    <b>{t('拒收争议，等待有效净赞', 'Disputed')}</b>
+                    <b>{t('争议处理中', 'Disputed')}</b>
                   ) : null}
-                  <Votes
-                    target={e}
-                    user={e.user.id}
-                    act={act}
-                    closed={p.paused || (b?.state === 'settled' && b.winner === e.id)}
-                  />
+                  <Reactions post={p} work={e} />
                   {owner && !p.paused && b?.state === 'open' && !e.disputed && (
                     <div className="wrap">
                       <button
@@ -631,7 +601,7 @@ export function Thread({ p, selected, derived }) {
             ))}
           {!p.pools.length && <small>历史求助，无冻结信用分</small>}
           <div className="wrap interactions">
-            <Votes target={p} user={p.owner.id} act={act} closed={p.paused || p.state === 'cancelled'} />
+            <Reactions post={p} />
             {!p.paused && !!p.bounty && (
               <div className="wrap">
                 <small>

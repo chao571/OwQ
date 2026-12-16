@@ -351,7 +351,7 @@ export function Profile({ id }) {
               {t('次采纳', 'accepted')}
             </span>
           </div>
-          <b>{d.reviewer ? t('有效评审者', 'Reviewer') : t('普通用户', 'Member')}</b>
+          <b>{d.reviewer ? t('评审者', 'Reviewer') : t('普通用户', 'Member')}</b>
           {d.balance != null && <Ledger />}
           <h3>{t('发布的求助', 'Requests')}</h3>
           {d.published.map((p) => (

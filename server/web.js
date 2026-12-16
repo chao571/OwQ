@@ -1022,12 +1022,10 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           return { ok: true }
         }
         if (a === 'vote')
-          return vote(
-            fresh,
-            u,
-            z.number().int().nonnegative().default(0).parse(b.id),
-            z.union([z.literal(1), z.literal(-1)]).parse(b.direction),
-          )
+          return vote(fresh, u, z.number().int().nonnegative().default(0).parse(b.id), {
+            direction: b.direction,
+            emoji: b.emoji,
+          })
         if (a === 'invite') {
           check(owner && fresh.private, 'Owner only', 403)
           check(fresh.state === 'open', 'Closed', 409)

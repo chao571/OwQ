@@ -109,6 +109,27 @@ try {
       .count(),
     0,
   )
+
+  const reactions = b.locator('.brief .reactions')
+  const openPicker = async () => {
+    await reactions.locator('.react-add').click()
+    await reactions.locator('.reaction-picker:popover-open').waitFor()
+  }
+  await openPicker()
+  await b.keyboard.press('Escape')
+  await reactions.locator('.reaction-picker').waitFor({ state: 'hidden' })
+  await openPicker()
+  await reactions.getByRole('button', { name: '🔥' }).click()
+  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '🔥' }).waitFor()
+  await b.reload()
+  await reactions.locator('.react-chip').filter({ hasText: '🔥' }).waitFor()
+  await openPicker()
+  await reactions.getByRole('button', { name: '💔' }).click()
+  await reactions.locator('.react-chip').filter({ hasText: '💔' }).waitFor()
+  assert.equal(await reactions.locator('.react-chip').count(), 1)
+  assert.doesNotMatch(await reactions.innerText(), /有效|无效|Valid/)
+  await reactions.locator('.react-chip').click()
+  await reactions.locator('.react-chip').waitFor({ state: 'hidden' })
   await b.getByText('软认领', { exact: true }).click()
   await b.getByText('释放认领', { exact: false }).waitFor()
   const data = {
@@ -147,6 +168,10 @@ try {
   await a.locator('.switcher button').last().click()
   await a.getByText('请核对结果', { exact: true }).waitFor()
   await a.locator('.switcher button').first().click()
+
+  await a.locator('.solution-card .react-add').click()
+  await a.locator('.solution-card .reaction-picker button').first().click()
+  await a.locator('.solution-card .react-chip').waitFor()
   await a.locator('article .primary').first().click()
   await a.getByText('已采纳', { exact: true }).waitFor()
   await a.getByText('接着完善（追加信用分）').click()

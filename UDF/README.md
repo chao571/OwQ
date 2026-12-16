@@ -90,7 +90,7 @@ Windows 验证通过。禁用模块自动加载后，用测试字符串验证了
 
 参考 [Tier RecentMarquee](https://github.com/sti348/Tier/blob/main/src/components/RecentMarquee.tsx)，首页改用 home.recent 的公开事件时间序列。跳过加入动态，同一求助的连续讨论只保留最新一条，保留不同成果。用现有 gallery 匹配成果封面。全部链接进入 /recent，展厅和验收语义保持原样。
 
-在 community.jsx 和 showcase.css 实现双份卡带、无缝左移和触屏手动滚动。至少五条才自动播放，支持暂停、悬停、键盘焦点、减少动效及全局暂停。以 CSS 格纹、缎带、蕾丝、星形吊饰加强少女个人站风格。保留原输入区，使用 npm test 与 npm run e2e -- --evidence 验收。
+在 community.jsx 和 showcase.css 实现双份卡带、无缝左移和触屏手动滚动。至少五条才自动播放，支持暂停、悬停、键盘焦点、减少动效及全局暂停。采用分色标题栏与紧凑的进展卡。保留原输入区，使用 npm test 与 npm run e2e -- --evidence 验收。
 
 ### 最新进展验证
 
@@ -99,3 +99,17 @@ npm test 通过 34 项。npm run e2e -- --evidence 通过，实测滚动位置�
 [首页](home.png) · [手机首页](mobile.png) · [全部进展](recent.png)
 
 数据范围为 home.recent 返回的最近 24 条公开记录，排除加入事件。提交与采纳在首批展厅记录中匹配到对应成果时优先显示摘要和实图。动效使用原生水平滚动，速度约 35 CSS 像素每秒。未使用生成图片。
+
+## 卡框与表情互动
+
+按最新要求撤掉网页壁纸、吊饰和无图封面。仅通过框线、标题栏、角标、标签和按钮呈现少女站风格。保留输入区和横向进展。参考 [Tier 表情组件](https://github.com/sti348/Tier/blob/main/src/components/ResourceReactions.tsx)，在求助卡和成果详情提供表情选择、跟选、切换和撤回，只展示表情和数量。
+
+复用 /posts/:id/vote 和 votes 主键。server/rules.js 幂等新增 emoji 列，旧记录按方向显示。server/reactions.js 共享正负表情列表，server/credits.js 在原事务内按服务端映射重新计算方向，保留声誉门槛、利害关系排除、复核及结算限制。兼容旧 direction 请求。通过 npm test、npm run e2e -- --evidence 验证迁移、方向、撤回、结算、复核与移动端交互。
+
+卡框使用更大的连续圆角、内侧高光与下沿厚度。按下时轻压，松开短暂回弹。动效仅改变视觉变换，不更改元素占位。尊重系统减少动效与站内暂停开关。
+
+### 本轮验证记录
+
+- npm test 完成构建，36 项通过。旧票表连续升级两次，方向、评审快照和数量不变。覆盖八种表情、同一表情重放、撤回、互斥、非法参数、禁止自评、争议结算、负向复核和结算锁定。
+- npm run e2e -- --evidence 在独立测试库通过。Chrome 完成选择、Esc 关闭、刷新保留、跨方向切换、撤回和成果回应。手动检查 320 至 1440 像素视口。逐帧采样按钮按下、松开与站内暂停状态，纵向缩放先到 0.85，再弹到约 1.11，回到悬停值 1.07。
+- [桌面表情菜单](picker.png) · [手机表情菜单](reactions.png)。菜单使用原生 Popover API，需要支持该接口的现代浏览器。用户的系统字体决定表情外观。

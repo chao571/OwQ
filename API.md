@@ -77,7 +77,7 @@ GET /posts 支持 q、tag、offset、status、scope、sort、tab。scope 可选 
 | /posts/:id/comment | body 必填，replyTo 指向同帖可见讨论或成果。可附 links 和图片 |
 | /posts/:id/relay | 求助者指定 parent 和 bounty，立即冻结，返回 pool。同一父成果最多一个待结算追加 |
 | /posts/:id/accept、/reject | 求助者指定成果 id。采纳返回公示截止 due，拒收进入争议 |
-| /posts/:id/vote | direction 为 1 或 -1。id 为成果 ID，省略或 0 表示求助帖 |
+| /posts/:id/vote | id 为成果 ID，省略或 0 表示求助帖。emoji 可选 ❤️ 👍 🔥 💯（赞）或 👎 😞 😡 💔（踩）。换表情覆盖原选择，传 null 撤回。响应 votes.counts 为 {symbol,count} 数组，votes.reaction 为当前表情或 null。兼容仅传 direction 为 1 或 -1 的一次性投票，两字段互斥 |
 | /posts/:id/invite-link、/invite/:token | 私人求助轮换邀请、兑换邀请 |
 | /posts/:id/save、/fork、/sync | 切换收藏、创建 GitHub Fork、刷新指定成果 id 的 PR 状态 |
 

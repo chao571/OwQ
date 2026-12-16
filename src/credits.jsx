@@ -97,8 +97,8 @@ export function Ledger() {
       </h3>
       <small>
         {data.reviewer
-          ? t('具备有效评审资格', 'Qualified reviewer')
-          : t('有效评审所需声誉 ', 'Reviewer requirement ') + home.rules.reputation}
+          ? t('社区评审者', 'Qualified reviewer')
+          : t('评审所需声誉 ', 'Reviewer requirement ') + home.rules.reputation}
       </small>
       <details>
         <summary>{t('信用分流水', 'Credit history')}</summary>
@@ -244,17 +244,17 @@ export function Guide() {
           新账户获得 {r.starter} 分。发布或追加至少 {r.minimum} 分，立即冻结。可用分不足时可先帮助他人。
         </p>
         <p>
-          采纳公示 {r.notice / 3600000} 小时。拒收或提交后 {r.timeout / 3600000} 小时未处理，有效净赞达到{' '}
+          采纳公示 {r.notice / 3600000} 小时。拒收或提交后 {r.timeout / 3600000} 小时未处理，评审净赞达到{' '}
           {r.threshold} 自动结算。扣除 {r.fee}% 销毁费，接力按剩余分数的 {r.parentShare}%
           分给直接父作者，四舍五入。
         </p>
         <p>
-          声誉达到 {r.reputation} 可有效评审。每次帮助结算声誉 +1，同一对账户 {r.cooldown / 86400000}{' '}
-          天内重复结算不增加。本人参与交付、求助者或与被评者近期有结算关系的票仅展示。
+          声誉达到 {r.reputation} 可参与评审。每次帮助结算声誉 +1，同一对账户 {r.cooldown / 86400000}{' '}
+          天内重复结算不增加。本人参与交付、求助者或与被评者近期有结算关系的回应不影响结算。
           {r.daily ? '评审奖励每日最多 ' + r.daily + ' 分。' : '评审奖励已关闭。'}
         </p>
         <p>
-          有效净踩达到 {r.threshold}{' '}
+          评审净踩达到 {r.threshold}{' '}
           后先折叠并人工复核。低质量不罚分，拟处罚可在账户设置中申诉。确认恶意后，垃圾求助下架、销毁剩余冻结分并扣{' '}
           {r.postPenalty} 分。垃圾交付折叠、扣 {r.workPenalty} 分并减 1 声誉，声誉最低 0。
         </p>

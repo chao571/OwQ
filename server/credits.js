@@ -1,3 +1,4 @@
+import { directionFor } from './reactions.js'
 import { one, all, run, atomic, activity, votesFor } from './store.js'
 import { check } from './common.js'
 import { rules as r } from './rules.js'
@@ -247,14 +248,18 @@ function foldWork(p, e, malicious) {
   decide(p, e.pool)
   refresh(p.id)
 }
-export function vote(p, user, event, direction) {
+export function vote(p, user, event, { direction, emoji }) {
+  const legacy = emoji === undefined
+  if (legacy) check(direction === 1 || direction === -1)
+  else {
+    check(direction === undefined, '请只提交表情')
+    direction = directionFor(emoji)
+    check(emoji === null || direction, '不支持的表情')
+  }
   const e = event ? work(p.id, event) : null
   check((e?.user ?? p.owner) !== user, '不能给自己投票', 403)
-  check(
-    !one('select 1 from votes where post=? and event=? and user=?', p.id, event, user),
-    '已经投票',
-    409,
-  )
+  const previous = one('select emoji from votes where post=? and event=? and user=?', p.id, event, user)
+  if (legacy) check(!previous, '已经投票', 409)
   check(p.state !== 'cancelled', '已取消', 409)
   // Parties with a direct stake or a recent settlement with the author only cast display votes.
   const target = e?.user ?? p.owner
@@ -270,7 +275,22 @@ export function vote(p, user, event, direction) {
     )
   )
   check(!e || !one("select 1 from pools where winner=? and state='settled'", event), '已结算', 409)
-  run('insert into votes values(?,?,?,?,?,?)', p.id, event, user, direction, valid, Date.now())
+
+  if (!legacy && ((emoji !== null && previous?.emoji === emoji) || (!previous && emoji === null)))
+    return { votes: votesFor(p.id, event, user) }
+  if (emoji === null) run('delete from votes where post=? and event=? and user=?', p.id, event, user)
+  else
+    run(
+      `insert into votes(post,event,user,direction,valid,created,emoji) values(?,?,?,?,?,?,?)
+ on conflict(post,event,user) do update set direction=excluded.direction,valid=excluded.valid,created=excluded.created,emoji=excluded.emoji`,
+      p.id,
+      event,
+      user,
+      direction,
+      valid,
+      Date.now(),
+      emoji ?? null,
+    )
   run('insert into revisions values(?,1) on conflict(post) do update set version=version+1', p.id)
   const votes = votesFor(p.id, event, user)
   if (queueReview(p.id, event, votes.net)) return { votes, hidden: true, pending: true }
