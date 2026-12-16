@@ -3,8 +3,8 @@
   --muted: #746b83;
   --line: #e5deef;
   background:
-    radial-gradient(ellipse at 13% 46%, #ffe4f17a, transparent 42%),
-    radial-gradient(ellipse at 91% 28%, #dad9ff78, transparent 44%),
+    radial-gradient(ellipse at 13% 46%, #ffdbeea8, transparent 42%),
+    radial-gradient(ellipse at 91% 28%, #e9d6ff88, transparent 44%),
     linear-gradient(#fefeff, #faf7ff) fixed;
 }
 .landing,
@@ -22,8 +22,13 @@ main.directory {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(#a89ac748 0.8px, transparent 1px) 0 0/11px 11px;
-  mask-image: linear-gradient(transparent, #000 180px);
+
+  background:
+    repeating-linear-gradient(0deg, #f7bada24 0 12px, transparent 12px 24px),
+    repeating-linear-gradient(90deg, #e9b9e625 0 12px, transparent 12px 24px),
+    linear-gradient(100deg, #ffedf7, #fff7fa 48%, #f3efff);
+
+  mask-image: linear-gradient(transparent, #000 120px);
   z-index: -1;
 }
 .shelf:before {
@@ -36,9 +41,10 @@ main.directory {
   display: flex;
   align-items: center;
   margin: 10px 0 18px;
-  gap: 16px;
+  gap: 12px;
+  position: relative;
+  color: #663d62;
 }
-.shelf-heading:before,
 .sheet > h1:before {
   content: '✦';
   font-size: 24px;
@@ -53,12 +59,6 @@ main.directory {
   content: '';
   flex: 1;
   order: 1;
-
-  height: 12px;
-  background:
-    radial-gradient(circle, #bb9ce9 1.7px, transparent 2px) center/12px 12px no-repeat,
-    linear-gradient(90deg, #c7b7df80, transparent 49%, transparent 51%, #c7b7df80) center/100% 1px
-      no-repeat;
 }
 .shelf-heading a {
   order: 2;
@@ -249,17 +249,6 @@ main.directory {
   .request-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 15px;
-  }
-  .showcase .work-grid {
-    display: flex;
-    overflow: auto;
-    scroll-snap-type: x mandatory;
-    padding: 0 0 15px;
-    margin-bottom: 12px;
-  }
-  .showcase .work-card {
-    flex: 0 0 min(84%, 320px);
-    scroll-snap-align: start;
   }
 }
 @media (max-width: 580px) {
@@ -499,4 +488,272 @@ main.directory {
   .studio .actions .bounty {
     padding-inline: 4px;
   }
+}
+
+/* A beaded ribbon separates the browsing shelves from the original composer. */
+
+.shelf-heading h2 {
+  font-size: 19px;
+  letter-spacing: 0.04em;
+}
+.shelf-heading:before {
+  content: '♡';
+  font: bold 23px Georgia;
+  color: #d94f8a;
+  text-shadow: 0 2px white;
+  margin: 0 -5px 0 3px;
+}
+.shelf-heading:after {
+  height: 9px;
+  border-block: 1px solid #f2bad4;
+  background:
+    repeating-linear-gradient(90deg, #e7a8c7 0 6px, transparent 6px 10px) center/100% 1px no-repeat,
+    #fff8fb;
+  box-shadow: 0 2px white;
+}
+
+.shelf-heading h2:after,
+.shelf-heading h2:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  pointer-events: none;
+}
+.shelf-heading h2:after {
+  width: 43px;
+  height: 22px;
+  clip-path: polygon(
+    0 20%,
+    5% 5%,
+    20% 6%,
+    43% 37%,
+    56% 37%,
+    80% 6%,
+    95% 5%,
+    100% 20%,
+    99% 76%,
+    90% 93%,
+    77% 91%,
+    57% 68%,
+    43% 68%,
+    23% 91%,
+    10% 93%,
+    1% 76%
+  );
+  background:
+    radial-gradient(ellipse 5px 6px at center, #ffdfed, #e968a1 78%, #af4477 99%, transparent),
+    linear-gradient(
+      90deg,
+      #c64682,
+      #ff98c6 9%,
+      #ffe2ea 20%,
+      #e36c9b 39%,
+      #ba356e 50%,
+      #e36c9b 61%,
+      #ffe2ea 80%,
+      #ff98c6 91%,
+      #c64682
+    );
+}
+.shelf-heading h2:before {
+  width: 33px;
+  height: 21px;
+  margin-top: 10px;
+  clip-path: polygon(44% 0, 56% 0, 100% 79%, 75% 72%, 72% 100%, 50% 32%, 28% 100%, 25% 72%, 0 79%);
+  background: linear-gradient(90deg, #f6a5c7, #cd4d86, #f6a5c7);
+}
+
+.recent-controls {
+  order: 2;
+  gap: 10px;
+}
+.recent-controls button {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1px solid #edbcd8;
+  background: linear-gradient(white, #ffe3ef);
+  color: #994067;
+  box-shadow:
+    inset 0 0 0 2px white,
+    0 2px 0 #f3cfe1;
+}
+.recent-viewport {
+  display: flex;
+  overflow-x: auto;
+  padding: 8px 0 18px;
+  margin: 0 -6px 24px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  mask-image: linear-gradient(90deg, transparent, black 2%, black 98%, transparent);
+}
+.recent-track {
+  display: flex;
+  flex: none;
+}
+.recent-track .update-card {
+  flex: none;
+  width: clamp(212px, 21vw, 253px);
+  margin: 0 8px;
+}
+.update-card {
+  border-radius: 17px;
+  border-color: #f0c6dd;
+  padding: 7px 7px 12px;
+  gap: 7px;
+  box-shadow:
+    0 4px #fff,
+    0 5px #edbfd9,
+    0 10px 16px -7px #b1769b55;
+}
+.update-card:focus-visible {
+  outline: 3px solid #96498a;
+}
+.update-card .jewel {
+  aspect-ratio: 2.18;
+  margin: 0 0 3px;
+  border-radius: 11px;
+  outline: 1px dashed #fffe;
+  outline-offset: -5px;
+  background:
+    radial-gradient(#fff9 1px, transparent 1.4px) 0 0/9px 9px,
+    radial-gradient(ellipse at 50% 100%, #fff6ed, transparent 72%),
+    linear-gradient(140deg, #fff4, #fff0 45%, #ffebff66),
+    var(--gem);
+}
+.update-card .jewel b {
+  border-radius: 38% 38% 48% 48%;
+  width: 28%;
+  position: relative;
+  transform: none;
+}
+.update-card .jewel i {
+  height: 54%;
+  width: 75%;
+  transform: rotate(-8deg);
+  box-shadow: 0 2px 2px #fff7;
+}
+.update-card .jewel i:after {
+  transform: rotate(16deg);
+}
+.update-card .jewel span {
+  left: 12%;
+  top: 21%;
+  font-size: 22px;
+}
+.update-card .jewel span:after {
+  font-size: 29px;
+  left: 67cqw;
+}
+.update-meta {
+  font-size: 12px;
+  gap: 5px;
+  color: #8c637d;
+}
+.update-meta strong {
+  color: #684d71;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 40%;
+}
+.update-card h3 {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #452e4b;
+  text-wrap: pretty;
+}
+.update-card footer {
+  padding-top: 3px;
+  color: #876886;
+}
+.update-card footer .end {
+  color: #c04884;
+}
+.request-card {
+  position: relative;
+  border-color: #ecc9de;
+  box-shadow:
+    0 4px #fffb,
+    0 5px #ebc8e0,
+    0 12px 24px -15px #9b568b66;
+}
+.request-card:before,
+.note-card:before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 32px);
+  width: 64px;
+  height: 13px;
+  transform: rotate(-4deg);
+  background: repeating-linear-gradient(45deg, #fff6 0 3px, transparent 3px 6px), #ffc0dcbb;
+}
+.request-card:nth-child(even):before {
+  background-color: #d8c6ffee;
+  transform: rotate(5deg);
+}
+.note-card {
+  position: relative;
+}
+.request-card footer {
+  border-color: #efc4dd;
+}
+.shell:not(:has([data-mode='compose'])) .primary {
+  background: linear-gradient(125deg, #ad568f, #8456b3);
+}
+@media (max-width: 600px) {
+  .shelf-heading h2:after,
+  .shelf-heading h2:before {
+    display: none;
+  }
+  .recent-viewport {
+    margin-inline: -8px;
+  }
+  .recent-track .update-card {
+    margin: 0 6px;
+  }
+}
+
+.update-card .jewel:not(:has(img)):after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 100%, transparent 2px, #fffe 2.5px 7px, transparent 7.5px) 0
+    100%/16px 10px repeat-x;
+}
+.update-card .jewel b:before,
+.update-card .jewel b:after {
+  content: '';
+  position: absolute;
+  width: 55%;
+  height: 64%;
+  top: 16%;
+  left: -40%;
+  background: linear-gradient(#fff, #fff8fb 54%, #f6e4ff);
+  clip-path: polygon(
+    0 2%,
+    78% 24%,
+    99% 42%,
+    100% 90%,
+    72% 93%,
+    41% 80%,
+    36% 72%,
+    55% 71%,
+    21% 58%,
+    14% 48%,
+    41% 49%,
+    9% 28%
+  );
+}
+.update-card .jewel b:after {
+  left: 85%;
+  transform: scaleX(-1);
+}
+.update-card .jewel svg {
+  transform: rotate(-9deg);
 }

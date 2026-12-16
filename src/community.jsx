@@ -1,5 +1,13 @@
 import React from 'react'
 import {
+  Heart,
+  MessageCircle,
+  Gift,
+  Feather,
+  Pause,
+  Play,
+  Hourglass,
+  FlagTriangleRight,
   BookOpen,
   Radio,
   Search,
@@ -10,7 +18,7 @@ import {
   Flag,
   ExternalLink,
 } from 'lucide-react'
-import { useApp, useData, Page, Status, Avatar } from './common'
+import { useApp, useData, Page, Status, Avatar, When, eventsText, eventPath } from './common'
 
 function WorkCard({ e }) {
   const { t } = useApp()
@@ -52,23 +60,154 @@ function WorkCard({ e }) {
     </a>
   )
 }
-export function Showcase() {
-  const { t } = useApp(),
-    { data } = useData('gallery')
-  if (!data?.items.length) return null
+
+const types = {
+  submit: [Feather, 0],
+  comment: [MessageCircle, 1],
+  accept: [Heart, 0],
+  post: [BookOpen, 2],
+  relay: [Gift, 3],
+  notice: [Hourglass, 1],
+  dispute: [FlagTriangleRight, 2],
+}
+function UpdateCard({ event: e, work, copy }) {
+  const { t } = useApp()
+  const [Icon, tone] = types[e.kind]
   return (
-    <section className="showcase">
-      <div className="shelf-heading">
-        <h2>{t('成果', 'Works')}</h2>
-        <a className="row end" href="/gallery">
-          {t('全部', 'All')}
-          <ArrowUpRight size={15} />
-        </a>
+    <a
+      className="work-card update-card"
+      title={e.title}
+      href={eventPath(e)}
+      tabIndex={copy ? -1 : undefined}
+    >
+      <div className={'jewel tone-' + tone} aria-hidden="true">
+        {work?.preview ? (
+          <img src={'/api/preview/' + work.preview} alt="" />
+        ) : (
+          <>
+            <i />
+            <b>
+              <Icon />
+            </b>
+            <span>✦</span>
+          </>
+        )}
       </div>
-      <div className="work-grid">
-        {data.items.slice(0, 3).map((e) => (
-          <WorkCard e={e} key={e.id} />
+      <div className="row update-meta">
+        <Avatar user={e.user} size={19} />
+        <strong>{e.user.name}</strong>
+        {t(...eventsText[e.kind])}
+      </div>
+      <h3>{work?.body?.split('\n')[0] || e.title}</h3>
+      <footer className="row">
+        <When at={e.created} />
+        <ArrowUpRight className="end" size={15} />
+      </footer>
+    </a>
+  )
+}
+function useMotionPreference() {
+  const [query] = React.useState(() => matchMedia('(prefers-reduced-motion: reduce)'))
+  const [reduced, set] = React.useState(query.matches)
+  React.useEffect(() => {
+    const update = () => set(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [query])
+  return reduced
+}
+// Use native scrolling so a swipe or keyboard navigation can take over mid-loop.
+function useMarquee(viewport, playing) {
+  React.useEffect(() => {
+    if (!playing) return
+    const el = viewport.current
+    let previous,
+      frame,
+      carry = 0
+    function advance(now) {
+      const distance = carry + Math.min(now - (previous ?? now), 60) * 0.035
+      previous = now
+      const step = Math.floor(distance)
+      carry = distance - step
+      const width = el.firstElementChild.offsetWidth
+      if (step && width) el.scrollLeft = (el.scrollLeft + step) % width
+      frame = requestAnimationFrame(advance)
+    }
+    frame = requestAnimationFrame(advance)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, viewport])
+}
+export function Latest({ all = false, composing = false }) {
+  const { t, home, paused } = useApp(),
+    { data } = useData('gallery')
+  const viewport = React.useRef(null)
+  const [stop, toggle] = React.useState(false),
+    [hover, over] = React.useState(false),
+    [focus, inside] = React.useState(false),
+    [touch, hold] = React.useState(false)
+  const reduced = useMotionPreference()
+  const seen = new Set()
+  const events = home.recent.filter((e) => {
+    if (!types[e.kind]) return false
+    if (all || e.kind !== 'comment') return true
+    if (seen.has(e.post)) return false
+    seen.add(e.post)
+    return true
+  })
+  const scrolls = !all && events.length >= 5 && !reduced && !paused
+  const playing = scrolls && !stop && !hover && !focus && !touch && !composing
+  useMarquee(viewport, playing)
+  function cards(copy = false) {
+    return (
+      <div className={all ? 'work-grid' : 'recent-track'} aria-hidden={copy || undefined}>
+        {events.map((e) => (
+          <UpdateCard
+            event={e}
+            work={e.result && data?.items.find((w) => w.id === e.result)}
+            copy={copy}
+            key={e.id}
+          />
         ))}
+      </div>
+    )
+  }
+  if (all)
+    return events.length ? cards() : <div className="empty">{t('暂无动态', 'No updates yet')}</div>
+  if (!events.length) return null
+  return (
+    <section className="showcase" aria-labelledby="recent-title">
+      <div className="shelf-heading">
+        <h2 id="recent-title">{t('最新进展', 'Latest updates')}</h2>
+        <div className="row recent-controls">
+          {scrolls && (
+            <button
+              aria-pressed={stop}
+              onClick={() => toggle(!stop)}
+              title={stop ? t('继续滚动', 'Play updates') : t('暂停滚动', 'Pause updates')}
+            >
+              {stop ? <Play size={14} /> : <Pause size={14} />}
+            </button>
+          )}
+          <a className="row" href="/recent">
+            {t('全部', 'All')}
+            <ArrowUpRight size={15} />
+          </a>
+        </div>
+      </div>
+      <div
+        className="recent-viewport"
+        ref={viewport}
+        data-playing={playing}
+        onPointerEnter={(e) => over(e.pointerType === 'mouse')}
+        onPointerLeave={() => over(false)}
+        onFocus={() => inside(true)}
+        onBlur={(e) => inside(e.currentTarget.contains(e.relatedTarget))}
+        onTouchStart={() => hold(true)}
+        onTouchEnd={() => hold(false)}
+        onTouchCancel={() => hold(false)}
+      >
+        {cards()}
+        {scrolls && cards(true)}
       </div>
     </section>
   )

@@ -206,6 +206,11 @@ export const eventsText = {
   invite: ['邀请了成员', 'invited a member'],
   hold: ['暂停了结算', 'paused settlement'],
 }
+export function eventPath(e) {
+  return e.result && !e.private
+    ? '/work/' + e.result
+    : '/post/' + e.post + (e.kind === 'comment' || e.kind === 'submit' ? '?event=' + e.id : '')
+}
 export function Stream({ rows }) {
   const { t, home } = useApp()
   return (
@@ -224,16 +229,7 @@ export function Stream({ rows }) {
                   : t(...(eventsText[e.kind] || ['更新了协作', 'updated collaboration']))}
               {e.result ? ' #' + e.result : ''}
             </div>
-            <a
-              className="subject"
-              href={
-                e.result && !e.private
-                  ? '/work/' + e.result
-                  : '/post/' +
-                    e.post +
-                    (e.kind === 'comment' || e.kind === 'submit' ? '?event=' + e.id : '')
-              }
-            >
+            <a className="subject" href={eventPath(e)}>
               {e.title}
             </a>
             <When at={e.created} />

@@ -1,5 +1,5 @@
 import { Messages } from './messages'
-import { Showcase, Gallery, Work, Transparency } from './community'
+import { Latest, Gallery, Work, Transparency } from './community'
 import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -142,7 +142,7 @@ function Home({ input, navigate }) {
             </i>
           ))}
         </div>
-        <Showcase />
+        <Latest composing={composing} />
         <section className="directory landing-feed" inert={composing}>
           <div className="shelf-heading">
             <h2>{t('求助', 'Requests')}</h2>
@@ -363,8 +363,8 @@ function App({ returned }) {
     user: <Profile id={id} />,
     login: <Login />,
     recent: (
-      <Page title={t('社区动态', 'Community activity')}>
-        <Stream rows={home.recent} />
+      <Page title={t('最新进展', 'Latest updates')}>
+        <Latest all />
       </Page>
     ),
     inbox: (
@@ -522,7 +522,7 @@ function App({ returned }) {
                 </button>
                 <button onClick={() => go('recent')}>
                   <Activity size={17} />
-                  {t('社区动态', 'Activity')}
+                  {t('最新进展', 'Activity')}
                 </button>
                 <button onClick={() => navigate('saved')}>
                   <Bookmark size={17} />

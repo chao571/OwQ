@@ -85,3 +85,17 @@ Windows 验证通过。禁用模块自动加载后，用测试字符串验证了
 - 空白成果卡可直接粘贴 API.md 中的 JSON。做法合并在同一文本框内，保留二级标题会在提交时还原 method 字段。普通正文保持原文。切换标签保留当前页输入，刷新不保证保留。
 - 本地构建后，旧进程缓存了带过期资源路径的 HTML。server/public.js 改为异步读取当前构建入口，重新构建后复查任务与成果直达链接正常。
 - [桌面首页](home.png) · [手机首页](mobile.png) · [求助详情](detail.png) · [成果卡](work.png) · [讨论](discuss.png) · [窄屏写作](compose-mobile.png)
+
+## 首页最新进展
+
+参考 [Tier RecentMarquee](https://github.com/sti348/Tier/blob/main/src/components/RecentMarquee.tsx)，首页改用 home.recent 的公开事件时间序列。跳过加入动态，同一求助的连续讨论只保留最新一条，保留不同成果。用现有 gallery 匹配成果封面。全部链接进入 /recent，展厅和验收语义保持原样。
+
+在 community.jsx 和 showcase.css 实现双份卡带、无缝左移和触屏手动滚动。至少五条才自动播放，支持暂停、悬停、键盘焦点、减少动效及全局暂停。以 CSS 格纹、缎带、蕾丝、星形吊饰加强少女个人站风格。保留原输入区，使用 npm test 与 npm run e2e -- --evidence 验收。
+
+### 最新进展验证
+
+npm test 通过 34 项。npm run e2e -- --evidence 通过，实测滚动位置变化、暂停保持、循环回绕、悬停与焦点暂停、减少动效、跳转到全部进展及单份成果。首次新增跳转测试后遗漏了返回首页的步骤，已修正测试并完整重跑。Chrome 320、390、1280 和 1440 像素视口未见页面横向溢出。
+
+[首页](home.png) · [手机首页](mobile.png) · [全部进展](recent.png)
+
+数据范围为 home.recent 返回的最近 24 条公开记录，排除加入事件。提交与采纳在首批展厅记录中匹配到对应成果时优先显示摘要和实图。动效使用原生水平滚动，速度约 35 CSS 像素每秒。未使用生成图片。
