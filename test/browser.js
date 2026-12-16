@@ -34,7 +34,7 @@ try {
     if (process.argv.includes('--evidence'))
       await p.screenshot({ path: p === a ? 'UDF/home.png' : 'UDF/mobile.png', animations: 'disabled' })
     assert.ok((await p.locator('.landing-feed').innerText()).includes('信用分'))
-    assert.match(await p.locator('.request-card .reward .winegum').first().innerText(), /^\d+$/)
+    assert.match(await p.locator('.request-card .reward b').first().innerText(), /^\d+$/)
     const inputBox = await p.locator('.composer textarea').boundingBox()
     const writeButton = await p.locator('.pencil').boundingBox()
     assert.ok(inputBox.x + inputBox.width <= writeButton.x)
@@ -53,11 +53,11 @@ try {
           sugar.top < row.top ||
           sugar.bottom > row.bottom ||
           sugar.right > row.right ||
-          sugar.left < text.right ||
+          (sugar.left < text.right && sugar.right > text.left) ||
           sugar.width > row.width / 3
         )
           return null
-        return el.querySelector('.cut')?.innerHTML
+        return el.querySelector('.cut > g')?.innerHTML
       }),
     )
     assert.ok(patterns.every(Boolean))
@@ -65,6 +65,56 @@ try {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
 
+  const appearance = a.getByRole('combobox', { name: '外观' })
+  const theme = (value) => a.locator('html[data-theme="' + value + '"]').waitFor()
+  assert.equal(await appearance.inputValue(), 'system')
+  await a.emulateMedia({ colorScheme: 'dark' })
+  await theme('dark')
+  await appearance.selectOption('light')
+  await theme('light')
+  await appearance.selectOption('dark')
+  await a.emulateMedia({ colorScheme: 'light' })
+  await a.reload()
+  await theme('dark')
+  assert.equal(await appearance.inputValue(), 'dark')
+  await a.locator('.request-card').first().waitFor()
+  assert.ok(
+    await a.evaluate(() =>
+      [...document.querySelectorAll('.sweet-edge .cut,.flavour .cut')].every((part) => {
+        const art = part.getBoundingClientRect(),
+          box = part.closest('svg').getBoundingClientRect()
+        return (
+          art.width > 0 &&
+          art.left >= box.left &&
+          art.top >= box.top &&
+          art.right <= box.right &&
+          art.bottom <= box.bottom
+        )
+      }),
+    ),
+  )
+  assert.equal(
+    await a
+      .locator('.reward b')
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundImage),
+    'none',
+  )
+  if (process.argv.includes('--evidence'))
+    await a.screenshot({ path: 'UDF/home-dark.png', animations: 'disabled' })
+  assert.ok(
+    await a
+      .locator('.flavour')
+      .evaluateAll((items) =>
+        items.every(
+          (el) =>
+            el.getBoundingClientRect().right <= el.previousElementSibling.getBoundingClientRect().left,
+        ),
+      ),
+  )
+  await appearance.selectOption('system')
+  await theme('light')
+  await a.evaluate(() => scrollTo(0, 0))
   const face = a.locator('.face-switch')
   const look = () => face.locator('svg').getAttribute('data-look')
   assert.equal(await face.locator(':scope > svg').count(), 1)
@@ -327,8 +377,9 @@ try {
   assert.doesNotMatch(await reactions.innerText(), /有效|无效|Valid/)
   await reactions.locator('.react-chip').click()
   await reactions.locator('.react-chip').waitFor({ state: 'hidden' })
-  await b.getByText('软认领', { exact: true }).click()
-  await b.getByText('释放认领', { exact: false }).waitFor()
+  assert.doesNotMatch(await b.locator('main').innerText(), /认领|需求详情|0 人在帮忙/)
+  assert.equal(await b.locator('.brief h1').count(), 1)
+  assert.equal(await b.locator('.brief h1').innerText(), '验证信用分发布流程')
   const data = {
     body: '接入验证',
     method: '对照实验',
@@ -372,9 +423,9 @@ try {
   await a.locator('.solution-card .react-chip').waitFor()
   await a.locator('article .primary').first().click()
   await a.getByText('已采纳', { exact: true }).waitFor()
-  await a.getByText('接着完善（追加信用分）').click()
-  await a.getByText('确认冻结', { exact: false }).click()
-  await a.getByText('接力追加', { exact: false }).waitFor()
+  await a.getByText('追加奖励请人完善').click()
+  await a.getByText('确认追加', { exact: false }).click()
+  await a.getByText(/追加奖励 10 信用分/).waitFor()
   if (process.argv.includes('--evidence')) {
     await a.evaluate(() => window.scrollTo(0, 0))
     await a.screenshot({ path: 'UDF/relay.png', fullPage: true, animations: 'disabled' })
@@ -399,10 +450,7 @@ try {
     localStorage.noDemo = '1'
   })
   await guest.goto(url + '?submit=1')
-  await guest
-    .getByRole('button', { name: /接着完善 #/ })
-    .first()
-    .click()
+  await guest.getByRole('button', { name: '接着完善', exact: true }).first().click()
   await guest.locator('#submit textarea[name=body]').fill('独立接力方案')
   await guest.locator('#submit .primary').click()
   await guest.getByText('没有账户？注册').click()
@@ -472,6 +520,12 @@ try {
   const path = 'posts/' + id
   helper(path + '/claim', randomUUID())
   assert.ok(helper(path).claims.mine)
+  await approve.goto(task)
+  await approve.getByText('1 人在帮忙').waitFor()
+  await approve.getByRole('button', { name: '结束参与' }).click()
+  await approve.getByText('1 人在帮忙').waitFor({ state: 'hidden' })
+  assert.ok(!helper(path).claims.mine)
+  helper(path + '/claim', randomUUID())
   helper(path + '/comment', randomUUID(), { body: '请确认需求' })
   const pending = helper(path + '/draft', randomUUID(), {
     body: '浏览器确认的原始成果',

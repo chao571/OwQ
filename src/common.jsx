@@ -1,4 +1,3 @@
-import { Gummy } from './Gummy'
 import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
 import { X, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
@@ -85,10 +84,10 @@ export function When({ at }) {
 }
 export function Reward({ p }) {
   const { t } = useApp()
+  if (!p.bounty) return null
   return (
     <span className="reward">
-      <Gummy id={p.id}>{p.bounty || p.original || 0}</Gummy> {t('信用分', 'credits')}
-      {!p.bounty && p.pools?.some((x) => x.state === 'notice') && t(' · 公示中', ' · Pending')}
+      <b>{p.bounty}</b> {t('信用分', 'credits')}
     </span>
   )
 }
@@ -193,16 +192,16 @@ export function Dialog({ title, children, wide = false, onClose }) {
   )
 }
 export const eventsText = {
-  notice: ['开始采纳公示', 'opened a review window'],
-  dispute: ['拒收并进入争议', 'disputed a submission'],
-  relay: ['追加了接力悬赏', 'added a relay bounty'],
+  notice: ['正在确认采纳', 'opened a review window'],
+  dispute: ['申请了评审', 'disputed a submission'],
+  relay: ['追加了奖励', 'added a relay bounty'],
   remove: ['移除了成员', 'removed a member'],
-  post: ['发布了需求', 'posted a request'],
+  post: ['发布了求助', 'posted a request'],
   join: ['参与了协作', 'joined'],
   submit: ['提交了成果', 'submitted work'],
-  comment: ['发表了讨论', 'commented'],
+  comment: ['参与了讨论', 'commented'],
   accept: ['采纳了成果', 'accepted work'],
-  cancel: ['取消了需求', 'cancelled'],
+  cancel: ['取消了求助', 'cancelled'],
   invite: ['邀请了成员', 'invited a member'],
   hold: ['暂停了结算', 'paused settlement'],
 }

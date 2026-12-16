@@ -393,7 +393,7 @@ function External({ url, children }) {
   )
 }
 export function Detail({ id, selected, derived }) {
-  const { t, home, refresh, notice } = useApp()
+  const { home, refresh, notice } = useApp()
   const [live, update] = useState(0)
   const { data: p, error } = useData('posts/' + encodeURIComponent(id), live)
   useEffect(() => {
@@ -423,13 +423,8 @@ export function Detail({ id, selected, derived }) {
   }, [id, !!p, home.me?.id])
   useAddress(p && !p.private ? (selected ? 'work/' + selected : 'post/' + id) : null, p?.title)
   return (
-    <Page
-      title={
-        (selected ? t('贡献成果', 'Contribution') : t('需求详情', 'Request')) + ' #' + (selected || id)
-      }
-      wide
-    >
+    <main className="content sheet">
       {p ? <Thread key={p.id} p={p} selected={selected} derived={derived} /> : <Status error={error} />}
-    </Page>
+    </main>
   )
 }

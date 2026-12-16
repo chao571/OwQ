@@ -351,10 +351,10 @@ export function Composer({ input, composing, mode }) {
             rows={1}
             readOnly={busy}
             maxLength={8000}
-            aria-label={t('需求描述', 'Your request')}
+            aria-label={t('求助内容', 'Your request')}
             placeholder={
               !composing && draft.private
-                ? t('继续编辑私有需求…', 'Resume private request…')
+                ? t('继续编辑私密求助…', 'Resume private request…')
                 : t('写下你需要的帮助…', 'What do you need?')
             }
             onFocus={enter}
@@ -418,7 +418,7 @@ export function Composer({ input, composing, mode }) {
                     <>
                       <div className="row">
                         <label>
-                          {t('悬赏信用分', 'Bounty')}{' '}
+                          {t('奖励信用分', 'Bounty')}{' '}
                           <input
                             type="number"
                             min={home.rules.minimum}
@@ -429,7 +429,7 @@ export function Composer({ input, composing, mode }) {
                         </label>
                       </div>
                       <small>
-                        {t('发布时冻结，最低 ', 'Frozen on publish. Minimum ')}
+                        {t('发布后暂扣，至少 ', 'Frozen on publish. Minimum ')}
                         {home.rules.minimum} · {t('可用 ', 'Available ')}
                         {home.me?.balance ?? home.rules.starter}
                       </small>
@@ -492,7 +492,7 @@ export function Composer({ input, composing, mode }) {
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
                   {draft.private ? t('私有', 'Private') : t('公开', 'Public')}
                 </button>
-                <button className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
+                <button className="send" title={t('发布求助', 'Post request')} onClick={() => publish()}>
                   <ArrowUp size={21} />
                 </button>
               </div>

@@ -337,4 +337,3 @@ export function Report({ act, id }) {
     </button>
   )
 }
-export { Guide as Transparency } from './credits'

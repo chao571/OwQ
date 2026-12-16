@@ -2,8 +2,8 @@ import { SweetEdge } from './Gummy'
 import { useSegments } from './motion'
 import { Reactions } from './reactions'
 import { Messages } from './messages'
-import { Latest, Gallery, Work, Transparency } from './community'
-import { Images, ChartNoAxesColumn } from 'lucide-react'
+import { Latest, Gallery, Work } from './community'
+import { Images } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -12,6 +12,9 @@ import {
   Plus,
   Bell,
   Globe,
+  Monitor,
+  Moon,
+  Sun,
   ChevronDown,
   MessageCircle,
   Sparkles,
@@ -59,8 +62,8 @@ const nav = [
   ['saved', '我的收藏', 'Saved'],
 ]
 const tabs = [
-  ['', '全部需求', 'All requests'],
-  ['active', '可认领', 'Available'],
+  ['', '全部求助', 'All requests'],
+  ['active', '可帮忙', 'Available'],
   ['answered', '已有成果', 'Answered'],
 ]
 const sorts = [
@@ -152,6 +155,34 @@ function Home({ input, navigate }) {
         </section>
       </div>
     </main>
+  )
+}
+function Appearance() {
+  const { t } = useApp()
+  const [mode, setMode] = useState(document.documentElement.dataset.appearance || 'system')
+  useEffect(() => {
+    const sync = () => setMode(document.documentElement.dataset.appearance)
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  const Icon = mode === 'system' ? Monitor : mode === 'dark' ? Moon : Sun
+  return (
+    <label className="appearance">
+      <Icon size={15} aria-hidden="true" />
+      <select
+        aria-label={t('外观', 'Appearance')}
+        value={mode}
+        onChange={(e) => {
+          const choice = e.target.value
+          setMode(choice)
+          window.dispatchEvent(new CustomEvent('owq-appearance', { detail: choice }))
+        }}
+      >
+        <option value="system">{t('跟随系统', 'System')}</option>
+        <option value="light">{t('浅色', 'Light')}</option>
+        <option value="dark">{t('深色', 'Dark')}</option>
+      </select>
+    </label>
   )
 }
 function App({ returned }) {
@@ -353,7 +384,7 @@ function App({ returned }) {
         <Gallery initial={q} />
       </Page>
     ),
-    transparency: <Transparency />,
+    transparency: <Help />,
     work: <Work id={id} Detail={Detail} />,
     post: <Detail id={id} />,
     help: <Help />,
@@ -433,7 +464,6 @@ function App({ returned }) {
           <div className="tools row end">
             {me && (
               <a className="nav-balance" href="/account" title={t('查看信用分流水', 'View ledger')}>
-                <span className="balance-gem" aria-hidden="true" />
                 <b>{me.balance}</b> {t('信用分', 'credits')}
               </a>
             )}
@@ -483,10 +513,6 @@ function App({ returned }) {
                   <SlidersHorizontal size={16} />
                   {t('账户设置', 'Account settings')}
                 </a>
-                <a href="/transparency">
-                  <ChartNoAxesColumn size={16} />
-                  {t('透明度中心', 'Transparency')}
-                </a>
                 <a href="/help">
                   <CircleHelp size={16} />
                   {t('协作指南', 'How it works')}
@@ -513,7 +539,7 @@ function App({ returned }) {
                 <h1>{t(...nav.find((n) => n[0] === scope).slice(1))}</h1>
                 <button className="primary end" onClick={() => navigate('home')}>
                   <Plus size={17} />
-                  {t('发布需求', 'Post request')}
+                  {t('发布求助', 'Post request')}
                 </button>
               </div>
               <div className="row browse">
@@ -524,7 +550,7 @@ function App({ returned }) {
                     ref={input}
                     value={q}
                     maxLength={120}
-                    placeholder={t('搜索需求、标签…', 'Search requests…')}
+                    placeholder={t('搜索求助、标签…', 'Search requests…')}
                     onChange={(e) => search(e.target.value)}
                   />
                   {!q && <kbd>/</kbd>}
@@ -567,7 +593,7 @@ function App({ returned }) {
         {Object.hasOwn(panels, view) && <React.Fragment key={route}>{panels[view]}</React.Fragment>}
         <footer className="foot">
           <a href="/help">{t('协作指南', 'How it works')}</a>
-          <a href="/transparency">{t('透明度中心', 'Transparency')}</a>
+          <Appearance />
           <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
             <Globe size={15} />
             {t('简体中文', 'English')}
@@ -754,18 +780,18 @@ function Feed({ scope, q, tag, navigate, onClear }) {
               <OwQ expression="rest" />
               {filtered ? (
                 <>
-                  {t('没找到符合条件的需求', 'No matches for this search')}
+                  {t('没找到符合条件的求助', 'No matches for this search')}
                   <button className="outline small" onClick={resetFilters}>
                     {t('清除筛选', 'Clear filters')}
                   </button>
                 </>
               ) : scope === 'explore' || scope === 'home' ? (
-                t('发布社区的第一条需求吧', 'Be the first to post a request')
+                t('发布社区的第一条求助吧', 'Be the first to post a request')
               ) : (
                 <>
                   {scope === 'mine'
                     ? t('你还没有参与协作', 'No collaborations yet')
-                    : t('你还没有收藏需求', 'No saved requests yet')}
+                    : t('你还没有收藏求助', 'No saved requests yet')}
                   <button className="outline small" onClick={() => navigate('explore')}>
                     {t('去探索', 'Explore requests')}
                   </button>
@@ -804,7 +830,7 @@ function Feed({ scope, q, tag, navigate, onClear }) {
   )
 }
 function Card({ p }) {
-  const { t, go } = useApp()
+  const { t, go, home } = useApp()
   return (
     <article
       className="request-card"
@@ -829,22 +855,25 @@ function Card({ p }) {
             #{tag}
           </a>
         ))}
-        {p.state === 'open' && (
-          <small className={p.claims.count ? 'end claimed' : 'end'}>
-            {p.claims.count ? p.claims.count + t(' 人进行中', ' working') : t('未认领', 'Unclaimed')}
+        {p.state === 'open' && p.claims.count > 0 && (
+          <small className="end">
+            {p.claims.count}
+            {t(' 人在帮忙', ' helping')}
           </small>
         )}
       </div>
       <footer className="wrap">
         <Reactions post={p} />
-        <a className="work-count" href={'/post/' + p.id}>
-          {p.works}
-          {t(' 份成果', p.works === 1 ? ' work' : ' works')}
-        </a>
-        {!p.private && !!p.bounty && (
+        {p.works > 0 && (
+          <a className="work-count" href={'/post/' + p.id}>
+            {p.works}
+            {t(' 份成果', p.works === 1 ? ' work' : ' works')}
+          </a>
+        )}
+        {p.owner.id !== home.me?.id && !p.private && !!p.bounty && (
           <a className="row end" href={'/post/' + p.id + '?ai=1'}>
             <Sparkles size={14} />
-            {t('接入我的 AI', 'Connect AI')}
+            {t('用 AI 帮忙', 'Connect AI')}
           </a>
         )}
       </footer>

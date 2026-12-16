@@ -15,7 +15,9 @@ export function Pull({ p, e, act }) {
         <a target="_blank" rel="noreferrer" href={url}>
           #{pr.number} {pr.title}
         </a>
-        <b className="end">{pr.state}</b>
+        <b className="end">
+          {t({ open: '待合并', closed: '已关闭', merged: '已合并' }[pr.state] || pr.state, pr.state)}
+        </b>
       </div>
       <div className="wrap">
         <code>
@@ -30,11 +32,15 @@ export function Pull({ p, e, act }) {
           </>
         )}
         <a className="link end" href={url + '/files'} target="_blank" rel="noreferrer">
-          Files / Diff ↗
+          {t('查看改动', 'View changes')} ↗
         </a>
       </div>
       <div className="wrap">
-        <span className={'signal ' + pr.ci} /> {pr.check?.name || 'Checks'} · {pr.ci}
+        <span className={'signal ' + pr.ci} />{' '}
+        {t(
+          { success: '检查通过', failure: '检查失败', pending: '正在检查' }[pr.ci] || '暂无检查结果',
+          pr.ci,
+        )}
         <When at={pr.at} />
         {!p.project?.demo && (
           <button className="link end" onClick={() => auth() && run(() => act('sync', { id: e.id }))}>
@@ -42,7 +48,7 @@ export function Pull({ p, e, act }) {
             {t('同步', 'Sync')}
           </button>
         )}
-        {p.project?.demo && <small>{t('演示快照', 'Demo snapshot')}</small>}
+        {p.project?.demo && <small>{t('示例数据', 'Demo snapshot')}</small>}
       </div>
       {e.versions?.length > 1 && (
         <details>
@@ -166,7 +172,7 @@ function Compose({ p, act, sub, target, select, initial, active, selected }) {
         name="body"
         placeholder={
           sub
-            ? t('写下做法和结果，或粘贴 AI 回复…', 'Describe your work or paste an AI reply…')
+            ? t('写下你的做法和结果…', 'Describe your work or paste an AI reply…')
             : t('提问、追问或回复', 'Ask or reply')
         }
         value={text}
@@ -246,10 +252,18 @@ function Compose({ p, act, sub, target, select, initial, active, selected }) {
               <option value="solution">{t('完整方案', 'Solution')}</option>
               <option value="step">{t('阶段成果', 'Step')}</option>
             </select>
-            <small>
-              {b ? b.amount + t(' 分', ' credits') : t('请选择接力成果', 'Choose a funded parent')}
-              {target ? ' · ' + t('原作者分成 ', 'Source share ') + home.rules.parentShare + '%' : ''}
-            </small>
+            {(!b || target) && (
+              <small>
+                {!b
+                  ? t('请选择要完善的成果', 'Choose work to improve')
+                  : target
+                    ? b.amount + t(' 信用分', ' credits')
+                    : null}
+                {target && b
+                  ? ' · ' + t('原作者分得 ', 'Original author receives ') + home.rules.parentShare + '%'
+                  : ''}
+              </small>
+            )}
           </>
         )}
         <button
@@ -268,7 +282,7 @@ function Relay({ e, act }) {
     key = useRef(freshKey())
   return (
     <details>
-      <summary>{t('接着完善（追加信用分）', 'Add relay credits')}</summary>
+      <summary>{t('追加奖励请人完善', 'Add relay credits')}</summary>
       <div className="wrap">
         <input
           type="number"
@@ -290,13 +304,13 @@ function Relay({ e, act }) {
             })
           }
         >
-          {t('确认冻结 ', 'Freeze ')}
+          {t('确认追加 ', 'Freeze ')}
           {amount}
         </button>
       </div>
       <small>
-        {t('可用 ', 'Available ')}
-        {home.me.balance} · {t('原作者分成 ', 'Source share ')}
+        {t('确认后将暂扣相应信用分。可用 ', 'Credits are held when confirmed. Available ')}
+        {home.me.balance} · {t('原作者分得 ', 'Source share ')}
         {home.rules.parentShare}%
       </small>
     </details>
@@ -380,7 +394,7 @@ export function Thread({ p, selected, derived }) {
           <When at={e.created} />
           {sub && !selected && !p.private && (
             <a className="link end" href={'/work/' + e.id}>
-              {t('成果', 'Work')} #{e.id} ↗
+              {t('查看成果', 'View work')} ↗
             </a>
           )}{' '}
           <MessageLink user={e.user} post={p.id} />
@@ -391,7 +405,7 @@ export function Thread({ p, selected, derived }) {
           <>
             {e.parent && (
               <a className="link" href={'/post/' + p.id + '?event=' + e.parent}>
-                {t('接力自', 'Based on')} #{e.parent}
+                {t('基于成果', 'Based on')} #{e.parent}
               </a>
             )}
             {e.replyTo && (
@@ -442,7 +456,7 @@ export function Thread({ p, selected, derived }) {
                       {new Date(b.due).toLocaleString()}
                     </b>
                   ) : e.disputed ? (
-                    <b>{t('争议处理中', 'Disputed')}</b>
+                    <b>{t('等待评审', 'Disputed')}</b>
                   ) : null}
                   <Reactions post={p} work={e} />
                   {owner && !p.paused && b?.state === 'open' && !e.disputed && (
@@ -454,13 +468,13 @@ export function Thread({ p, selected, derived }) {
                         {t('采纳', 'Accept')} · {b.amount}
                       </button>
                       <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
-                        {t('拒收并进入争议', 'Dispute')}
+                        {t('不采纳，请大家评审', 'Dispute')}
                       </button>
                     </div>
                   )}
                   {relay && (
                     <b>
-                      {t('接力追加 ', 'Relay ')}
+                      {t('追加奖励 ', 'Relay ')}
                       {relay.amount} {t('信用分', 'credits')}
                     </b>
                   )}
@@ -481,7 +495,7 @@ export function Thread({ p, selected, derived }) {
                           focusCard(false)
                         }}
                       >
-                        {t('接着完善', 'Improve')} #{e.id}
+                        {t('接着完善', 'Improve')}
                       </button>
                     )}
                 </>
@@ -506,7 +520,7 @@ export function Thread({ p, selected, derived }) {
     <div className="flow credit-thread">
       {selected ? (
         <a className="brief" href={'/post/' + p.id}>
-          <h2>{p.title} ↗</h2>
+          <h1>{p.title} ↗</h1>
         </a>
       ) : (
         <section className="brief">
@@ -518,7 +532,7 @@ export function Thread({ p, selected, derived }) {
             <Save p={p} />
             <Report act={act} />
           </div>
-          <h2>{p.title}</h2>
+          <h1>{p.title}</h1>
           <Markdown body={p.body} />
           <div className="wrap">
             <small className="wrap">
@@ -572,58 +586,67 @@ export function Thread({ p, selected, derived }) {
               {t('人工复核中，暂缓提交与结算', 'Under review. Submissions and settlement paused.')}
             </strong>
           )}
-          {p.pools
-            .filter((x) => owner || x.state !== 'open')
-            .map((x) => (
-              <small key={x.id}>
-                {x.parent ? '接着完善 #' + x.parent : '原悬赏'} · {x.amount} 分 ·{' '}
-                {{ open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state]}{' '}
-                {x.winner ? '#' + x.winner : ''}
-                {owner &&
-                  !p.paused &&
-                  x.state === 'open' &&
-                  !p.claims.count &&
-                  !works.some((e) => e.pool === x.id) && (
-                    <Confirm
-                      question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
-                      onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
-                    >
-                      {t('取消并退款', 'Cancel and refund')}
-                    </Confirm>
-                  )}{' '}
-                {x.closed && x.state === 'settled'
-                  ? ' · 帮助者 ' +
-                    (x.amount - x.fee - x.share) +
-                    ' · 溯源 ' +
-                    x.share +
-                    ' · 销毁 ' +
-                    x.fee
-                  : ''}
+          {p.pools.map((pool) => {
+            const { id, parent, amount, state, share, fee } = pool
+            const label = parent ? t('完善成果 #', 'Improve #') + parent : t('求助', 'Request')
+            if (state === 'open') {
+              if (!owner || p.paused || p.claims.count || works.some((e) => e.pool === id)) return null
+              return (
+                <div className="wrap" key={id}>
+                  {parent && <small>{label}</small>}
+                  <Confirm
+                    question={
+                      t('取消并退回 ', 'Cancel and refund ') + amount + t(' 信用分？', ' credits?')
+                    }
+                    onConfirm={() => run(() => act('cancel', { pool: id }, [], freshKey()))}
+                  >
+                    {t('取消并退款', 'Cancel and refund')}
+                  </Confirm>
+                </div>
+              )
+            }
+            if (state === 'notice')
+              return (
+                <small key={id}>
+                  {label} · {amount} {t('信用分等待发放', 'credits pending')}
+                </small>
+              )
+            if (state === 'returned')
+              return owner ? (
+                <small key={id}>
+                  {label} · {t('已退回 ', 'Refunded ')}
+                  {amount} {t('信用分', 'credits')}
+                </small>
+              ) : null
+            if (state !== 'settled') return null
+            return (
+              <small key={id}>
+                {label} · {t('已发放 ', 'Paid ')}
+                {amount - fee - share} {t('信用分', 'credits')}
+                {share > 0 && t(' · 原作者获得 ', ' · Original author received ') + share}
+                {fee > 0 && t(' · 手续费 ', ' · Fee ') + fee}
               </small>
-            ))}
-          {!p.pools.length && <small>历史求助，无冻结信用分</small>}
+            )
+          })}
+
           <div className="wrap interactions">
             <Reactions post={p} />
-            {!p.paused && !!p.bounty && (
+            {p.claims.count > 0 && !!p.bounty && (
               <div className="wrap">
                 <small>
-                  {p.claims.count} {t('人进行中', 'working')}
+                  {p.claims.count}
+                  {t(' 人在帮忙', ' helping')}
                 </small>
-                {!owner && (
-                  <button
-                    className="outline small"
-                    onClick={() => auth() && run(() => act(p.claims.mine ? 'release' : 'claim'))}
-                  >
-                    {p.claims.mine
-                      ? t('释放认领', 'Release') + ' · ' + new Date(p.claims.mine).toLocaleString()
-                      : t('软认领', 'Claim')}
+                {p.claims.mine && (
+                  <button className="link" onClick={() => run(() => act('release'))}>
+                    {t('结束参与', 'Leave task')}
                   </button>
                 )}
               </div>
             )}
-            {!p.paused && !p.private && !!p.bounty && (
+            {!owner && !p.paused && !p.private && !!p.bounty && (
               <details open={params.has('ai')}>
-                <summary>{t('接入我的 AI 帮忙', 'Connect my AI')}</summary>
+                <summary>{t('用 AI 帮忙', 'Connect my AI')}</summary>
                 <AI post={p.id} />
               </details>
             )}

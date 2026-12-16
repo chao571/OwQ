@@ -29,7 +29,7 @@ export function Pair({ code }) {
       </p>
       <p>
         {t(
-          '允许读取公开任务和本人参与状态、认领、公开发言和生成草稿。无法代你提交成果、投票或使用信用分。可在高级选项撤销。',
+          '允许查看公开求助和你的参与记录、标记正在帮忙、公开发言和起草成果。无法代你提交成果、投票或使用信用分。可在高级选项撤销。',
           'Allow public task access, participation status, claims, public comments and drafts. No final submissions, votes or spending. Revoke in Advanced.',
         )}
       </p>
@@ -50,17 +50,18 @@ export function Draft({ id }) {
   return (
     <section className="panel flow">
       <h2>
-        {t('核对交付草稿', 'Review draft')} · {d.name}
+        {t('确认成果草稿', 'Review draft')} · {d.name}
       </h2>
       <a className="link" href={'/post/' + d.post}>
         #{d.post} {d.title}
       </a>
       <b>
-        {home.me.name} · {t('赏池', 'Pool')} #{d.pool} · {d.amount} {t('信用分', 'credits')} · {c.stage}
+        {home.me.name} · {d.amount} {t('信用分', 'credits')} ·{' '}
+        {c.stage === 'step' ? t('阶段成果', 'Step') : t('完整方案', 'Solution')}
       </b>
       {c.parent && (
         <a href={'/post/' + d.post + '?event=' + c.parent}>
-          {t('接力自', 'Based on')} #{c.parent}
+          {t('基于成果', 'Based on')} #{c.parent}
         </a>
       )}
       <pre>{c.body}</pre>
@@ -143,8 +144,8 @@ export function Decisions() {
           {r.status === 'proposed' && (
             <small>
               {r.event
-                ? t('拟扣交付分及声誉', 'Work and reputation penalty')
-                : t('拟销毁剩余冻结分并扣分', 'Forfeit frozen credits and apply penalty')}{' '}
+                ? t('拟扣除信用分和声誉', 'Work and reputation penalty')
+                : t('剩余奖励将不退还，并会额外扣分', 'Forfeit frozen credits and apply penalty')}{' '}
               · {t('请在此时间前申诉 ', 'Appeal before ')}
               {new Date(r.reviewed + home.rules.appeal).toLocaleString()}
             </small>

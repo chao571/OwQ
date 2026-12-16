@@ -48,7 +48,7 @@ export function Messages({ id }) {
         {!data ? (
           <Status error={error} />
         ) : !data.items.length ? (
-          <p>{t('从需求或个人主页发起私聊。', 'Start a chat from a request or profile.')}</p>
+          <p>{t('从求助或个人主页发起私聊。', 'Start a chat from a request or profile.')}</p>
         ) : (
           data.items.map(({ user, body, unread, created }) => (
             <a
@@ -86,7 +86,7 @@ function Origin({ post }) {
   return (
     post && (
       <a className="origin" href={'/post/' + post.id}>
-        {t('来自需求', 'From request')} #{post.id} · {post.title}
+        {t('来自求助', 'From request')} #{post.id} · {post.title}
       </a>
     )
   )
