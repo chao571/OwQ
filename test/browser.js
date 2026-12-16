@@ -34,6 +34,34 @@ try {
     if (process.argv.includes('--evidence'))
       await p.screenshot({ path: p === a ? 'UDF/home.png' : 'UDF/mobile.png', animations: 'disabled' })
     assert.ok((await p.locator('.landing-feed').innerText()).includes('信用分'))
+    assert.match(await p.locator('.request-card .reward .winegum').first().innerText(), /^\d+$/)
+    const inputBox = await p.locator('.composer textarea').boundingBox()
+    const writeButton = await p.locator('.pencil').boundingBox()
+    assert.ok(inputBox.x + inputBox.width <= writeButton.x)
+    assert.equal(await p.locator('.sweet-edge[aria-hidden="true"]').count(), 2)
+    await p.locator('.request-meta .person').first().waitFor()
+    await p.locator('.request-facts a[href^="/explore?tag="]').first().waitFor()
+    const labels = p.locator('.recent-track').first().locator('.flavour')
+    const patterns = await labels.evaluateAll((all) =>
+      all.map((el) => {
+        const row = el.closest('.frame-top').getBoundingClientRect()
+        const text = el.previousElementSibling.getBoundingClientRect()
+        const sugar = el.getBoundingClientRect()
+        if (
+          el.getAttribute('aria-hidden') !== 'true' ||
+          sugar.width <= 0 ||
+          sugar.top < row.top ||
+          sugar.bottom > row.bottom ||
+          sugar.right > row.right ||
+          sugar.left < text.right ||
+          sugar.width > row.width / 3
+        )
+          return null
+        return el.querySelector('.cut')?.innerHTML
+      }),
+    )
+    assert.ok(patterns.every(Boolean))
+    assert.equal(new Set(patterns).size, 4)
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
 
@@ -41,13 +69,36 @@ try {
   const look = () => face.locator('svg').getAttribute('data-look')
   assert.equal(await face.locator(':scope > svg').count(), 1)
   assert.equal(await face.locator(':scope > span').count(), 0)
-  const ink = a.locator('.composer > [data-goop=layer]')
-  assert.equal(await ink.count(), 1)
-  assert.ok((await ink.locator('[data-goop=drips] > span').count()) > 0)
+  // Only the icon and the button shadow respond. Neither the card nor the hit box moves.
   const firstCard = a.locator('.request-card').first()
-  await firstCard.hover({ position: { x: 75, y: 5 } })
-  await firstCard.locator('[data-goop=card] path[d]').waitFor({ state: 'attached' })
+  const react = firstCard.locator('.react-add')
+  await firstCard.scrollIntoViewIfNeeded()
+  const steady = () =>
+    firstCard.evaluate((card) =>
+      [
+        card,
+        card.querySelector('h3'),
+        card.querySelector('.react-add'),
+        document.querySelector('.composer'),
+      ].map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return [x + scrollX, y + scrollY, width, height]
+      }),
+    )
+  const start = await steady()
+  await react.hover()
+  await a.mouse.down()
+  await a.waitForFunction(() => {
+    const icon = document.querySelector('.request-card .react-add svg')
+    return new DOMMatrixReadOnly(getComputedStyle(icon).transform).d < 0.9
+  })
+  assert.deepEqual(await steady(), start)
+  await a.mouse.up()
+  await firstCard.locator('.reaction-picker:popover-open').waitFor()
+  assert.deepEqual(await steady(), start)
+  await a.keyboard.press('Escape')
   await a.evaluate(() => scrollTo(0, 0))
+  await face.hover()
   const initialLook = await look()
   const center = await face.boundingBox()
   await a.mouse.move(center.x + center.width / 2, center.y + center.height / 2)
@@ -62,9 +113,15 @@ try {
   assert.notEqual(await look(), initialLook)
   await a.locator('.foot .motion').click()
   assert.equal(await face.evaluate((el) => getComputedStyle(el).animationName), 'none')
-  assert.equal(await ink.count(), 0)
+  assert.equal(
+    await react.locator('svg').evaluate((el) => getComputedStyle(el).transitionDuration),
+    '0s',
+  )
   await a.locator('.foot .motion').click()
-  assert.equal(await ink.count(), 1)
+  assert.notEqual(
+    await react.locator('svg').evaluate((el) => getComputedStyle(el).transitionDuration),
+    '0s',
+  )
   await a.evaluate(() => scrollTo(0, 0))
   const strip = a.locator('.recent-viewport')
   const position = () => strip.evaluate((el) => el.scrollLeft)
@@ -96,20 +153,34 @@ try {
   await strip.locator('a').first().focus()
   assert.equal(await strip.getAttribute('data-playing'), 'false')
   await b.goto(app.url + '/explore')
-  await b.locator('.search input').focus()
-  await b.locator('.search [data-goop-part=input]').waitFor({ state: 'attached' })
+  const search = b.locator('.search')
+  const initialSearch = await search.boundingBox()
+  await search.locator('input').focus()
+  assert.deepEqual(await search.boundingBox(), initialSearch)
+  assert.notEqual(await search.evaluate((el) => getComputedStyle(el).outlineStyle), 'none')
   await b.locator('.avatarButton').click()
   await b.locator('.menu.account a').first().hover()
-  await b.locator('.menu.account a[data-highlighted]').waitFor()
+  assert.ok(
+    await b
+      .locator('.menu.account a')
+      .first()
+      .evaluate((el) => el.matches(':hover')),
+  )
   await b.locator('.avatarButton').click()
   const choices = b.locator('.tabs button')
-  await b.locator('.tabs [data-goop=highlight]').waitFor({ state: 'attached' })
+  const thumb = () =>
+    b
+      .locator('.tabs')
+      .evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el, '::before').transform).e)
+  assert.equal(await thumb(), 0)
   const first = await choices.first().boundingBox(),
     last = await choices.last().boundingBox()
   await b.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
   await b.mouse.down()
   await b.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 8 })
   await b.locator('.tabs button[data-highlighted]').waitFor()
+  assert.ok(Math.abs((await thumb()) - (last.x - first.x)) < 1)
+  assert.deepEqual(await choices.last().boundingBox(), last)
   assert.equal(await choices.first().getAttribute('aria-pressed'), 'true')
   await b.mouse.up()
   assert.equal(await choices.last().getAttribute('aria-pressed'), 'true')
@@ -134,17 +205,33 @@ try {
   await touch.locator('.tabs button:last-of-type[aria-pressed=true]').waitFor()
   await touch.close()
   await b.goto(app.url)
+  // Change the system setting during an active scroll, after Chrome has painted the rail.
+  await b.mouse.move(2, 2)
+  await b.waitForFunction(() => document.querySelector('.recent-viewport')?.scrollLeft > 4)
   await b.emulateMedia({ reducedMotion: 'reduce' })
+  await b.waitForFunction(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   await b.locator('.recent-controls button').waitFor({ state: 'hidden' })
   assert.equal(await b.locator('.recent-track').count(), 1)
-  assert.equal(await b.locator('.shell [data-goop]').count(), 0)
+  assert.equal(
+    await b.locator('.pencil svg').evaluate((el) => getComputedStyle(el).transitionDuration),
+    '0s',
+  )
   await b.locator('.recent-controls a').click()
   await b.locator('.work-grid .update-card').first().waitFor()
   await a.locator('.recent-track a[href^="/work/"]').first().click()
   await a.locator('.solution-card').waitFor()
   assert.equal(await a.locator('.solution-card').count(), 1)
-  await a.goto(app.url + '/gallery')
+  await a.locator('.gallery-link').click()
+  await a.waitForURL(app.url + '/gallery')
   await a.locator('.work-card').first().waitFor()
+  await a.locator('.nav-balance').click()
+  await a.locator('.ledger .balances').waitFor()
+  await a.locator('.home-link').click()
+  const topic = a.locator('.request-facts a').first()
+  const targetTag = await topic.getAttribute('href')
+  await topic.click()
+  await a.waitForURL(app.url + targetTag)
+  await a.locator('main.directory > button.tag').waitFor()
   await a.goto(app.url)
   await b.goto(app.url)
   await b.setViewportSize({ width: 320, height: 720 })
@@ -186,10 +273,16 @@ try {
   await a.locator('.actions .send').click()
   await a.waitForURL(/post\/\d+$/)
   await a.locator('.credit-thread').waitFor()
+  const brief = await a.locator('.credit-thread .brief').boundingBox()
+  const activity = await a.locator('.thread-activity').boundingBox()
+  assert.ok(brief.x + brief.width <= activity.x)
   const url = a.url()
   assert.ok((await a.locator('.credit-thread').innerText()).includes('仓库示例'))
   await b.goto(url + '?ai=1')
   await b.getByText('复制通用接入指令').waitFor()
+  const briefMobile = await b.locator('.credit-thread .brief').boundingBox()
+  const activityMobile = await b.locator('.thread-activity').boundingBox()
+  assert.ok(briefMobile.y + briefMobile.height <= activityMobile.y)
   const launch = new URL(await b.locator('#connect-ai a').getAttribute('href'))
   assert.equal(launch.protocol, 'codex:')
   assert.equal(launch.host, 'new')

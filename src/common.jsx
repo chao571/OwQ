@@ -1,5 +1,6 @@
+import { Gummy } from './Gummy'
 import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
-import { X, Coins, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
+import { X, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
 export async function api(path, body, files = [], key, signal) {
@@ -86,8 +87,7 @@ export function Reward({ p }) {
   const { t } = useApp()
   return (
     <span className="reward">
-      <Coins size={16} />
-      {p.bounty || p.original || 0} {t('信用分', 'credits')}
+      <Gummy id={p.id}>{p.bounty || p.original || 0}</Gummy> {t('信用分', 'credits')}
       {!p.bounty && p.pools?.some((x) => x.state === 'notice') && t(' · 公示中', ' · Pending')}
     </span>
   )

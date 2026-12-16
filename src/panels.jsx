@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import { MessageLink } from './common'
 import { Links } from './links'
 import { Pair, Draft, Decisions } from './approval'
@@ -71,9 +70,9 @@ export function Login({ dismiss, done, action }) {
               autoComplete="new-password"
             />
           </label>
-          <Fluid type="submit" className="primary">
+          <button type="submit" className="primary">
             {t('重设密码', 'Reset password')}
-          </Fluid>
+          </button>
           <button type="button" onClick={() => reset(false)}>
             {t('返回登录', 'Back to sign in')}
           </button>
@@ -117,9 +116,9 @@ export function Login({ dismiss, done, action }) {
             placeholder={signup ? t('至少 10 个字符', 'At least 10 characters') : ''}
           />
         </label>
-        <Fluid className="primary" type="submit">
+        <button className="primary" type="submit">
           {signup ? t('注册', 'Register') : t('登录', 'Sign in')}
-        </Fluid>
+        </button>
         <button type="button" className="link" onClick={() => set(!signup)}>
           {signup
             ? t('已有账户？登录', 'Already registered? Sign in')
@@ -196,124 +195,128 @@ export function Account() {
     )
   return (
     <Page title={t('账户设置', 'Account settings')}>
-      <div className="flow settings">
-        <div className="row identity">
-          <Person user={me} size={46} />
-          <a className="link" href={'/user/' + me.id}>
-            {t('我的求助与帮助记录', 'My requests and solutions')}
-          </a>
-        </div>
-        <Decisions />
-        <Ledger />
-        <AI />
-        <Advanced />
-        {me.registered && <Recovery />}
-        {me.registered && (
-          <details>
-            <summary>{t('修改密码', 'Change password')}</summary>
-            <form
-              className="flow"
-              onSubmit={(e) => {
-                const form = e.currentTarget,
-                  f = values(e)
-                run(
-                  async () => {
-                    await api('security/password', f)
-                    form.reset()
-                  },
-                  t('密码已更新，其他设备已退出', 'Password updated. Other sessions ended.'),
-                )
-              }}
-            >
-              <label>
-                {t('原密码', 'Current password')}
-                <input type="password" name="old" autoComplete="current-password" required />
-              </label>
-              <label>
-                {t('新密码（至少 10 个字符）', 'New password (10+ characters)')}
-                <input
-                  type="password"
-                  name="next"
-                  autoComplete="new-password"
-                  required
-                  minLength={10}
-                  maxLength={128}
-                />
-              </label>
-              <Fluid className="primary" type="submit">
-                {t('保存', 'Save')}
-              </Fluid>
-            </form>
-          </details>
-        )}
-        <button
-          className="outline"
-          onClick={() =>
-            run(() => api('security/sessions', {}), t('其他设备已退出', 'Other sessions signed out'))
-          }
-        >
-          {t('退出其他设备', 'Sign out other sessions')}
-        </button>
-        {home.demo && me.name.startsWith('Mika_') && (
-          <div className="hint">
-            {t(
-              '这是临时体验账户。退出后无法找回，退出后可注册独立账号。',
-              'Temporary session. Sign out to register. You cannot return to this account.',
-            )}
+      <div className="account-layout">
+        <section className="flow settings">
+          <div className="row identity">
+            <Person user={me} size={46} />
+            <a className="link" href={'/user/' + me.id}>
+              {t('我的求助与帮助记录', 'My requests and solutions')}
+            </a>
           </div>
-        )}
-        <Preferences />
-        <hr />
-        {!me.registered && me.login && (
-          <form
-            className="row"
-            onSubmit={(e) => {
-              const data = values(e)
-              run(() => api('security/set-password', data))
-            }}
-          >
-            <input
-              type="password"
-              name="next"
-              placeholder={t('设置密码后可解绑 GitHub', 'Set a password to disconnect GitHub')}
-              required
-              minLength={10}
-            />
-            <button>{t('保存密码', 'Set password')}</button>
-          </form>
-        )}
-        <h3 className="row">
-          <Git />
-          GitHub {me.login && ' · @' + me.login}
-        </h3>
-        {githubEnabled ? (
-          <>
-            <small>
-              {t(
-                '通过 GitHub App 选择授权仓库。令牌过期后请重新关联。',
-                'Choose repositories in the GitHub App. Reconnect when access expires.',
-              )}
-            </small>
-            <div className="wrap">
-              {install && <External url={install}>{t('选择仓库', 'Select repositories')}</External>}
-              <GithubLogin>
-                {me.login ? t('重新授权', 'Reconnect') : t('关联 GitHub', 'Connect GitHub')}
-              </GithubLogin>
-              {me.login && me.registered && (
-                <button className="danger" onClick={() => run(() => api('unlink', {}))}>
-                  {t('解除关联', 'Disconnect')}
+          <Decisions />
+          <Ledger />
+          <AI />
+          <Advanced />
+          {me.registered && <Recovery />}
+          {me.registered && (
+            <details>
+              <summary>{t('修改密码', 'Change password')}</summary>
+              <form
+                className="flow"
+                onSubmit={(e) => {
+                  const form = e.currentTarget,
+                    f = values(e)
+                  run(
+                    async () => {
+                      await api('security/password', f)
+                      form.reset()
+                    },
+                    t('密码已更新，其他设备已退出', 'Password updated. Other sessions ended.'),
+                  )
+                }}
+              >
+                <label>
+                  {t('原密码', 'Current password')}
+                  <input type="password" name="old" autoComplete="current-password" required />
+                </label>
+                <label>
+                  {t('新密码（至少 10 个字符）', 'New password (10+ characters)')}
+                  <input
+                    type="password"
+                    name="next"
+                    autoComplete="new-password"
+                    required
+                    minLength={10}
+                    maxLength={128}
+                  />
+                </label>
+                <button className="primary" type="submit">
+                  {t('保存', 'Save')}
                 </button>
+              </form>
+            </details>
+          )}
+          <button
+            className="outline"
+            onClick={() =>
+              run(() => api('security/sessions', {}), t('其他设备已退出', 'Other sessions signed out'))
+            }
+          >
+            {t('退出其他设备', 'Sign out other sessions')}
+          </button>
+          {home.demo && me.name.startsWith('Mika_') && (
+            <div className="hint">
+              {t(
+                '这是临时体验账户。退出后无法找回，退出后可注册独立账号。',
+                'Temporary session. Sign out to register. You cannot return to this account.',
               )}
             </div>
-          </>
-        ) : (
-          <small>
-            {t(
-              '此环境未配置 GitHub App，可使用普通项目链接。',
-              'GitHub App is not configured. Project links are available.',
-            )}
-          </small>
-        )}
+          )}
+        </section>
+        <section className="flow settings">
+          <Preferences />
+          <hr />
+          {!me.registered && me.login && (
+            <form
+              className="row"
+              onSubmit={(e) => {
+                const data = values(e)
+                run(() => api('security/set-password', data))
+              }}
+            >
+              <input
+                type="password"
+                name="next"
+                placeholder={t('设置密码后可解绑 GitHub', 'Set a password to disconnect GitHub')}
+                required
+                minLength={10}
+              />
+              <button>{t('保存密码', 'Set password')}</button>
+            </form>
+          )}
+          <h3 className="row">
+            <Git />
+            GitHub {me.login && ' · @' + me.login}
+          </h3>
+          {githubEnabled ? (
+            <>
+              <small>
+                {t(
+                  '通过 GitHub App 选择授权仓库。令牌过期后请重新关联。',
+                  'Choose repositories in the GitHub App. Reconnect when access expires.',
+                )}
+              </small>
+              <div className="wrap">
+                {install && <External url={install}>{t('选择仓库', 'Select repositories')}</External>}
+                <GithubLogin>
+                  {me.login ? t('重新授权', 'Reconnect') : t('关联 GitHub', 'Connect GitHub')}
+                </GithubLogin>
+                {me.login && me.registered && (
+                  <button className="danger" onClick={() => run(() => api('unlink', {}))}>
+                    {t('解除关联', 'Disconnect')}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <small>
+              {t(
+                '此环境未配置 GitHub App，可使用普通项目链接。',
+                'GitHub App is not configured. Project links are available.',
+              )}
+            </small>
+          )}
+        </section>
       </div>
     </Page>
   )
@@ -358,26 +361,20 @@ export function Profile({ id }) {
           {d.balance != null && <Ledger />}
           <h3>{t('发布的求助', 'Requests')}</h3>
           {d.published.map((p) => (
-            <Fluid as="a" effect="card" className="entry" key={p.id} href={'/post/' + p.id}>
+            <a className="entry" key={p.id} href={'/post/' + p.id}>
               {p.title} · <When at={p.created} />
-            </Fluid>
+            </a>
           ))}
           <h3>{t('帮助记录', 'Contributions')}</h3>
           {d.results.map((r, i) => (
-            <Fluid
-              as="a"
-              effect="card"
-              key={i}
-              className="entry"
-              href={r.private ? '/post/' + r.id : '/work/' + r.result}
-            >
+            <a key={i} className="entry" href={r.private ? '/post/' + r.id : '/work/' + r.result}>
               <b>{r.title}</b>
               <p>{r.excerpt}</p>
               <div className="row">
                 <When at={r.created} />
                 {!!r.accepted && <span className="ok">{t('已采纳', 'Accepted')}</span>}
               </div>
-            </Fluid>
+            </a>
           ))}
         </div>
       ) : (

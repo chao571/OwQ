@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import { ResourceEditor } from './credits'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, Paperclip, Coins, Tags, Globe, LockKeyhole, PencilLine } from 'lucide-react'
@@ -337,9 +336,7 @@ export function Composer({ input, composing, mode }) {
             </div>
           </div>
         </div>
-        <Fluid
-          as="div"
-          effect="rim"
+        <div
           className={'composer' + (drag ? ' dragging' : '')}
           onClick={(e) => {
             if (e.target === e.currentTarget) focus()
@@ -358,7 +355,7 @@ export function Composer({ input, composing, mode }) {
             placeholder={
               !composing && draft.private
                 ? t('继续编辑私有需求…', 'Resume private request…')
-                : t('写下你需要的帮助…', 'Describe what you need help with…')
+                : t('写下你需要的帮助…', 'What do you need?')
             }
             onFocus={enter}
             onClick={enter}
@@ -374,14 +371,10 @@ export function Composer({ input, composing, mode }) {
               }
             }}
           />
-          <Fluid
-            inert={composing}
-            className="pencil"
-            aria-label={t('开始创作', 'Write')}
-            onClick={focus}
-          >
+          <button inert={composing} className="pencil" aria-label={t('写求助', 'Write')} onClick={focus}>
             <PencilLine size={18} />
-          </Fluid>
+            <span>{t('写求助', 'Write')}</span>
+          </button>
           <div className="drawer" inert={!composing || busy}>
             <div>
               <div className="attachments wrap">
@@ -499,13 +492,13 @@ export function Composer({ input, composing, mode }) {
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
                   {draft.private ? t('私有', 'Private') : t('公开', 'Public')}
                 </button>
-                <Fluid className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
+                <button className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
                   <ArrowUp size={21} />
-                </Fluid>
+                </button>
               </div>
             </div>
           </div>
-        </Fluid>
+        </div>
         <div className="below">
           {composing ? (
             draft.private && (

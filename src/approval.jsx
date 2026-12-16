@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import React from 'react'
 import { api, useApp, useData, Status } from './common'
 
@@ -35,9 +34,9 @@ export function Pair({ code }) {
         )}
       </p>
       <div className="wrap">
-        <Fluid className="primary" onClick={() => decide(true)}>
+        <button className="primary" onClick={() => decide(true)}>
           {t('允许配对', 'Approve pairing')}
-        </Fluid>
+        </button>
         <button onClick={() => decide(false)}>{t('拒绝', 'Deny')}</button>
       </div>
     </section>
@@ -86,7 +85,7 @@ export function Draft({ id }) {
         {new Date(d.expires).toLocaleString()}
       </small>
       <div className="wrap">
-        <Fluid
+        <button
           className="primary"
           onClick={() =>
             run(async () => {
@@ -101,7 +100,7 @@ export function Draft({ id }) {
           }
         >
           {t('确认公开提交', 'Confirm publication')}
-        </Fluid>
+        </button>
         <button
           onClick={() =>
             run(async () => {

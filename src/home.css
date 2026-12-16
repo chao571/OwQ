@@ -101,9 +101,9 @@
 }
 .hero-face {
   width: 160px;
-  color: #6b63f3;
+  color: #b13f4e;
   overflow: visible;
-  filter: drop-shadow(1px 2px 1.5px #5553802b);
+  filter: drop-shadow(1px 2px 1.5px #933a2824);
 }
 .hero-face .features {
   filter: url(#owq-relief);
@@ -333,14 +333,6 @@ html[lang='en'] .intro h1 {
 }
 .actions .send svg {
   stroke-width: 2.2;
-}
-.actions .send:hover {
-  transform: translateY(-1px);
-  background: #3632c7;
-  color: #fff;
-}
-.actions .send:active {
-  transform: scale(0.94);
 }
 .actions .bounty.active {
   background: var(--brand-soft);

@@ -85,10 +85,10 @@ export function OwQ({ look = 'frame', expression = 'rest', hero = false }) {
           </radialGradient>
           <radialGradient id="owq-white" cx=".59" cy=".66" r=".636">
             <stop offset=".33" stopColor="white" />
-            <stop offset=".52" stopColor="#fcfdff" />
-            <stop offset=".68" stopColor="#f1f3fe" />
-            <stop offset=".83" stopColor="#ccd2ed" />
-            <stop offset="1" stopColor="#a3abd5" />
+            <stop offset=".52" stopColor="#fffdfa" />
+            <stop offset=".68" stopColor="#fff2e7" />
+            <stop offset=".83" stopColor="#ffd1b6" />
+            <stop offset="1" stopColor="#e99b85" />
           </radialGradient>
           <pattern id="owq-inset" width="1" height="1" viewBox="0 0 100 100">
             <rect width="100" height="100" fill="currentColor" />
@@ -104,7 +104,7 @@ export function OwQ({ look = 'frame', expression = 'rest', hero = false }) {
             <feComposite in2="rim" operator="in" result="light" />
             <feOffset in="soft" dx="-1" dy="-1.7" result="upper" />
             <feComposite in="SourceAlpha" in2="upper" operator="out" result="edge" />
-            <feFlood floodColor="#131543" floodOpacity=".24" />
+            <feFlood floodColor="#751d15" floodOpacity=".24" />
             <feComposite in2="edge" operator="in" result="shade" />
             <feMerge>
               <feMergeNode in="SourceGraphic" />

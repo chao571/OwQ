@@ -28,8 +28,8 @@ export function usePull(disabled) {
         dy = e.clientY - d.y
       if (!d.moved && Math.hypot(dx, dy) < 5) return
       d.moved = true
-      const x = 46 * Math.tanh(dx / 86),
-        y = 28 * Math.tanh(dy / 58)
+      const x = 32 * Math.tanh(dx / 74),
+        y = 16 * Math.tanh(dy / 48)
       const stretch = Math.abs(x) / 245 - Math.abs(y) / 170
       e.currentTarget.dataset.pulling = 'true'
       e.currentTarget.style.setProperty(
@@ -120,7 +120,7 @@ export function useRailDrag(viewport, loop, animate) {
   }
 }
 
-export function selectAdjacent(e) {
+function selectAdjacent(e) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return
   const options = [...e.currentTarget.querySelectorAll('button')]
   const index = options.indexOf(e.target)
@@ -130,4 +130,60 @@ export function selectAdjacent(e) {
   const button = options[(next + options.length) % options.length]
   button.focus()
   button.click()
+}
+
+// Move only the thumb during a swipe. Keep the actual filter and draft until release.
+export function useSegments() {
+  const drag = useRef(null)
+  function finish(e) {
+    if (drag.current?.id !== e.pointerId) return
+    const host = e.currentTarget
+    if (e.type === 'lostpointercapture' && e.target !== host) return
+    drag.current = null
+    const option = host.querySelector('[data-highlighted]')
+    option?.removeAttribute('data-highlighted')
+    host.style.removeProperty('--tracking')
+    delete host.dataset.sliding
+    if (e.type === 'pointerup' && option) {
+      option.focus({ preventScroll: true })
+      if (!option.matches('[aria-pressed=true]')) option.click()
+    }
+  }
+  return {
+    onKeyDown: selectAdjacent,
+    onPointerDown(e) {
+      if (e.isPrimary && e.button === 0) drag.current = { id: e.pointerId, x: e.clientX }
+    },
+    onPointerMove(e) {
+      const g = drag.current
+      if (!g || g.id !== e.pointerId) return
+      if (!e.buttons) return finish(e)
+      const host = e.currentTarget
+      if (!g.dragging) {
+        if (Math.abs(e.clientX - g.x) < 7) return
+        host.setPointerCapture(e.pointerId)
+        g.dragging = true
+      }
+      const options = host.children
+      const first = options[0].getBoundingClientRect()
+      const pos = Math.min(options.length - 1, Math.max(0, (e.clientX - first.left) / first.width - 0.5))
+      const outside = e.clientY < first.top - 30 || e.clientY > first.bottom + 30
+      const target = outside ? null : options[Math.round(pos)]
+      const previous = host.querySelector('[data-highlighted]')
+      if (target !== previous) {
+        previous?.removeAttribute('data-highlighted')
+        target?.setAttribute('data-highlighted', '')
+      }
+      if (outside) {
+        delete host.dataset.sliding
+        host.style.removeProperty('--tracking')
+      } else {
+        host.dataset.sliding = 'true'
+        host.style.setProperty('--tracking', String(pos))
+      }
+    },
+    onPointerUp: finish,
+    onLostPointerCapture: finish,
+    onPointerCancel: finish,
+  }
 }

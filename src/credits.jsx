@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import React, { useState } from 'react'
 import { api, useApp, useData, Page, Status } from './common'
 import { CopyText } from './text'
@@ -153,13 +152,9 @@ export function AI({ post }) {
     <section className="flow compact" id="connect-ai">
       {!post && <h3>{t('接入我的 AI 帮忙', 'Connect my AI')}</h3>}
       <div className="wrap">
-        <Fluid
-          as="a"
-          className="primary small row"
-          href={'codex://new?prompt=' + encodeURIComponent(prompt)}
-        >
+        <a className="primary small row" href={'codex://new?prompt=' + encodeURIComponent(prompt)}>
           {t('在 Codex 中打开', 'Open in Codex')}
-        </Fluid>
+        </a>
         <CopyText text={prompt}>{t('复制通用接入指令', 'Copy connection instructions')}</CopyText>
       </div>
     </section>

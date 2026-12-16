@@ -1,9 +1,8 @@
-import { Fluid } from './fluid'
+import { GummyLabel } from './Gummy'
 import { useRailDrag } from './motion'
 import React from 'react'
 import {
   Heart,
-  Activity,
   MessageCircle,
   Gift,
   Feather,
@@ -23,7 +22,7 @@ import { useApp, useData, Page, Status, Avatar, When, eventsText, eventPath } fr
 function WorkCard({ e }) {
   const { t } = useApp()
   return (
-    <Fluid as="a" effect="card" className="work-card" href={'/work/' + e.id}>
+    <a className="work-card exhibit" href={'/work/' + e.id}>
       <div className="frame-top">
         <Avatar user={e.user} size={22} />
         <strong>{e.user.name}</strong>
@@ -41,7 +40,7 @@ function WorkCard({ e }) {
           </span>
         )}
       </footer>
-    </Fluid>
+    </a>
   )
 }
 
@@ -54,13 +53,11 @@ const types = {
   notice: [Hourglass, 1],
   dispute: [FlagTriangleRight, 2],
 }
-function UpdateCard({ event: e, work, copy }) {
+function UpdateCard({ event: e, work, copy, index }) {
   const { t } = useApp()
   const [Icon, tone] = types[e.kind]
   return (
-    <Fluid
-      as="a"
-      effect="card"
+    <a
       className={'work-card update-card tone-' + tone}
       title={e.title}
       href={eventPath(e)}
@@ -71,7 +68,7 @@ function UpdateCard({ event: e, work, copy }) {
           <Icon size={16} />
           {t(...eventsText[e.kind])}
         </span>
-        <ArrowUpRight className="end" size={15} />
+        <GummyLabel index={index} />
       </div>
       {work?.preview && <img className="work-preview" src={'/api/preview/' + work.preview} alt="" />}
       <h3>{work?.body?.split('\n')[0] || e.title}</h3>
@@ -82,21 +79,24 @@ function UpdateCard({ event: e, work, copy }) {
           <When at={e.created} />
         </span>
       </footer>
-    </Fluid>
+    </a>
   )
 }
-export function useMotionPreference() {
-  const [query] = React.useState(() => matchMedia('(prefers-reduced-motion: reduce)'))
-  const [reduced, set] = React.useState(query.matches)
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function useMotionPreference() {
+  const [reduced, setReduced] = React.useState(() => reducedMotion.matches)
   React.useEffect(() => {
-    const update = () => set(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [query])
-  return reduced
+    const sync = () => setReduced(reducedMotion.matches)
+    reducedMotion.addEventListener('change', sync)
+    sync()
+    return () => reducedMotion.removeEventListener('change', sync)
+  }, [])
+  return [reduced, setReduced]
 }
 // Use native scrolling so a swipe or keyboard navigation can take over mid-loop.
-function useMarquee(viewport, playing) {
+function useMarquee(viewport, playing, setReduced) {
+  // Give the first row a moment to be read. Resuming after hover or drag stays immediate.
+  const started = React.useRef(false)
   React.useEffect(() => {
     if (!playing) return
     const el = viewport.current
@@ -104,7 +104,9 @@ function useMarquee(viewport, playing) {
       frame,
       carry = 0
     function advance(now) {
-      const distance = carry + Math.min(now - (previous ?? now), 60) * 0.035
+      // Some browsers update matches before or without delivering a change event.
+      if (reducedMotion.matches) return setReduced(true)
+      const distance = carry + Math.min(now - (previous ?? now), 60) * 0.022
       previous = now
       const step = Math.floor(distance)
       carry = distance - step
@@ -112,12 +114,23 @@ function useMarquee(viewport, playing) {
       if (step && width) el.scrollLeft = (el.scrollLeft + step) % width
       frame = requestAnimationFrame(advance)
     }
-    frame = requestAnimationFrame(advance)
-    return () => cancelAnimationFrame(frame)
-  }, [playing, viewport])
+    const timer = setTimeout(
+      () => {
+        started.current = true
+        frame = requestAnimationFrame(advance)
+      },
+      started.current ? 0 : 2200,
+    )
+    return () => {
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+    }
+  }, [playing, viewport, setReduced])
 }
 export function Latest({ all = false, composing = false }) {
-  const { t, home, paused } = useApp(),
+  const [reduced, setReduced] = useMotionPreference()
+  const { t, home, paused: userPaused } = useApp(),
+    paused = reduced || userPaused,
     { data } = useData('gallery')
   const viewport = React.useRef(null)
   const [stop, toggle] = React.useState(false),
@@ -144,13 +157,14 @@ export function Latest({ all = false, composing = false }) {
   })
   const scrolls = !all && events.length >= 5 && !paused
   const playing = scrolls && !stop && !hover && !focus && !touch && !composing
-  useMarquee(viewport, playing)
+  useMarquee(viewport, playing, setReduced)
   const drag = useRailDrag(viewport, scrolls, !paused && !stop && !composing)
   function cards(copy = false) {
     return (
       <div className={all ? 'work-grid' : 'recent-track'} aria-hidden={copy || undefined}>
-        {events.map((e) => (
+        {events.map((e, index) => (
           <UpdateCard
+            index={index}
             event={e}
             work={e.result && data?.items.find((w) => w.id === e.result)}
             copy={copy}
@@ -166,10 +180,7 @@ export function Latest({ all = false, composing = false }) {
   return (
     <section className="showcase" aria-labelledby="recent-title">
       <div className="shelf-heading">
-        <h2 id="recent-title">
-          <Activity aria-hidden="true" />
-          {t('最新进展', 'Latest updates')}
-        </h2>
+        <h2 id="recent-title">{t('最新进展', 'Latest updates')}</h2>
         <div className="row recent-controls">
           {scrolls && (
             <button
@@ -180,10 +191,10 @@ export function Latest({ all = false, composing = false }) {
               {stop ? <Play size={14} /> : <Pause size={14} />}
             </button>
           )}
-          <Fluid as="a" className="row" href="/recent">
+          <a className="row" href="/recent">
             {t('全部', 'All')}
             <ArrowUpRight size={15} />
-          </Fluid>
+          </a>
         </div>
       </div>
       <div

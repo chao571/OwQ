@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import React, { useId, useRef } from 'react'
 import { SmilePlus } from 'lucide-react'
 import { positive, negative } from '../server/reactions'
@@ -70,7 +69,7 @@ export function Reactions({ post, work }) {
     <div className="reactions" onClick={(e) => e.stopPropagation()}>
       {!locked && (
         <>
-          <Fluid
+          <button
             type="button"
             ref={trigger}
             className="react-add"
@@ -80,7 +79,7 @@ export function Reactions({ post, work }) {
           >
             <SmilePlus size={16} />
             {!counts.length && t('回应', 'React')}
-          </Fluid>
+          </button>
           <div id={id} className="reaction-picker" ref={picker} popover="auto" onToggle={place}>
             {[positive, negative].map((row, i) => (
               <div key={i} role="group" aria-label={i ? t('不赞同', 'Disagree') : t('赞同', 'Agree')}>
@@ -92,7 +91,7 @@ export function Reactions({ post, work }) {
                     aria-pressed={reaction === symbol}
                     onClick={() => choose(symbol)}
                   >
-                    {symbol}
+                    <span className="symbol">{symbol}</span>
                   </button>
                 ))}
               </div>
@@ -110,7 +109,7 @@ export function Reactions({ post, work }) {
           aria-pressed={reaction === symbol}
           onClick={() => choose(symbol)}
         >
-          {symbol} <span>{count}</span>
+          <span className="symbol">{symbol}</span> <span>{count}</span>
         </button>
       ))}
     </div>

@@ -23,7 +23,7 @@ main.directory {
   order: 2;
   font-size: 13px;
   gap: 3px;
-  color: #66538a;
+  color: var(--muted);
 }
 .work-grid,
 .request-grid {
@@ -48,7 +48,7 @@ main.directory {
 .request-card p {
   font-size: 13px;
   line-height: 1.65;
-  color: #706681;
+  color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -57,7 +57,7 @@ main.directory {
 .work-card footer,
 .request-card footer {
   font-size: 12px;
-  color: #655a77;
+  color: var(--muted);
   margin-top: auto;
   padding-top: 9px;
   gap: 7px;
@@ -68,7 +68,7 @@ main.directory {
 }
 .request-card footer a,
 .work-card footer .end {
-  color: #7051b7;
+  color: var(--brand);
   gap: 4px;
 }
 .request-card .cover {
@@ -103,7 +103,7 @@ main.directory {
 .sheet:has(.credit-thread) > h1 {
   font-size: 15px;
   margin-bottom: 13px;
-  color: #685392;
+  color: var(--brand);
 }
 .credit-thread .brief,
 .credit-thread .solution-card {
@@ -136,11 +136,11 @@ main.directory {
   resize: vertical;
 }
 .note-card:focus-within {
-  border-color: #a08dd8;
+  border-color: var(--brand);
 }
 .note-tools {
   gap: 12px;
-  color: #62518b;
+  color: var(--muted);
 }
 .note-tools select {
   width: auto;
@@ -159,7 +159,7 @@ main.directory {
 }
 .reply-card {
   padding: 10px 8px 15px;
-  border-bottom: 1px dashed #d8cbea;
+  border-bottom: 1px dashed var(--line);
 }
 .credit-thread .reply-card {
   gap: 5px;
@@ -181,7 +181,7 @@ main.directory {
 
 .interactions {
   gap: 14px;
-  border-top: 1px dashed #e7ddf2;
+  border-top: 1px dashed var(--line);
   padding-top: 10px;
 }
 .interactions .reactions {
@@ -192,7 +192,7 @@ main.directory {
   border: 0;
 }
 .interactions details {
-  color: #62518b;
+  color: var(--muted);
 }
 .interactions details[open] {
   width: 100%;
@@ -252,7 +252,7 @@ main.directory {
   font-size: 15px;
   gap: 5px;
 }
-.react-chip span {
+.react-chip > span:last-child {
   font-size: 12px;
 }
 .react-chip:disabled {
@@ -280,7 +280,7 @@ main.directory {
   align-items: center;
   gap: 3px;
 }
-.reaction-picker span {
+.reaction-picker > div > span {
   color: var(--ink-frame);
   font-size: 12px;
   min-width: 52px;

@@ -1,4 +1,3 @@
-import { Fluid } from './fluid'
 import React, { useEffect, useState, useRef } from 'react'
 import { ArrowLeft, ArrowUp, MessageCircle } from 'lucide-react'
 import { useApp, useData, api, Avatar, Person, Confirm, Status, When } from './common'
@@ -35,9 +34,9 @@ export function Messages({ id }) {
               'Open a request and choose Message to start a chat.',
             )}
           </p>
-          <Fluid as="a" className="primary" href="/explore">
+          <a className="primary" href="/explore">
             {t('去探索', 'Explore')}
-          </Fluid>
+          </a>
         </div>
       </section>
     )
@@ -283,7 +282,7 @@ function Chat({ peer }) {
       {blocked || unavailable ? (
         <p className="empty">{t('当前无法发送消息', 'Messaging unavailable')}</p>
       ) : (
-        <Fluid as="form" effect="field" className="dm-compose fields" {...f.handlers} onSubmit={send}>
+        <form className="dm-compose fields" {...f.handlers} onSubmit={send}>
           {context && data.context && (
             <div className="row">
               <Origin post={data.context} />
@@ -310,16 +309,16 @@ function Chat({ peer }) {
             <LinkEditor ref={linkEditor} value={links} onChange={attach} />
             <span className="row push">
               <small className="shortcut">Ctrl / ⌘ + Enter</small>
-              <Fluid
+              <button
                 className="primary"
                 disabled={busy || (!body.trim() && !links.some(Boolean) && !f.files.length)}
                 aria-label={t('发送', 'Send')}
               >
                 <ArrowUp size={17} />
-              </Fluid>
+              </button>
             </span>
           </div>
-        </Fluid>
+        </form>
       )}
     </section>
   )
