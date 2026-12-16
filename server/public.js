@@ -1,7 +1,7 @@
 import { pullSnapshot, summaries } from './store.js'
 import { z } from 'zod'
 import { search, sourcesFor } from './discovery.js'
-import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 import { one, all, person, visible } from './store.js'
 import { env, check, hash } from './common.js'
@@ -77,7 +77,7 @@ const hasPublicActivity = (id) =>
 const catalog = `select 'post/'||id url from posts where hidden=0 and private=0 union all select 'work/'||e.id from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id from (${publicUsers})`
 const cache = 'public,max-age=0,must-revalidate'
 const cards = new Map()
-let template, assets
+let assets
 const offsetSchema = z.coerce.number().int().nonnegative().default(0)
 export function publicPages(app) {
   app.get('/api/gallery', (req, res) => {
@@ -293,7 +293,7 @@ export function publicPages(app) {
  <meta name="twitter:image" content="${esc(url)}.png"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}">
  <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(url)}.png"><meta name="twitter:card" content="summary_large_image">
  <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`
-    const html = (template ??= readFileSync('dist/index.html', 'utf8'))
+    const html = (await readFile('dist/index.html', 'utf8'))
       .replace('lang="zh-CN"', 'lang="' + lang + '"')
       .replace(/<title>.*?<\/title>/, () => meta)
       .replace(

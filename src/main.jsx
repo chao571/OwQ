@@ -1,5 +1,5 @@
 import { Messages } from './messages'
-import { Gallery, Work, Transparency } from './community'
+import { Showcase, Gallery, Work, Transparency } from './community'
 import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -11,6 +11,12 @@ import {
   Globe,
   ChevronDown,
   MessageCircle,
+  ThumbsUp,
+  ThumbsDown,
+  Sparkles,
+  Star,
+  Heart,
+  Sparkle,
   ArrowDownWideNarrow,
   SlidersHorizontal,
   Activity,
@@ -31,13 +37,9 @@ import {
   useApp,
   Status,
   Avatar,
-  Person,
-  When,
   Reward,
   State,
-  Save,
   Page,
-  Git,
   Stream,
 } from './common'
 import { Detail, Account, Profile, Login, Help } from './panels'
@@ -49,6 +51,7 @@ import './home.css'
 import { returnedAction } from './session'
 import { Pause, Play, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './stage.css'
+import './showcase.css'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -131,12 +134,20 @@ function Home({ input, navigate }) {
   return (
     <main className="landing" data-mode={composing ? 'compose' : 'browse'}>
       <Composer input={input} composing={composing} mode={set} />
-      <div className="shelf">
+      <div className="shelf" inert={composing}>
+        <div className="charms" aria-hidden="true">
+          {[Sparkle, Heart, Star, Star, Heart, Sparkle].map((Shape, i) => (
+            <i key={i}>
+              <Shape />
+            </i>
+          ))}
+        </div>
+        <Showcase />
         <section className="directory landing-feed" inert={composing}>
-          <div className="row">
-            <h2>{t('求助与解答', 'Requests and answers')}</h2>
+          <div className="shelf-heading">
+            <h2>{t('求助', 'Requests')}</h2>
             <a className="end row" href="/explore">
-              {t('探索更多', 'Explore')} <ArrowUpRight size={15} />
+              {t('全部', 'All')} <ArrowUpRight size={15} />
             </a>
           </div>
           <Feed scope="home" q="" tag="" navigate={navigate} onClear={() => {}} />
@@ -719,9 +730,11 @@ function Feed({ scope, q, tag, navigate, onClear }) {
         <Status error={error} />
       ) : (
         <>
-          {data.items.map((p) => (
-            <Card key={p.id} p={p} />
-          ))}
+          <div className="request-grid">
+            {data.items.map((p) => (
+              <Card key={p.id} p={p} />
+            ))}
+          </div>
           {!data.items.length && (
             <div className="empty">
               <OwQ expression="rest" />
@@ -777,91 +790,44 @@ function Feed({ scope, q, tag, navigate, onClear }) {
   )
 }
 function Card({ p }) {
-  const { t, go, tagClick } = useApp()
+  const { t, go } = useApp()
   return (
     <article
-      className="panel card"
+      className="request-card"
       onClick={(e) => {
         if (!e.target.closest('a,button') && !window.getSelection().toString()) go('post/' + p.id)
       }}
     >
-      <div className="row meta">
-        <Person user={p.owner} />
-        <span>·</span>
-        <When at={p.created} />
+      <div className="wrap">
+        <Reward p={p} />
         <State p={p} />
-        {p.recognized > 0 && (
-          <span className="ok">
-            {p.recognized}
-            {t(' 份采纳', ' accepted')}
-          </span>
+        {p.state === 'open' && (
+          <small className="end">
+            {p.claims.count ? p.claims.count + t(' 人进行中', ' working') : t('未认领', 'Unclaimed')}
+          </small>
         )}
-        <div className="row end">
-          <Reward p={p} />
-          <Save p={p} />
-        </div>
       </div>
-      <h2>
+      <h3>
         <a href={'/post/' + p.id}>{p.title}</a>
-      </h2>
+      </h3>
       {p.cover && <img className="cover" loading="lazy" src={'/api/preview/' + p.cover} alt="" />}
       <RequestBody p={p} />
-      {p.answer && (
-        <p>
-          <a className="link" href={'/post/' + p.id + '?event=' + p.answer.id}>
-            {t('解答', 'Answer')} · {p.answer.excerpt}
-          </a>
-        </p>
-      )}
-      <div className="wrap">
+      <footer className="wrap">
+        <ThumbsUp size={14} />
+        {p.votes.up}
+        <ThumbsDown size={14} />
+        {p.votes.down}
         <span>
-          {p.claims.count ? p.claims.count + t(' 人进行中', ' working') : t('未认领', 'Unclaimed')}
+          {p.works}
+          {t(' 份成果', ' works')}
         </span>
-        <span>
-          👍 {p.votes.up} · 👎 {p.votes.down} · {t('有效', 'Valid')} {p.votes.validUp}/
-          {p.votes.validDown}
-        </span>
-        <a className="link" href={'/post/' + p.id}>
-          {t('查看成果', 'Solutions')} ({p.works})
-        </a>
         {!p.private && !!p.bounty && (
-          <a className="link" href={'/post/' + p.id + '?ai=1'}>
-            {t('接入我的 AI 帮忙', 'Connect my AI')}
+          <a className="row end" href={'/post/' + p.id + '?ai=1'}>
+            <Sparkles size={14} />
+            {t('接入我的 AI', 'Connect AI')}
           </a>
         )}
-      </div>
-      {p.repo && (
-        <small className="repo row">
-          <Git size={14} />
-          {p.repo} · {p.prs} PR
-        </small>
-      )}
-      <div className="row base">
-        <div className="wrap tags">
-          {p.tags.map((tag) => (
-            <button key={tag} className="tag" onClick={() => tagClick(tag)}>
-              {tag}
-            </button>
-          ))}
-        </div>
-        <div className="participants end row">
-          {!!p.people.length && (
-            <div className="stack">
-              {p.people.slice(0, 3).map((u) => (
-                <Avatar key={u.id} user={u} size={23} />
-              ))}
-            </div>
-          )}
-          <span>
-            {p.people.length}
-            {t(' 人参与', ' joined')}
-          </span>
-          <span className="comments">
-            <MessageCircle size={16} />
-            {p.comments}
-          </span>
-        </div>
-      </div>
+      </footer>
     </article>
   )
 }

@@ -70,3 +70,18 @@ server/rules.js 定义整数参数及建表迁移。users 增加 balance、froze
 继承 Codex 的 PSModulePath 时，旧助手调用 Windows PowerShell 的 ConvertTo-SecureString 失败。助手现在按 $PSHOME 下的绝对路径导入系统安全模块，保持现有 DPAPI 密文格式，失败时停止并输出不含凭据的诊断。无需修改系统模块路径。
 
 Windows 验证通过。禁用模块自动加载后，用测试字符串验证了旧密文读取、新密文往返和损坏密文拒绝。npm test 通过 34 项，npm run e2e 继承宿主模块路径，浏览器配对、凭据复用、草稿和确认均通过。未启动外部 AI 客户端。
+
+## 成果卡与协作视图
+
+保留原站导航、OwQ 表情与输入框结构。参考 [Tier](https://github.com/sti348/Tier) 的分区与封面浏览，从现有 gallery 接口取成果，独立展示成果与求助。真实预览优先，无图时用 CSS、字体与图标排版。用渐变、星轨、细线与星形吊饰增强装饰，不使用生成图片。
+
+在 src/main.jsx、community.jsx、delivery.jsx 中接入卡片与单输入卡。成果与讨论通过标签切换，共用紧凑的编辑布局，保留独立草稿和直达链接。复用现有接口和权限。运行 npm test 与 npm run e2e -- --evidence，验收窄屏布局、详情跳转和接力操作。
+
+- 参考。浏览 [Neocities kawaii](https://neocities.org/browse?tag=kawaii)、[Webcore](https://neocities.org/browse?tag=webcore)、[Sakura Dreams](https://sakuradreams.neocities.org/) 与 [Pinku Kingdom](https://pinkukingdom.neocities.org/) 的站点导航、更新栏与小站按钮。[FOOL LOVERS](https://foollovers.com/) 和 [do](https://do.gt-gt.org/) 提供日系装饰和同人站结构参考。
+
+### 验证记录
+
+- npm test 构建成功，34 项全部通过。npm run e2e -- --evidence 在独立演示库通过桌面及手机 Chrome 验证，覆盖首页卡片、单份成果、讨论切换、草稿保留、结构化粘贴、提交、采纳、接力、配对与退款。未启动外部 AI 客户端。
+- 空白成果卡可直接粘贴 API.md 中的 JSON。做法合并在同一文本框内，保留二级标题会在提交时还原 method 字段。普通正文保持原文。切换标签保留当前页输入，刷新不保证保留。
+- 本地构建后，旧进程缓存了带过期资源路径的 HTML。server/public.js 改为异步读取当前构建入口，重新构建后复查任务与成果直达链接正常。
+- [桌面首页](home.png) · [手机首页](mobile.png) · [求助详情](detail.png) · [成果卡](work.png) · [讨论](discuss.png) · [窄屏写作](compose-mobile.png)

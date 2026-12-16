@@ -1,6 +1,78 @@
 import React from 'react'
-import { ShieldCheck, Flag, ExternalLink } from 'lucide-react'
-import { useApp, useData, Page, Status, Person, When } from './common'
+import {
+  BookOpen,
+  Radio,
+  Search,
+  Orbit,
+  ArrowUpRight,
+  BadgeCheck,
+  ShieldCheck,
+  Flag,
+  ExternalLink,
+} from 'lucide-react'
+import { useApp, useData, Page, Status, Avatar } from './common'
+
+function WorkCard({ e }) {
+  const { t } = useApp()
+  const type = /文档|docs/i.test(e.title)
+    ? 0
+    : /重连|socket/i.test(e.title)
+      ? 1
+      : /检索|search/i.test(e.title)
+        ? 2
+        : e.id % 4
+  const Icon = [BookOpen, Radio, Search, Orbit][type]
+  return (
+    <a className="work-card" href={'/work/' + e.id}>
+      <div className={'jewel tone-' + type} aria-hidden="true">
+        {e.preview || e.art ? (
+          <img src={e.preview ? '/api/preview/' + e.preview : '/' + e.art + '.svg'} alt="" />
+        ) : (
+          <>
+            <i />
+            <b>
+              <Icon size={44} strokeWidth={1.5} />
+            </b>
+            <span>✦</span>
+          </>
+        )}
+      </div>
+      <h3>{e.title}</h3>
+      <p>{e.body}</p>
+      <footer className="row">
+        <Avatar user={e.user} size={22} />
+        {e.user.name}
+        {!!e.recognized && (
+          <span className="row end">
+            <BadgeCheck size={15} />
+            {t('已采纳', 'Accepted')}
+          </span>
+        )}
+      </footer>
+    </a>
+  )
+}
+export function Showcase() {
+  const { t } = useApp(),
+    { data } = useData('gallery')
+  if (!data?.items.length) return null
+  return (
+    <section className="showcase">
+      <div className="shelf-heading">
+        <h2>{t('成果', 'Works')}</h2>
+        <a className="row end" href="/gallery">
+          {t('全部', 'All')}
+          <ArrowUpRight size={15} />
+        </a>
+      </div>
+      <div className="work-grid">
+        {data.items.slice(0, 3).map((e) => (
+          <WorkCard e={e} key={e.id} />
+        ))}
+      </div>
+    </section>
+  )
+}
 export function Gallery({ initial = '' }) {
   const { t } = useApp()
   const [tag, setTag] = React.useState(() => new URLSearchParams(location.search).get('tag') || '')
@@ -40,24 +112,9 @@ export function Gallery({ initial = '' }) {
         <Status error={error} />
       ) : (
         <>
-          <div className="portfolio">
+          <div className="work-grid">
             {data.items.map((e) => (
-              <a className="piece" key={e.id} href={'/work/' + e.id}>
-                {e.preview ? (
-                  <img src={'/api/preview/' + e.preview} alt="" />
-                ) : e.art ? (
-                  <img src={'/' + e.art + '.svg'} alt="" />
-                ) : (
-                  <div className={'initial c' + (e.user.id % 5)}>{e.user.name[0]}</div>
-                )}
-                <div>
-                  <strong>{e.body.split('\n')[0]}</strong>
-                  <p>{e.title}</p>
-                  <small>
-                    {e.user.name} {e.recognized ? ' · ' + t('已采纳', 'Accepted') : ''}
-                  </small>
-                </div>
-              </a>
+              <WorkCard key={e.id} e={e} />
             ))}
           </div>
           {!data.items.length && (
@@ -128,4 +185,4 @@ export function Report({ act, id }) {
     </button>
   )
 }
-export {Guide as Transparency} from './credits'
+export { Guide as Transparency } from './credits'
