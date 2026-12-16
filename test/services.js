@@ -40,15 +40,6 @@ globalThis.fetch = async (input, opts) => {
       status: objects.has(url.pathname) ? 200 : 404,
     })
   }
-  if (url.origin === 'https://model.example.org' && url.pathname === '/v1/chat/completions') {
-    const [instruction, user] = JSON.parse(opts.body).messages
-    user.content = JSON.parse(user.content).body
-    record({ model: user.content })
-    const content = instruction.content.startsWith('Return')
-      ? '计时,计时,工具,设计,多余'
-      : 'response ' + user.content
-    return Response.json({ choices: [{ message: { content } }] })
-  }
   if (url.href === 'https://github.com/login/oauth/access_token')
     return Response.json({ access_token: opts.body.get('code') === 'second' ? 'other-key' : 'test-key' })
   if (

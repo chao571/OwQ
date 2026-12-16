@@ -2,6 +2,7 @@ import { lookup } from 'node:dns/promises'
 import https from 'node:https'
 import ipaddr from 'ipaddr.js'
 import { z } from 'zod'
+import { describe } from './resources.js'
 import { check, env } from './common.js'
 import { activeSession, all, one, run, visible } from './store.js'
 
@@ -53,7 +54,7 @@ export function stream(req, res) {
     req.post = visible(z.coerce.number().int().positive().parse(req.query.post), req.uid)
     check(req.post, 'Not found', 404)
   }
-  const { id, orderId, payMode } = req.post || {}
+  const { id } = req.post || {}
   check(id || req.uid, 'Sign in', 401)
   const session = req.uid && one('select expires from sessions where id=? and user=?', req.sid, req.uid)
   check(!req.uid || session?.expires > Date.now(), 'Session expired', 401)
@@ -65,7 +66,7 @@ export function stream(req, res) {
   )
   const client = {
     id,
-    orderId: payMode === env.PAY_MODE ? orderId : null,
+
     legacy: req.path === '/api/stream',
     address,
     res,
@@ -106,8 +107,7 @@ function notices() {
   }
   cursor = last
 }
-let ticks = 0,
-  checking = false
+let ticks = 0
 setInterval(() => {
   if (!live.size) return
   try {
@@ -130,47 +130,10 @@ setInterval(() => {
       } else if (ticks % 30 === 0) send(c, 'heartbeat')
       else if (ticks % 4 === 0 && !allowed(c)) disconnect(c, true)
     }
-    if (ticks % 6 === 1 && !checking)
-      pollLedger()
-        .catch(() => {})
-        .finally(() => {
-          checking = false
-        })
   } catch {
     console.warn('Stream update deferred')
   }
 }, 500).unref()
-// Independent callbacks and operator reviews need no changes to the isolated payment process.
-async function pollLedger() {
-  checking = true
-  const clients = [...live.keys()].filter((c) => c.orderId)
-  const ids = [...new Set(clients.map((c) => c.orderId))]
-  for (let i = 0; i < ids.length; i += 500) {
-    const batch = ids.slice(i, i + 500)
-    const response = await fetch((env.PAY_URL || 'http://127.0.0.1:3901') + '/internal/statuses', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-OwQ-Mode': env.PAY_MODE,
-        Authorization: 'Bearer ' + env.PAY_SECRET,
-      },
-      body: JSON.stringify({ ids: batch }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(3000),
-    })
-    if (!response.ok) return
-    const states = new Map((await response.json()).map((o) => [o.id, JSON.stringify(o)]))
-    for (const c of clients)
-      if (live.has(c) && batch.includes(c.orderId)) {
-        const next = states.get(c.orderId) || ''
-        if (c.state !== next) {
-          c.state = next
-          send(c)
-        }
-      }
-  }
-}
-
 export async function publicAddress(url) {
   const dest = new URL(url)
   check(
@@ -253,7 +216,7 @@ export function settings(app, limit) {
             z
               .url({ protocol: /^https$/ })
               .max(800)
-              .refine((v) => !new URL(v).username && !new URL(v).password),
+              .transform((v) => describe(v).url),
           )
           .max(3),
         email: z.union([z.email().max(254), z.literal('')]),

@@ -82,25 +82,24 @@ for (const [i, name] of ['owq', 'community'].entries())
           assert.equal((await a('posts?q=solution')).items[0].title, 'Index recall')
           const post = await a('posts/1')
           assert.equal(post.events[1].sources[0].id, 10)
-          assert.equal((await a('posts/3')).pending, true)
+          assert.equal(home.me.balance, 20)
+          assert.equal(home.me.frozen, 0)
+          assert.equal((await a('users/2')).reputation, 1)
+          assert.equal((await a('ledger')).items.length, 1)
+          const historical = await a('posts/3')
+          assert.deepEqual(historical.pools, [])
+          for (const field of ['orderId', 'refund', 'price', 'decision', 'mode'])
+            assert.ok(!(field in historical))
           if (name === 'community') {
-            assert.equal(
-              (
-                await a(
-                  'posts',
-                  { title: 'Index recall', body: 'Benchmark a bilingual index', tags: ['AI'] },
-                  200,
-                  { 'Idempotency-Key': 'retry-token' },
-                )
-              ).id,
-              1,
-            )
             assert.equal((await a('messages/2')).items[0].body, 'retained chat')
             assert.deepEqual((await a('settings')).alerts, [])
-            assert.equal(post.events[1].received, 40000)
-            assert.deepEqual(post.events[1].links, ['https://example.org'])
+
+            assert.deepEqual(
+              post.events[1].links.map((x) => x.url),
+              ['https://example.org/'],
+            )
             assert.equal((await a('invite/' + 'a'.repeat(48), {})).id, 2)
-          } else assert.equal(post.insights.summary, 'historical result')
+          }
           await a('messages/2', { body: 'new chat ' + n })
           await a('posts/1/comment', { body: 'compatible ' + n })
         } finally {
@@ -143,26 +142,6 @@ test('offline snapshot is non-destructive, refuses overwrite, and ambiguous stor
   db.close()
   assert.match(run(inspect).stderr, /Ambiguous/)
   assert.match(run(inspect, { OWQ_DATABASE: 'owq' }).stdout, /owq/)
-})
-
-test('community-only configuration cannot enable escrow without payment credentials', async (t) => {
-  const site = await start(4250, { PAY_MODE: '', PAY_SECRET: '' })
-  t.after(site.stop)
-  const member = client(site)
-  await member('auth/register', { name: 'Community', password: 'test-secret-pass' })
-  assert.equal((await member('home')).escrow, null)
-  await member('posts', {
-    title: 'Paper',
-    body: 'Peer review',
-    price: 4,
-    currency: 'CNY',
-    terms: 'feedback',
-  })
-  await member('posts', { title: 'No credentials', body: 'Peer review', price: 4, mode: 'escrow' }, 400)
-  await member('posts/1/edit', { mode: 'escrow', currency: 'USD' }, 400)
-  await member('challenge', {}, 409)
-  assert.equal((await member('users/1')).credit, 100)
-  assert.equal((await member('transparency')).funds, null)
 })
 
 test('dev prefers demo when both demo databases contain users and allows explicit selection', (t) => {

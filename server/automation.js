@@ -1,11 +1,9 @@
-import { inspect, peers } from './discovery.js'
 import express from 'express'
 import { createHmac } from 'node:crypto'
 import { z } from 'zod'
 import { env, check, equal, hash } from './common.js'
 import { one, run, all, atomic } from './store.js'
 import { syncPull } from './connect.js'
-import { assist } from './models.js'
 
 export function queue(post, kind, delay = 600) {
   run('delete from failed_work where post=? and kind=?', post, kind)
@@ -15,54 +13,6 @@ export function queue(post, kind, delay = 600) {
     kind,
     Date.now() + delay,
   )
-}
-export function evaluate(p, event, kind, user) {
-  if (p.private || p.hidden) return
-  const count = (k) =>
-    one('select count(*) n from events where post=? and kind=? and redacted=0', p.id, k).n
-  const flag = (reason) => run('insert or ignore into flags values(?,?,?)', p.id, event, reason)
-  inspect(p, event, kind, user)
-  if (kind === 'submit') {
-    if (
-      one(
-        'select 1 from events e join posts a on a.id=e.post where e.id!=? and a.private=0 and a.hidden=0 and e.redacted=0 and e.fingerprint=(select fingerprint from events where id=?)',
-        event,
-        event,
-      )
-    )
-      flag('repeated work')
-    if (
-      one(
-        "select 1 from events where user=? and kind='submit' and created>? group by user having count(*)>6",
-        user,
-        Date.now() - 60000,
-      )
-    )
-      flag('burst')
-  }
-  if (
-    kind === 'award' &&
-    one(
-      'select 1 from posts a join awards b on b.post=a.id join events e on b.event=e.id where a.private=0 and a.hidden=0 and e.redacted=0 and a.owner=? and e.user=? and a.price>0',
-      user,
-      p.owner,
-    )
-  )
-    flag('reciprocal awards')
-  if (
-    env.DECISION_KEY &&
-    ((kind === 'post' && !p.tags) ||
-      (kind === 'submit' && (count('submit') === 1 || count('submit') % 5 === 0)))
-  )
-    queue(p.id, 'classify')
-  if (!env.AI_KEY) return
-  if (!env.DECISION_KEY && kind === 'post' && !p.tags) queue(p.id, 'tags')
-  if (kind === 'hold') queue(p.id, 'dispute')
-  if (kind === 'comment' && count('comment') % 5 === 0) queue(p.id, 'summary')
-  if (kind === 'submit' && count('submit') % 3 === 0) queue(p.id, 'review')
-}
-function save(id, kind, value) {
-  run('insert or replace into insights values(?,?,?)', id, kind, value)
 }
 export function webhook(app) {
   app.post(
@@ -103,22 +53,7 @@ export function webhook(app) {
     },
   )
 }
-const decision = z.object({
-  tags: z
-    .array(
-      z
-        .string()
-        .trim()
-        .min(1)
-        .max(22)
-        .regex(/^[\p{L}\p{N} +.#_-]+$/u),
-    )
-    .max(4),
-  risk: z.enum(['low', 'review']),
-  related: z.number().int().nullable(),
-  duplicate: z.boolean(),
-})
-async function perform({ post: id, kind, generation }) {
+async function perform({ post: id, kind }) {
   const p = one('select * from posts where id=?', id)
   if (kind.startsWith('github-')) {
     const e = one(
@@ -130,81 +65,15 @@ async function perform({ post: id, kind, generation }) {
     if (!p.hidden) await syncPull(e, p)
     return
   }
-  if (p.private || p.hidden) return
-  if (kind === 'tags') {
-    if (p.tags) return
-    const valid = () =>
-      one(
-        "select 1 from posts where id=? and hidden=0 and private=0 and tags='' and title=? and body=?",
-        id,
-        p.title,
-        p.body,
-      )
-    const result = await assist(
-      id,
-      'tags',
-      { title: p.title, body: p.body.slice(0, 1200) },
-      'the original language',
-      { valid },
-    )
-    const tags = [
-      ...new Set(
-        result
-          .split(/[,，\n]/)
-          .map((x) => x.trim())
-          .filter((x) => /^[\p{L}\p{N} .+#_-]{1,22}$/u.test(x)),
-      ),
-    ].slice(0, 3)
-    if (tags.length && valid()) run('update posts set tags=? where id=?', tags.join(','), id)
-    return
-  }
-  const low = kind === 'classify'
-  const translation = ['en', 'zh'].includes(kind)
-  const candidates = low ? peers(p).map(({ id, title }) => ({ id, title })) : []
-  const messages = translation
-    ? []
-    : all(
-        "select id,kind,substr(body,1,400) body from events where post=? and redacted=0 and kind in ('submit','comment') order by id desc limit 10",
-        id,
-      )
-  const data = translation
-    ? { title: p.title, body: p.body.slice(0, 5500) }
-    : { title: p.title, body: p.body.slice(0, 1000), peers: candidates, messages }
-  const language = translation
-    ? kind === 'en'
-      ? 'English'
-      : 'Chinese'
-    : /[\u4e00-\u9fff]/.test(p.title)
-      ? 'Chinese'
-      : 'English'
-  const valid = () =>
-    one(
-      'select 1 from work w join posts p on p.id=w.post where p.private=0 and p.hidden=0 and w.post=? and w.kind=? and w.generation=?',
-      id,
-      kind,
-      generation,
-    ) &&
-    !messages.some((e) => one('select redacted from events where id=?', e.id).redacted) &&
-    candidates.every((e) => one('select 1 from posts where id=? and private=0 and hidden=0', e.id))
-  const output = await assist(id, translation ? 'translate' : kind, data, language, {
-    valid,
-    validate: low ? (v) => decision.parse(JSON.parse(v)) : null,
-  })
-  if (!valid()) return
-  if (low) {
-    const result = decision.parse(JSON.parse(output))
-    if (result.risk === 'review' || result.duplicate)
-      run('insert or ignore into flags values(?,0,?)', id, 'model review')
-    if (candidates.some((r) => r.id === result.related)) save(id, 'related', String(result.related))
-    save(id, 'tags', result.tags.join(','))
-    if (!p.tags) run("update posts set tags=? where id=? and tags=''", result.tags.join(','), id)
-  } else save(id, kind, output)
 }
 // Single-process consumer. A newer event replaces the pending row and survives an older completion.
 let running = false
 export async function drain() {
   if (running) return
-  const job = one('select * from work where due<=? order by due limit 1', Date.now())
+  const job = one(
+    "select * from work where kind like 'github-%' and due<=? order by due limit 1",
+    Date.now(),
+  )
   if (!job) return
   running = true
   const match = [job.post, job.kind, job.generation]

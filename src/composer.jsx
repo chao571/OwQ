@@ -1,3 +1,4 @@
+import { ResourceEditor } from './credits'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, Paperclip, Coins, Tags, Globe, LockKeyhole, PencilLine } from 'lucide-react'
 import { Files, useFiles } from './files'
@@ -67,12 +68,7 @@ function Repository({ draft, change, close, importIssue, action }) {
         placeholder={t('参考链接或 GitHub Issue 地址', 'Reference or GitHub Issue URL')}
         onChange={(e) => change({ link: e.target.value })}
       />
-      <textarea
-        rows={2}
-        placeholder={t('更多链接，每行一条', 'More links, one per line')}
-        value={draft.references || ''}
-        onChange={(e) => change({ references: e.target.value })}
-      />
+      <ResourceEditor value={draft.links || []} onChange={(links) => change({ links })} />
       {connected && issueURL.test(draft.link) && (
         <button className="link" onClick={() => importIssue(draft.link)}>
           {t('导入 Issue', 'Import issue')}
@@ -88,9 +84,8 @@ const empty = {
   link: '',
   repo: '',
   private: false,
-  price: '',
-  terms: '',
-  mode: 'free',
+  bounty: '',
+  links: [],
 }
 const examples = [
   [
@@ -131,13 +126,14 @@ export function Composer({ input, composing, mode }) {
   const timer = useRef(),
     picker = useRef(),
     prev = useRef(-1)
-  const filled = !!draft.body.trim(),
-    paid = draft.mode !== 'free'
+  const filled = !!draft.body.trim()
   const dirty =
     draft.references ||
     files.length ||
     draft.attached ||
-    Object.keys(empty).some((k) => draft[k] !== empty[k])
+    Object.keys(empty).some((k) =>
+      k === 'links' ? draft.links?.length : (draft[k] ?? empty[k]) !== empty[k],
+    )
   const action = { draft, files }
   function change(fields) {
     const next = { ...draft, ...fields, key: undefined }
@@ -236,7 +232,7 @@ export function Composer({ input, composing, mode }) {
       return
     }
     const text = e.clipboardData.getData('text/plain').trim()
-    if (home.me?.login && issueURL.test(text)) {
+    if (e.target === input.current && home.me?.login && issueURL.test(text)) {
       e.preventDefault()
       importIssue(text)
     }
@@ -246,16 +242,12 @@ export function Composer({ input, composing, mode }) {
     if (body.length < 2) return invalid(t('请至少写两个字', 'Write at least two characters'))
     if (draft.attached && !files.length)
       return invalid(t('请重选附件或移除附件提示', 'Reattach files or dismiss the reminder'))
-    if (
-      paid &&
-      (!draft.terms.trim() ||
-        !Number.isInteger(+draft.price) ||
-        +draft.price < 1 ||
-        +draft.price > (draft.mode === 'direct' ? 10000000 : 100000))
-    ) {
+    const amount = Number(draft.bounty || home.rules.minimum)
+    if (!Number.isInteger(amount) || amount < home.rules.minimum || amount > 1000000) {
       show('reward')
-      return invalid(t('请填写整数金额及验收标准', 'Enter a whole amount and criteria'))
+      return invalid(t('请填写有效的整数信用分', 'Enter whole credits'))
     }
+    if (home.me && home.me.balance < amount) return invalid(t('信用分不足', 'Insufficient credits'))
     const key = draft.key || freshKey()
     const saved = { ...draft, key }
     set(saved)
@@ -275,21 +267,21 @@ export function Composer({ input, composing, mode }) {
               )
                 .slice(0, 60)
                 .join(''),
-            link: draft.link,
-            links: (draft.references || '')
-              .split('\n')
-              .map((x) => x.trim())
-              .filter(Boolean),
-            currency: draft.mode === 'direct' ? draft.currency || 'USD' : 'USD',
+            links: [
+              ...(draft.link ? [{ url: draft.link }] : []),
+              ...(draft.links || []),
+              ...(draft.references || '')
+                .split('\n')
+                .filter(Boolean)
+                .map((url) => ({ url })),
+            ],
+            bounty: amount,
             repo: draft.repo,
             tags: draft.tags
               .split(/[,，]/)
               .map((x) => x.trim())
               .filter(Boolean),
             private: draft.private,
-            mode: draft.mode,
-            price: +draft.price,
-            terms: draft.terms,
           },
           files,
           key,
@@ -305,20 +297,9 @@ export function Composer({ input, composing, mode }) {
     consume()
     if (!resume.cancelled && resume.publish && home.me) publish(true)
   }, [])
-  function polish() {
-    const body = draft.body.trim()
-    if (body.length < 2) return invalid(t('先写下你的想法吧', 'Start with your idea'))
-    const perform = () =>
-      run(async () => {
-        const result = await api('polish', { body, en })
-        change({ body: result.text })
-        focus()
-      })
-    if (auth(perform, action)) perform()
-  }
   const field = (name) => ({
     name,
-    value: draft[name],
+    value: draft[name] ?? '',
     onChange: (e) => change({ [name]: e.target.value }),
   })
   const toggle = (k) => show(panel === k ? '' : k)
@@ -332,20 +313,14 @@ export function Composer({ input, composing, mode }) {
           ? 'private'
           : drag
             ? 'attentive'
-            : paid
-              ? 'budget'
-              : 'listening'
+            : 'listening'
   return (
     <>
       <button className="back-community" inert={!composing} disabled={busy} onClick={leave}>
         <ArrowLeft size={15} />
         {t('返回社区', 'Back to community')} {!dirty && <kbd>Esc</kbd>}
       </button>
-      <section
-        className="studio"
-        data-private={composing && draft.private}
-        data-budget={composing && paid}
-      >
+      <section className="studio" data-private={composing && draft.private}>
         <div className="intro">
           <FaceSwitch
             expression={state}
@@ -353,7 +328,6 @@ export function Composer({ input, composing, mode }) {
             filled={filled}
             disabled={busy}
             repo={() => show('github')}
-            polish={home.ai && !draft.private ? polish : null}
             inspire={inspire}
           />
           <div className="headline" inert={composing}>
@@ -369,7 +343,7 @@ export function Composer({ input, composing, mode }) {
           }}
           onPaste={busy ? (e) => e.preventDefault() : paste}
         >
-          {drag && <div className="drop-target">{t('松开添加附件', 'Drop to attach')}</div>}
+          {drag && <div className="drop-target">{t('松开添加图片', 'Drop to attach')}</div>}
           <textarea
             {...field('body')}
             value={composing ? draft.body : draft.private ? '' : draft.body.split('\n')[0]}
@@ -447,51 +421,21 @@ export function Composer({ input, composing, mode }) {
                   ) : (
                     <>
                       <div className="row">
-                        {draft.mode === 'direct' && (
-                          <select
-                            value={draft.currency || 'USD'}
-                            aria-label={t('币种', 'Currency')}
-                            onChange={(e) => change({ currency: e.target.value })}
-                          >
-                            <option>USD</option>
-                            <option>CNY</option>
-                          </select>
-                        )}
-                        <select {...field('mode')}>
-                          <option value="direct">{t('自主交易', 'Direct')}</option>
-                          {home.escrow && (
-                            <option value="escrow">{t('平台担保（测试）', 'Escrow (test)')}</option>
-                          )}
-                        </select>
-                        <input
-                          type="number"
-                          min="1"
-                          max={draft.mode === 'direct' ? 10000000 : 100000}
-                          placeholder={draft.mode === 'direct' ? draft.currency || 'USD' : 'USD'}
-                          {...field('price')}
-                        />
-                        <button
-                          onClick={() => {
-                            change({ mode: 'free', price: '', terms: '' })
-                            show('')
-                          }}
-                        >
-                          {t('免费', 'Free')}
-                        </button>
+                        <label>
+                          {t('悬赏信用分', 'Bounty')}{' '}
+                          <input
+                            type="number"
+                            min={home.rules.minimum}
+                            max="1000000"
+                            {...field('bounty')}
+                            placeholder={String(home.rules.minimum)}
+                          />
+                        </label>
                       </div>
-                      <input
-                        {...field('terms')}
-                        maxLength={500}
-                        placeholder={t('验收标准', 'Acceptance criteria')}
-                      />
                       <small>
-                        {draft.mode === 'direct'
-                          ? t('双方自行结算', 'Arrange payment directly')
-                          : home.sandbox
-                            ? t('沙盒模拟担保，不涉及真实资金', 'Simulated funds only')
-                            : home.me?.wallet || (
-                                <a href="/account">{t('先验证退款钱包', 'Verify a refund wallet')}</a>
-                              )}
+                        {t('发布时冻结，最低 ', 'Frozen on publish. Minimum ')}
+                        {home.rules.minimum} · {t('可用 ', 'Available ')}
+                        {home.me?.balance ?? home.rules.starter}
                       </small>
                     </>
                   )}
@@ -500,6 +444,7 @@ export function Composer({ input, composing, mode }) {
               <div className="actions row">
                 <input
                   type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
                   multiple
                   hidden
                   ref={picker}
@@ -510,7 +455,7 @@ export function Composer({ input, composing, mode }) {
                 />
                 <button
                   className="add"
-                  title={t('添加附件', 'Attach files')}
+                  title={t('添加图片', 'Attach images')}
                   onClick={() => picker.current.click()}
                 >
                   <Paperclip size={18} />
@@ -521,7 +466,7 @@ export function Composer({ input, composing, mode }) {
                   onClick={() => toggle('github')}
                 >
                   <Git />
-                  <span>GitHub</span>
+                  <span>GitHub / {t('外链', 'Links')}</span>
                 </button>
                 <button
                   aria-expanded={panel === 'meta'}
@@ -535,14 +480,12 @@ export function Composer({ input, composing, mode }) {
                   className="bounty"
                   aria-expanded={panel === 'reward'}
                   onClick={() => {
-                    if (!paid) change({ mode: 'direct' })
                     toggle('reward')
                   }}
                 >
                   <Coins size={17} />
-                  {draft.price
-                    ? (draft.mode === 'direct' && draft.currency === 'CNY' ? '¥' : '$') + draft.price
-                    : t('添加悬赏', 'Bounty')}
+                  {draft.bounty || home.rules.minimum}
+                  {t(' 信用分', ' credits')}
                 </button>
                 <button
                   className="end"

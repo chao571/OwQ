@@ -9,21 +9,16 @@ export async function start(port, options = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'owq-test-'))
   const env = {
     PATH: process.env.PATH,
-    PAY_MODE: 'sandbox',
-    PAY_SECRET: randomBytes(32).toString('hex'),
     DATA_DIR: dir,
     XDG_CACHE_HOME: dir,
     PORT: port,
-    PAY_PORT: port + 1,
-    PAY_NOTIFY_URL: 'http://127.0.0.1:' + port,
-    PAY_URL: 'http://127.0.0.1:' + (port + 1),
     ...options,
   }
   const url = 'http://127.0.0.1:' + port
-  const children = (env.PAY_MODE ? ['payments', 'web'] : ['web']).map((name) =>
+  const children = ['web'].map((name) =>
     spawn(
       process.execPath,
-      [...(env.NODE_OPTIONS ? [] : ['--import', './test/provider.js']), 'server/' + name + '.js'],
+      [...(env.NODE_OPTIONS ? [] : ['--import', './test/services.js']), 'server/' + name + '.js'],
       {
         env,
         stdio: 'inherit',
@@ -45,7 +40,7 @@ export async function start(port, options = {}) {
   for (let i = 0; i < 80; i++) {
     if (children.some((c) => c.exitCode !== null)) break
     try {
-      await Promise.all([fetch(url + '/health'), env.PAY_MODE && fetch(env.PAY_URL + '/health')])
+      await fetch(url + '/health')
       return { stop, url, env }
     } catch {
       await sleep(80)
@@ -59,6 +54,8 @@ export function client(app) {
   async function request(path, body, headers = {}) {
     const options = { headers: { cookie, ...headers }, redirect: 'manual' }
     if (body !== undefined) {
+      if (path === 'posts' || path.endsWith('/relay'))
+        options.headers['Idempotency-Key'] ??= randomBytes(12).toString('hex')
       options.method = 'POST'
       options.headers['X-OWQ'] = '1'
       if (body instanceof FormData) options.body = body

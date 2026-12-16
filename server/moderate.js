@@ -29,20 +29,6 @@ if (action === 'list') {
       +id,
     ),
   )
-} else if (['breach', 'clear-breach'].includes(action)) {
-  const p = one("select * from posts where id=? and mode='escrow'", +id)
-  check(
-    p &&
-      (p.owner === +user ||
-        one("select 1 from events where post=? and kind='submit' and user=?", +id, +user)),
-  )
-  if (action === 'breach') {
-    check(
-      ['held', 'paid', 'refunded', 'funded'].includes(p.settlement) && /^[\w-]{3,80}$/.test(ref || ''),
-      'Reviewed case reference required',
-    )
-    run('insert or replace into defaults_reviewed values(?,?,?)', p.id, +user, ref)
-  } else run('delete from defaults_reviewed where post=? and user=?', p.id, +user)
 } else
   atomic(() => {
     const report = one('select * from reports where id=?', id)
@@ -98,14 +84,14 @@ if (action === 'list') {
         )
       else
         run(
-          'update posts set title=?,body=?,tags=?,link=?,repo=?,project=?,terms=?,hidden=0 where id=?',
+          'update posts set title=?,body=?,tags=?,link=?,repo=?,project=?,hidden=0 where id=?',
           data.title,
           data.body,
           data.tags,
           data.link,
           data.repo,
           data.project,
-          data.terms,
+
           p.id,
         )
       run('delete from meta where key=?', key)
@@ -121,25 +107,23 @@ if (action === 'list') {
           (!event || one('select 1 from events where id=? and redacted=0', event)),
       )
       if (action === 'redact') {
-        check(!p.decision || p.state !== 'open', 'Wait for the pending decision')
         check(
-          !p.price || p.accepted || p.state !== 'open',
-          'Resolve the open bounty before redacting. Use dispute hold if necessary.',
+          !one("select 1 from pools where post=? and state in ('open','notice')", p.id),
+          'Active credit pool',
         )
         const data = event
           ? one('select body,link,pr from events where post=? and id=?', p.id, event)
-          : one('select title,body,tags,link,repo,project,terms from posts where id=?', p.id)
+          : one('select title,body,tags,link,repo,project from posts where id=?', p.id)
         check(data && !one('select 1 from meta where key=?', key))
         run('insert into meta values(?,?)', key, JSON.stringify(data))
         if (event)
           run("update events set body='[已隐藏 / Hidden]',link='',pr=null,redacted=1 where id=?", event)
         else
           run(
-            "update posts set title='[已隐藏 / Hidden]',body='',tags='',link='',repo='',project=null,terms=null,hidden=1 where id=?",
+            "update posts set title='[已隐藏 / Hidden]',body='',tags='',link='',repo='',project=null,hidden=1 where id=?",
             p.id,
           )
         run('delete from insights where post=?', p.id)
-        run('delete from ai_cache where post=?', p.id)
         run('delete from work where post=?', p.id)
         if (!event) run("delete from insights where kind='related' and value=?", String(p.id))
       }

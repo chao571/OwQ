@@ -62,7 +62,3 @@ export function errors(e, req, res, next) {
   console.error(req.method, req.path, e.name, e.code || '')
   res.status(500).json({ error: 'Service error / 服务暂不可用' })
 }
-export const sandbox = env.PAY_MODE === 'sandbox'
-export const payEnabled = sandbox || env.PAY_MODE === 'shkeeper-test'
-check(!env.PAY_MODE || payEnabled, 'Only sandbox or shkeeper-test is allowed')
-if (payEnabled) check(env.PAY_SECRET?.length >= 32, 'Set a random PAY_SECRET of at least 32 characters')

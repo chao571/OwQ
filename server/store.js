@@ -1,16 +1,17 @@
 import { databaseName } from './database-name.js'
-import { trust, syncTrust } from './trust.js'
+import { creditSchema } from './rules.js'
+import { resources } from './resources.js'
 import { database, env } from './common.js'
 export const { one, all, run, exec, atomic, close } = database(databaseName())
 exec(`
 create table if not exists users(
  id integer primary key,name text unique collate nocase,password text,avatar integer,
- github text unique,login text,secret text,wallet text,challenge text,expires integer,seen integer default 0);
+ github text unique,login text,secret text,seen integer default 0);
 create table if not exists sessions(id text primary key, user integer references users, expires integer, oauth text, deadline integer);
 create table if not exists posts(
  id integer primary key,owner integer references users,title text,body text,tags text,link text,
- mode text,price integer,private integer,repo text,project text,created integer,state text default 'open',
- accepted integer,orderId text unique,payMode text,refund text,decision text);
+ private integer,repo text,project text,created integer,state text default 'open',
+ accepted integer);
 create table if not exists members(post integer references posts,user integer references users,primary key(post,user));
 create table if not exists saves(post integer references posts,user integer references users,primary key(post,user));
 create table if not exists events(
@@ -23,7 +24,7 @@ create table if not exists files(id integer primary key,post integer references 
 create index if not exists bypost on files(post);
 create table if not exists meta(key text primary key,value text);
 `)
-export const person = (id) => one('select id,name,avatar,login from users where id=?', id)
+export const person = (id) => one('select id,name,avatar,login,reputation from users where id=?', id)
 export function linksOf(row) {
   return [...new Set([row.link, ...JSON.parse(row.links || '[]')].filter(Boolean))]
 }
@@ -32,12 +33,12 @@ export function people(ids) {
   const unique = [...new Set(ids.filter(Boolean))]
   const map = new Map()
   if (!unique.length) return map
-  syncTrust()
+
   for (const row of all(
-    'select id,name,avatar,login from users where id in (select value from json_each(?))',
+    'select id,name,avatar,login,reputation from users where id in (select value from json_each(?))',
     JSON.stringify(unique),
   ))
-    map.set(row.id, { ...row, credit: trust(row.id, true).total })
+    map.set(row.id, row)
   return map
 }
 export function filesByDMs(dmIds) {
@@ -76,28 +77,51 @@ export const activity = (
   ).lastInsertRowid
 export const access = `(p.hidden=0 and (p.private=0 or p.owner=? or exists(select 1 from members m where m.post=p.id and m.user=?)))`
 export const visible = (id, u) => one('select p.* from posts p where p.id=? and ' + access, id, u, u)
-// Project a page of already-authorized rows in four bounded queries.
-// Keep the same projection for /posts and /posts/:id. Never expose order secrets.
+// Use an explicit field list for authorized rows, including older databases.
+// Keep the same projection for /posts and /posts/:id.
 export function summaries(rows, uid) {
   if (!rows.length) return []
   const ids = JSON.stringify(rows.map((p) => p.id))
   const entries = new Map(
-    rows.map(({ owner, refund, decision, orderId, payMode, ledgerSeq, ...p }) => [
-      p.id,
-      {
-        ...p,
-        links: linksOf(p),
-        tags: (p.tags || '').split(',').filter(Boolean),
-        project: JSON.parse(p.project),
-        pending: !!decision && p.state === 'open',
-        people: [],
-        awards: [],
-        comments: 0,
-        works: 0,
-        prs: 0,
-        recognized: 0,
-      },
-    ]),
+    rows.map(
+      ({
+        id,
+        title,
+        body,
+        created,
+        updated,
+        repo,
+        project,
+        state,
+        private: isPrivate,
+        tags,
+        accepted,
+        ...row
+      }) => [
+        id,
+        {
+          id,
+          title,
+          body,
+          created,
+          updated,
+          repo,
+          state,
+          private: isPrivate,
+          accepted,
+          links: resources(row),
+          tags: (tags || '').split(',').filter(Boolean),
+          project: JSON.parse(project),
+
+          people: [],
+          pools: [],
+          comments: 0,
+          works: 0,
+          prs: 0,
+          recognized: 0,
+        },
+      ],
+    ),
   )
   for (const { post, saved, cover, ...owner } of all(
     `select p.id post,u.id,u.name,u.avatar,u.login,
@@ -126,12 +150,21 @@ export function summaries(rows, uid) {
     const item = entries.get(post)
     if (item.owner.id !== person.id) item.people.push(person)
   }
-  for (const { post, ...award } of all(
-    `select a.post,a.event id,a.cents from awards a join events e on a.event=e.id
-    where a.post in (select value from json_each(?)) and e.redacted=0 order by a.event`,
+  for (const pool of all(
+    'select * from pools where post in(select value from json_each(?)) order by id',
     ids,
   ))
-    entries.get(post).awards.push(award)
+    entries.get(pool.post).pools.push(pool)
+  for (const p of entries.values()) {
+    p.bounty = Math.max(0, ...p.pools.filter((b) => b.state === 'open').map((b) => b.amount))
+    p.original = p.pools.find((b) => !b.parent)?.amount || 0
+    p.answer = one(
+      "select e.id,substr(e.body,1,140) excerpt from events e left join recognition r on e.id=r.event where e.post=? and e.redacted=0 and e.kind='submit' order by r.at desc,e.id desc limit 1",
+      p.id,
+    )
+    p.votes = votesFor(p.id, 0, uid)
+    p.claims = claimStatus(p.id, uid)
+  }
   return [...entries.values()].map((p) => ({ ...p, preview: p.cover }))
 }
 
@@ -156,7 +189,7 @@ create index if not exists dm_from on direct_messages(sender,recipient,id);
 create index if not exists dm_unread on direct_messages(recipient,read_at);
 create table if not exists blocks(blocker integer references users,blocked integer references users,created integer,primary key(blocker,blocked));
 create table if not exists dm_reports(id integer primary key,dm integer unique references direct_messages,reason text,created integer);
-create table if not exists defaults_reviewed(post integer references posts,user integer references users,ref text not null,primary key(post,user));
+
 create table if not exists credit_flags(post integer references posts,event integer references events,reason text,primary key(event,reason));`)
     if (all('pragma table_info(deliveries)').some((c) => c.name === 'key'))
       exec('alter table deliveries rename column key to id')
@@ -170,9 +203,9 @@ create table if not exists credit_flags(post integer references posts,event inte
         "tools text default ''",
         "links text default '[]'",
         "contact text default ''",
-        'wallet text',
-        'challenge text',
-        'expires integer',
+        'balance integer not null default 0',
+        'frozen integer not null default 0 check(frozen>=0)',
+        'reputation integer not null default 0 check(reputation>=0)',
         'recovery text',
         "email text default ''",
         "webhook text default ''",
@@ -183,22 +216,16 @@ create table if not exists credit_flags(post integer references posts,event inte
       work: ['generation integer default 0'],
       posts: [
         "links text default '[]'",
-        "currency text default 'USD'",
-        'settlement text',
-        'ledgerSeq integer default 0',
-        "mode text default 'direct'",
         'accepted integer',
-        'orderId text',
-        'payMode text',
-        'refund text',
-        'decision text',
         'updated integer',
-        'terms text',
+
         'hidden integer default 0',
       ],
       events: [
         "links text default '[]'",
-        'dest text',
+        'pool integer references pools',
+        'disputed integer',
+        'method text',
         'updated integer',
         'replyTo integer references events',
         'parent integer references events',
@@ -221,13 +248,13 @@ create table if not exists credit_flags(post integer references posts,event inte
         if (!existing.some((c) => field.startsWith(c.name + ' ')))
           exec('alter table ' + table + ' add column ' + field)
     }
-    exec(`create unique index if not exists orders on posts(orderId) where orderId is not null;
- create index if not exists dm_files on files(dm) where dm is not null;
- update posts set mode='free' where price=0 and mode='direct' and orderId is null;
+    exec(
+      ` insert or ignore into recognition(event,at) select e.id,e.created from posts p join events e on p.accepted=e.id and p.id=e.post where e.kind='submit';`,
+    )
+    creditSchema({ one, run, exec })
+    exec(`create index if not exists dm_files on files(dm) where dm is not null;
  create index if not exists fingerprints on events(fingerprint);
- insert or ignore into recognition(event,at) select e.id,coalesce((select max(created) from events where post=p.id and kind='accept'),e.created) from posts p join events e on p.accepted=e.id and p.id=e.post where e.kind='submit';
- update posts set accepted=null where mode='free' and state='done';
- update posts set terms=body where price>0 and terms is null;
+
  create index if not exists active_posts on posts(private,hidden,created desc,id desc);
  create index if not exists owner_index on posts(owner,created desc);
  create index if not exists activity_index on events(post,user,kind,redacted);
@@ -253,18 +280,12 @@ create table if not exists credit_flags(post integer references posts,event inte
  create table if not exists mentions(event integer references events,user integer references users, primary key(user,event));
  create index if not exists mention_event on mentions(event);
  create table if not exists revisions(post integer primary key references posts,version integer not null);
- create table if not exists awards(post integer references posts,event integer primary key references events,cents integer not null check(cents>0));
- create index if not exists post_awards on awards(post);
- insert or ignore into awards select p.id,e.id,p.price*100 from posts p join events e on p.accepted=e.id and e.post=p.id where p.price>0 and e.kind='submit';
  create table if not exists post_requests(user integer references users,key text,digest text,post integer references posts,created integer,primary key(user,key));
  create index if not exists requests_age on post_requests(created);
  create table if not exists sources(event integer references events,source integer references events,primary key(event,source));
  create index if not exists cited on sources(source);
  insert or ignore into sources select id,parent from events where parent is not null;
  create table if not exists appeals(id integer primary key,report integer unique references reports,author integer references users,reason text,created integer,status text default 'open',reviewed integer);
- create table if not exists ai_daily(day text,tier text,calls integer default 0,pending integer default 0,errors integer default 0,hits integer default 0,input integer default 0,output integer default 0,unmetered integer default 0,nanousd integer default 0,unpriced integer default 0,primary key(day,tier));
- create table if not exists ai_cache(key text primary key,post integer references posts,value text,expires integer);
- create index if not exists cache_expiry on ai_cache(expires);
  create table if not exists failed_work(post integer references posts,kind text,at integer,primary key(post,kind));
  create table if not exists pending_objects(key text primary key,at integer);
  create table if not exists pr_history(event integer references events,sha text,state text,ci text,at integer,primary key(event,at));
@@ -277,14 +298,6 @@ create table if not exists credit_flags(post integer references posts,event inte
         exec(
           `insert or ignore into work(post,kind,due) select e.post,'github-'||e.id,q.at from pr_queue q join events e on q.event=e.id where e.redacted=0;`,
         )
-      if (one("select 1 from sqlite_master where name='tag_queue'") && (env.DECISION_KEY || env.AI_KEY))
-        run(
-          'insert or ignore into work(post,kind,due) select post,?,0 from tag_queue',
-          env.DECISION_KEY ? 'classify' : 'tags',
-        )
-      if (one("select 1 from sqlite_master where name='calls'"))
-        exec(`insert or ignore into ai_daily(day,tier,calls) select day,'AI',n from calls;
-        insert or ignore into meta select 'usage-'||day,cast(n as text) from calls;`)
       // Refactor used the same flag for moderation and voluntary deletion.
       if (!one("select 1 from sqlite_master where name='invites'")) {
         exec(`update events set redacted=2 where redacted=1 and body='[已删除 / Deleted]';
@@ -303,31 +316,6 @@ create table if not exists credit_flags(post integer references posts,event inte
         begin update users set alerts='["submit","comment","accept","mention","dm"]' where id=new.id; end;
         insert into meta values('integrated-v1','1');`)
     }
-    // Invalidate once for any scoring input, including command line moderation in another process.
-    exec(`create index if not exists manual_post_penalty on posts(owner) where hidden=1;
-create index if not exists manual_work_penalty on events(user) where redacted=1;
-create index if not exists manual_dm_penalty on direct_messages(sender) where hidden=1;
-create table if not exists credit_version(id integer primary key,n integer);
-insert or ignore into credit_version values(1,0);
-create trigger if not exists credit_github after update of github on users when new.github is not old.github begin update credit_version set n=n+1; end;
-create trigger if not exists credit_links after update of links,link on events when new.kind='submit' begin update credit_version set n=n+1; end;
-create trigger if not exists credit_digest after update of digest on files when new.event is not null begin update credit_version set n=n+1; end;`)
-    for (const [table, changes] of Object.entries({
-      events: 'body,pr,dest,redacted',
-      posts: 'state,hidden,settlement',
-      recognition: 'at',
-      awards: 'cents',
-      defaults_reviewed: 'ref',
-      direct_messages: 'hidden',
-    })) {
-      for (const op of table === 'direct_messages'
-        ? ['update of hidden']
-        : ['insert', 'delete', 'update of ' + changes])
-        exec(`create trigger if not exists credit_${table}_${op.split(' ')[0]} after ${op} on ${table}
- ${table === 'events' ? 'when ' + (op === 'delete' ? 'old' : 'new') + ".kind='submit'" : ''}
- begin update credit_version set n=n+1; end`)
-    }
-
     // A transaction rolls back its invalidation too. Covers background jobs and moderation.
     for (const [table, key, changes] of [
       ['events', 'post', ['insert', 'update']],
@@ -373,6 +361,7 @@ export function indexContent() {
   })
 }
 export function activeSession(req) {
+  if (req.agent) return !!one('select 1 from agent_tokens where user=? and digest=?', req.uid, req.agent)
   return !!one(
     'select 1 from sessions where user=? and id=? and expires>?',
     req.uid,
@@ -392,5 +381,23 @@ export function pullSnapshot(value) {
       files: pr.files ?? pr.changed_files,
       changed_files: pr.changed_files ?? pr.files,
     }
+  )
+}
+
+export function votesFor(post, event, user) {
+  const row = one('select * from vote_totals where post=? and event=?', post, event)
+  return {
+    ...(row || { up: 0, down: 0, validUp: 0, validDown: 0, net: 0 }),
+    mine:
+      one('select direction from votes where post=? and event=? and user=?', post, event, user)
+        ?.direction || 0,
+  }
+}
+export function claimStatus(post, user) {
+  return one(
+    'select count(*) count,max(expires) expires,max(expires) filter(where user=?) mine from claims where post=? and expires>?',
+    user,
+    post,
+    Date.now(),
   )
 }

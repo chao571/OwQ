@@ -1,0 +1,88 @@
+import { env, check } from './common.js'
+function setting(name, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const n = Number(env[name] ?? fallback)
+  check(Number.isSafeInteger(n) && n >= min && n <= max, 'Invalid ' + name)
+  return n
+}
+const day = 86400000
+export const rules = Object.freeze({
+  starter: setting('CREDIT_START', 20, 0, 1000000),
+  minimum: setting('CREDIT_MIN', 10, 1, 1000000),
+  fee: setting('CREDIT_FEE_PERCENT', 5, 0, 20),
+  parentShare: setting('CREDIT_PARENT_PERCENT', 15, 1, 49),
+  reputation: setting('REVIEW_REPUTATION', 3, 1),
+  threshold: setting('REVIEW_THRESHOLD', 3, 1),
+  daily: setting('REVIEW_DAILY_CAP', 10),
+  notice: setting('NOTICE_MS', day, 1),
+  timeout: setting('UNHANDLED_MS', 2 * day, 1),
+  cooldown: setting('PAIR_COOLDOWN_MS', 7 * day, 1),
+  postPenalty: setting('POST_PENALTY', 10, 1),
+  workPenalty: setting('WORK_PENALTY', 5, 1),
+  claim: setting('CLAIM_MS', 7200000, 1),
+  maxClaims: setting('CLAIM_LIMIT', 3, 1),
+})
+// Called inside the same IMMEDIATE transaction as the compatibility migration.
+export function creditSchema({ exec, run, one }) {
+  exec(`
+ create table if not exists pools(
+ id integer primary key,post integer not null references posts,parent integer references events,
+ amount integer not null check(amount>0),created integer not null,
+ state text not null default 'open' check(state in ('open','notice','settled','burned','returned')),
+ winner integer references events,due integer,closed integer,fee integer,share integer);
+ create unique index if not exists one_base on pools(post) where parent is null;
+ create unique index if not exists pending_relay on pools(post,parent) where state in ('open','notice');
+ create index if not exists deadlines on pools(state,due);
+ create index if not exists post_pools on pools(post);
+ create table if not exists votes(post integer not null references posts,event integer not null default 0,
+ user integer not null references users,direction integer not null check(direction in(-1,1)),
+ valid integer not null check(valid in (0,1)),created integer not null,primary key(post,event,user));
+ create table if not exists pairs(a integer references users,b integer references users,at integer not null,primary key(a,b),check(a<b));
+ create table if not exists claims(post integer references posts,user integer references users,expires integer not null,primary key(post,user));
+ create index if not exists claims_user on claims(user,expires);
+ create table if not exists agent_tokens(id integer primary key,user integer not null references users,name text not null,digest text unique not null,created integer not null);
+ create table if not exists operations(user integer references users,key text,digest text not null,result text not null,primary key(user,key));
+ create table if not exists journal(
+ id integer primary key,user integer not null references users,reason text not null,ref text not null,
+ post integer references posts,event integer references events,pool integer references pools,
+ delta integer not null,held integer not null,rep integer not null,created integer not null,
+ unique(user,reason,ref));
+ create index if not exists journal_user on journal(user,id);
+ create index if not exists journal_daily on journal(user,reason,created);
+ create trigger if not exists journal_apply after insert on journal begin
+ update users set balance=balance+new.delta,frozen=frozen+new.held,reputation=reputation+new.rep where id=new.user;
+ end;
+ create trigger if not exists journal_no_update before update on journal begin select raise(abort,'Immutable journal'); end;
+ create trigger if not exists journal_no_delete before delete on journal begin select raise(abort,'Immutable journal'); end;
+ create trigger if not exists initial_grant after insert on users begin
+ insert into journal(user,reason,ref,delta,held,rep,created) values(new.id,'starter','signup',(select cast(value as integer) from meta where key='credit-start'),0,0,cast(unixepoch('subsec')*1000 as integer));
+ end;
+ create index if not exists work_pool on events(pool,redacted,created);
+ create view if not exists vote_totals as select post,event,count(*) filter(where direction=1) up,count(*) filter(where direction=-1) down,
+ count(*) filter(where direction=1 and valid) validUp,count(*) filter(where direction=-1 and valid) validDown,sum(direction*valid) net from votes group by post,event;
+ `)
+  run("insert or replace into meta values('credit-start',?)", String(rules.starter))
+  if (!one("select 1 from meta where key='credit-v1'")) {
+    run(
+      "insert into journal(user,reason,ref,delta,held,rep,created) select id,'starter','signup',?,0,0,? from users",
+      rules.starter,
+      Date.now(),
+    )
+    // Only auditable public recognitions count. Credit the earliest contribution
+    // per unordered pair and retain the latest timestamp for the cooldown.
+    exec(`insert into journal(user,reason,ref,post,event,delta,held,rep,created)
+ select user,'legacy',cast(id as text),post,id,0,0,1,at from (
+ select e.id,e.post,e.user,r.at,row_number() over (
+ partition by min(e.user,p.owner),max(e.user,p.owner) order by r.at,e.id) seq
+ from recognition r join events e on e.id=r.event join posts p on p.id=e.post
+ where p.private=0 and p.hidden=0 and e.kind='submit' and e.redacted=0 and p.owner!=e.user
+ and not exists(select 1 from flags f where f.post=e.post and (f.event=0 or f.event=e.id))
+ and not exists(select 1 from credit_flags f where f.event=e.id)
+ ) where seq=1;
+ insert into pairs(a,b,at)
+ select min(e.user,p.owner),max(e.user,p.owner),max(r.at)
+ from recognition r join events e on e.id=r.event join posts p on p.id=e.post
+ where e.user!=p.owner and e.kind='submit'
+ group by min(e.user,p.owner),max(e.user,p.owner);
+ insert into meta values('credit-v1','1')`)
+  }
+}

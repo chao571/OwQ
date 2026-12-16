@@ -677,3 +677,23 @@ blockquote,
 .sheet button.reference:hover {
   background: #e9e9f5;
 }
+
+.credit-thread .panel {
+  padding: 16px;
+}
+.credit-thread pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.credit-thread textarea {
+  resize: vertical;
+}
+#connect-ai button,
+.credit-thread .link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.studio .fields {
+  max-height: 38dvh;
+  overflow-y: auto;
+}

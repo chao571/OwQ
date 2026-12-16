@@ -34,37 +34,6 @@ async function request(key, body, method = body ? 'PUT' : 'GET') {
   check(r.ok, 'Storage unavailable', 503)
   return r
 }
-export async function upload(f, preview = false) {
-  if (!f) return
-  const data = f.buffer || Buffer.from(f.data, 'base64')
-  check(data.length > 0 && data.length <= 10485760, '10 MiB limit')
-  let thumb = null
-  // Pasted screenshots often have no extension. Only pass known raster signatures to sharp.
-  const raster =
-    ['GIF87a', 'GIF89a'].includes(data.toString('latin1', 0, 6)) ||
-    data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ||
-    (data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff) ||
-    (data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP')
-  if (preview && raster) {
-    try {
-      const image = sharp(data, { limitInputPixels: 12000000 })
-      if (['png', 'jpeg', 'webp', 'gif'].includes((await image.metadata()).format))
-        thumb = await image
-          .rotate()
-          .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 80 })
-          .toBuffer()
-    } catch {
-      /* Unsupported content stays download-only. */
-    }
-  }
-  const meta = { name: f.name, thumb, digest: hash(data), bytes: data.length }
-  if (!external) return { ...meta, data, key: null }
-  const key = token()
-  run('insert into pending_objects values(?,?)', key, Date.now())
-  await request(key, data)
-  return { ...meta, key, data: null }
-}
 export async function download(key) {
   const r = await request(key)
   const chunks = []
@@ -75,19 +44,6 @@ export async function download(key) {
     chunks.push(chunk)
   }
   return Buffer.concat(chunks)
-}
-export async function uploads({ file, files = [] }, preview = false) {
-  const items = file ? [file, ...files] : files
-  check(
-    items.length <= 8 &&
-      items.reduce((n, f) => n + (f.buffer?.length ?? Buffer.byteLength(f.data, 'base64')), 0) <=
-        (items.some((f) => f.buffer) ? 26214400 : 2097152),
-    'File size limit exceeded',
-    413,
-  )
-  const result = []
-  for (const f of items) result.push(await upload(f, preview))
-  return result
 }
 // Only uncommitted objects created by this service are eligible for cleanup.
 let cleaning = false
@@ -112,7 +68,7 @@ if (external && env.S3_CLEANUP === 'yes')
 const parser = multer({
   defParamCharset: 'utf8',
   preservePath: true,
-  limits: { fields: 1, fieldSize: 65536, files: 8, fileSize: 10485761, parts: 10 },
+  limits: { fields: 1, fieldSize: 65536, files: 4, fileSize: 2097153, parts: 6 },
   storage: {
     _handleFile(req, file, done) {
       let size = 0
@@ -120,7 +76,7 @@ const parser = multer({
       file.stream.on('data', (chunk) => {
         size += chunk.length
         req.total += chunk.length
-        if (req.total <= 26214400 && size <= 10485760) chunks.push(chunk)
+        if (req.total <= 8388608 && size <= 2097152) chunks.push(chunk)
       })
       file.stream.on('end', () => done(null, { size, buffer: Buffer.concat(chunks) }))
     },
@@ -129,12 +85,12 @@ const parser = multer({
       done()
     },
   },
-}).array('files', 8)
+}).array('files', 4)
 let inflight = 0
 export function multipart(req, res, next) {
   check(inflight < 4, 'Uploads busy', 429)
   check(!req.headers['content-encoding'], 'Unexpected encoding')
-  check(Number(req.headers['content-length'] || 0) <= 26 * 1048576, 'Upload too large', 413)
+  check(Number(req.headers['content-length'] || 0) <= 9 * 1048576, 'Upload too large', 413)
   req.total = 0
   inflight++
   let released = false
@@ -149,7 +105,7 @@ export function multipart(req, res, next) {
     try {
       check(!error, 'Invalid multipart upload', error?.code?.startsWith('LIMIT_') ? 413 : 400)
       check(
-        req.total <= 26214400 && req.files.every((f) => f.size && f.size <= 10485760),
+        req.total <= 8388608 && req.files.every((f) => f.size && f.size <= 2097152),
         'Invalid attachment size',
         413,
       )
@@ -207,15 +163,15 @@ export async function prepare(name, data) {
 export async function screenshots(req) {
   check((req.files?.length || 0) <= 4, 'Maximum 4 screenshots', 413)
   const list = []
-  for (const f of req.files || []) {
-    const item = await prepare(f.originalname, f.buffer)
+  for (const f of req.files || []) list.push(await prepare(f.originalname, f.buffer))
+  if (list.length && env.NODE_ENV === 'production') check(r2, '生产环境需要配置 R2 图片存储', 503)
+  for (const item of list) {
     if (external) {
       item.key = token()
       run('insert into pending_objects values(?,?)', item.key, Date.now())
       await request(item.key, item.data)
       item.data = item.thumb = null
     }
-    list.push(item)
   }
   return list
 }

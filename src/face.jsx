@@ -20,7 +20,7 @@ function savedLook() {
   }
 }
 
-export function FaceSwitch({ expression, composing, filled, inspire, repo, polish, disabled }) {
+export function FaceSwitch({ expression, composing, filled, inspire, repo, disabled }) {
   const { t } = useApp()
   const { menu, open } = useApp()
   const [index, setIndex] = useState(savedLook)
@@ -45,7 +45,6 @@ export function FaceSwitch({ expression, composing, filled, inspire, repo, polis
         <div className="menu" onClick={() => open('')}>
           <button onClick={repo}>{t('绑定 GitHub 仓库', 'Attach GitHub repo')}</button>
           <button onClick={cycle}>{t('切换表情', 'Change expression')}</button>
-          {polish && <button onClick={polish}>{t('润色需求', 'Polish request')}</button>}
         </div>
       )}
       <button

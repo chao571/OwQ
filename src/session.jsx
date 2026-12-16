@@ -189,10 +189,7 @@ export function Preferences() {
             />
           </label>
           <label>
-            {t(
-              '联系方式，仅向采纳你非托管成果的发布者展示',
-              'Contact for hosts who accept your non-escrow work',
-            )}
+            {t('联系方式，仅向采纳你成果的发布者展示', 'Contact for hosts who accept your work')}
             <input
               maxLength={400}
               value={data.contact}

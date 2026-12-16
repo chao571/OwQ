@@ -1,17 +1,9 @@
-import { LinkEditor } from './links'
 import React, { useState, useEffect, useRef } from 'react'
-import { Paperclip, Send, GitPullRequest, RefreshCw } from 'lucide-react'
-import { useApp, useData, api, Confirm, When } from './common'
-import { Files, useFiles } from './files'
-import { parseHandoff, contextForAI } from './handoff'
+import { GitPullRequest, RefreshCw } from 'lucide-react'
+import { useApp, api, When } from './common'
 import { CopyText } from './text'
-
-export function CopyAI({ p, base }) {
-  const { t, en } = useApp()
-  return <CopyText text={contextForAI(p, base, en)}>{t('复制给我的 AI', 'Copy for my AI')}</CopyText>
-}
 export function Pull({ p, e, act }) {
-  const { t, run, auth, home } = useApp()
+  const { t, run, auth } = useApp()
   const pr = e.pr
   const url = 'https://github.com/' + p.repo + '/pull/' + pr.number
   return (
@@ -63,382 +55,490 @@ export function Pull({ p, e, act }) {
     </section>
   )
 }
-// Per-tab only. Keep review replies separate from the general thread.
-export function threadDraft(uid, post, selected, kind) {
-  if (!uid) return {}
-  const key = ['owq:thread', uid, post, selected || 0, kind].join(':')
-  try {
-    const draft = JSON.parse(sessionStorage.getItem(key))
-    if (draft?.until > Date.now() && typeof draft.text?.body === 'string') return { key, ...draft }
-    sessionStorage.removeItem(key)
-  } catch {}
-  return { key }
-}
-export function Compose({ p, sub = false, target, clear, show = true, local, review }) {
-  const { t, home, auth, run, notify, busy, resume, consume } = useApp()
-  const kind = sub ? 'submit' : 'comment'
-  const saved = resume?.post === p.id && resume.kind === kind ? resume : null
-  const [d, set] = useState(saved?.text || local.text || { body: '' })
-  const [missing, remind] = useState(!saved && !!local.attached)
-  const [files, attach] = useState(saved?.files || [])
-  const input = useRef(),
-    picker = useRef()
-  const add = useFiles(files, (list) => {
-    attach(list)
-    remind(false)
-  })
-  useEffect(() => {
-    if (!local.key) return
-    try {
-      if (missing || files.length || Object.values(d).some(Boolean))
-        sessionStorage.setItem(
-          local.key,
-          JSON.stringify({
-            text: d,
-            target,
-            attached: missing || !!files.length,
-            until: Date.now() + 86400000,
-          }),
-        )
-      else sessionStorage.removeItem(local.key)
-    } catch {}
-  }, [d, files, target, missing, local.key])
-  const { data, error } = useData(
-    show && sub && p.repo && home.me?.login ? 'posts/' + p.id + '/my-prs' : null,
-  )
-  useEffect(() => {
-    if (show && (target || sub)) {
-      input.current?.focus()
-      input.current?.scrollIntoView({ block: 'center' })
-    }
-  }, [target, show])
-  function send(signed = false) {
-    if (missing) return notify(t('请重选附件或移除附件提示', 'Reattach files or dismiss the reminder'))
-    const parsed = sub ? { ...d, ...parseHandoff(d.body, p.repo) } : d
-    const body =
-      parsed.body.trim() ||
-      (parsed.pr
-        ? 'PR #' + parsed.pr
-        : parsed.link || parsed.links?.find(Boolean) || files.map((f) => f.name).join(', '))
-    if (!body) return input.current.focus()
-    const fields = { body, link: parsed.link || '', links: parsed.links?.filter(Boolean) }
-    if (sub)
-      Object.assign(fields, {
-        pr: parsed.pr ?? (parsed.skipPR ? null : undefined),
-        parent: target || undefined,
-        knowledge:
-          parsed.tools || parsed.prompt ? { tools: parsed.tools, prompt: parsed.prompt } : undefined,
-      })
-    else if (target) fields.replyTo = target
-    const commit = () =>
-      run(
-        async () => {
-          await api('posts/' + p.id + '/' + kind, fields, files)
-          try {
-            if (local.key) sessionStorage.removeItem(local.key)
-          } catch {}
-          set({ body: '' })
-          attach([])
-          clear()
-        },
-        sub ? t('成果已提交', 'Submitted') : t('已发送', 'Sent'),
-      )
-    if (signed || auth(commit, { post: p.id, kind, text: d, files, target })) commit()
-  }
-  useEffect(() => {
-    if (saved) {
-      consume()
-      if (home.me && !saved.cancelled) send(true)
-    }
-  }, [])
-  function paste(e) {
-    if (e.clipboardData.files.length) {
-      e.preventDefault()
-      add(e.clipboardData.files)
-      return
-    }
-    const text = e.clipboardData.getData('text/plain')
-    const { body, ...fields } = parseHandoff(text, sub ? p.repo : '')
-    if (!Object.keys(fields).length || (!sub && (Object.keys(fields).length !== 1 || !fields.link)))
-      return
-    e.preventDefault()
-    const box = input.current
-    // A pasted PR should not replace a selected description.
-    const next = !body
-      ? d.body
-      : d.body.slice(0, box.selectionStart) + body + d.body.slice(box.selectionEnd)
-    if (next.length > 8000) return notify(t('说明过长', 'Description too long'))
-    if (fields.link && d.link && d.link !== fields.link) {
-      fields.links = [...new Set([...(d.links || []), d.link])]
-      if (fields.links.length >= 8) return notify(t('最多 8 条链接', 'Maximum 8 links'))
-    }
-    set({ ...d, ...fields, body: next })
-  }
-  const ref = p.events.find((e) => e.id === target)
-  const chosen = data?.items.find((x) => x.number === d.pr)
-  if (!show) return null
+import { Person, MessageLink, Save, State, Reward } from './common'
+import { AI, ResourceEditor, Resources } from './credits'
+import { Markdown } from './text'
+import { Picture } from './files'
+import { useScreenshots } from './links'
+import { Report } from './community'
+import { freshKey } from './session'
+
+function Votes({ target, user, act, closed }) {
+  const { home, t, run, auth } = useApp(),
+    v = target.votes
   return (
-    <form
-      className={'flow compact box delivery ' + kind}
-      onSubmit={(e) => {
-        e.preventDefault()
-        send()
-      }}
-      onDrop={(e) => {
-        if (e.dataTransfer.files.length) {
-          e.preventDefault()
-          add(e.dataTransfer.files)
-        }
-      }}
-      onDragOver={(e) => e.preventDefault()}
-    >
-      {ref && !review && (
-        <button type="button" className="reference" onClick={() => clear(true)}>
-          {sub ? t('基于成果', 'Based on') : t('回复', 'Reply to')} #{target} · {ref.user.name}{' '}
-          {ref.body.slice(0, 60)} ×
+    <div className="wrap">
+      {[1, -1].map((d) => (
+        <button
+          key={d}
+          className="outline small"
+          aria-pressed={v.mine === d}
+          disabled={closed || !!v.mine || home.me?.id === user}
+          onClick={() =>
+            auth() && run(() => act('vote', { id: target.kind ? target.id : 0, direction: d }))
+          }
+        >
+          {d === 1 ? '👍 ' + v.up : '👎 ' + v.down} · {t('有效 ', 'Valid ')}
+          {d === 1 ? v.validUp : v.validDown}
+        </button>
+      ))}
+      {home.me && !home.me.reviewer && <small>{t('你的投票仅展示', 'Display-only vote')}</small>}
+    </div>
+  )
+}
+function draftFromLink(raw) {
+  try {
+    if (!raw && !location.hash.startsWith('#draft=')) return {}
+    const d = JSON.parse(raw || decodeURIComponent(location.hash.slice(7)))
+    if (
+      !d ||
+      typeof d.body !== 'string' ||
+      (d.method != null && typeof d.method !== 'string') ||
+      (d.parent != null && !Number.isSafeInteger(d.parent))
+    )
+      throw Error()
+    const links = d.links || []
+    if (
+      !Array.isArray(links) ||
+      links.length > 8 ||
+      !links.every(
+        (x) =>
+          x &&
+          typeof x.url === 'string' &&
+          ['note', 'access_code'].every((k) => x[k] == null || typeof x[k] === 'string'),
+      )
+    )
+      throw Error()
+    return { body: d.body, method: d.method || '', parent: d.parent || null, links }
+  } catch {
+    return { error: true }
+  }
+}
+function Compose({ p, act, sub, target, select, initial }) {
+  const { run, auth, t, home } = useApp(),
+    [body, set] = useState(initial.body || ''),
+    [method, explain] = useState(initial.method || ''),
+    [links, update] = useState(initial.links || []),
+    [pr, number] = useState(''),
+    [stage, phase] = useState('solution')
+  const [raw, paste] = useState(''),
+    [problem, fail] = useState(initial.error)
+  function fill() {
+    const d = draftFromLink(raw.trim())
+    if (typeof d.body !== 'string') return fail(true)
+    set(d.body)
+    explain(d.method)
+    select(d.parent)
+    update(d.links)
+    paste('')
+    fail(false)
+  }
+  const shots = useScreenshots(),
+    [prs, list] = useState([])
+  const b =
+    p.pools.find((b) => b.state === 'open' && b.parent === target) ||
+    p.pools.find((b) => b.state === 'open' && !b.parent)
+  const kind = sub ? 'submit' : 'comment'
+  function submit(event) {
+    event.preventDefault()
+    if (!auth()) return
+    run(
+      async () => {
+        const info = sub
+          ? { method, parent: target, pr: pr ? +pr : undefined, stage }
+          : { replyTo: target }
+        await act(kind, { body, links, ...info }, shots.files, freshKey())
+        set('')
+        update([])
+        explain('')
+        number('')
+        shots.clear()
+        select(null)
+        if (sub && location.hash.startsWith('#draft=')) history.replaceState(null, '', location.pathname)
+      },
+      sub ? t('已提交成果', 'Submitted') : t('已发送', 'Sent'),
+    )
+  }
+  return (
+    <form onSubmit={submit} className="panel flow compact" id={kind} {...shots.handlers}>
+      <h3>{sub ? t('提交成果', 'Submit work') : t('讨论区', 'Discussion')}</h3>
+      {sub && (
+        <details>
+          <summary>{t('粘贴网页 AI 回复', 'Paste web AI response')}</summary>
+          <textarea placeholder="JSON" value={raw} onChange={(e) => paste(e.target.value)} />
+          <button type="button" className="link" onClick={fill}>
+            {t('填入表单', 'Fill form')}
+          </button>
+        </details>
+      )}
+      {problem && <small>预填格式无效，请检查链接。</small>}
+      {target && (
+        <button type="button" className="link" onClick={() => select(null)}>
+          {sub ? t('接着完善', 'Improve') : t('回复', 'Reply')} #{target} ×
         </button>
       )}
-      {data?.items.length > 0 && !d.pr && (
+      {sub && (
+        <small>
+          {b
+            ? b.amount + t(' 信用分', ' credits')
+            : t('请先选择有追加悬赏的父成果', 'Choose a funded parent')}
+          {target ? ' · ' + t('原作者分成 ', 'Source share ') + home.rules.parentShare + '%' : ''}
+        </small>
+      )}
+      <textarea
+        required
+        maxLength={12000}
+        rows={sub ? 6 : 3}
+        name="body"
+        placeholder={
+          sub ? t('说明成果与验证结果', 'Describe your solution') : t('提问、追问或回复', 'Ask or reply')
+        }
+        value={body}
+        onChange={(e) => set(e.target.value)}
+      />
+      {sub && (
+        <>
+          <textarea
+            name="method"
+            rows={3}
+            maxLength={4000}
+            placeholder={t('做法与思路', 'Approach')}
+            value={method}
+            onChange={(e) => explain(e.target.value)}
+          />
+          <select value={stage} onChange={(e) => phase(e.target.value)}>
+            <option value="solution">{t('完整方案', 'Solution')}</option>
+            <option value="step">{t('阶段成果', 'Step')}</option>
+          </select>
+          {p.repo && !p.project?.demo && home.me?.login && (
+            <div className="wrap">
+              <button
+                type="button"
+                className="link"
+                onClick={() => run(async () => list((await api('posts/' + p.id + '/my-prs')).items))}
+              >
+                {t('我的 PR', 'My PRs')}
+              </button>
+              {prs.map((x) => (
+                <button key={x.number} type="button" onClick={() => number(x.number)}>
+                  #{x.number} {x.title}
+                </button>
+              ))}
+              <input
+                type="number"
+                min="1"
+                placeholder="PR #"
+                value={pr}
+                onChange={(e) => number(e.target.value)}
+              />
+            </div>
+          )}
+        </>
+      )}
+      <ResourceEditor value={links} onChange={update} />
+      {shots.list}
+      <div className="row">
+        {shots.picker}
+        <button className="primary end" disabled={!body.trim() || (sub && !b)}>
+          {sub ? t('确认提交', 'Submit') : t('发送', 'Send')}
+        </button>
+      </div>
+    </form>
+  )
+}
+function Relay({ e, act }) {
+  const { home, run, t } = useApp(),
+    [amount, set] = useState(home.rules.minimum),
+    key = useRef(freshKey())
+  return (
+    <details>
+      <summary>{t('接着完善（追加信用分）', 'Add relay credits')}</summary>
+      <div className="wrap">
+        <input
+          type="number"
+          aria-label="追加信用分"
+          min={home.rules.minimum}
+          value={amount}
+          onChange={(x) => {
+            set(x.target.value)
+            key.current = freshKey()
+          }}
+        />
+        <button
+          className="outline"
+          disabled={home.me.balance < +amount || +amount < home.rules.minimum}
+          onClick={() =>
+            run(async () => {
+              await act('relay', { parent: e.id, bounty: +amount }, [], key.current)
+              key.current = freshKey()
+            })
+          }
+        >
+          {t('确认冻结 ', 'Freeze ')}
+          {amount}
+        </button>
+      </div>
+      <small>
+        {t('可用 ', 'Available ')}
+        {home.me.balance} · {t('原作者分成 ', 'Source share ')}
+        {home.rules.parentShare}%
+      </small>
+    </details>
+  )
+}
+function Attachments({ p, e }) {
+  return (
+    <>
+      <Resources items={(e || p).links} />
+      {(e || p).files
+        .filter((f) => e || !f.event)
+        .map((f) => (
+          <div key={f.id}>
+            <Picture file={f} original={e && p.files.find((f) => !f.event)} />
+            <a className="link" href={'/api/files/' + f.id}>
+              {f.name}
+            </a>
+          </div>
+        ))}
+    </>
+  )
+}
+export function Thread({ p, selected, derived }) {
+  const { home, run, auth, t, refresh } = useApp(),
+    me = home.me?.id,
+    owner = me === p.owner.id
+  const [initial] = useState(() => draftFromLink()),
+    [parent, base] = useState(initial.parent || null),
+    [reply, to] = useState(null),
+    [fork, setFork] = useState(''),
+    [invite, url] = useState('')
+  const act = (a, b = {}, files, key) => api('posts/' + p.id + '/' + a, b, files, key)
+  const scroll = (id) => document.getElementById(id)?.scrollIntoView({ block: 'center' })
+  const params = new URLSearchParams(location.search)
+  useEffect(() => {
+    const target = selected || params.get('event')
+    scroll(
+      target
+        ? 'event-' + target
+        : params.has('ai')
+          ? 'connect-ai'
+          : params.has('discussion')
+            ? 'comment'
+            : params.has('submit') || initial.body
+              ? 'submit'
+              : '',
+    )
+  }, [selected, p.id, location.search])
+  useEffect(() => {
+    const expiry = p.claims.expires
+    if (!expiry) return
+    const timer = setTimeout(refresh, Math.max(100, expiry - Date.now() + 100))
+    return () => clearTimeout(timer)
+  }, [p.claims.expires])
+  const works = p.events.filter((e) => e.kind === 'submit')
+  function render(e) {
+    const sub = e.kind === 'submit',
+      b = p.pools.find((x) => x.id === e.pool),
+      relay = p.pools.find((x) => x.parent === e.id && x.state === 'open')
+    return (
+      <article id={'event-' + e.id} className="panel flow compact" key={e.id}>
         <div className="wrap">
-          <small>{t('我的开放 PR', 'My open PRs')}</small>
-          {data.items.map((r) => (
-            <button
-              className="link"
-              type="button"
-              key={r.number}
-              onClick={() => set({ ...d, pr: r.number })}
-            >
-              #{r.number} {r.title}
+          <Person user={e.user} />
+          <When at={e.created} /> #{e.id} <MessageLink user={e.user} post={p.id} />
+        </div>
+        {e.redacted ? (
+          <small>{t('内容已折叠', 'Hidden')}</small>
+        ) : (
+          <>
+            {e.parent && (
+              <button className="link" onClick={() => scroll('event-' + e.parent)}>
+                {t('接力自', 'Based on')} #{e.parent}
+              </button>
+            )}
+            {e.replyTo && (
+              <button className="link" onClick={() => scroll('event-' + e.replyTo)}>
+                {t('回复', 'Reply to')} #{e.replyTo}
+              </button>
+            )}
+            <Markdown body={e.body} />
+            {e.method && (
+              <p>
+                {t('做法与思路', 'Approach')} · {e.method}
+              </p>
+            )}
+            {e.knowledge && <pre>{JSON.stringify(e.knowledge, null, 2)}</pre>}
+            <Attachments p={p} e={e} />
+            {e.pr && <Pull p={p} e={e} act={act} />}
+            {sub && (
+              <>
+                {e.recognized ? (
+                  <strong className="ok">
+                    {t('已采纳', 'Accepted')} {e.contact}
+                  </strong>
+                ) : b?.winner === e.id ? (
+                  <b>
+                    {t('公示中，截止 ', 'Pending until ')}
+                    {new Date(b.due).toLocaleString()}
+                  </b>
+                ) : e.disputed ? (
+                  <b>{t('拒收争议，等待有效净赞', 'Disputed')}</b>
+                ) : null}
+                <Votes
+                  target={e}
+                  user={e.user.id}
+                  act={act}
+                  closed={b?.state === 'settled' && b.winner === e.id}
+                />
+                {owner && b?.state === 'open' && !e.disputed && (
+                  <div className="wrap">
+                    <button
+                      className="primary small"
+                      onClick={() => run(() => act('accept', { id: e.id }))}
+                    >
+                      {t('采纳', 'Accept')} · {b.amount}
+                    </button>
+                    <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
+                      {t('拒收并进入争议', 'Dispute')}
+                    </button>
+                  </div>
+                )}
+                {relay && (
+                  <b>
+                    {t('接力追加 ', 'Relay ')}
+                    {relay.amount} {t('信用分', 'credits')}
+                  </b>
+                )}
+                {owner &&
+                  e.user.id !== me &&
+                  !p.pools.some((x) => x.parent === e.id && ['notice', 'open'].includes(x.state)) && (
+                    <Relay e={e} act={act} />
+                  )}
+                {!owner &&
+                  e.user.id !== me &&
+                  (relay || p.pools.some((x) => !x.parent && x.state === 'open')) && (
+                    <button
+                      className="link"
+                      onClick={() => {
+                        base(e.id)
+                        scroll('submit')
+                      }}
+                    >
+                      {t('接着完善', 'Improve')} #{e.id}
+                    </button>
+                  )}
+              </>
+            )}
+            <div className="wrap">
+              <button
+                className="link"
+                onClick={() => {
+                  to(e.id)
+                  scroll('comment')
+                }}
+              >
+                {t('回复', 'Reply')}
+              </button>
+              <Report id={e.id} act={act} />
+            </div>
+          </>
+        )}
+      </article>
+    )
+  }
+  return (
+    <div className="flow credit-thread">
+      <div className="wrap">
+        <Person user={p.owner} />
+        <MessageLink user={p.owner} post={p.id} />
+        <State p={p} />
+        <Reward p={p} />
+        <Save p={p} />
+        <Report act={act} />
+      </div>
+      <h2>{p.title}</h2>
+      <Markdown body={p.body} />
+      <small>{p.tags.join(' · ')}</small>
+      <Attachments p={p} />
+      <Votes target={p} user={p.owner.id} act={act} />
+      {p.repo && (
+        <div className="wrap">
+          <a className="link" target="_blank" rel="noreferrer" href={'https://github.com/' + p.repo}>
+            {p.repo}
+          </a>
+          {!p.project?.demo && home.me?.login && (
+            <button onClick={() => run(async () => setFork((await act('fork')).url))}>Fork</button>
+          )}
+          {fork && (
+            <a href={fork} target="_blank" rel="noreferrer">
+              {fork}
+            </a>
+          )}
+        </div>
+      )}
+      {owner && !!p.private && p.state === 'open' && (
+        <div className="wrap">
+          <button
+            className="link"
+            onClick={() => run(async () => url(location.origin + (await act('invite-link')).path))}
+          >
+            {t('生成新邀请链接', 'Rotate invite')}
+          </button>
+          {invite && <CopyText text={invite}>{t('复制邀请链接', 'Copy invite')}</CopyText>}
+          {p.members.map((m) => (
+            <button key={m.id} onClick={() => run(() => act('remove', { id: m.id }))}>
+              {m.name} ×
             </button>
           ))}
         </div>
       )}
-      {error && <small>{error}</small>}
-      <textarea
-        name="body"
-        ref={input}
-        maxLength={12000}
-        required={!d.pr && !files.length && !d.link && !d.links?.some(Boolean)}
-        rows={sub ? 4 : 2}
-        onPaste={paste}
-        readOnly={busy}
-        onKeyDown={(e) => {
-          if (
-            e.key === 'Enter' &&
-            (e.ctrlKey || e.metaKey) &&
-            !e.nativeEvent.isComposing &&
-            e.keyCode !== 229
-          ) {
-            e.preventDefault()
-            if (!busy) e.currentTarget.form.requestSubmit()
-          }
-        }}
-        placeholder={
-          sub
-            ? t(
-                '改了什么，如何验证？可粘贴 PR、链接或 AI 交付块',
-                'Changes and verification. Paste a PR, link or AI handoff.',
-              )
-            : t('参与讨论，@ 提醒协作者…', 'Discuss or @mention a collaborator…')
-        }
-        value={d.body}
-        onChange={(e) => set({ ...d, body: e.target.value })}
-      />
-      <div className="wrap attachments">
-        {['pr', 'tools', 'prompt', 'link'].map(
-          (k) =>
-            d[k] && (
-              <button
-                key={k}
-                type="button"
-                title={String(d[k])}
-                onClick={() => set({ ...d, [k]: undefined, skipPR: d.skipPR || k === 'pr' })}
-              >
-                {k === 'pr' && <GitPullRequest size={14} />}
-                <span>
-                  {k === 'pr'
-                    ? p.repo + ' #' + d.pr + ' ' + (chosen?.title || '')
-                    : k + ' · ' + [d[k]].flat().join(', ')}
-                </span>{' '}
-                ×
-              </button>
-            ),
-        )}
-        {missing && (
-          <button type="button" onClick={() => remind(false)}>
-            {t('附件需重选', 'Reattach files')} ×
-          </button>
-        )}
-        <Files files={files} setFiles={attach} />
-      </div>
-      <div className="row">
-        <LinkEditor value={d.links || []} onChange={(links) => set({ ...d, links })} />
-        <input
-          type="file"
-          hidden
-          ref={picker}
-          multiple
-          onChange={(e) => {
-            add(e.target.files)
-            e.target.value = ''
-          }}
-        />
-        <button
-          type="button"
-          title={t('添加附件', 'Attach files')}
-          onClick={() => picker.current.click()}
-        >
-          <Paperclip size={17} />
-        </button>
-        {sub && !d.body && !d.tools && !d.prompt && (
-          <small>
-            {t(
-              '可选首行 tools: 工具名 或 prompt: 关键提示',
-              'Optional first line tools: … or prompt: …',
-            )}
-          </small>
-        )}
-        <button type="submit" disabled={busy} className="primary small end">
-          <Send size={15} />
-          {sub ? t('确认提交', 'Submit result') : t('发送', 'Send')}
-        </button>
-      </div>
-    </form>
-  )
-}
-export function Edit({ p, e, act }) {
-  const { t, run, home, go, notify } = useApp(),
-    [editing, toggle] = useState(false)
-  if ((e || p).redacted || (e?.user || p.owner).id !== home.me?.id || p.pending) return null
-  const canDelete = e
-    ? !e.recognized
-    : !p.accepted &&
-      !p.events.some((x) => x.kind === 'submit' && !x.redacted) &&
-      (!p.order || p.order.state === 'cancelled')
-  return editing ? (
-    <form
-      className="flow compact"
-      onSubmit={(event) => {
-        event.preventDefault()
-        const data = Object.fromEntries(new FormData(event.currentTarget))
-        if (!e && data.terms === p.terms) delete data.terms
-        if (data.links !== undefined)
-          data.links = data.links
-            .split('\n')
-            .map((x) => x.trim())
-            .filter(Boolean)
-        if (data.price !== undefined) {
-          data.price = Number(data.price)
-          if (!data.price) data.mode = 'free'
-          if (data.mode === 'escrow' && data.currency !== 'USD') {
-            event.currentTarget.elements.currency.focus()
-            return notify(
-              t(
-                '测试托管仅支持 USD，请确认币种和金额',
-                'Test escrow requires USD. Check currency and amount.',
-              ),
-            )
-          }
-          if (!data.price && !data.terms && !p.price && !p.terms)
-            for (const k of ['mode', 'price', 'terms', 'currency']) delete data[k]
-        }
-        if (e) data.id = e.id
-        else
-          data.tags = data.tags
-            .split(/[,，]/)
-            .map((s) => s.trim())
-            .filter(Boolean)
-        run(async () => {
-          await act('edit', data)
-          toggle(false)
-        })
-      }}
-    >
-      {!e && <input name="title" minLength={1} maxLength={120} required defaultValue={p.title} />}
-      <textarea name="body" required defaultValue={(e || p).body} rows={5} maxLength={12000} />
-      {!e && <input name="tags" defaultValue={p.tags.join(', ')} />}
-      {!e && p.state === 'open' && (
-        <details>
-          <summary>{t('链接、仓库与悬赏', 'Links, repository and bounty')}</summary>
-          <div className="flow compact">
-            <label>
-              {t('参考链接，每行一条', 'References, one per line')}
-              <textarea name="links" defaultValue={p.links.join('\n')} />
-            </label>
-            {!p.repoLocked && (
-              <label>
-                GitHub
-                <input name="repo" defaultValue={p.repo || ''} placeholder="owner/repo" />
-              </label>
-            )}
-            {p.rewardLocked ? (
-              <small>
-                {t(
-                  '托管或采纳后，金额和验收标准已锁定。',
-                  'Budget and criteria locked after escrow or acceptance.',
-                )}
-              </small>
-            ) : (
-              <>
-                <div className="wrap">
-                  <select name="mode" defaultValue={p.mode === 'escrow' ? 'escrow' : 'direct'}>
-                    <option value="direct">{t('自主结算', 'Direct')}</option>
-                    {home.escrow && (
-                      <option value="escrow">{t('测试托管（USD）', 'Test escrow (USD)')}</option>
-                    )}
-                  </select>
-                  <select name="currency" defaultValue={p.currency}>
-                    <option>USD</option>
-                    <option>CNY</option>
-                  </select>
-                  <input
-                    type="number"
-                    name="price"
-                    aria-label={t('悬赏', 'Bounty')}
-                    min="0"
-                    max="10000000"
-                    defaultValue={p.price}
-                  />
-                </div>
-                <input
-                  name="terms"
-                  placeholder={t('验收标准', 'Acceptance criteria')}
-                  maxLength={Math.max(500, p.terms?.length || 0)}
-                  defaultValue={p.terms || ''}
-                />
-              </>
-            )}
-          </div>
+      {p.pools.map((x) => (
+        <small key={x.id}>
+          {x.parent ? '接着完善 #' + x.parent : '原悬赏'} · {x.amount} 分 ·{' '}
+          {{ open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state]}{' '}
+          {x.winner ? '#' + x.winner : ''}{' '}
+          {x.closed && x.state === 'settled'
+            ? ' · 帮助者 ' + (x.amount - x.fee - x.share) + ' · 溯源 ' + x.share + ' · 销毁 ' + x.fee
+            : ''}
+        </small>
+      ))}
+      {!p.pools.length && <small>历史求助，无冻结信用分</small>}
+      {!!p.bounty && (
+        <div className="wrap">
+          <span>
+            {p.claims.count} {t('人进行中，允许同时参与', 'working · nonexclusive')}
+          </span>
+          {!owner && (
+            <button
+              className="outline"
+              onClick={() => auth() && run(() => act(p.claims.mine ? 'release' : 'claim'))}
+            >
+              {p.claims.mine
+                ? t('释放认领', 'Release') + ' · ' + new Date(p.claims.mine).toLocaleString()
+                : t('软认领', 'Claim')}
+            </button>
+          )}
+        </div>
+      )}
+      {!p.private && !!p.bounty && (
+        <details open={params.has('ai')}>
+          <summary>{t('接入我的 AI 帮忙', 'Connect my AI')}</summary>
+          <AI post={p.id} />
         </details>
       )}
-      <div className="wrap">
-        <button type="submit" className="primary small">
-          {t('保存', 'Save')}
-        </button>
-        <button type="button" onClick={() => toggle(false)}>
-          {t('取消', 'Cancel')}
-        </button>
-      </div>
-    </form>
-  ) : (
-    <div className="wrap">
-      <button className="link" onClick={() => toggle(true)}>
-        {t('编辑', 'Edit')}
-      </button>
-      {canDelete && (
-        <Confirm
-          className="danger"
-          onConfirm={() =>
-            run(async () => {
-              await act('delete', { id: e?.id })
-              if (!e) go('mine')
-              else if (location.pathname.includes('/work/')) go('post/' + p.id)
-            })
-          }
-        >
-          {t('删除', 'Delete')}
-        </Confirm>
+      <h2>
+        {t('成果', 'Solutions')} · {works.length}
+      </h2>
+      {works.map(render)}
+      {derived?.map((e) => (
+        <a key={e.id} href={'/work/' + e.id}>
+          ↳ #{e.id}
+        </a>
+      ))}
+      {!owner && !!p.bounty && (
+        <Compose p={p} sub act={act} initial={initial} target={parent} select={base} />
       )}
+      <Compose p={p} act={act} initial={{}} target={reply} select={to} />
+      {p.events.filter((e) => e.kind === 'comment').map(render)}
     </div>
   )
 }

@@ -13,8 +13,6 @@ before(async () => {
     GH_SECRET: 'secret',
     SMTP_URL: 'smtp://example.org',
     SMTP_FROM: 'test@example.org',
-    AI_KEY: 'test',
-    AI_BASE: 'https://model.example.org/v1',
     S3_BUCKET_URL: 'https://storage.example.org',
     S3_KEY: 'test',
     S3_SECRET: 'secret',
@@ -32,25 +30,6 @@ function records() {
     .split('\n')
     .map((x) => JSON.parse(x))
 }
-test('public-only AI tags, translation cache and edit invalidation, polish', async () => {
-  const data = { title: 'timer', body: 'use a clock' }
-  const { id } = await a('posts', data)
-  const hidden = await a('posts', { ...data, body: 'private words', private: true })
-  await a('posts/' + hidden.id + '/translate', { lang: 'zh' }, 404)
-  const p = 'posts/' + id
-  for (let i = 0; i < 50 && !(await a(p)).tags.length; i++) await delay(100)
-  assert.deepEqual((await a(p)).tags, ['计时', '工具', '设计'])
-  for (let i = 0; i < 2; i++)
-    assert.equal((await a(p + '/translate', { lang: 'zh' })).text, 'response timer\n\nuse a clock')
-  assert.equal(records().filter((r) => r.model === 'timer\n\nuse a clock').length, 1)
-  await a(p + '/edit', { body: 'revised' })
-  await a(p + '/translate', { lang: 'zh' }, 429)
-  assert.match((await b(p + '/translate', { lang: 'zh' })).text, /revised/)
-  const writer = client(app)
-  await writer('auth/register', { name: 'Writer', password: 'newtestpassword' })
-  assert.equal((await writer('polish', { body: 'help' })).text, 'response help')
-  assert.ok(!records().some((r) => r.model?.includes('private words')))
-})
 test('opt-in mail and public HTTPS webhook exclude private text, block local DNS; S3 readback', async () => {
   const settings = {
     ...(await a('settings')),
@@ -61,7 +40,10 @@ test('opt-in mail and public HTTPS webhook exclude private text, block local DNS
   }
   await a('settings', settings)
   const f = new FormData()
-  f.append('payload', JSON.stringify({ title: 'closed group', body: 'private words', private: true }))
+  f.append(
+    'payload',
+    JSON.stringify({ title: 'closed group', bounty: 10, body: 'private words', private: true }),
+  )
   f.append('files', new Blob([readFileSync('public/faces/1.jpg')]), 'notes.jpg')
   const { id } = await a('posts', f)
   const p = 'posts/' + id
@@ -113,7 +95,7 @@ test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR sn
   assert.equal((await next('home')).me.id, me.id)
   await next('unlink', {}, 409)
   const repo = 'owq/test'
-  const data = { title: 'code', body: 'change this', tags: ['js'], repo }
+  const data = { title: 'code', bounty: 10, body: 'change this', tags: ['js'], repo }
   const maintainer = await login('second')
   const { id } = await maintainer('posts', { ...data, repo: '' })
   const p = 'posts/' + id
@@ -161,10 +143,7 @@ test('GitHub sign-up, repeat sign-in, one-use state, account collision and PR sn
   assert.equal((await info()).versions.length, 3)
   const duplicate = await next(p + '/submit', { body: 'again', pr: 7 })
   await maintainer(p + '/accept', duplicate)
-  const trust = (await next('users/' + me.id)).trust
-  assert.equal(trust.parts.github, 20)
-  assert.equal(trust.parts.merged, 12)
-  assert.equal(trust.parts.accepted, 0)
+  assert.equal((await next('home')).me.reputation, 0)
   assert.equal((await maintainer('work/' + work.id)).pr.ci, 'success')
   const owner = client(app)
   const register = await owner.request('auth/register', { name: 'Coder', password: '1234567890' })

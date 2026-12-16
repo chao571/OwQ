@@ -56,13 +56,13 @@ const nav = [
 ]
 const tabs = [
   ['', '全部需求', 'All requests'],
-  ['paid', '有悬赏', 'Bounties'],
-  ['free', '免费协作', 'Volunteer'],
+  ['active', '可认领', 'Available'],
+  ['answered', '已有成果', 'Answered'],
 ]
 const sorts = [
   ['', '最新发布', 'Newest'],
   ['hot', '最多互动', 'Most active'],
-  ['price', '最高悬赏', 'Top bounty'],
+  ['bounty', '最高悬赏', 'Top bounty'],
   ['match', '为我匹配', 'For me'],
 ]
 const states = [
@@ -70,11 +70,6 @@ const states = [
   ['open', '开放中', 'Open'],
   ['done', '已结束', 'Closed'],
   ['cancelled', '已取消', 'Cancelled'],
-]
-const methods = [
-  ['', '全部方式', 'All methods'],
-  ['direct', '自主交易', 'Direct'],
-  ['escrow', '平台担保（测试）', 'Escrow (test)'],
 ]
 const preferences = (() => {
   try {
@@ -139,7 +134,7 @@ function Home({ input, navigate }) {
       <div className="shelf">
         <section className="directory landing-feed" inert={composing}>
           <div className="row">
-            <h2>{t('正在协作', 'Open requests')}</h2>
+            <h2>{t('求助与解答', 'Requests and answers')}</h2>
             <a className="end row" href="/explore">
               {t('探索更多', 'Explore')} <ArrowUpRight size={15} />
             </a>
@@ -620,7 +615,6 @@ function Feed({ scope, q, tag, navigate, onClear }) {
   const [tab, setTab] = useState(''),
     [sort, order] = useState(''),
     [status, state] = useState(''),
-    [method, setMethod] = useState(''),
     [offset, page] = useState(0)
   const [term, setTerm] = useState(q)
   useEffect(() => {
@@ -633,20 +627,20 @@ function Feed({ scope, q, tag, navigate, onClear }) {
   const { data, error } = useData(
     'posts?' +
       new URLSearchParams({
-        tab: method || tab,
+        tab,
         sort,
-        status: scope === 'home' ? 'open' : status,
+        status,
         offset,
         q: term,
         tag,
         scope,
       }),
   )
-  const filtered = term || tag || tab || status || method
+  const filtered = term || tag || tab || status
   function resetFilters() {
     setTab('')
     state('')
-    setMethod('')
+
     page(0)
     onClear()
   }
@@ -675,7 +669,7 @@ function Feed({ scope, q, tag, navigate, onClear }) {
                 key={key}
                 onClick={() => {
                   setTab(key)
-                  setMethod('')
+
                   page(0)
                 }}
                 aria-pressed={tab === key}
@@ -700,7 +694,7 @@ function Feed({ scope, q, tag, navigate, onClear }) {
             </Drop>
             <Drop
               name="filter"
-              className={status || method ? 'on' : ''}
+              className={status ? 'on' : ''}
               label={
                 <>
                   <SlidersHorizontal size={16} />
@@ -709,11 +703,6 @@ function Feed({ scope, q, tag, navigate, onClear }) {
               }
             >
               {choices(states, status, state)}
-              <hr />
-              {choices(methods, method, (x) => {
-                setMethod(x)
-                setTab(x ? 'paid' : '')
-              })}
             </Drop>
           </div>
         </div>
@@ -817,6 +806,30 @@ function Card({ p }) {
       </h2>
       {p.cover && <img className="cover" loading="lazy" src={'/api/preview/' + p.cover} alt="" />}
       <RequestBody p={p} />
+      {p.answer && (
+        <p>
+          <a className="link" href={'/post/' + p.id + '?event=' + p.answer.id}>
+            {t('解答', 'Answer')} · {p.answer.excerpt}
+          </a>
+        </p>
+      )}
+      <div className="wrap">
+        <span>
+          {p.claims.count ? p.claims.count + t(' 人进行中', ' working') : t('未认领', 'Unclaimed')}
+        </span>
+        <span>
+          👍 {p.votes.up} · 👎 {p.votes.down} · {t('有效', 'Valid')} {p.votes.validUp}/
+          {p.votes.validDown}
+        </span>
+        <a className="link" href={'/post/' + p.id}>
+          {t('查看成果', 'Solutions')} ({p.works})
+        </a>
+        {!p.private && !!p.bounty && (
+          <a className="link" href={'/post/' + p.id + '?ai=1'}>
+            {t('接入我的 AI 帮忙', 'Connect my AI')}
+          </a>
+        )}
+      </div>
       {p.repo && (
         <small className="repo row">
           <Git size={14} />

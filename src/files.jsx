@@ -7,14 +7,13 @@ export function useFiles(files, setFiles) {
   return (added) => {
     const next = [...files, ...added]
     if (
-      next.length > 8 ||
-      next.some((f) => !f.size || f.size > 10485760) ||
-      next.reduce((n, f) => n + f.size, 0) > 26214400
+      next.length > 4 ||
+      next.some((f) => !f.size || f.size > 2097152 || !/^image\/(png|jpeg|webp|gif)$/.test(f.type))
     )
       return notify(
         t(
-          '最多 8 个非空文件，每个 10 MiB，合计 25 MiB',
-          'Up to 8 non-empty files, 10 MiB each, 25 MiB combined',
+          '仅支持最多 4 张图片，每张 2 MiB。其他文件请添加外链。',
+          'Up to 4 images, 2 MiB each. Link other files.',
         ),
       )
     setFiles(next)

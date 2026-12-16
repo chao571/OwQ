@@ -1,5 +1,5 @@
 import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
-import { X, Coins, HeartHandshake, Bookmark, UserRound, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { X, Coins, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
 export async function api(path, body, files = [], key, signal) {
@@ -83,36 +83,12 @@ export function When({ at }) {
   )
 }
 export function Reward({ p }) {
-  const { t, home } = useApp()
-  if (p.state === 'cancelled') return null
-  if (p.mode === 'free')
-    return (
-      <span className="reward free">
-        <HeartHandshake size={16} />
-        {t('免费协作', 'Volunteer')}
-      </span>
-    )
-  const escrow = p.mode === 'escrow'
-  const label = escrow
-    ? home.sandbox
-      ? t('模拟', 'Sandbox')
-      : t('测试网', 'Testnet')
-    : t('自主结算', 'Direct')
-  if (p.awarded || (p.accepted && p.awarded === undefined)) {
-    const amount = p.awarded ? p.price : p.awards?.reduce((sum, x) => sum + x.cents, 0) / 100
-    return (
-      <span className="reward free">
-        {label} · {t('已分配', 'Assigned')}{' '}
-        {amount > 0 ? (p.currency === 'CNY' ? '¥' : '$') + amount : ''}
-      </span>
-    )
-  }
+  const { t } = useApp()
   return (
-    <span className={'reward' + (escrow && p.order?.state !== 'funded' ? ' unverified' : '')}>
-      {escrow && p.order?.state === 'funded' ? <ShieldCheck size={16} /> : <Coins size={16} />}
-      {p.currency === 'CNY' ? '¥' : '$'}
-      {p.price.toLocaleString('en-US')} · {label}
-      {escrow && !('order' in p) && t(' · 见详情', ' · Details')}
+    <span className="reward">
+      <Coins size={16} />
+      {p.bounty || p.original || 0} {t('信用分', 'credits')}
+      {!p.bounty && p.pools?.some((x) => x.state === 'notice') && t(' · 公示中', ' · Pending')}
     </span>
   )
 }
@@ -217,10 +193,9 @@ export function Dialog({ title, children, wide = false, onClose }) {
   )
 }
 export const eventsText = {
-  thank: ['确认已致谢', 'confirmed thanks'],
-  receive: ['确认收到致谢', 'acknowledged thanks'],
-  close: ['结束了协作', 'closed collaboration'],
-  award: ['指定了悬赏归属', 'assigned the bounty'],
+  notice: ['开始采纳公示', 'opened a review window'],
+  dispute: ['拒收并进入争议', 'disputed a submission'],
+  relay: ['追加了接力悬赏', 'added a relay bounty'],
   remove: ['移除了成员', 'removed a member'],
   post: ['发布了需求', 'posted a request'],
   join: ['参与了协作', 'joined'],
@@ -244,13 +219,10 @@ export function Stream({ rows }) {
               <a href={'/user/' + e.user.id}>{e.user.name}</a>{' '}
               {e.mentioned
                 ? t('提到了你', 'mentioned you')
-                : ['accept', 'award'].includes(e.kind) && e.recipient && e.recipient === home.me?.id
-                  ? e.kind === 'accept'
-                    ? t('采纳了你的成果', 'accepted your work')
-                    : t('为你的成果分配了悬赏', 'assigned a bounty to your work')
+                : e.kind === 'accept' && e.recipient === home.me?.id
+                  ? t('采纳了你的成果', 'accepted your work')
                   : t(...(eventsText[e.kind] || ['更新了协作', 'updated collaboration']))}
               {e.result ? ' #' + e.result : ''}
-              {e.cents ? (e.currency === 'CNY' ? ' · ¥' : ' · $') + e.cents / 100 : ''}
             </div>
             <a
               className="subject"

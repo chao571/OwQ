@@ -1,149 +1,18 @@
-import { linksOf, pullSnapshot, summaries } from './store.js'
+import { pullSnapshot, summaries } from './store.js'
 import { z } from 'zod'
-import { usage } from './models.js'
 import { search, sourcesFor } from './discovery.js'
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { one, all, person, visible } from './store.js'
-import { env, check, sandbox, payEnabled, hash } from './common.js'
-
-let version = 0,
-  loading,
-  latest,
-  expires = 0
-export function invalidateFunds() {
-  expires = 0
-  version++
-  loading = null
-}
-async function ledger() {
-  if (!payEnabled) return null
-  if (Date.now() < expires) return latest
-  if (!loading) {
-    const current = version
-    loading = fetchLedger(current).finally(() => {
-      if (current === version) loading = null
-    })
-  }
-  return loading
-}
-async function fetchLedger(current) {
-  const orders = all(
-    'select orderId from posts p where p.hidden=0 and p.private=0 and payMode=?',
-    env.PAY_MODE,
-  )
-  const map = new Map()
-  try {
-    for (let i = 0; i < orders.length; i += 500) {
-      const ids = orders.slice(i, i + 500).map((o) => o.orderId)
-      const r = await fetch((env.PAY_URL || 'http://127.0.0.1:3901') + '/internal/statuses', {
-        method: 'POST',
-        headers: {
-          'X-OwQ-Mode': env.PAY_MODE,
-          Authorization: 'Bearer ' + env.PAY_SECRET,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ ids }),
-        signal: AbortSignal.timeout(3500),
-        redirect: 'error',
-      })
-      if (!r.ok) throw Error()
-      for (const o of await r.json()) map.set(o.id, o)
-    }
-    if (current !== version) return null
-    expires = Date.now() + 15000
-    latest = { map, asOf: Date.now() }
-    return latest
-  } catch {
-    return null
-  }
-}
-export async function community(id) {
-  const snapshot = await ledger()
-  const rows =
-    snapshot &&
-    all(
-      'select id,orderId,price,owner from posts where hidden=0 and private=0 and payMode=?',
-      env.PAY_MODE,
-    )
-  const orders = rows?.some(
-    (o) => snapshot.map.has(o.orderId) && snapshot.map.get(o.orderId).cents !== o.price * 100,
-  )
-    ? null
-    : (rows?.map((o) => ({ ...o, ...snapshot.map.get(o.orderId) })) ?? null)
-  if (id) {
-    const received = new Set(
-      all(
-        'select distinct p.orderId from awards a join posts p on p.id=a.post join events e on e.id=a.event where p.private=0 and p.hidden=0 and e.redacted=0 and e.user=?',
-        id,
-      ).map((r) => r.orderId),
-    )
-    const stat = one(
-      `select count(distinct p.id) issued,count(distinct case when r.event is not null then p.id end) adopted,
- count(distinct case when p.accepted is not null then p.id end) assigned,
- count(distinct case when r.event is not null and not exists(select 1 from flags where event=e.id) then e.user end) collaborators
- from posts p left join events e on e.post=p.id and e.redacted=0 left join recognition r on e.id=r.event where p.private=0 and p.hidden=0 and p.owner=?`,
-      id,
-    )
-    const work = one(
-      `select count(distinct case when r.event is not null and f.reason is null then p.owner end) peers,
- count(distinct case when json_extract(e.pr,'$.state')='merged' and f.reason is null then json_extract(p.project,'$.id')||'#'||json_extract(e.pr,'$.number') end) merged
- from events e join posts p on p.id=e.post left join recognition r on r.event=e.id left join flags f on f.event=e.id
- where p.private=0 and p.hidden=0 and e.user=? and e.kind='submit' and e.redacted=0`,
-      id,
-    )
-    return {
-      ...stat,
-      ...work,
-      sent: orders?.filter((o) => o.owner === id && o.state === 'paid').length,
-      received: orders?.filter((o) => received.has(o.orderId) && o.state === 'paid').length,
-      resolved: orders?.filter((o) => o.owner === id && o.resolved).length,
-    }
-  }
-  const stats = one(
-    `select count(distinct p.id) posts,count(distinct e.user) people,count(distinct case when e.kind='submit' then e.id end) results,count(distinct r.event) accepted from posts p left join events e on e.post=p.id and e.redacted=0 left join recognition r on r.event=e.id where p.private=0 and p.hidden=0`,
-  )
-  const funds = orders && {
-    funded: 0,
-    held: 0,
-    sending: 0,
-    paid: 0,
-    refunded: 0,
-    disputes: 0,
-    resolved: 0,
-  }
-  for (const o of orders || []) {
-    if (o.state === 'paid') {
-      funds.paid += o.cents - o.returned
-      funds.refunded += o.returned
-    } else if (['funded', 'held', 'sending', 'refunded'].includes(o.state)) funds[o.state] += o.cents
-    if (o.disputed) funds.disputes++
-    if (o.resolved) funds.resolved++
-  }
-  if (funds) for (const k of ['funded', 'held', 'sending', 'paid', 'refunded']) funds[k] /= 100
-  return {
-    ...stats,
-    demo: env.DEMO === '1',
-    fundsAsOf: funds ? snapshot.asOf : null,
-    usage: usage(),
-    funds,
-    sandbox,
-    decision: !!env.DECISION_KEY,
-    ai: !!env.AI_KEY,
-    limit: Number(env.AI_DAILY_LIMIT || 100),
-    lowLimit: Number(env.DECISION_DAILY_LIMIT || 300),
-    reviewed: one(
-      'select count(*) n from reports t join posts p on t.post=p.id where private=0 and p.hidden=0 and reviewed is not null',
-    ).n,
-  }
-}
+import { env, check, hash } from './common.js'
+import { resources } from './resources.js'
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)).replace(
   /\/$/,
   '',
 )
 check(/^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'Set an absolute public origin')
-const works = `select (select id from files where event=e.id and (thumb is not null or mime='image/webp')) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
+const works = `select (select id from files where event=e.id and (thumb is not null or mime='image/webp')) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.method,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
 function content(kind, id, en) {
   if (kind === 'post') {
     const p = one('select * from posts where hidden=0 and id=? and private=0', id)
@@ -211,31 +80,6 @@ const cards = new Map()
 let template, assets
 const offsetSchema = z.coerce.number().int().nonnegative().default(0)
 export function publicPages(app) {
-  app.get('/api/transparency', async (req, res) => res.json(await community()))
-  app.get('/api/transparency/orders', async (req, res) => {
-    const after = offsetSchema.parse(req.query.after)
-    const snapshot = await ledger()
-    check(snapshot, 'Ledger unavailable', 503)
-    const rows = all(
-      'select id,orderId,price from posts where hidden=0 and private=0 and payMode=? and id>? order by id limit 101',
-      env.PAY_MODE,
-      after,
-    )
-    const items = rows.slice(0, 100).map(({ id, orderId, price }) => {
-      const item = snapshot.map.get(orderId)
-      check(!item || item.cents === price * 100, 'Ledger mismatch', 503)
-      return {
-        post: id,
-        cents: price * 100,
-        state: item?.state ?? null,
-        returnedCents:
-          item?.state === 'refunded' ? item.cents : item?.state === 'paid' ? item.returned : 0,
-        disputed: !!item?.disputed,
-        resolved: !!item?.resolved,
-      }
-    })
-    res.json({ sandbox, asOf: snapshot.asOf, items, next: rows.length > 100 ? items.at(-1).post : null })
-  })
   app.get('/api/gallery', (req, res) => {
     const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset)
     const filters = [],
@@ -281,38 +125,38 @@ export function publicPages(app) {
     const item = one(works + ' and e.id=?', req.params.id)
     check(item, 'Not found', 404)
     const info = one(
-      'select e.link,e.links,e.pr,p.owner,p.orderId,r.thanked,r.received,u.contact,u.links as profileLinks from events e join posts p on p.id=e.post join users u on u.id=e.user left join recognition r on r.event=e.id where e.id=?',
+      'select e.link,e.links,e.pr,p.owner from events e join posts p on p.id=e.post join users u on u.id=e.user left join recognition r on r.event=e.id where e.id=?',
       item.id,
     )
-    const share = item.recognized && !info.orderId
+
     res.json({
       request: summaries([visible(item.post, 0)], req.uid)[0],
       versions: info.pr
         ? all('select sha,state,ci,at from pr_history where event=? order by at desc limit 50', item.id)
         : [],
       ...item,
-      links: linksOf(info),
-      link: info.link,
+      links: resources(info),
       pr: pullSnapshot(info.pr),
-      thanked: info.thanked,
-      received: info.received,
-      ...(share
-        ? {
-            tipLinks: JSON.parse(info.profileLinks),
-            ...([info.owner, item.user].includes(req.uid) ? { contact: info.contact } : {}),
-          }
-        : {}),
       knowledge: JSON.parse(item.knowledge),
       sources: sourcesFor(item.id),
       derived: all(
         `select e.id,e.post,e.user,e.stage from sources s join events e on e.id=s.event join posts p on p.id=e.post where s.source=? and e.redacted=0 and p.private=0 and p.hidden=0 order by e.id desc limit 50`,
         item.id,
       ),
-      files: all('select id,name,digest,bytes,mime from files where dm is null and event=?', item.id),
+      files: all(
+        "select id,name,digest,bytes,mime from files where dm is null and (mime='image/webp' or thumb is not null) and event=?",
+        item.id,
+      ),
     })
   })
   app.get('/robots.txt', (req, res) =>
-    res.type('txt').send('User-agent: *\nDisallow: /api/\nSitemap: ' + origin + '/sitemap.xml'),
+    res
+      .type('txt')
+      .send(
+        'User-agent: *\nDisallow: /api/\nAllow: /api/tasks.md\nAllow: /api/preview/\nSitemap: ' +
+          origin +
+          '/sitemap.xml',
+      ),
   )
   app.get('/sitemap.xml', (req, res) => {
     const size = 5000

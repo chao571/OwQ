@@ -15,6 +15,7 @@ import { screenshots } from './storage.js'
 import { notifyDM } from './updates.js'
 import { personal } from './updates.js'
 import { check } from './common.js'
+import { describe } from './resources.js'
 export const url = z
   .string()
   .trim()
@@ -22,8 +23,8 @@ export const url = z
   .refine((s) => {
     if (!s) return true
     try {
-      const u = new URL(s)
-      return /^https:\/\/[^\s\\]+$/i.test(s) && !!u.hostname && !u.username && !u.password
+      describe(s)
+      return true
     } catch {
       return false
     }
@@ -113,6 +114,7 @@ export function messages(app, limit, attach) {
   app.post('/api/messages/:peer', limit(40), async (req, res) => {
     const v = peer(req),
       u = req.uid
+    check(!req.body.file && !req.body.files, '私信图片请使用 multipart')
     const b = z
       .object({ body: z.string().trim().max(12000).default(''), post: id.optional(), ...attachments })
       .parse(req.body)

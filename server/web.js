@@ -1,27 +1,25 @@
-import { messages, unread, linksJSON, attachments as linkFields } from './messages.js'
-import { linksOf, people, pullSnapshot, close } from './store.js'
-import { trust as credit } from './trust.js'
-import { multipart } from './storage.js'
+import { messages, unread } from './messages.js'
+import { people, pullSnapshot, close, votesFor } from './store.js'
 import { stream, settings, alertParticipants, closeStreams } from './updates.js'
 import { search, rank, knowledge, sourcesFor } from './discovery.js'
-import { showcase } from './showcase.js'
-import { awards, allocation } from './allocation.js'
 import { migrate, indexContent, activeSession } from './store.js'
-import { webhook, drain, evaluate, queue } from './automation.js'
-import { uploads, download } from './storage.js'
-import { publicPages, community, invalidateFunds } from './public.js'
+import { webhook, drain } from './automation.js'
+import { screenshots, download, multipart } from './storage.js'
 import express from 'express'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
-import { randomUUID, scrypt } from 'node:crypto'
+import { scrypt } from 'node:crypto'
 import { promisify } from 'node:util'
-import { verifyMessage, getAddress } from 'ethers'
 import { z } from 'zod'
-import { check, token, hash, equal, errors, env, sandbox, payEnabled, normalized } from './common.js'
+import { check, token, hash, equal, errors, env, normalized } from './common.js'
 import { one, all, run, atomic, activity, access, visible, person, summaries } from './store.js'
 import { oauth, githubEnabled, project, gh, pull, syncPull } from './connect.js'
-import { assist } from './models.js'
+import { publicPages } from './public.js'
 import { seed } from './seed.js'
+import { rules } from './rules.js'
+import { account, freeze, choosePool, review, claim, advance, vote, sweep } from './credits.js'
+import { dispatch, authenticate } from './dispatch.js'
+import { links, resources } from './resources.js'
 const app = express(),
   demo = env.DEMO === '1',
   secure = env.ORIGIN?.startsWith('https://') || false
@@ -30,26 +28,26 @@ const preview = demo && env.CLOUD_PREVIEW === '1'
 const cookieOptions = preview
   ? { path: '/', secure: true, sameSite: 'none', partitioned: true }
   : { path: '/', secure, sameSite: 'lax' }
-if (demo) {
-  check(!payEnabled || sandbox)
-  migrate()
-  if (!one('select 1 from users')) seed()
-}
 migrate()
-if (demo && one("select 1 from meta where key='seed'")) await showcase()
+if (demo && !one('select 1 from users')) seed()
+sweep()
+setInterval(() => {
+  try {
+    sweep()
+  } catch (e) {
+    console.error('Settlement deferred', e.message)
+  }
+}, 1000).unref()
 indexContent()
 setInterval(() => drain().catch(() => console.warn('Worker unavailable')), 1000).unref()
 setInterval(() => {
   try {
     run('delete from github_flow where expires<=?', Date.now())
-    run('delete from post_requests where created<?', Date.now() - 86400000)
-    run('delete from ai_cache where expires<=?', Date.now())
     run('delete from sessions where expires<=?', Date.now())
   } catch {
     console.warn('Maintenance deferred')
   }
 }, 3600000).unref()
-if (payEnabled && !sandbox) check(secure && !demo, 'HTTPS required')
 if (env.PROXY_HOPS) app.set('trust proxy', Number(env.PROXY_HOPS))
 app.use(
   helmet({
@@ -91,10 +89,11 @@ app.use(
   '/api',
   limit(360),
   (req, res, next) => {
+    authenticate(req)
     res.set('Cache-Control', 'private,no-store')
     if (!['GET', 'HEAD'].includes(req.method)) {
       check(
-        req.get('x-owq') === '1' &&
+        (req.agent || req.get('x-owq') === '1') &&
           (req.is('application/json') || req.is('multipart/form-data')) &&
           (!env.ORIGIN || !req.get('origin') || req.get('origin') === env.ORIGIN),
         'Invalid request',
@@ -106,7 +105,7 @@ app.use(
       .find((s) => s.startsWith(sessionName + '='))
       ?.split('=')[1]
     req.sid = hash(id || '')
-    req.uid = one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
+    req.uid ??= one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       req.path !== '/github' &&
@@ -135,17 +134,7 @@ app.use(
   },
 )
 settings(app, limit)
-app.post('/api/polish', limit(8), async (req, res) => {
-  const body = z.string().trim().min(2).max(8000).parse(req.body.body)
-  const valid = () => activeSession(req)
-  const text = await assist(null, 'polish', { body }, req.body.en ? 'English' : 'Chinese', {
-    user: req.uid,
-    valid,
-  })
-  check(valid(), 'Session expired', 401)
-  check(text.length <= 8000, 'Edited text too long', 422)
-  res.json({ text })
-})
+dispatch(app, limit)
 app.post('/api/security/set-password', limit(4), async (req, res) => {
   const pass = z.string().min(10).max(128).parse(req.body.next),
     salt = token()
@@ -176,7 +165,7 @@ app.post('/api/security/password', limit(6, 300000), async (req, res) => {
     check(
       activeSession(req) &&
         run(
-          'update users set password=?,recovery=null,challenge=null where id=? and password=?',
+          'update users set password=?,recovery=null where id=? and password=?',
           encoded,
           req.uid,
           password,
@@ -185,6 +174,7 @@ app.post('/api/security/password', limit(6, 300000), async (req, res) => {
       409,
     )
     run('delete from sessions where user=? and id!=?', req.uid, req.sid)
+    run('delete from agent_tokens where user=?', req.uid)
   })
   res.json({ ok: true })
 })
@@ -238,11 +228,12 @@ app.post('/api/auth/recover', limit(6, 300000), async (req, res) => {
     const row = one('select id,recovery from users where name=?', name)
     check(equal(hash(code), row?.recovery), 'Invalid recovery credentials', 401)
     run(
-      'update users set recovery=null,password=?,wallet=null,challenge=null,secret=null,github=null,login=null where id=?',
+      'update users set recovery=null,password=?,secret=null,github=null,login=null where id=?',
       encoded,
       row.id,
     )
     run('delete from sessions where user=?', row.id)
+    run('delete from agent_tokens where user=?', row.id)
   })
   res.json({ ok: true })
 })
@@ -349,36 +340,6 @@ function signIn(req, res, uid) {
   res.cookie(sessionName, sid, { maxAge, httpOnly: true, ...cookieOptions })
 }
 oauth(app, signIn, cookieOptions, limit)
-const wallet = (u) =>
-  !payEnabled ? null : sandbox ? 'sandbox-' + u : one('select wallet from users where id=?', u)?.wallet
-app.use(['/api/challenge', '/api/wallet'], limit(12), (req, res, next) => {
-  check(payEnabled && !sandbox && env.ORIGIN, 'Only on a configured testnet', 409)
-  next()
-})
-app.post('/api/challenge', (req, res) => {
-  const message = `Verify OwQ testnet payout and refund wallet only\nSite ${env.ORIGIN}\nUser ${req.uid}\nNonce ${token()}`
-  run('update users set challenge=?,expires=? where id=?', message, Date.now() + 300000, req.uid)
-  res.json({ message })
-})
-app.post('/api/wallet', (req, res) => {
-  const u = one('select challenge,expires from users where id=?', req.uid)
-  check(!sandbox && u.challenge && u.expires > Date.now())
-  let address
-  try {
-    address = getAddress(req.body.address)
-    check(verifyMessage(u.challenge, req.body.signature) === address)
-  } catch {
-    check(false, 'Invalid signature / 钱包签名无效')
-  }
-  check(!/^0x0{40}$/i.test(address), 'Invalid address')
-  run('update users set wallet=?,challenge=null where id=?', address, req.uid)
-  run(
-    "update events set dest=? where user=? and kind='submit' and redacted=0 and dest is null and post in (select id from posts where orderId is not null and decision is null and accepted is null and state='open')",
-    address,
-    req.uid,
-  )
-  res.json({ address })
-})
 const noticesFor = (uid) =>
   all(
     `select n.*,p.title,p.private from notices n join posts p on p.id=n.post where n.user=? and ` +
@@ -389,14 +350,9 @@ const noticesFor = (uid) =>
     uid,
   )
 const feed =
-  `select e.id,e.user,e.kind,e.created,e.post,p.title,p.private,p.currency,
-    case when e.kind='submit' then e.id else target.id end as result,
-    target.user as recipient,a.cents
-    from events e join posts p on e.post=p.id
-    left join events target on e.kind in ('accept','award','thank','receive') and target.id=cast(e.body as integer)
-      and target.kind='submit' and target.post=p.id and target.redacted=0
-    left join awards a on e.kind='award' and a.event=target.id
-    where e.redacted=0 and ` + access
+  `select e.id,e.user,e.kind,e.created,e.post,p.title,p.private,case when e.kind='submit' then e.id else target.id end result,target.user recipient
+from events e join posts p on e.post=p.id left join events target on e.kind='accept' and target.id=cast(e.body as integer) and target.post=p.id and target.redacted=0 where e.redacted=0 and e.kind in ('post','join','comment','submit','notice','accept','relay','dispute') and ` +
+  access
 const hydrate = (rows) => {
   const users = people(rows.map((e) => e.user))
   return rows.map((e) => ({ ...e, user: users.get(e.user) }))
@@ -428,9 +384,9 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
   const me = u
     ? {
         ...person(u),
-        credit: credit(u).total,
+        ...account(u),
         registered: !!one('select 1 from users where id=? and password is not null', u),
-        wallet: wallet(u),
+
         seen: one('select seen from users where id=?', u).seen,
       }
     : null
@@ -447,17 +403,15 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
   res.json({
     me,
     github: githubEnabled,
-    escrow: payEnabled ? env.PAY_MODE : null,
-    wallet: me?.wallet,
+    rules,
     smtp: !!(env.SMTP_URL && env.SMTP_FROM),
     dmUnread: unread(u),
     unread: inbox.filter((e) => e.created > me.seen).length,
     demo,
-    sandbox,
+
     githubEnabled,
     install: githubEnabled ? env.GH_INSTALL : null,
-    ai: !!env.AI_KEY,
-    decision: !!env.DECISION_KEY,
+
     recent,
     bubbles: all(
       "select id,title from posts where hidden=0 and private=0 and state='open' order by created desc,id desc limit 6",
@@ -473,64 +427,55 @@ app.post('/api/seen', (req, res) => {
   run('update users set seen=max(seen,?) where id=?', seen, req.uid)
   res.json({})
 })
-app.get('/api/users/:id', async (req, res) => {
+app.get('/api/ledger', (req, res) => {
+  check(req.uid, 'Sign in', 401)
+  const before = z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(Number.MAX_SAFE_INTEGER)
+    .parse(req.query.before)
+  const rows = all(
+    'select * from journal where user=? and id<? order by id desc limit 51',
+    req.uid,
+    before,
+  )
+  res.json({ ...account(req.uid), items: rows.slice(0, 50), more: rows.length > 50 })
+})
+app.get('/api/users/:id', (req, res) => {
   const u = req.uid,
     id = z.coerce.number().int().positive().parse(req.params.id),
     user = person(id)
-  check(user, 'Not found', 404)
-  const trust = await community(id)
-  check(!u || activeSession(req), 'Session expired', 401)
-  if (
-    u !== id &&
-    !one(
-      'select 1 from events e join posts p on p.id=e.post where e.user=? and e.redacted=0 and ' +
-        access +
-        ' limit 1',
-      id,
-      u,
-      u,
-    )
-  )
-    user.login = null
-  const rows = all(
-    `select count(*) over() as total,count(r.event) over() as acceptedCount,p.id,p.private,p.title,e.id as result,r.event is not null as accepted,a.event is not null as awarded,p.mode,p.currency,coalesce(a.cents/100.0,p.price) price,e.created,e.stage,substr(e.body,1,160) excerpt from events e join posts p on p.id=e.post left join recognition r on e.id=r.event left join awards a on a.event=e.id where e.redacted=0 and ` +
+  check(user, '未找到用户', 404)
+  const data = one('select bio,tools,links from users where id=?', id)
+  Object.assign(user, data, {
+    links: JSON.parse(data.links),
+    reviewer: user.reputation >= rules.reputation,
+  })
+  if (id === u) Object.assign(user, account(u))
+  const published = all(
+    'select p.id,p.title,p.created,p.state from posts p where ' +
       access +
-      " and e.user=? and e.kind='submit' order by e.created desc,e.id desc limit 60",
+      ' and owner=? order by p.id desc',
     u,
     u,
     id,
   )
-  const profile = one('select bio,tools,links from users where id=?', id)
-  const score = credit(id)
-  Object.assign(user, profile, { links: JSON.parse(profile.links), credit: score.total })
-  const timeline = `select e.id,e.post,e.user,p.owner,p.title,r.at,r.thanked,r.received from recognition r join events e on e.id=r.event join posts p on p.id=e.post where e.redacted=0 and p.hidden=0 and p.private=0`
-
-  const history = all(timeline + ' and (p.owner=? or e.user=?) order by r.at desc limit 100', id, id)
-  const peers = people(history.flatMap((e) => [e.user, e.owner]))
+  const results = all(
+    "select p.id,p.private,p.title,e.id result,e.created,e.stage,e.parent,substr(e.body,1,160) excerpt,r.at accepted from events e join posts p on p.id=e.post left join recognition r on r.event=e.id where e.redacted=0 and e.kind='submit' and e.user=? and " +
+      access +
+      ' order by e.id desc',
+    id,
+    u,
+    u,
+  )
   res.json({
     ...user,
     user,
-    history: history.map((e) => ({ ...e, user: peers.get(e.user), owner: peers.get(e.owner) })),
-    posts: all(
-      'select id,title from posts where owner=? and private=0 and hidden=0 order by id desc limit 50',
-      id,
-    ),
-    works: all(
-      "select e.id,p.title from events e join posts p on p.id=e.post where e.user=? and e.kind='submit' and e.redacted=0 and p.private=0 and p.hidden=0 order by e.id desc limit 50",
-      id,
-    ),
-    published: all(
-      'select p.id,p.title,p.created from posts p where ' +
-        access +
-        ' and owner=? order by created desc limit 30',
-      u,
-      u,
-      id,
-    ),
-    count: rows[0]?.total ?? 0,
-    trust: { ...trust, ...score },
-    accepted: rows[0]?.acceptedCount ?? 0,
-    results: rows.map(({ total, acceptedCount, ...result }) => result),
+    published,
+    results,
+    count: results.length,
+    accepted: results.filter((x) => x.accepted).length,
   })
 })
 app.get('/api/posts', (req, res) => {
@@ -582,12 +527,9 @@ app.get('/api/posts', (req, res) => {
     filters.push('state=?')
     args.push(status)
   }
-  if (tab === 'paid') filters.push("price>0 and accepted is null and state='open'")
-  if (tab === 'free') filters.push('price=0')
-  if (tab === 'direct' || tab === 'escrow') {
-    filters.push('mode=?')
-    args.push(tab)
-  }
+  if (tab === 'active') filters.push("exists(select 1 from pools where post=p.id and state='open')")
+  if (tab === 'answered')
+    filters.push("exists(select 1 from events where post=p.id and kind='submit' and redacted=0)")
   const order = rank(sort, u, terms, args)
   const rows = all(
     'select p.* from posts p where ' +
@@ -610,17 +552,6 @@ const file = z.object({
     .regex(/^[^/\\\x00-\x1f]+$/),
   data: z.string().min(4).max(2796204).base64(),
 })
-function withFiles(parsed, req) {
-  if (req.files?.length) {
-    check(!parsed.file && !parsed.files?.length)
-    parsed.files = req.files.map((f) => ({
-      name: file.shape.name.parse(f.originalname),
-      buffer: f.buffer,
-    }))
-  }
-  return parsed
-}
-const attachments = { file: file.optional(), files: z.array(file).max(8).optional() }
 const attach = (post, event, items, dm = null) => {
   for (const f of items) {
     if (f.key)
@@ -651,6 +582,8 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
     )
     check(
       f &&
+        (f.mime === 'image/webp' || f.hasThumb) &&
+        (!req.agent || (!f.dm && visible(f.post, 0))) &&
         (!req.uid || activeSession(req)) &&
         (f.dm != null
           ? req.uid &&
@@ -669,7 +602,7 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
   const f = allowed()
   check(!preview || f.hasThumb || f.mime === 'image/webp', 'Not found', 404)
   if (preview) res.set('Cache-Control', 'private,no-cache')
-  const thumb = preview && f.hasThumb
+  const thumb = f.hasThumb
   if (!thumb && f.digest) {
     const tag = '"' + f.digest + '"'
     res.set('ETag', tag)
@@ -707,12 +640,17 @@ const repoName = z
   .regex(/^([\w-]+\/[\w.-]+)?$/)
   .refine((s) => !s.endsWith('/..') && !s.endsWith('/.'))
   .default('')
-const postShape = z.object({
+const positive = z.number().int().positive()
+const bounty = positive.min(rules.minimum).max(1000000)
+const files = { file: file.optional(), files: z.array(file).max(4).optional() }
+const postShape = z.strictObject({
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().min(1).max(12000),
-  ...linkFields,
-  ...attachments,
+  links,
+  ...files,
   repo: repoName,
+  bounty,
+  private: z.boolean().default(false),
   tags: z
     .array(
       z
@@ -724,281 +662,154 @@ const postShape = z.object({
     )
     .max(10)
     .default([]),
-  private: z.boolean().default(false),
-  terms: z.string().trim().max(500).optional(),
-  mode: z.enum(['free', 'direct', 'escrow']).optional(),
-  currency: z.enum(['CNY', 'USD']).optional(),
-  price: z.number().int().min(0).max(10000000).default(0),
 })
-app.post('/api/posts', limit(20), async (req, res) => {
-  const p = withFiles(postShape.parse(req.body), req),
-    u = req.uid
-  p.mode ??= p.price ? 'direct' : 'free'
-  if (!p.price && p.mode === 'direct') p.mode = 'free'
-  check(
-    p.mode !== 'escrow' || (payEnabled && p.price <= 100000 && (!p.currency || p.currency === 'USD')),
-  )
-  const links = linksJSON(p)
-  p.link = JSON.parse(links)[0] || ''
-  if (links === '[]') delete p.links
-  check((p.mode === 'free') === (p.price === 0))
-  const escrow = p.mode === 'escrow',
-    refund = escrow ? wallet(u) : null
-  check(!escrow || refund, 'Verify a refund wallet first / 请先验证退款钱包')
+async function images(req, parsed) {
+  if (parsed.file || parsed.files) {
+    check(!req.files?.length)
+    req.files = [...(parsed.file ? [parsed.file] : []), ...(parsed.files || [])].map((f) => ({
+      originalname: f.name,
+      buffer: Buffer.from(f.data, 'base64'),
+    }))
+  }
+  return screenshots(req)
+}
+// Reserve no credits until uploads and GitHub checks complete. Recheck the
+// operation inside the writer transaction in case two requests raced.
+async function execute(req, res, prepare, required = false) {
   const key = z
     .string()
     .regex(/^[a-zA-Z0-9_.-]{8,100}$/)
     .optional()
     .parse(req.get('Idempotency-Key'))
+  check(key || !required, '需要 Idempotency-Key')
   const digest =
     key &&
-    hash(
-      JSON.stringify(
-        req.files?.length
-          ? { ...p, files: p.files.map((f) => ({ name: f.name, digest: hash(f.buffer) })) }
-          : p,
-      ),
-    )
-  function previousDigest() {
-    // Main hashed the parsed draft plus ordered [name, sha256] pairs.
-    if (req.body.file || req.body.files) return null
-    const legacy = {
-      title: p.title,
-      body: p.body,
-      tags: [...new Set(p.tags)],
-      terms: p.terms || '',
-      link: req.body.link?.trim() || '',
-      links: p.links || [],
-      mode: req.body.mode ?? 'direct',
-      repo: p.repo,
-      price: p.price,
-      currency: p.currency || 'USD',
-      private: p.private,
-    }
-    return hash(JSON.stringify([legacy, req.files?.map((f) => [f.originalname, hash(f.buffer)])]))
-  }
-  function replay() {
+    hash(JSON.stringify([req.path, req.body, req.files?.map((f) => [f.originalname, hash(f.buffer)])]))
+  function previous() {
     if (!key) return
-    const original = one('select digest,post from post_requests where user=? and key=?', u, key)
-    if (!original) return
-    check(
-      (original.digest === digest || original.digest === previousDigest()) && visible(original.post, u),
-      'Idempotency key conflict',
-      409,
-    )
-    return original.post
+    const row = one('select digest,result from operations where user=? and key=?', req.uid, key)
+    if (!row) return
+    check(row.digest === digest, 'Idempotency key conflict', 409)
+    return JSON.parse(row.result)
   }
-  const previous = replay()
-  if (previous) return res.json({ id: previous })
-  const repoToken = p.repo && one('select secret from users where id=?', u).secret
-  const projectData = p.repo ? await project(u, p.repo, p.private) : null
-  const attachment = await uploads(p, true)
-  const id = atomic(() => {
-    check(activeSession(req), 'Session expired', 401)
-    const existing = replay()
-    if (existing) return existing
-    check(
-      !p.repo || one('select 1 from users where id=? and secret=?', u, repoToken),
-      'GitHub account changed',
-      409,
-    )
-    check(!refund || refund === wallet(u), 'Wallet changed', 409)
-    const id = run(
-      'insert into posts(owner,title,body,tags,link,mode,price,private,repo,project,created,orderId,payMode,refund) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      u,
-      p.title,
-      p.body,
-      [...new Set(p.tags)].join(','),
-      p.link,
-      p.mode,
-      p.price,
-      +p.private,
-      p.repo,
-      JSON.stringify(projectData),
-      Date.now(),
-      escrow ? randomUUID() : null,
-      escrow ? env.PAY_MODE : null,
-      refund,
-    ).lastInsertRowid
-    if (key) run('insert into post_requests values(?,?,?,?,?)', u, key, digest, id, Date.now())
-    run(
-      'update posts set links=?,currency=?,terms=? where id=?',
-      links,
-      p.currency || 'USD',
-      p.terms || (p.price ? p.body : null),
-      id,
-    )
-    const event = activity(id, u, 'post')
-    attach(id, null, attachment)
-    evaluate(visible(id, u), event, 'post', u)
-    return id
-  })
-  res.json({ id })
-})
-async function payment(p, action, data = {}) {
-  check(payEnabled && p.orderId && p.payMode === env.PAY_MODE, 'Payment mode mismatch', 409)
-  let r
-  try {
-    r = await fetch((env.PAY_URL || 'http://127.0.0.1:3901') + '/internal/' + p.orderId + '/' + action, {
-      method: 'POST',
-      headers: {
-        'X-OwQ-Mode': env.PAY_MODE,
-        Authorization: 'Bearer ' + env.PAY_SECRET,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-      signal: AbortSignal.timeout(12000),
-      redirect: 'error',
-    })
-  } catch {}
-  check(r, 'Payment service offline / 支付服务不可用', 503)
-  const result = await r.json()
-  check(r.ok, result?.error || 'Payment error', r.status)
-  if (result)
-    check(
-      result.mode === env.PAY_MODE &&
-        result.id === p.orderId &&
-        result.cents === p.price * 100 &&
-        result.refund === p.refund,
-      'Order mismatch',
-      409,
-    )
-  if (result)
-    run(
-      'update posts set settlement=?,ledgerSeq=? where id=? and ledgerSeq<=? and (ledgerSeq<? or settlement is not ?)',
-      result.state,
-      result.entries.length,
-      p.id,
-      result.entries.length,
-      result.entries.length,
-      result.state,
-    )
-  if (action !== 'read') invalidateFunds()
-  return result
+  const old = previous()
+  if (old) return res.json(old)
+  const apply = await prepare()
+  res.json(
+    atomic(() => {
+      check(activeSession(req), 'Session expired', 401)
+      const prior = previous()
+      if (prior) return prior
+      const result = apply()
+      if (key)
+        run('insert into operations values(?,?,?,?)', req.uid, key, digest, JSON.stringify(result))
+      return result
+    }),
+  )
 }
-app.post('/internal/payment-changed', limit(120), express.json({ limit: '1kb' }), async (req, res) => {
-  check(payEnabled && equal(req.get('authorization'), 'Bearer ' + env.PAY_SECRET), 'Forbidden', 403)
-  const p = one('select * from posts where orderId=?', z.uuid().parse(req.body.id))
-  if (p) {
-    await payment(p, 'read')
-    invalidateFunds()
-  }
-  res.sendStatus(204)
-})
+app.post('/api/posts', limit(30), (req, res) =>
+  execute(
+    req,
+    res,
+    async () => {
+      const data = postShape.parse(req.body),
+        u = req.uid
+      check(account(u).balance >= data.bounty, '信用分不足', 409)
+      const secret = one('select secret from users where id=?', u).secret
+      const repo = data.repo ? await project(u, data.repo, data.private) : null
+      const pics = await images(req, data)
+      return () => {
+        check(
+          !repo || secret === one('select secret from users where id=?', u).secret,
+          'GitHub account changed',
+          409,
+        )
+        const id = run(
+          "insert into posts(owner,title,body,tags,links,private,repo,project,created,link) values(?,?,?,?,?,?,?,?,?,'')",
+          u,
+          data.title,
+          data.body,
+          [...new Set(data.tags)].join(','),
+          JSON.stringify(data.links),
+          +data.private,
+          data.repo,
+          JSON.stringify(repo),
+          Date.now(),
+        ).lastInsertRowid
+        freeze({ id, owner: u }, data.bounty)
+        activity(id, u, 'post')
+        attach(id, null, pics)
+        return { id }
+      }
+    },
+    true,
+  ),
+)
 function requirePost(req, res, next) {
   const p = visible(z.coerce.number().int().positive().parse(req.params.id), req.uid)
-  check(p, 'Not found / 未找到需求', 404)
+  check(p && (!req.agent || !p.private), '未找到求助', 404)
   req.post = p
   req.owner = p.owner === req.uid
   next()
 }
-app.get('/api/posts/:id', requirePost, async (req, res) => {
+app.get('/api/posts/:id', requirePost, (req, res) => {
   const p = req.post,
     u = req.uid
-  let order = null,
-    ledger = null
-  if (p.orderId)
-    try {
-      const r = (ledger = await payment(p, 'read'))
-      if (r)
-        order = {
-          state: r.state,
-          entries: r.entries.map(({ state, at }) => ({ state, at })),
-          ...(req.owner ? { address: r.address, amount: r.amount, refund: r.refund, id: r.id } : {}),
-        }
-    } catch {
-      order = { state: 'offline', entries: [] }
-    }
-  const fresh = visible(p.id, u)
-  check(fresh && (!u || activeSession(req)), 'Not found', 404)
-  if (
-    p.orderId &&
-    (fresh.decision !== p.decision || fresh.accepted !== p.accepted || fresh.state !== p.state)
-  ) {
-    order = { state: 'offline', entries: [] }
-    ledger = null
-  }
   const events = hydrate(
     all(
-      "select e.id,e.updated,e.replyTo,e.user,e.kind,case when e.redacted=0 then e.body else '[已隐藏 / Hidden]' end body,case when e.redacted=0 then e.link else '' end link,case when e.redacted=0 then e.links end links,case when e.redacted=0 then e.pr end pr,e.created,e.stage,e.parent,e.redacted,r.thanked,r.received,case when e.redacted=0 then e.knowledge end knowledge,(select value from meta where key='art-'||e.id) art,r.at as recognized from events e left join recognition r on e.id=r.event where e.post=? order by e.created,e.id",
+      `select e.id,e.user,e.kind,e.created,e.updated,e.redacted,e.pool,e.disputed,e.replyTo,e.parent,e.stage,
+ case when redacted=0 then body else '[已折叠]' end body,
+ case when redacted=0 then method end method,case when redacted=0 then link end link,case when redacted=0 then links end links,
+ case when redacted=0 then pr end pr,case when redacted=0 then knowledge end knowledge,r.at recognized
+ from events e left join recognition r on r.event=e.id where e.post=? and kind in ('submit','comment','join','accept','notice','dispute','post','relay') order by e.id`,
       p.id,
     ),
-  ).map((e) => ({
-    ...e,
-    links: linksOf(e),
-    pr: pullSnapshot(e.pr),
-    knowledge: JSON.parse(e.knowledge),
-    ...(e.kind === 'submit' && !e.redacted
-      ? {
-          sources: sourcesFor(e.id),
-          versions: e.pr
-            ? all('select sha,state,ci,at from pr_history where event=? order by at desc limit 50', e.id)
-            : [],
-        }
-      : {}),
-  }))
-  const eventById = new Map(events.map((e) => [e.id, e]))
-  for (const e of events) {
-    const parent = eventById.get(e.replyTo)
-    if (parent && !parent.redacted)
-      e.reply = {
-        id: parent.id,
-        name: parent.user.name,
-        kind: parent.kind,
-        body: parent.body.slice(0, 160),
-      }
-    if (e.recognized) e.accepted = { at: e.recognized, thanked: e.thanked, received: e.received }
-  }
-  const accepted = events.filter((e) => e.recognized && !e.redacted && !fresh.orderId)
-  if (accepted.length) {
-    const profiles = new Map(
-      all(
-        'select id,contact,links from users where id in (select value from json_each(?))',
-        JSON.stringify(accepted.map((e) => e.user.id)),
-      ).map((r) => [r.id, r]),
-    )
-    for (const e of accepted) {
-      const info = profiles.get(e.user.id)
-      e.tipLinks = JSON.parse(info.links)
-      if (req.owner || e.user.id === u) e.contact = info.contact
-    }
-  }
+  )
   const files = all(
-    "select id,event,name,digest,bytes,mime,(thumb is not null or mime is 'image/webp') preview from files where post=? and dm is null and not exists(select 1 from events where id=files.event and redacted!=0)",
+    "select id,event,name,bytes,mime,1 preview from files where post=? and dm is null and (mime='image/webp' or thumb is not null) and not exists(select 1 from events where id=files.event and redacted!=0)",
     p.id,
   )
-  for (const e of events) e.files = []
-  for (const f of files) eventById.get(f.event)?.files.push(f)
-  if (ledger) {
-    const mine = (id) => req.owner || events.some((e) => e.id === id && e.user.id === u && !e.redacted)
-    if (req.owner || (fresh.accepted && mine(fresh.accepted))) order.tx = ledger.tx
-    order.payouts = ledger.payouts.map(({ event, cents, tx }) => ({
-      event,
-      cents,
-      confirmed: !!tx,
-      ...(mine(event) ? { tx } : {}),
-    }))
+  const byId = new Map(events.map((e) => [e.id, e]))
+  const attachments = new Map()
+  for (const f of files) {
+    if (!attachments.has(f.event)) attachments.set(f.event, [])
+    attachments.get(f.event).push(f)
+  }
+  for (const e of events) {
+    const parent = byId.get(e.replyTo)
+    if (parent && !parent.redacted)
+      e.reply = { id: parent.id, name: parent.user.name, body: parent.body.slice(0, 160) }
+    e.links = resources(e)
+    delete e.link
+    e.files = attachments.get(e.id) || []
+    e.knowledge = JSON.parse(e.knowledge)
+    if (e.method && e.knowledge) delete e.knowledge.method
+    if (!Object.keys(e.knowledge || {}).length) e.knowledge = null
+    e.pr = pullSnapshot(e.pr)
+    if (e.kind === 'submit') {
+      e.votes = votesFor(p.id, e.id, u)
+      e.sources = sourcesFor(e.id)
+      if (e.recognized && [p.owner, e.user.id].includes(u) && !req.agent && !e.redacted)
+        e.contact = one('select contact from users where id=?', e.user.id).contact
+      if (e.pr)
+        e.versions = all(
+          'select sha,state,ci,at from pr_history where event=? order by at desc limit 50',
+          e.id,
+        )
+    }
   }
   res.json({
-    ...summaries([fresh], u)[0],
-    insights: Object.fromEntries(
-      all(
-        "select kind,value from insights where post=? and (kind!='related' or exists(select 1 from posts where hidden=0 and private=0 and id=insights.value))",
-        p.id,
-      ).map((x) => [x.kind, x.value]),
-    ),
-    order: order && { ...order, pending: !!fresh.decision },
+    ...summaries([p], u)[0],
     events,
     files,
-    rewardLocked: !!fresh.orderId || events.some((e) => e.recognized),
     repoLocked: events.some((e) => e.pr),
-    joined: !!u && !!one('select 1 from members where post=? and user=?', p.id, u),
     members:
       p.private && req.owner
-        ? all('select user from members where post=?', p.id).map((e) => person(e.user))
+        ? all('select user from members where post=?', p.id).map((m) => person(m.user))
         : [],
   })
 })
+
 app.get('/api/stream', limit(100), stream)
 app.get('/api/posts/:id/stream', limit(100), requirePost, stream)
 app.post('/api/posts/:id/invite-link', limit(20), requirePost, (req, res) => {
@@ -1023,466 +834,21 @@ app.post('/api/invite/:token', limit(30), (req, res) => {
   res.json({ id })
 })
 
-function invalidateText(id) {
-  run('delete from insights where post=?', id)
-  run('delete from ai_cache where post=?', id)
-  run("update work set generation=generation+1 where post=? and kind not like 'github-%'", id)
-}
-// JSON and multipart submissions of the same bytes share an identity.
-function workFingerprint(body, link, pr, knowledge, digests) {
-  return hash(
-    JSON.stringify([
-      normalized(body),
-      link,
-      pr,
-      digests.length > 1 ? digests.sort() : (digests[0] ?? null),
-      ...(knowledge ? [knowledge] : []),
-    ]),
-  )
-}
-function checkDuplicate(post, user, event, fingerprint, after = 0) {
-  check(
-    !one(
-      'select 1 from events where post=? and user=? and fingerprint=? and id!=? and created>? and redacted=0',
-      post,
-      user,
-      fingerprint,
-      event,
-      after,
-    ),
-    'Duplicate contribution / 内容已提交',
-    409,
-  )
-}
-const changes = new Set()
-app.post('/api/posts/:id/edit', limit(30), requirePost, async (req, res) => {
-  const { post: p, uid } = req
-  const data = z
-    .object({
-      title: postShape.shape.title.optional(),
-      body: z.string().trim().min(1).max(12000).optional(),
-      tags: postShape.shape.tags.removeDefault().optional(),
-      link: linkFields.link.removeDefault().optional(),
-      links: linkFields.links.removeDefault().optional(),
-      repo: repoName.removeDefault().optional(),
-      price: postShape.shape.price.removeDefault().optional(),
-      currency: postShape.shape.currency,
-      terms: postShape.shape.terms,
-      mode: postShape.shape.mode,
-      id: z.number().int().positive().optional(),
-    })
-    .strict()
-    .parse(req.body)
-  check(!p.decision, 'Processing', 409)
-  const changeRepo = data.repo !== undefined && data.repo !== p.repo
-  let verified = null
-  if (!data.id) check(req.owner, 'Author only', 403)
-  if (changeRepo) {
-    check(
-      !data.id &&
-        req.owner &&
-        p.state === 'open' &&
-        !one('select 1 from events where post=? and pr is not null', p.id),
-      'Repository locked',
-      409,
-    )
-    const secret = one('select secret from users where id=?', uid).secret
-    if (data.repo) verified = await project(uid, data.repo, !!p.private)
-    check(
-      activeSession(req) && one('select 1 from users where id=? and secret is ?', uid, secret),
-      'Account changed',
-      409,
-    )
-  }
-  atomic(() => {
-    if (data.id) {
-      check(Object.keys(data).every((k) => ['id', 'body'].includes(k)))
-      const e = one(
-        "select * from events where id=? and post=? and kind in ('comment','submit') and redacted=0",
-        data.id,
-        p.id,
-      )
-      check(e && e.user === uid, 'Author only', 403)
-      check(data.body && !data.tags && !data.title)
-      const fp =
-        e.kind === 'submit'
-          ? workFingerprint(
-              data.body,
-              linksOf(e).length > 1 ? JSON.stringify(linksOf(e).sort()) : e.link,
-              JSON.parse(e.pr)?.number,
-              JSON.parse(e.knowledge),
-              all('select digest from files where event=?', e.id).map((f) => f.digest),
-            )
-          : e.fingerprint &&
-            hash('comment:' + (e.replyTo ? e.replyTo + ':' : '') + normalized(data.body))
-      if (fp) checkDuplicate(p.id, uid, e.id, fp, e.kind === 'submit' ? 0 : Date.now() - 60000)
-      run('update events set body=?,updated=?,fingerprint=? where id=?', data.body, Date.now(), fp, e.id)
-      alertParticipants(p, e.id, 'edit', uid)
-    } else {
-      check(req.owner, 'Author only', 403)
-      check(Object.keys(data).length)
-      const current = visible(p.id, uid)
-      check(
-        current &&
-          !current.decision &&
-          current.updated === p.updated &&
-          current.state === p.state &&
-          current.orderId === p.orderId,
-        'Request changed',
-        409,
-      )
-      const termsChanged = ['mode', 'price', 'currency', 'terms'].some(
-        (k) => data[k] !== undefined && data[k] !== current[k],
-      )
-      const changeLinks = data.links !== undefined || data.link !== undefined
-      if (termsChanged || changeRepo || changeLinks) check(current.state === 'open', 'Closed', 409)
-      if (changeRepo) {
-        check(
-          !one('select 1 from events where post=? and pr is not null', p.id),
-          'Repository locked',
-          409,
-        )
-        run('update posts set repo=?,project=? where id=?', data.repo, JSON.stringify(verified), p.id)
-      }
-      if (changeLinks) {
-        const links = linksJSON({ link: data.link, links: data.links || [] })
-        run('update posts set links=?,link=? where id=?', links, JSON.parse(links)[0] || '', p.id)
-      }
-      if (termsChanged) {
-        check(
-          !p.orderId &&
-            !current.accepted &&
-            !one('select 1 from recognition r join events e on e.id=r.event where e.post=?', p.id),
-          'Reward locked',
-          409,
-        )
-        const price = data.price ?? p.price,
-          currency = data.currency ?? p.currency,
-          terms = data.terms ?? p.terms
-        const mode = data.mode ?? (price ? 'direct' : 'free'),
-          escrow = mode === 'escrow',
-          refund = escrow ? wallet(uid) : null
-        check(
-          (mode === 'free') === (price === 0) &&
-            (!price || terms) &&
-            (!escrow || (payEnabled && refund && currency === 'USD' && price <= 100000)),
-          'Check reward and acceptance criteria',
-        )
-        run(
-          'update posts set price=?,currency=?,terms=?,mode=?,orderId=?,payMode=?,refund=? where id=?',
-          price,
-          currency,
-          terms,
-          mode,
-          escrow ? randomUUID() : null,
-          escrow ? env.PAY_MODE : null,
-          refund,
-          p.id,
-        )
-        if (escrow)
-          for (const row of all(
-            "select id,user from events where post=? and kind='submit' and redacted=0",
-            p.id,
-          ))
-            run('update events set dest=? where id=?', wallet(row.user) ?? null, row.id)
-      }
-      run(
-        'update posts set title=?,body=?,tags=?,updated=? where id=?',
-        data.title ?? p.title,
-        data.body ?? p.body,
-        data.tags ? [...new Set(data.tags)].join(',') : p.tags,
-        Date.now(),
-        p.id,
-      )
-    }
-    invalidateText(p.id)
-    if (!data.id && !p.private && (env.AI_KEY || env.DECISION_KEY) && !visible(p.id, uid).tags)
-      queue(p.id, env.DECISION_KEY ? 'classify' : 'tags')
-  })
-  res.json({ ok: true })
+const contribution = z.strictObject({
+  body: z.string().trim().min(1).max(12000),
+  method: z.string().trim().max(4000).optional(),
+  parent: positive.nullish(),
+  replyTo: positive.nullish(),
+  pr: positive.optional(),
+  knowledge,
+  stage: z.enum(['step', 'solution']).default('solution'),
+  links,
+  ...files,
 })
-app.post('/api/posts/:id/delete', limit(30), requirePost, async (req, res) => {
-  const { post: p, uid } = req
-  const { id } = z
-    .object({ id: z.number().int().positive().optional(), ok: z.boolean().optional() })
-    .strict()
-    .parse(req.body)
-  check(!p.decision, 'Processing', 409)
-  if (id) {
-    atomic(() => {
-      const e = one(
-        "select * from events where id=? and post=? and kind in ('comment','submit') and redacted=0",
-        id,
-        p.id,
-      )
-      check(e && e.user === uid, 'Author only', 403)
-      check(!one('select 1 from recognition where event=?', id), 'Accepted work', 409)
-      run(
-        "update events set body='[已删除 / Deleted]',redacted=2,links='[]',knowledge=null,pr=null,link='',fingerprint=null where id=?",
-        id,
-      )
-      run('delete from mentions where event=?', id)
-      invalidateText(p.id)
-    })
-  } else {
-    check(req.owner, 'Owner only', 403)
-    check(!p.accepted && !changes.has(p.id), 'Processing', 409)
-    changes.add(p.id)
-    try {
-      check(
-        !one("select 1 from events where post=? and kind='submit' and redacted=0", p.id),
-        'Has contributions',
-        409,
-      )
-      if (p.orderId) {
-        const order = await payment(p, 'read')
-        check(
-          !order || order.state === 'cancelled',
-          'Cancel an unpaid order first / 请先取消未入金订单',
-          409,
-        )
-      }
-      atomic(() => {
-        check(activeSession(req), 'Session expired', 401)
-        check(
-          run(
-            "update posts set hidden=2 where id=? and hidden=0 and decision is null and accepted is null and not exists(select 1 from events where post=? and kind='submit' and redacted=0)",
-            p.id,
-            p.id,
-          ).changes,
-          'Conflict',
-          409,
-        )
-        invalidateText(p.id)
-      })
-    } finally {
-      changes.delete(p.id)
-    }
-  }
-  res.json({ ok: true })
-})
-
-function finalize(p, decision, parts) {
-  atomic(() => {
-    const changed = run(
-      "update posts set state=?,accepted=?,decision=null where id=? and state='open' and accepted is null and decision is ?",
-      parts.length ? 'open' : 'cancelled',
-      parts[0]?.id || null,
-      p.id,
-      p.orderId ? decision : null,
-    ).changes
-    if (!changed) return
-    if (!parts.length) activity(p.id, p.owner, 'cancel')
-    for (const part of parts) {
-      run('insert into awards values(?,?,?)', p.id, part.id, part.cents)
-      activity(p.id, p.owner, 'award', String(part.id))
-      evaluate(p, part.id, 'award', part.user)
-    }
-  })
-}
-async function decide(req, decision) {
-  const p = req.post
-  check(
-    !p.accepted && (!p.decision || p.decision === decision),
-    'Reward already assigned or processing',
-    409,
-  )
-  const parts = awards(decision, p.price * 100).map((part) => {
-    const e = one(
-      "select user,dest from events e join recognition r on e.id=r.event where e.post=? and e.kind='submit' and e.id=? and e.redacted=0 and e.user!=?",
-      p.id,
-      part.id,
-      p.owner,
-    )
-    check(e, 'Accept before awarding / 请先采纳该成果', 409)
-    if (p.orderId)
-      check(e.dest && e.dest.toLowerCase() !== p.refund.toLowerCase(), 'Check payout wallet', 409)
-    return { ...part, ...e }
-  })
-  if (!p.orderId) return finalize(p, decision, parts)
-  if (!p.decision) {
-    const r = await payment(p, 'read')
-    check(
-      r?.state === 'funded' || (!parts.length && (!r || ['creating', 'waiting'].includes(r.state))),
-      'Funding required or paused',
-      409,
-    )
-    atomic(() => {
-      check(activeSession(req), 'Session expired', 401)
-      check(
-        run(
-          "update posts set decision=? where id=? and hidden=0 and decision is null and accepted is null and state='open'",
-          decision,
-          p.id,
-        ).changes,
-        'Conflict',
-        409,
-      )
-    })
-  }
-  let result
-  try {
-    result = await payment(p, 'decide', {
-      decision,
-      dest: parts[0]?.dest,
-      destinations: parts.map((x) => x.dest),
-      cents: p.price * 100,
-      refund: p.refund,
-    })
-  } catch (e) {
-    // Never unlock an ambiguous intent. Only a confirmed refusal without a ledger decision is reversible.
-    if (e.codeHTTP === 409 || e.codeHTTP === 400) {
-      const current = await payment(p, 'read')
-      if (current && !current.decision)
-        run(
-          "update posts set decision=null where id=? and decision=? and state='open' and accepted is null",
-          p.id,
-          decision,
-        )
-    }
-    throw e
-  }
-  check(
-    result?.decision === decision &&
-      (parts.length ? ['paid', 'sending'] : ['refunded', 'cancelled', 'sending']).includes(result.state),
-    'Reconciliation required',
-    409,
-  )
-  finalize(p, decision, parts)
-}
 app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
-  const u = req.uid,
-    p = req.post,
-    a = req.params.action,
-    b = req.body,
-    owner = req.owner
-  let createdId
-  if (a === 'thank' || a === 'receive') {
-    const e = one(
-      "select id,user from events where id=? and post=? and kind='submit' and redacted=0",
-      z.number().int().positive().parse(b.id),
-      p.id,
-    )
-    check(e && e.user !== p.owner, 'Not found', 404)
-    check(!p.orderId, 'Escrow settlement only', 409)
-    check(a === 'thank' ? owner : e.user === u, 'Forbidden', 403)
-    atomic(() => {
-      const sql =
-        a === 'thank'
-          ? 'update recognition set thanked=? where event=? and thanked is null'
-          : 'update recognition set received=? where event=? and thanked is not null and received is null'
-      check(run(sql, Date.now(), e.id).changes, 'Not awaiting confirmation', 409)
-      activity(p.id, u, a, String(e.id))
-      run(
-        'insert into notices(user,post,event,kind,created) values(?,?,?,?,?)',
-        owner ? e.user : p.owner,
-        p.id,
-        e.id,
-        a,
-        Date.now(),
-      )
-    })
-  } else if (a === 'reconcile') {
-    check(owner && p.orderId && !sandbox, 'Unavailable', 403)
-    await payment(p, 'reconcile')
-  } else if (a === 'translate' && b.lang !== undefined) {
-    const { lang, event } = z
-      .object({ lang: z.enum(['zh', 'en']), event: z.number().int().positive().optional() })
-      .parse(b)
-    function source() {
-      const v = visible(p.id, 0)
-      if (!v) return null
-      if (!event) return v.title + '\n\n' + v.body
-      return one(
-        "select body from events where post=? and id=? and kind in ('submit','comment') and redacted=0",
-        p.id,
-        event,
-      )?.body
-    }
-    const body = source()
-    check(body, 'Not found', 404)
-    const valid = () => activeSession(req) && source() === body
-    const text = await assist(p.id, 'translate', { body }, lang === 'en' ? 'English' : 'Chinese', {
-      user: u,
-      valid,
-    })
-    check(valid(), 'Content changed', 409)
-    return res.json({ text })
-  } else if (a === 'translate') {
-    check(!p.private && env.AI_KEY, 'Unavailable', 403)
-    const kind = b.en ? 'en' : 'zh'
-    if (
-      !one('select 1 from insights where post=? and kind=?', p.id, kind) &&
-      !one('select 1 from work where post=? and kind=?', p.id, kind)
-    )
-      queue(p.id, kind)
-  } else if (a === 'report') {
-    const reason = z.string().trim().min(2).max(500).parse(b.reason)
-    const event = z
-      .number()
-      .int()
-      .nonnegative()
-      .parse(b.id || 0)
-    check(
-      !event ||
-        one("select 1 from events where id=? and post=? and kind in ('submit','comment')", event, p.id),
-    )
-    run(
-      'insert or ignore into reports(post,event,reporter,reason,created) values(?,?,?,?,?)',
-      p.id,
-      event,
-      u,
-      reason,
-      Date.now(),
-    )
-    return res.json({
-      ok: true,
-      report: one('select id from reports where post=? and event=? and reporter=?', p.id, event, u).id,
-    })
-  } else if (a === 'remove') {
-    check(owner && p.private, 'Owner only', 403)
-    const member = z.number().int().positive().parse(b.id)
-    if (
-      p.orderId &&
-      one("select 1 from events where user=? and post=? and kind='submit'", member, p.id)
-    ) {
-      const order = await payment(p, 'read')
-      check(
-        order && ['paid', 'refunded', 'cancelled'].includes(order.state),
-        'Pending bounty / 请先处理悬赏',
-        409,
-      )
-      check(activeSession(req) && visible(p.id, u), 'Session expired', 401)
-    }
-    check(run('delete from members where post=? and user=?', p.id, member).changes)
-    activity(p.id, u, 'remove')
-  } else if (a === 'save') {
-    if (!run('delete from saves where post=? and user=?', p.id, u).changes)
-      run('insert into saves values(?,?)', p.id, u)
-  } else if (a === 'assist') {
-    check(!p.private, 'Private AI disabled', 403)
-    check(env.AI_KEY, 'AI disabled', 503)
-    const action = z.enum(['review', 'translate', 'plan']).parse(b.action)
-    const data = {
-      title: p.title,
-      body: p.body.slice(0, action === 'review' ? 2000 : 5400),
-      submissions:
-        action === 'review'
-          ? all(
-              "select id,substr(body,1,500) body from events where post=? and redacted=0 and kind='submit' order by id desc limit 8",
-              p.id,
-            )
-          : [],
-    }
-    const language = b.en ? 'English' : 'Chinese'
-    const valid = () =>
-      activeSession(req) &&
-      visible(p.id, u) &&
-      data.submissions.every((e) => one('select 1 from events where id=? and redacted=0', e.id))
-    const value = await assist(p.id, action, data, language, { user: u, valid })
-    check(valid(), 'Not found', 404)
-    return res.json({ value })
-  } else if (a === 'fork') {
+  const { post: p, uid: u, body: b, owner } = req,
+    a = req.params.action
+  if (a === 'fork') {
     check(p.repo && !JSON.parse(p.project)?.demo)
     const current = await project(u, p.repo, !!p.private)
     check(current.id === JSON.parse(p.project).id, 'Repository changed', 409)
@@ -1497,236 +863,236 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
     )
     check(e?.pr && p.repo)
     await syncPull(e, p, req)
-  } else if (a === 'invite') {
-    check(owner && p.private, 'Owner only', 403)
-    check(p.state === 'open', 'Closed', 409)
-    const member = one('select id from users where name=?', username.parse(b.name))
-    check(member && member.id !== u, 'User not found / 找不到用户')
-    if (run('insert or ignore into members values(?,?)', p.id, member.id).changes) {
-      activity(p.id, u, 'invite', b.name)
-      run(
-        "insert into notices(user,post,kind,created) values(?,?,'invite',?)",
-        member.id,
-        p.id,
-        Date.now(),
-      )
-    }
-  } else {
-    check(p.state === 'open', 'Closed / 已关闭', 409)
-    if (a === 'accept') {
-      check(owner, 'Owner only', 403)
-      const event = z.number().int().positive().parse(b.id)
-      check(
-        one("select 1 from events where id=? and post=? and kind='submit' and redacted=0", event, p.id),
-      )
-      atomic(() => {
-        check(
-          run('insert or ignore into recognition(event,at) values(?,?)', event, Date.now()).changes,
-          'Already accepted',
-          409,
-        )
-        activity(p.id, u, 'accept', String(event))
-        alertParticipants(p, event, 'accept', u, one('select user from events where id=?', event).user)
-        evaluate(p, event, 'accept', one('select user from events where id=?', event).user)
-      })
-    } else if (a === 'close') {
-      check(owner, 'Owner only', 403)
-      check(!p.decision && (!p.orderId || p.accepted), 'Resolve reward first', 409)
-      if (p.orderId) {
-        const r = await payment(p, 'read')
-        check(r?.state === 'paid' && activeSession(req), 'Settlement pending', 409)
+    return res.json({ ok: true })
+  }
+  if (['vote', 'accept', 'reject', 'relay', 'submit', 'claim'].includes(a)) atomic(() => advance(p.id))
+  return execute(
+    req,
+    res,
+    async () => {
+      const sub = a === 'submit'
+      const input = sub || a === 'comment' ? contribution.parse(b) : null
+      let pics,
+        pr = null,
+        secret
+      if (input) {
+        check(sub ? !input.replyTo : !input.parent && !input.pr)
+        if (sub) choosePool(p, input.parent ?? null, u)
+        secret = one('select secret from users where id=?', u).secret
+        if (sub && secret && p.repo && !req.agent && !input.pr) {
+          const m = input.body.match(/https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/(\d+)/i)
+          if (m && m[1].toLowerCase() === p.repo.toLowerCase()) input.pr = Number(m[2])
+        }
+        if (input.pr) {
+          check(!req.agent && p.repo && !JSON.parse(p.project)?.demo, '请从网页关联 PR')
+          pr = await pull(u, p, input.pr)
+        }
+        pics = await images(req, input)
       }
-      atomic(() => {
-        check(
-          run(
-            "update posts set state='done' where id=? and state='open' and hidden=0 and decision is null and orderId is ?",
-            p.id,
-            p.orderId,
-          ).changes,
-          'Request changed',
-          409,
-        )
-        activity(p.id, u, 'close')
-      })
-    } else if (a === 'award' || a === 'cancel' || a === 'retry') {
-      check(owner, 'Owner only', 403)
-      if (a === 'award') check(b.awards === undefined || b.id === undefined, 'Specify one allocation')
-      if (a === 'retry') check(p.decision)
-      await decide(
-        req,
-        a === 'retry'
-          ? p.decision
-          : a === 'cancel'
-            ? 'cancel'
-            : b.awards !== undefined
-              ? 'split-' + JSON.stringify(allocation(b.awards, p.price * 100))
-              : 'accept-' + z.number().int().positive().parse(b.id),
-      )
-    } else {
-      check(!p.decision, 'Processing', 409)
-      if (a === 'invoice' || a === 'simulate') {
-        check(owner && p.orderId, 'Owner only', 403)
-        check(!changes.has(p.id), 'Processing', 409)
-        changes.add(p.id)
-        try {
-          await payment(p, a, { cents: p.price * 100, refund: p.refund })
-        } finally {
-          changes.delete(p.id)
-        }
-      } else if (a === 'hold') {
-        check(
-          p.orderId &&
-            (owner || one("select id from events where user=? and post=? and kind='submit'", u, p.id)),
-          'Participants only',
-          403,
-        )
-        await payment(p, 'hold')
-        evaluate(p, activity(p.id, u, 'hold'), 'hold', u)
-      } else if (a === 'join') {
-        check(
-          !owner &&
-            !one("select id from events where user=? and post=? and kind in ('join','submit')", u, p.id),
-          'Already joined',
-          409,
-        )
-        activity(p.id, u, 'join')
-      } else {
-        check(a === 'comment' || a === 'submit')
-        const sub = a === 'submit'
-        check(!sub || !owner, 'Cannot self-submit', 403)
-        const input = z
-          .object({
-            body: z.string().trim().min(1).max(12000),
-            ...linkFields,
-            ...attachments,
-            replyTo: z.number().int().positive().optional(),
-            pr: z.number().int().positive().nullish(),
-            stage: z.enum(['step', 'solution']).default('solution'),
-            knowledge,
-            sources: z.array(z.number().int().positive()).max(8).default([]),
-            parent: z.number().int().positive().optional(),
-          })
-          .parse(b)
-        withFiles(input, req)
-        const links = linksJSON(input)
-        input.link = JSON.parse(links)[0] || ''
-        if (
-          sub &&
-          p.repo &&
-          input.pr === undefined &&
-          githubEnabled &&
-          one('select github from users where id=?', u)?.github
-        ) {
-          const match = [input.body, ...JSON.parse(links)]
-            .join(' ')
-            .match(/https:\/\/github\.com\/([\w-]+\/[\w.-]+)\/pull\/([1-9]\d{0,9})\b/i)
-          if (match?.[1].toLowerCase() === p.repo.toLowerCase()) input.pr = Number(match[2])
-        }
-        const dest = sub && p.orderId && !p.accepted ? wallet(u) : null
-        if (input.parent)
+      const repoEdit = a === 'edit' && b.repo !== undefined && !b.id
+      if (repoEdit) check(owner, 'Owner only', 403)
+      const repo = repoEdit && b.repo ? await project(u, repoName.parse(b.repo), !!p.private) : null
+      return () => {
+        const fresh = visible(p.id, u)
+        check(fresh && (!req.agent || !fresh.private), 'Not found', 404)
+        if (input) {
           check(
-            sub &&
-              one(
-                "select id from events where id=? and post=? and kind='submit' and redacted=0",
-                input.parent,
-                p.id,
-              ),
-          )
-        check(!input.pr || (sub && p.repo && !JSON.parse(p.project)?.demo))
-        check(sub || (!input.knowledge && !input.sources.length))
-        const attachment = await uploads(input, true)
-        const pr = input.pr ? await pull(u, p, input.pr) : null
-        atomic(() => {
-          const current = visible(p.id, u)
-          check(current?.state === 'open' && !current.decision, 'Closed', 409)
-          check(activeSession(req), 'Session expired', 401)
-          check(!dest || dest === wallet(u), 'Wallet changed', 409)
-          check(
-            !pr || one('select 1 from users where id=? and github=?', u, pr.authorId),
-            'GitHub account changed',
+            fresh.repo === p.repo &&
+              (!pr || secret === one('select secret from users where id=?', u).secret),
+            '仓库已改变',
             409,
           )
-          const target =
+          const parent = input.parent ?? null
+          const pool = sub ? choosePool(fresh, parent, u) : null
+          const reply =
             input.replyTo &&
             one(
-              "select user from events where post=? and id=? and redacted=0 and kind in ('submit','comment')",
-              p.id,
+              "select user from events where id=? and post=? and redacted=0 and kind in ('comment','submit')",
               input.replyTo,
+              p.id,
             )
-          check(!input.replyTo || (!sub && target), 'Invalid reply')
-          const event = activity(p.id, u, a, input.body, input.link, pr, dest)
-          createdId = event
-          check(current.repo === p.repo && current.orderId === p.orderId, 'Request changed', 409)
-          run('update events set links=? where id=?', links, event)
-          if (target) run('update events set replyTo=? where id=?', input.replyTo, event)
-          if (!sub && !input.link && !attachment.length) {
-            const fingerprint = hash(
-              'comment:' + (input.replyTo ? input.replyTo + ':' : '') + normalized(input.body),
-            )
-            check(
-              !one(
-                'select 1 from events where post=? and user=? and fingerprint=? and created>?',
-                p.id,
-                u,
-                fingerprint,
-                Date.now() - 60000,
-              ),
-              'Duplicate comment',
-              409,
-            )
-            run('update events set fingerprint=? where id=?', fingerprint, event)
-          }
-          if (sub) {
-            for (const source of new Set([input.parent, ...input.sources].filter(Boolean))) {
-              check(
-                source !== event &&
-                  one(
-                    "select 1 from events e join posts p on p.id=e.post where e.id=? and e.kind='submit' and e.redacted=0 and p.hidden=0 and (e.post=? or (p.private=0 and ?!=e.id))",
-                    source,
-                    p.id,
-                    input.parent || 0,
-                  ),
-                'Invalid source',
-              )
-              run('insert into sources values(?,?)', event, source)
-            }
-            if (input.knowledge)
-              run('update events set knowledge=? where id=?', JSON.stringify(input.knowledge), event)
-            if (pr)
-              run('insert into pr_history values(?,?,?,?,?)', event, pr.sha, pr.state, pr.ci, pr.at)
-            const fingerprint = workFingerprint(
-              input.body,
-              JSON.parse(links).length > 1 ? JSON.stringify(JSON.parse(links).sort()) : input.link,
+          check(!input.replyTo || reply, '回复目标无效')
+          const fingerprint = hash(
+            JSON.stringify([
+              normalized(input.body),
+              input.method,
+              input.links,
+              parent,
+              input.replyTo,
+              pics.map((f) => f.digest),
               input.pr,
-              input.knowledge,
-              attachment.map((f) => f.digest),
-            )
-            checkDuplicate(p.id, u, event, fingerprint)
-            // Older single-file requests hashed the Base64 representation.
-            if (attachment.length === 1 && JSON.parse(links).length <= 1) {
-              const file = input.file || input.files[0]
-              const legacy = workFingerprint(input.body, input.link, input.pr, input.knowledge, [
-                hash(file.data || file.buffer.toString('base64')),
-              ])
-              checkDuplicate(p.id, u, event, legacy)
-            }
-            run(
-              'update events set parent=?,stage=?,fingerprint=? where id=?',
-              input.parent || null,
-              input.stage,
+            ]),
+          )
+          check(
+            !one(
+              'select 1 from events where post=? and user=? and kind=? and fingerprint=? and created>?',
+              p.id,
+              u,
+              a,
               fingerprint,
-              event,
+              Date.now() - 60000,
+            ),
+            '请勿重复提交',
+            409,
+          )
+          const id = activity(p.id, u, a, input.body, '', pr)
+          run(
+            'update events set pool=?,parent=?,replyTo=?,method=?,stage=?,knowledge=?,links=?,fingerprint=? where id=?',
+            pool,
+            parent,
+            input.replyTo ?? null,
+            input.method || '',
+            input.stage,
+            JSON.stringify(
+              input.method ? { ...input.knowledge, method: input.method } : input.knowledge || null,
+            ),
+            JSON.stringify(input.links),
+            fingerprint,
+            id,
+          )
+          if (pr) run('insert into pr_history values(?,?,?,?,?)', id, pr.sha, pr.state, pr.ci, pr.at)
+          if (parent) run('insert into sources values(?,?)', id, parent)
+          if (sub) run('delete from claims where post=? and user=?', p.id, u)
+          attach(p.id, id, pics)
+          alertParticipants(fresh, id, a, u, reply?.user)
+          return { id }
+        }
+        if (a === 'claim') return claim(fresh, u)
+        if (a === 'release') {
+          run('delete from claims where post=? and user=?', p.id, u)
+          run('update revisions set version=version+1 where post=?', p.id)
+          return { ok: true }
+        }
+        if (a === 'vote')
+          return vote(
+            fresh,
+            u,
+            z.number().int().nonnegative().default(0).parse(b.id),
+            z.union([z.literal(1), z.literal(-1)]).parse(b.direction),
+          )
+        if (a === 'invite') {
+          check(owner && fresh.private, 'Owner only', 403)
+          check(fresh.state === 'open', 'Closed', 409)
+          const member = one('select id from users where name=?', username.parse(b.name))
+          check(member && member.id !== u, 'Unknown user', 404)
+          if (run('insert or ignore into members values(?,?)', p.id, member.id).changes)
+            activity(p.id, u, 'invite')
+          return { ok: true }
+        }
+        if ((a === 'delete' || a === 'edit') && b.id) {
+          const e = one(
+            'select * from events where post=? and id=? and redacted=0',
+            p.id,
+            positive.parse(b.id),
+          )
+          check(e && e.user === u, 'Forbidden', 403)
+          check(e.kind === 'comment', '已提交的成果不可改写', 409)
+          if (a === 'delete') run('update events set redacted=2 where id=?', e.id)
+          else {
+            run(
+              'update events set body=?,updated=? where id=?',
+              z.string().trim().min(1).max(12000).parse(b.body),
+              Date.now(),
+              e.id,
             )
+            alertParticipants(fresh, e.id, 'edit', u)
           }
-          attach(p.id, event, attachment)
-          evaluate(current, event, a, u)
-          alertParticipants(current, event, a, u, target?.user)
-        })
+          return { ok: true }
+        }
+        if (a === 'save') {
+          if (!run('delete from saves where post=? and user=?', p.id, u).changes)
+            run('insert into saves values(?,?)', p.id, u)
+          return { ok: true }
+        }
+        if (a === 'report') {
+          const reason = z.string().trim().min(2).max(500).parse(b.reason)
+          const event = z
+            .number()
+            .int()
+            .nonnegative()
+            .parse(b.id || 0)
+          check(
+            !event ||
+              one(
+                "select 1 from events where id=? and post=? and kind in ('submit','comment')",
+                event,
+                p.id,
+              ),
+          )
+          run(
+            'insert or ignore into reports(post,event,reporter,reason,created) values(?,?,?,?,?)',
+            p.id,
+            event,
+            u,
+            reason,
+            Date.now(),
+          )
+          return {
+            ok: true,
+            report: one('select id from reports where post=? and event=? and reporter=?', p.id, event, u)
+              .id,
+          }
+        }
+        check(['accept', 'reject', 'relay', 'remove', 'edit'].includes(a), 'Not found', 404)
+        check(owner, '仅求助者可以操作', 403)
+        if (a === 'relay') {
+          const pool = freeze(fresh, bounty.parse(b.bounty), positive.parse(b.parent))
+          activity(p.id, u, 'relay', String(b.parent))
+          return { pool }
+        }
+        if (a === 'remove') {
+          check(
+            fresh.private &&
+              !one(
+                "select 1 from events where post=? and user=? and kind='submit' and redacted=0",
+                p.id,
+                positive.parse(b.id),
+              ),
+            '不能移除已提交成果的协作者',
+            409,
+          )
+          check(run('delete from members where post=? and user=?', p.id, b.id).changes)
+          activity(p.id, u, 'remove')
+          return { ok: true }
+        }
+        if (a === 'edit') {
+          const data = postShape
+            .pick({ repo: true, title: true, body: true, tags: true, links: true })
+            .partial()
+            .parse(b)
+          for (const field of Object.keys(data)) if (!Object.hasOwn(b, field)) delete data[field]
+          const onlyRepo = repoEdit && Object.keys(data).length === 1
+          check(
+            fresh.state === 'open' &&
+              !one(
+                "select 1 from events where post=? and kind='submit' and (?=0 or pr is not null)",
+                p.id,
+                +onlyRepo,
+              ) &&
+              !one('select 1 from votes where post=?', p.id),
+            '已产生投票或成果，无法修改',
+            409,
+          )
+          run(
+            'update posts set title=?,body=?,tags=?,links=?,repo=?,project=?,updated=? where id=?',
+            data.title ?? fresh.title,
+            data.body ?? fresh.body,
+            data.tags?.join(',') ?? fresh.tags,
+            data.links ? JSON.stringify(data.links) : fresh.links,
+            data.repo ?? fresh.repo,
+            data.repo === undefined ? fresh.project : JSON.stringify(repo),
+            Date.now(),
+            p.id,
+          )
+          return { ok: true }
+        }
+        return review(fresh, positive.parse(b.id), a === 'accept')
       }
-    }
-  }
-  res.json(createdId ? { id: createdId, ok: true } : { ok: true })
+    },
+    a === 'relay',
+  )
 })
+
 app.get('/health', (_, res) => res.json({ ok: true }))
 app.use('/sitemap.xml', limit(90))
 app.use(/^\/(?:(?:zh|en)\/)?(post|work|user)\/\d+\.png$/, limit(50))
