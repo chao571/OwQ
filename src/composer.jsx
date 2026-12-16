@@ -1,3 +1,4 @@
+import { Fluid } from './fluid'
 import { ResourceEditor } from './credits'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, Paperclip, Coins, Tags, Globe, LockKeyhole, PencilLine } from 'lucide-react'
@@ -336,7 +337,9 @@ export function Composer({ input, composing, mode }) {
             </div>
           </div>
         </div>
-        <div
+        <Fluid
+          as="div"
+          effect="rim"
           className={'composer' + (drag ? ' dragging' : '')}
           onClick={(e) => {
             if (e.target === e.currentTarget) focus()
@@ -371,14 +374,14 @@ export function Composer({ input, composing, mode }) {
               }
             }}
           />
-          <button
+          <Fluid
             inert={composing}
             className="pencil"
             aria-label={t('开始创作', 'Write')}
             onClick={focus}
           >
             <PencilLine size={18} />
-          </button>
+          </Fluid>
           <div className="drawer" inert={!composing || busy}>
             <div>
               <div className="attachments wrap">
@@ -496,13 +499,13 @@ export function Composer({ input, composing, mode }) {
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
                   {draft.private ? t('私有', 'Private') : t('公开', 'Public')}
                 </button>
-                <button className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
+                <Fluid className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
                   <ArrowUp size={21} />
-                </button>
+                </Fluid>
               </div>
             </div>
           </div>
-        </div>
+        </Fluid>
         <div className="below">
           {composing ? (
             draft.private && (

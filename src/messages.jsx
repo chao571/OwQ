@@ -1,3 +1,4 @@
+import { Fluid } from './fluid'
 import React, { useEffect, useState, useRef } from 'react'
 import { ArrowLeft, ArrowUp, MessageCircle } from 'lucide-react'
 import { useApp, useData, api, Avatar, Person, Confirm, Status, When } from './common'
@@ -20,8 +21,27 @@ function loadDraft(key) {
   }
 }
 export function Messages({ id }) {
-  const { t, en } = useApp()
+  const { t } = useApp()
   const { data, error } = useData('messages')
+  if (!id && data?.items.length === 0) {
+    return (
+      <section className="messages inbox-empty">
+        <h1>{t('私聊', 'Messages')}</h1>
+        <div>
+          <MessageCircle size={64} strokeWidth={2.5} aria-hidden="true" />
+          <p>
+            {t(
+              '还没有会话。打开一条求助，点「私聊」就能联系作者。',
+              'Open a request and choose Message to start a chat.',
+            )}
+          </p>
+          <Fluid as="a" className="primary" href="/explore">
+            {t('去探索', 'Explore')}
+          </Fluid>
+        </div>
+      </section>
+    )
+  }
   return (
     <div className="messages" data-chat={!!id}>
       <aside>
@@ -263,7 +283,7 @@ function Chat({ peer }) {
       {blocked || unavailable ? (
         <p className="empty">{t('当前无法发送消息', 'Messaging unavailable')}</p>
       ) : (
-        <form className="dm-compose fields" {...f.handlers} onSubmit={send}>
+        <Fluid as="form" effect="field" className="dm-compose fields" {...f.handlers} onSubmit={send}>
           {context && data.context && (
             <div className="row">
               <Origin post={data.context} />
@@ -290,16 +310,16 @@ function Chat({ peer }) {
             <LinkEditor ref={linkEditor} value={links} onChange={attach} />
             <span className="row push">
               <small className="shortcut">Ctrl / ⌘ + Enter</small>
-              <button
+              <Fluid
                 className="primary"
                 disabled={busy || (!body.trim() && !links.some(Boolean) && !f.files.length)}
                 aria-label={t('发送', 'Send')}
               >
                 <ArrowUp size={17} />
-              </button>
+              </Fluid>
             </span>
           </div>
-        </form>
+        </Fluid>
       )}
     </section>
   )

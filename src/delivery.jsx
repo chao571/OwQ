@@ -1,3 +1,5 @@
+import { Fluid } from './fluid'
+import { selectAdjacent } from './motion'
 import { Reactions } from './reactions'
 import React, { useState, useEffect, useRef } from 'react'
 import { GitPullRequest, RefreshCw, Link2 } from 'lucide-react'
@@ -150,7 +152,15 @@ function Compose({ p, act, sub, target, select, initial, active, selected }) {
     )
   }
   return (
-    <form hidden={!active} onSubmit={submit} className="panel note-card" id={kind} {...shots.handlers}>
+    <Fluid
+      as="form"
+      effect="field"
+      hidden={!active}
+      onSubmit={submit}
+      className="panel note-card"
+      id={kind}
+      {...shots.handlers}
+    >
       {problem && <small>预填格式无效，请检查链接。</small>}
       {target && (
         <button type="button" className="link" onClick={() => select(null)}>
@@ -251,14 +261,14 @@ function Compose({ p, act, sub, target, select, initial, active, selected }) {
             </small>
           </>
         )}
-        <button
+        <Fluid
           className="primary end small"
           disabled={!body.trim() || body.length > 12000 || method.length > 4000 || (sub && !b)}
         >
           {sub ? t('确认提交', 'Submit') : t('发送', 'Send')}
-        </button>
+        </Fluid>
       </div>
-    </form>
+    </Fluid>
   )
 }
 function Relay({ e, act }) {
@@ -368,7 +378,9 @@ export function Thread({ p, selected, derived }) {
       b = p.pools.find((x) => x.id === e.pool),
       relay = p.pools.find((x) => x.parent === e.id && x.state === 'open')
     return (
-      <article
+      <Fluid
+        as="article"
+        effect="card"
         id={'event-' + e.id}
         className={sub ? 'panel flow compact solution-card' : 'reply-card flow compact'}
         key={e.id}
@@ -445,12 +457,12 @@ export function Thread({ p, selected, derived }) {
                   <Reactions post={p} work={e} />
                   {owner && !p.paused && b?.state === 'open' && !e.disputed && (
                     <div className="wrap">
-                      <button
+                      <Fluid
                         className="primary small"
                         onClick={() => run(() => act('accept', { id: e.id }))}
                       >
                         {t('采纳', 'Accept')} · {b.amount}
-                      </button>
+                      </Fluid>
                       <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
                         {t('拒收并进入争议', 'Dispute')}
                       </button>
@@ -472,7 +484,7 @@ export function Thread({ p, selected, derived }) {
                     !p.paused &&
                     e.user.id !== me &&
                     (relay || p.pools.some((x) => !x.parent && x.state === 'open')) && (
-                      <button
+                      <Fluid
                         className="link"
                         onClick={() => {
                           base(e.id)
@@ -480,11 +492,11 @@ export function Thread({ p, selected, derived }) {
                         }}
                       >
                         {t('接着完善', 'Improve')} #{e.id}
-                      </button>
+                      </Fluid>
                     )}
                 </>
               )}
-              <button
+              <Fluid
                 className="link"
                 onClick={() => {
                   to(e.id)
@@ -492,22 +504,22 @@ export function Thread({ p, selected, derived }) {
                 }}
               >
                 {t('回复', 'Reply')}
-              </button>
+              </Fluid>
               <Report id={e.id} act={act} />
             </div>
           </>
         )}
-      </article>
+      </Fluid>
     )
   }
   return (
     <div className="flow credit-thread">
       {selected ? (
-        <a className="brief" href={'/post/' + p.id}>
+        <Fluid as="a" effect="card" className="brief" href={'/post/' + p.id}>
           <h2>{p.title} ↗</h2>
-        </a>
+        </Fluid>
       ) : (
-        <section className="brief">
+        <Fluid as="section" effect="card" className="brief">
           <div className="wrap">
             <Person user={p.owner} />
             <MessageLink user={p.owner} post={p.id} />
@@ -608,14 +620,14 @@ export function Thread({ p, selected, derived }) {
                   {p.claims.count} {t('人进行中', 'working')}
                 </small>
                 {!owner && (
-                  <button
+                  <Fluid
                     className="outline small"
                     onClick={() => auth() && run(() => act(p.claims.mine ? 'release' : 'claim'))}
                   >
                     {p.claims.mine
                       ? t('释放认领', 'Release') + ' · ' + new Date(p.claims.mine).toLocaleString()
                       : t('软认领', 'Claim')}
-                  </button>
+                  </Fluid>
                 )}
               </div>
             )}
@@ -626,16 +638,24 @@ export function Thread({ p, selected, derived }) {
               </details>
             )}
           </div>
-        </section>
+        </Fluid>
       )}
-      <div className="switcher row">
-        <button aria-pressed={!discussion} onClick={() => change(false)}>
+      <Fluid as="div" effect="tabs" className="switcher row" onKeyDown={selectAdjacent}>
+        <button
+          data-state={!discussion ? 'active' : 'inactive'}
+          aria-pressed={!discussion}
+          onClick={() => change(false)}
+        >
           {selected ? t('成果', 'Work') : t('成果', 'Works') + ' ' + works.length}
         </button>
-        <button aria-pressed={discussion} onClick={() => change(true)}>
+        <button
+          data-state={discussion ? 'active' : 'inactive'}
+          aria-pressed={discussion}
+          onClick={() => change(true)}
+        >
           {t('讨论', 'Discussion')} {comments.length}
         </button>
-      </div>
+      </Fluid>
       {discussion
         ? comments.map(render)
         : works.filter((e) => !selected || e.id === selected).map(render)}

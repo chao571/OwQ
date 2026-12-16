@@ -1,3 +1,4 @@
+import { Fluid } from './fluid'
 import { MessageLink } from './common'
 import { Links } from './links'
 import { Pair, Draft, Decisions } from './approval'
@@ -70,9 +71,9 @@ export function Login({ dismiss, done, action }) {
               autoComplete="new-password"
             />
           </label>
-          <button type="submit" className="primary">
+          <Fluid type="submit" className="primary">
             {t('重设密码', 'Reset password')}
-          </button>
+          </Fluid>
           <button type="button" onClick={() => reset(false)}>
             {t('返回登录', 'Back to sign in')}
           </button>
@@ -116,9 +117,9 @@ export function Login({ dismiss, done, action }) {
             placeholder={signup ? t('至少 10 个字符', 'At least 10 characters') : ''}
           />
         </label>
-        <button className="primary" type="submit">
+        <Fluid className="primary" type="submit">
           {signup ? t('注册', 'Register') : t('登录', 'Sign in')}
-        </button>
+        </Fluid>
         <button type="button" className="link" onClick={() => set(!signup)}>
           {signup
             ? t('已有账户？登录', 'Already registered? Sign in')
@@ -195,11 +196,13 @@ export function Account() {
     )
   return (
     <Page title={t('账户设置', 'Account settings')}>
-      <div className="flow">
-        <Person user={me} size={42} />
-        <a className="link" href={'/user/' + me.id}>
-          {t('我的求助与帮助记录', 'My requests and solutions')}
-        </a>
+      <div className="flow settings">
+        <div className="row identity">
+          <Person user={me} size={46} />
+          <a className="link" href={'/user/' + me.id}>
+            {t('我的求助与帮助记录', 'My requests and solutions')}
+          </a>
+        </div>
         <Decisions />
         <Ledger />
         <AI />
@@ -237,9 +240,9 @@ export function Account() {
                   maxLength={128}
                 />
               </label>
-              <button className="primary" type="submit">
+              <Fluid className="primary" type="submit">
                 {t('保存', 'Save')}
-              </button>
+              </Fluid>
             </form>
           </details>
         )}
@@ -355,20 +358,26 @@ export function Profile({ id }) {
           {d.balance != null && <Ledger />}
           <h3>{t('发布的求助', 'Requests')}</h3>
           {d.published.map((p) => (
-            <a className="entry" key={p.id} href={'/post/' + p.id}>
+            <Fluid as="a" effect="card" className="entry" key={p.id} href={'/post/' + p.id}>
               {p.title} · <When at={p.created} />
-            </a>
+            </Fluid>
           ))}
           <h3>{t('帮助记录', 'Contributions')}</h3>
           {d.results.map((r, i) => (
-            <a key={i} className="entry" href={r.private ? '/post/' + r.id : '/work/' + r.result}>
+            <Fluid
+              as="a"
+              effect="card"
+              key={i}
+              className="entry"
+              href={r.private ? '/post/' + r.id : '/work/' + r.result}
+            >
               <b>{r.title}</b>
               <p>{r.excerpt}</p>
               <div className="row">
                 <When at={r.created} />
                 {!!r.accepted && <span className="ok">{t('已采纳', 'Accepted')}</span>}
               </div>
-            </a>
+            </Fluid>
           ))}
         </div>
       ) : (

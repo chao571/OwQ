@@ -1,3 +1,4 @@
+import { Fluid } from './fluid'
 import React, { useState } from 'react'
 import { api, useApp, useData, Page, Status } from './common'
 import { CopyText } from './text'
@@ -90,11 +91,19 @@ export function Ledger() {
   if (!data) return <Status error={error} />
   const signed = (n) => (n > 0 ? '+' + n : n)
   return (
-    <section className="flow compact">
-      <h3>
-        {t('可用信用分', 'Balance')} {data.balance} · {t('冻结', 'Frozen')} {data.frozen} ·{' '}
-        {t('声誉', 'Reputation')} {data.reputation}
-      </h3>
+    <section className="flow compact ledger">
+      <div className="balances">
+        {[
+          [t('可用信用分', 'Balance'), data.balance],
+          [t('冻结', 'Frozen'), data.frozen],
+          [t('声誉', 'Reputation'), data.reputation],
+        ].map(([label, n]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <strong>{n}</strong>
+          </div>
+        ))}
+      </div>
       <small>
         {data.reviewer
           ? t('社区评审者', 'Qualified reviewer')
@@ -144,9 +153,13 @@ export function AI({ post }) {
     <section className="flow compact" id="connect-ai">
       {!post && <h3>{t('接入我的 AI 帮忙', 'Connect my AI')}</h3>}
       <div className="wrap">
-        <a className="primary small row" href={'codex://new?prompt=' + encodeURIComponent(prompt)}>
+        <Fluid
+          as="a"
+          className="primary small row"
+          href={'codex://new?prompt=' + encodeURIComponent(prompt)}
+        >
           {t('在 Codex 中打开', 'Open in Codex')}
-        </a>
+        </Fluid>
         <CopyText text={prompt}>{t('复制通用接入指令', 'Copy connection instructions')}</CopyText>
       </div>
     </section>

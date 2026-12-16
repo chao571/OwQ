@@ -1,6 +1,9 @@
+import { Fluid } from './fluid'
+import { useRailDrag } from './motion'
 import React from 'react'
 import {
   Heart,
+  Activity,
   MessageCircle,
   Gift,
   Feather,
@@ -20,7 +23,7 @@ import { useApp, useData, Page, Status, Avatar, When, eventsText, eventPath } fr
 function WorkCard({ e }) {
   const { t } = useApp()
   return (
-    <a className="work-card" href={'/work/' + e.id}>
+    <Fluid as="a" effect="card" className="work-card" href={'/work/' + e.id}>
       <div className="frame-top">
         <Avatar user={e.user} size={22} />
         <strong>{e.user.name}</strong>
@@ -38,7 +41,7 @@ function WorkCard({ e }) {
           </span>
         )}
       </footer>
-    </a>
+    </Fluid>
   )
 }
 
@@ -55,15 +58,19 @@ function UpdateCard({ event: e, work, copy }) {
   const { t } = useApp()
   const [Icon, tone] = types[e.kind]
   return (
-    <a
+    <Fluid
+      as="a"
+      effect="card"
       className={'work-card update-card tone-' + tone}
       title={e.title}
       href={eventPath(e)}
       tabIndex={copy ? -1 : undefined}
     >
       <div className="frame-top">
-        <Icon size={16} />
-        <span>{t(...eventsText[e.kind])}</span>
+        <span className="update-type">
+          <Icon size={16} />
+          {t(...eventsText[e.kind])}
+        </span>
         <ArrowUpRight className="end" size={15} />
       </div>
       {work?.preview && <img className="work-preview" src={'/api/preview/' + work.preview} alt="" />}
@@ -75,10 +82,10 @@ function UpdateCard({ event: e, work, copy }) {
           <When at={e.created} />
         </span>
       </footer>
-    </a>
+    </Fluid>
   )
 }
-function useMotionPreference() {
+export function useMotionPreference() {
   const [query] = React.useState(() => matchMedia('(prefers-reduced-motion: reduce)'))
   const [reduced, set] = React.useState(query.matches)
   React.useEffect(() => {
@@ -117,7 +124,16 @@ export function Latest({ all = false, composing = false }) {
     [hover, over] = React.useState(false),
     [focus, inside] = React.useState(false),
     [touch, hold] = React.useState(false)
-  const reduced = useMotionPreference()
+  // A native swipe keeps moving after touchend. Resume only when the strip settles.
+  const resume = React.useRef(null)
+  React.useEffect(() => () => clearTimeout(resume.current), [])
+  function resumeWhenStill() {
+    clearTimeout(resume.current)
+    resume.current = setTimeout(() => {
+      resume.current = null
+      hold(false)
+    }, 600)
+  }
   const seen = new Set()
   const events = home.recent.filter((e) => {
     if (!types[e.kind]) return false
@@ -126,9 +142,10 @@ export function Latest({ all = false, composing = false }) {
     seen.add(e.post)
     return true
   })
-  const scrolls = !all && events.length >= 5 && !reduced && !paused
+  const scrolls = !all && events.length >= 5 && !paused
   const playing = scrolls && !stop && !hover && !focus && !touch && !composing
   useMarquee(viewport, playing)
+  const drag = useRailDrag(viewport, scrolls, !paused && !stop && !composing)
   function cards(copy = false) {
     return (
       <div className={all ? 'work-grid' : 'recent-track'} aria-hidden={copy || undefined}>
@@ -149,7 +166,10 @@ export function Latest({ all = false, composing = false }) {
   return (
     <section className="showcase" aria-labelledby="recent-title">
       <div className="shelf-heading">
-        <h2 id="recent-title">{t('最新进展', 'Latest updates')}</h2>
+        <h2 id="recent-title">
+          <Activity aria-hidden="true" />
+          {t('最新进展', 'Latest updates')}
+        </h2>
         <div className="row recent-controls">
           {scrolls && (
             <button
@@ -160,23 +180,33 @@ export function Latest({ all = false, composing = false }) {
               {stop ? <Play size={14} /> : <Pause size={14} />}
             </button>
           )}
-          <a className="row" href="/recent">
+          <Fluid as="a" className="row" href="/recent">
             {t('全部', 'All')}
             <ArrowUpRight size={15} />
-          </a>
+          </Fluid>
         </div>
       </div>
       <div
         className="recent-viewport"
+        {...drag}
         ref={viewport}
         data-playing={playing}
         onPointerEnter={(e) => over(e.pointerType === 'mouse')}
         onPointerLeave={() => over(false)}
         onFocus={() => inside(true)}
         onBlur={(e) => inside(e.currentTarget.contains(e.relatedTarget))}
-        onTouchStart={() => hold(true)}
-        onTouchEnd={() => hold(false)}
-        onTouchCancel={() => hold(false)}
+        onTouchStart={() => {
+          clearTimeout(resume.current)
+          resume.current = null
+          hold(true)
+        }}
+        onScroll={() => {
+          if (resume.current !== null) resumeWhenStill()
+        }}
+        onTouchEnd={(e) => {
+          if (!e.touches.length) resumeWhenStill()
+        }}
+        onTouchCancel={resumeWhenStill}
       >
         {cards()}
         {scrolls && cards(true)}

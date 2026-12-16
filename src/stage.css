@@ -651,14 +651,16 @@ blockquote,
 @media (prefers-reduced-motion: reduce) {
   .shell,
   .shell *,
+  .shell *::before,
   .shell *::after {
     animation: none !important;
     transition: none !important;
   }
 }
-.shell:has(.motion[aria-pressed='true']),
-.shell:has(.motion[aria-pressed='true']) *,
-.shell:has(.motion[aria-pressed='true']) *::after {
+.shell[data-motion='paused'],
+.shell[data-motion='paused'] *,
+.shell[data-motion='paused'] *::before,
+.shell[data-motion='paused'] *::after {
   animation: none !important;
   transition: none !important;
 }

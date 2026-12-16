@@ -1,11 +1,14 @@
+import { Fluid } from './fluid'
+import { selectAdjacent } from './motion'
 import { Reactions } from './reactions'
 import { Messages } from './messages'
-import { Latest, Gallery, Work, Transparency } from './community'
+import { Latest, Gallery, Work, Transparency, useMotionPreference } from './community'
 import { Images, ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bookmark,
+  MessageCircleQuestion,
   Search,
   Plus,
   Bell,
@@ -48,6 +51,7 @@ import { returnedAction } from './session'
 import { Pause, Play, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './stage.css'
 import './showcase.css'
+import './mochi.css'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -117,9 +121,9 @@ function Invite({ id }) {
       ) : home.me ? (
         '…'
       ) : (
-        <button className="primary" onClick={() => auth()}>
+        <Fluid className="primary" onClick={() => auth()}>
           {t('登录并加入', 'Sign in to join')}
-        </button>
+        </Fluid>
       )}
     </Page>
   )
@@ -134,10 +138,13 @@ function Home({ input, navigate }) {
         <Latest composing={composing} />
         <section className="directory landing-feed" inert={composing}>
           <div className="shelf-heading">
-            <h2>{t('求助', 'Requests')}</h2>
-            <a className="end row" href="/explore">
+            <h2>
+              <MessageCircleQuestion aria-hidden="true" />
+              {t('求助', 'Requests')}
+            </h2>
+            <Fluid as="a" className="end row" href="/explore">
               {t('全部', 'All')} <ArrowUpRight size={15} />
-            </a>
+            </Fluid>
           </div>
           <Feed scope="home" q="" tag="" navigate={navigate} onClear={() => {}} />
         </section>
@@ -147,6 +154,7 @@ function Home({ input, navigate }) {
 }
 function App({ returned }) {
   const [resume, setResume] = useState(returned)
+  const reduced = useMotionPreference()
   const [paused, pause] = useState(preferences['owq-motion'] === 'paused')
   const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
     t = (zh, eng) => (en ? eng : zh)
@@ -314,7 +322,7 @@ function App({ returned }) {
     refresh,
     resume,
     consume: () => setResume(null),
-    paused,
+    paused: paused || reduced,
     en,
     t,
     home,
@@ -402,19 +410,21 @@ function App({ returned }) {
           )}
           <nav aria-label={t('主要导航', 'Main navigation')}>
             {nav.slice(0, 2).map(([key, zh, eng]) => (
-              <button
+              <Fluid
+                effect="ink"
                 key={key}
                 aria-current={scope === key ? 'page' : undefined}
                 onClick={() => navigate(key)}
               >
                 {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
                 {t(zh, eng)}
-              </button>
+              </Fluid>
             ))}
           </nav>
           <div className="tools row end">
             {me && (
-              <a
+              <Fluid
+                as="a"
                 className="ico bell messages-link"
                 aria-label={t('私聊', 'Messages')}
                 title={t('私聊', 'Messages')}
@@ -422,10 +432,10 @@ function App({ returned }) {
               >
                 <MessageCircle size={19} />
                 {home.dmUnread > 0 && <i />}
-              </a>
+              </Fluid>
             )}
             {me && (
-              <button
+              <Fluid
                 className="ico bell"
                 title={t('通知', 'Notifications')}
                 onClick={() => {
@@ -437,7 +447,7 @@ function App({ returned }) {
               >
                 <Bell size={20} />
                 {inbox.some((e) => e.created > me?.seen) && <i />}
-              </button>
+              </Fluid>
             )}
             {me ? (
               <Drop name="account" className="avatarButton" label={<Avatar size={32} user={me} />}>
@@ -473,9 +483,9 @@ function App({ returned }) {
                 </button>
               </Drop>
             ) : (
-              <button className="primary small" onClick={() => auth()}>
+              <Fluid className="primary small" onClick={() => auth()}>
                 {t('登录', 'Sign in')}
-              </button>
+              </Fluid>
             )}
           </div>
         </header>
@@ -487,13 +497,13 @@ function App({ returned }) {
             <main className="directory">
               <div className="row pageTitle">
                 <h1>{t(...nav.find((n) => n[0] === scope).slice(1))}</h1>
-                <button className="primary end" onClick={() => navigate('home')}>
+                <Fluid className="primary end" onClick={() => navigate('home')}>
                   <Plus size={17} />
                   {t('发布需求', 'Post request')}
-                </button>
+                </Fluid>
               </div>
               <div className="row browse">
-                <label className="search row">
+                <Fluid as="label" effect="field" className="search row">
                   <Search size={17} />
                   <input
                     type="search"
@@ -504,20 +514,20 @@ function App({ returned }) {
                     onChange={(e) => search(e.target.value)}
                   />
                   {!q && <kbd>/</kbd>}
-                </label>
+                </Fluid>
 
-                <button onClick={() => go('gallery')}>
+                <Fluid onClick={() => go('gallery')}>
                   <Images size={17} />
                   {t('成果展厅', 'Showcase')}
-                </button>
-                <button onClick={() => go('recent')}>
+                </Fluid>
+                <Fluid onClick={() => go('recent')}>
                   <Activity size={17} />
                   {t('最新进展', 'Activity')}
-                </button>
-                <button onClick={() => navigate('saved')}>
+                </Fluid>
+                <Fluid onClick={() => navigate('saved')}>
                   <Bookmark size={17} />
                   {t('我的收藏', 'Saved')}
-                </button>
+                </Fluid>
               </div>
               {tag && (
                 <button className="tag" onClick={() => go('explore')}>
@@ -604,9 +614,9 @@ function Drop({ name, label, children, className = '' }) {
         {label}
       </button>
       {menu === name && (
-        <div className={'menu ' + name} onClick={() => open('')}>
+        <Fluid as="div" effect="menu" className={'menu ' + name} onClick={() => open('')}>
           {children}
-        </div>
+        </Fluid>
       )}
     </div>
   )
@@ -664,22 +674,22 @@ function Feed({ scope, q, tag, navigate, onClear }) {
     <section className="feed">
       {scope !== 'home' && (
         <div className="bar row">
-          <div className="tabs">
+          <Fluid as="div" effect="tabs" className="tabs" onKeyDown={selectAdjacent}>
             {tabs.map(([key, zh, en]) => (
               <button
                 key={key}
                 onClick={() => {
                   setTab(key)
-
                   page(0)
                 }}
+                data-state={tab === key ? 'active' : 'inactive'}
                 aria-pressed={tab === key}
                 className={tab === key ? 'selected' : ''}
               >
                 {t(zh, en)}
               </button>
             ))}
-          </div>
+          </Fluid>
           <div className="row end options">
             <Drop
               name="sort"
@@ -782,13 +792,15 @@ function Feed({ scope, q, tag, navigate, onClear }) {
 function Card({ p }) {
   const { t, go } = useApp()
   return (
-    <article
+    <Fluid
+      as="article"
+      effect="card"
       className="request-card"
       onClick={(e) => {
         if (!e.target.closest('a,button') && !window.getSelection().toString()) go('post/' + p.id)
       }}
     >
-      <div className="wrap">
+      <div className="wrap request-meta">
         <Reward p={p} />
         <State p={p} />
         {p.state === 'open' && (
@@ -804,10 +816,10 @@ function Card({ p }) {
       <RequestBody p={p} />
       <footer className="wrap">
         <Reactions post={p} />
-        <span>
+        <a className="work-count" href={'/post/' + p.id}>
           {p.works}
-          {t(' 份成果', ' works')}
-        </span>
+          {t(' 份成果', p.works === 1 ? ' work' : ' works')}
+        </a>
         {!p.private && !!p.bounty && (
           <a className="row end" href={'/post/' + p.id + '?ai=1'}>
             <Sparkles size={14} />
@@ -815,7 +827,7 @@ function Card({ p }) {
           </a>
         )}
       </footer>
-    </article>
+    </Fluid>
   )
 }
 returnedAction().then((returned) =>

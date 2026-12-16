@@ -1,3 +1,4 @@
+import { usePull } from './motion'
 import React, { useState } from 'react'
 import { useApp } from './common'
 
@@ -21,8 +22,8 @@ function savedLook() {
 }
 
 export function FaceSwitch({ expression, composing, filled, inspire, repo, disabled }) {
-  const { t } = useApp()
-  const { menu, open } = useApp()
+  const { t, menu, open, paused } = useApp()
+  const pull = usePull(composing || paused)
   const [index, setIndex] = useState(savedLook)
   const [look, zh, en] = looks[index]
   const label = composing
@@ -51,6 +52,7 @@ export function FaceSwitch({ expression, composing, filled, inspire, repo, disab
         disabled={disabled}
         type="button"
         className="face-switch"
+        {...pull}
         title={label}
         aria-label={label}
         onClick={!composing ? cycle : !filled ? inspire : () => open(menu === 'face' ? '' : 'face')}

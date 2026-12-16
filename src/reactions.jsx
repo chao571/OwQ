@@ -1,3 +1,4 @@
+import { Fluid } from './fluid'
 import React, { useId, useRef } from 'react'
 import { SmilePlus } from 'lucide-react'
 import { positive, negative } from '../server/reactions'
@@ -5,7 +6,9 @@ import { api, useApp } from './common'
 
 export function Reactions({ post, work }) {
   const { home, auth, run, busy, t } = useApp()
-  const { reaction, counts = [] } = (work || post).votes
+  const snapshot = (work || post).votes
+  const [preview, setPreview] = React.useState(null)
+  const { reaction, counts = [] } = preview?.snapshot === snapshot ? preview : snapshot
   const id = useId(),
     picker = useRef(),
     trigger = useRef()
@@ -17,12 +20,25 @@ export function Reactions({ post, work }) {
   function choose(symbol) {
     picker.current?.hidePopover()
     if (locked || busy || !auth()) return
-    run(() =>
-      api('posts/' + post.id + '/vote', {
-        id: work?.id || 0,
-        emoji: reaction === symbol ? null : symbol,
-      }),
-    )
+
+    const emoji = reaction === symbol ? null : symbol
+    const next = new Map(counts.map((item) => [item.symbol, item.count]))
+    if (reaction) next.set(reaction, next.get(reaction) - 1)
+    if (emoji) next.set(emoji, (next.get(emoji) || 0) + 1)
+    setPreview({
+      snapshot,
+      reaction: emoji,
+      counts: [...next].filter(([, n]) => n > 0).map(([symbol, count]) => ({ symbol, count })),
+    })
+    run(async () => {
+      try {
+        const result = await api('posts/' + post.id + '/vote', { id: work?.id || 0, emoji })
+        setPreview({ snapshot, ...result.votes })
+      } catch (error) {
+        setPreview(null)
+        throw error
+      }
+    })
   }
   const [open, setOpen] = React.useState(false)
   function place() {
@@ -54,7 +70,7 @@ export function Reactions({ post, work }) {
     <div className="reactions" onClick={(e) => e.stopPropagation()}>
       {!locked && (
         <>
-          <button
+          <Fluid
             type="button"
             ref={trigger}
             className="react-add"
@@ -64,7 +80,7 @@ export function Reactions({ post, work }) {
           >
             <SmilePlus size={16} />
             {!counts.length && t('回应', 'React')}
-          </button>
+          </Fluid>
           <div id={id} className="reaction-picker" ref={picker} popover="auto" onToggle={place}>
             {[positive, negative].map((row, i) => (
               <div key={i} role="group" aria-label={i ? t('不赞同', 'Disagree') : t('赞同', 'Agree')}>
