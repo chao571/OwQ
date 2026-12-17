@@ -3,6 +3,7 @@ import { savedLook } from './face'
 import { Assistant } from './assistant'
 import { Fluid } from './fluid'
 import { selectAdjacent } from './motion'
+import { captureCard, clearCardBridge } from './transition'
 import { Reactions } from './reactions'
 import { Messages } from './messages'
 import { Wishes, Gallery, Work, Transparency, useMotionPreference } from './community'
@@ -22,6 +23,8 @@ import {
   LogOut,
   UserRound,
   CircleHelp,
+  Sun,
+  Moon,
 } from 'lucide-react'
 import { OwQ } from './face'
 import {
@@ -50,6 +53,7 @@ import './stage.css'
 import './showcase.css'
 import './mochi.css'
 import './pillow.css'
+import './dark.css'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -79,6 +83,20 @@ const preferences = (() => {
     return {}
   }
 })()
+const darkQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+function savedThemePref() {
+  const saved = preferences['owq-theme']
+  return saved === 'dark' || saved === 'light' ? saved : 'system'
+}
+function resolveTheme(pref) {
+  return pref === 'system' ? (darkQuery?.matches ? 'dark' : 'light') : pref
+}
+function applyTheme(resolved) {
+  document.documentElement.dataset.theme = resolved
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0c0e13' : '#e9effb')
+}
+applyTheme(resolveTheme(savedThemePref()))
 const isPage = (key) => nav.some(([name]) => name === key)
 const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
 function currentRoute() {
@@ -153,9 +171,27 @@ function App({ returned }) {
   const [resume, setResume] = useState(returned)
   const reduced = useMotionPreference()
   const [paused, pause] = useState(preferences['owq-motion'] === 'paused')
+  const [themePref, setThemePref] = useState(savedThemePref)
+  const [theme, setTheme] = useState(() => resolveTheme(savedThemePref()))
   const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
     [faceIndex, setFaceIndex] = useState(savedLook),
     t = (zh, eng) => (en ? eng : zh)
+  useEffect(() => {
+    const sync = () => {
+      const next = resolveTheme(themePref)
+      setTheme(next)
+      applyTheme(next)
+    }
+    sync()
+    if (themePref !== 'system' || !darkQuery) return
+    darkQuery.addEventListener('change', sync)
+    return () => darkQuery.removeEventListener('change', sync)
+  }, [themePref])
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setThemePref(next)
+    preferences['owq-theme'] = next
+  }
   const [home, setHome] = useState(),
     [err, setError] = useState(''),
     [revision, revise] = useState(0),
@@ -178,6 +214,7 @@ function App({ returned }) {
     ask(null)
     setResume(null)
     if (path === 'home') path = ''
+    if (!/^(?:post|work)\/\d+/.test(path)) clearCardBridge()
     history[replace ? 'replaceState' : 'pushState'](null, '', '/' + path)
     setRoute(currentRoute())
     window.scrollTo(0, 0)
@@ -211,6 +248,7 @@ function App({ returned }) {
   }
   useEffect(() => {
     const change = () => {
+      clearCardBridge()
       ask(null)
       setResume(null)
       setRoute(currentRoute())
@@ -380,10 +418,13 @@ function App({ returned }) {
           )
             return
           e.preventDefault()
+          const card = a.closest('.work-card, .request-card, .entry')
+          if (card && /^\/(?:post|work)\/\d+/.test(a.pathname)) captureCard(card)
           go(a.pathname.slice(1) + a.search)
         }}
         className={busy ? 'shell busy' : 'shell'}
         data-motion={paused ? 'paused' : 'play'}
+        data-theme={theme}
       >
         <header className="mast row">
           {scope !== 'home' && (
@@ -396,7 +437,7 @@ function App({ returned }) {
                 navigate('home')
               }}
             >
-              <img width="72" src="/mark.svg" alt="OwQ" />
+              <OwQ look="frame" expression="idle" />
             </a>
           )}
           <nav aria-label={t('主要导航', 'Main navigation')}>
@@ -413,6 +454,19 @@ function App({ returned }) {
             ))}
           </nav>
           <div className="tools row end">
+            <Fluid
+              className="ico bell theme-btn"
+              aria-pressed={theme === 'dark'}
+              aria-label={
+                theme === 'dark'
+                  ? t('切换浅色模式', 'Switch to light mode')
+                  : t('切换深色模式', 'Switch to dark mode')
+              }
+              title={theme === 'dark' ? t('切换浅色模式', 'Light mode') : t('切换深色模式', 'Dark mode')}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={17} />}
+            </Fluid>
             {me && (
               <Fluid
                 as="a"
@@ -460,6 +514,10 @@ function App({ returned }) {
                   <SlidersHorizontal size={16} />
                   {t('账户设置', 'Account settings')}
                 </a>
+                <button onClick={toggleTheme}>
+                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                  {theme === 'dark' ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode')}
+                </button>
                 <a href="/transparency">
                   <ChartNoAxesColumn size={16} />
                   {t('透明度中心', 'Transparency')}
@@ -540,6 +598,19 @@ function App({ returned }) {
         <footer className="foot">
           <a href="/help">{t('协作指南', 'How it works')}</a>
           <a href="/transparency">{t('透明度中心', 'Transparency')}</a>
+          <button
+            className="theme-switch"
+            aria-pressed={theme === 'dark'}
+            title={
+              theme === 'dark'
+                ? t('切换浅色模式', 'Switch to light mode')
+                : t('切换深色模式', 'Switch to dark mode')
+            }
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            {theme === 'dark' ? t('浅色模式', 'Light') : t('深色模式', 'Dark')}
+          </button>
           <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
             <Globe size={15} />
             {t('简体中文', 'English')}
@@ -783,7 +854,10 @@ function Card({ p }) {
       effect="card"
       className="request-card"
       onClick={(e) => {
-        if (!e.target.closest('a,button') && !window.getSelection().toString()) go('post/' + p.id)
+        if (!e.target.closest('a,button') && !window.getSelection().toString()) {
+          captureCard(e.currentTarget)
+          go('post/' + p.id)
+        }
       }}
     >
       <div className="wrap request-meta">
