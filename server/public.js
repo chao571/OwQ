@@ -74,7 +74,56 @@ const hasPublicActivity = (id) =>
     "select 1 from events e join posts p on p.id=e.post where e.user=? and p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit' limit 1",
     id,
   )
-const catalog = `select 'post/'||id url from posts where hidden=0 and private=0 union all select 'work/'||e.id from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id from (${publicUsers})`
+const catalog = `select 'post/'||id url,created at from posts where hidden=0 and private=0 union all select 'work/'||e.id,e.created from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id,null from (${publicUsers})`
+// Meta descriptions are plain text: drop Markdown, links and extra whitespace, cut at a character.
+export function plain(text, max = 160) {
+  const flat = String(text || '')
+    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/[*_~`|]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const letters = Array.from(flat)
+  return letters.length > max
+    ? letters
+        .slice(0, max - 1)
+        .join('')
+        .trimEnd() + '…'
+    : flat
+}
+// Public landing pages a search engine may index. Private and personal views stay noindex.
+const site = {
+  title: 'OwQ · 开放协作社区',
+  description:
+    'OwQ 是开放的 AI 协作社区：发布需求并悬赏信用分，大家提交成果、评审投票，采纳后自动结算。',
+}
+const landing = {
+  '': { ...site, list: 'posts' },
+  explore: {
+    title: '探索协作需求 · OwQ',
+    description: '浏览 OwQ 上公开的协作需求，按最新、悬赏和互动排序，找到可以认领和完成的任务。',
+    list: 'posts',
+  },
+  gallery: {
+    title: '成果展厅 · OwQ',
+    description: '社区成员为公开需求提交的成果、作品和解决方案，附原始需求与来源。',
+    list: 'works',
+  },
+  recent: {
+    title: '许愿 · OwQ',
+    description: '大家正在悬赏的愿望和想要的工具，按悬赏高低排列，欢迎认领实现。',
+    list: 'wishes',
+  },
+  help: {
+    title: '协作与信用规则 · OwQ',
+    description: '信用分如何发放、冻结和结算，评审投票、背书、认领、取消、举报与申诉的规则。',
+  },
+}
+const aliases = { about: 'help', transparency: 'help' }
 const cache = 'public,max-age=0,must-revalidate'
 const cards = new Map()
 let assets
@@ -148,7 +197,11 @@ export function publicPages(app) {
   app.get('/robots.txt', (req, res) =>
     res
       .type('txt')
-      .send('User-agent: *\nDisallow: /api/\nAllow: /api/preview/\nSitemap: ' + origin + '/sitemap.xml'),
+      .send(
+        'User-agent: *\nDisallow: /api/\nAllow: /api/preview/\nDisallow: /hooks/\nSitemap: ' +
+          origin +
+          '/sitemap.xml',
+      ),
   )
   app.get('/sitemap.xml', (req, res) => {
     const size = 5000
@@ -168,8 +221,15 @@ export function publicPages(app) {
     check(page <= Math.max(1, pages), 'Not found', 404)
     const urls = all(catalog + ' order by url limit ? offset ?', size, (page - 1) * size)
     const langs = ['zh', 'en']
+    const lastmod = (at) =>
+      at ? '<lastmod>' + new Date(at).toISOString().slice(0, 10) + '</lastmod>' : ''
     res.send(
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
+        (page === 1
+          ? Object.keys(landing)
+              .map((path) => '<url><loc>' + esc(origin + '/' + path) + '</loc></url>')
+              .join('')
+          : '') +
         urls
           .flatMap((r) =>
             langs.map((lang) => {
@@ -178,6 +238,7 @@ export function publicPages(app) {
                 '<url><loc>' +
                 link(lang) +
                 '</loc>' +
+                lastmod(r.at) +
                 langs
                   .map(
                     (l) => '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + link(l) + '"/>',
@@ -190,6 +251,78 @@ export function publicPages(app) {
           .join('') +
         '</urlset>',
     )
+  })
+  app.get('/og.png', async (req, res) => {
+    siteCard ??= drawCard(['OwQ'], '开放协作社区', '发布需求 · 提交成果 · 评审结算')
+    res
+      .type('png')
+      .set('Cache-Control', 'public,max-age=86400')
+      .send(await siteCard)
+  })
+  app.get(/^\/(explore|gallery|recent|help|about|transparency)?\/?$/, async (req, res, next) => {
+    const path = req.params[0] || ''
+    const key = aliases[path] ?? path
+    const page = landing[key]
+    if (!page) return next()
+    const url = origin + '/' + key
+    const items =
+      page.list === 'posts'
+        ? all('select id,title from posts where hidden=0 and private=0 order by id desc limit 30').map(
+            (p) => ['post/' + p.id, p.title],
+          )
+        : page.list === 'works'
+          ? all(works + ' order by e.id desc limit 30').map((e) => [
+              'work/' + e.id,
+              e.title + ' · ' + plain(e.body, 60),
+            ])
+          : page.list === 'wishes'
+            ? all(
+                `select p.id,p.title from posts p join pools b on b.post=p.id where p.private=0 and p.hidden=0 and p.state='open' and b.state='open' and b.amount>0 group by p.id order by max(b.amount) desc,p.id desc limit 30`,
+              ).map((p) => ['post/' + p.id, p.title])
+            : []
+    const structured = key
+      ? {
+          '@context': 'https://schema.org',
+          '@type': page.list ? 'CollectionPage' : 'WebPage',
+          name: page.title,
+          description: page.description,
+          url,
+          inLanguage: 'zh-CN',
+          isPartOf: { '@type': 'WebSite', name: 'OwQ', url: origin + '/' },
+        }
+      : {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'WebSite',
+              name: 'OwQ',
+              alternateName: '开放协作社区',
+              url: origin + '/',
+              inLanguage: 'zh-CN',
+              description: page.description,
+            },
+            {
+              '@type': 'Organization',
+              name: 'OwQ',
+              url: origin + '/',
+              logo: origin + '/symbol.svg',
+            },
+          ],
+        }
+    const meta = head({
+      title: page.title,
+      description: page.description,
+      url: key ? url : origin + '/',
+      image: origin + '/og.png',
+      type: 'website',
+      locale: 'zh_CN',
+      structured,
+    })
+    const body = `<div id="root"><main><h1>${esc(page.title.replace(/ · OwQ$/, ''))}</h1><p>${esc(page.description)}</p>${items.map(([path, text]) => `<p><a href="/zh/${path}">${esc(text)}</a></p>`).join('')}</main></div>`
+    const html = (await shell())
+      .replace(defaults, () => meta)
+      .replace('<div id="root"></div>', () => body)
+    res.set({ 'Cache-Control': cache, 'Content-Language': 'zh' }).send(html)
   })
   app.get(['/:lang/:kind/:id', '/:kind/:id'], async (req, res, next) => {
     const { lang = 'zh', kind } = req.params
@@ -204,7 +337,7 @@ export function publicPages(app) {
     const route = kind + '/' + raw,
       url = origin + '/' + lang + '/' + route
     const title = page.title + ' · OwQ',
-      description = page.body.slice(0, 170)
+      description = plain(page.body) || site.description
     if (image) {
       const key = url + '|' + page.title
       res.type('png').set('Cache-Control', cache)
@@ -231,26 +364,11 @@ export function publicPages(app) {
       const label = en
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
         : { post: '协作需求', work: '社区成果', user: '创作者' }
-      const heading = lines
-        .map(
-          (line, i) =>
-            `<text x="68" y="${(lines.length === 1 ? 332 : 297) + i * 72}" font-size="51" font-weight="bold">${esc(line)}</text>`,
-        )
-        .join('')
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
-        <rect width="1200" height="630" fill="#fafaf9"/>
-        <g font-family="sans-serif" fill="#1c1c1e">
-          <text x="1130" y="94" font-size="28" text-anchor="end" fill="#646467">${label[kind]} · #${raw}</text>
-          ${heading}
-          <path stroke="#dededc" d="M70 496H1130"/>
-          <text x="70" y="563" font-size="27" fill="#646467">${en ? 'Open collaboration with AI' : '开放 AI 协作社区'}</text>
-        </g>
-      </svg>`
-      assets ??= sharp('dist/mark.svg').resize(165).png().toBuffer()
-      const png = await sharp(Buffer.from(svg))
-        .composite([{ input: await assets, left: 66, top: 48 }])
-        .png()
-        .toBuffer()
+      const png = await drawCard(
+        lines,
+        label[kind] + ' · #' + raw,
+        en ? 'Open collaboration with AI' : '开放 AI 协作社区',
+      )
       check(content(kind, Number(raw), en)?.title === page.title, 'Not found', 404)
       if (cards.size >= 64) cards.delete(cards.keys().next().value)
       cards.set(key, png)
@@ -285,9 +403,9 @@ export function publicPages(app) {
  <meta name="twitter:image" content="${esc(url)}.png"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}">
  <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(url)}.png"><meta name="twitter:card" content="summary_large_image">
  <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`
-    const html = (await readFile('dist/index.html', 'utf8'))
+    const html = (await shell())
       .replace('lang="zh-CN"', 'lang="' + lang + '"')
-      .replace(/<title>.*?<\/title>/, () => meta)
+      .replace(defaults, () => meta)
       .replace(
         '<div id="root"></div>',
         () =>
@@ -295,4 +413,36 @@ export function publicPages(app) {
       )
     res.set({ 'Cache-Control': cache, 'Content-Language': lang }).send(html)
   })
+}
+// The built index.html carries default tags between these markers; server pages replace them.
+const defaults = /<!--seo-->[\s\S]*?<!--\/seo-->|<title>.*?<\/title>/
+const shell = () => readFile('dist/index.html', 'utf8')
+let siteCard
+function head({ title, description, url, image, type, locale, structured }) {
+  return `<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(url)}">
+ <meta property="og:type" content="${type}"><meta property="og:site_name" content="OwQ"><meta property="og:locale" content="${locale}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}"><meta property="og:image" content="${esc(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+ <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(image)}">
+ <script type="application/ld+json">${JSON.stringify(structured).replaceAll('<', '\\u003c')}</script>`
+}
+async function drawCard(lines, label, footer) {
+  const heading = lines
+    .map(
+      (line, i) =>
+        `<text x="68" y="${(lines.length === 1 ? 332 : 297) + i * 72}" font-size="51" font-weight="bold">${esc(line)}</text>`,
+    )
+    .join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+    <rect width="1200" height="630" fill="#fafaf9"/>
+    <g font-family="sans-serif" fill="#1c1c1e">
+      <text x="1130" y="94" font-size="28" text-anchor="end" fill="#646467">${esc(label)}</text>
+      ${heading}
+      <path stroke="#dededc" d="M70 496H1130"/>
+      <text x="70" y="563" font-size="27" fill="#646467">${esc(footer)}</text>
+    </g>
+  </svg>`
+  assets ??= sharp('dist/mark.svg').resize(165).png().toBuffer()
+  return sharp(Buffer.from(svg))
+    .composite([{ input: await assets, left: 66, top: 48 }])
+    .png()
+    .toBuffer()
 }

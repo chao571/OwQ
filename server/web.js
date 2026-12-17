@@ -1218,7 +1218,8 @@ publicPages(app)
 app.use('/assets', express.static('dist/assets', { immutable: true, maxAge: '1y' }))
 app.use(express.static('dist'))
 app.get(
-  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|explore|mine|saved|account|messages(?:\/[1-9]\d{0,14})?|settings|notifications|about|gallery|help|inbox|login|recent|transparency)\/?$/,
+  // Personal views. Public landing pages and public posts are rendered in public.js.
+  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|mine|saved|account|messages(?:\/[1-9]\d{0,14})?|settings|notifications|inbox|login)\/?$/,
   (_, res) =>
     res
       .set({ 'Cache-Control': 'private,no-store', 'X-Robots-Tag': 'noindex' })

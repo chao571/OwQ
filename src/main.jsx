@@ -58,6 +58,16 @@ const nav = [
   ['mine', '我的协作', 'Workspace'],
   ['saved', '我的收藏', 'Saved'],
 ]
+const pageTitles = {
+  ...Object.fromEntries(nav.map(([key, zh, en]) => [key, [zh, en]])),
+  gallery: ['成果展厅', 'Showcase'],
+  recent: ['许愿', 'Wishes'],
+  help: ['协作与信用规则', 'Credit rules'],
+  transparency: ['协作与信用规则', 'Credit rules'],
+  inbox: ['通知', 'Notifications'],
+  account: ['账户设置', 'Account settings'],
+  login: ['登录', 'Sign in'],
+}
 const tabs = [
   ['', '全部需求', 'All requests'],
   ['active', '可认领', 'Available'],
@@ -272,8 +282,11 @@ function App({ returned }) {
   }, [scope])
   useEffect(() => {
     document.documentElement.lang = languages[lang].tag
-    if (!initial) document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
-  }, [lang])
+    // Requests, contributions and profiles name themselves once loaded.
+    if (['post', 'work', 'user'].includes(view)) return
+    const name = pageTitles[view]
+    document.title = name ? t(...name) + ' · OwQ' : t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
+  }, [lang, view])
   useEffect(() => {
     let valid = true
     async function load() {
