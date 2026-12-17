@@ -75,14 +75,18 @@ export function choosePool(p, parent, user) {
   check(pool, '没有匹配的开放悬赏', 409)
   return pool.id
 }
-function reward(post, event, direction) {
+// Voting is a way to earn credit: a valid vote that matches the final outcome
+// earns 1 credit, at most REVIEW_DAILY_CAP per UTC day. Votes cast after the
+// outcome was already known (cutoff) earn nothing.
+function reward(post, event, direction, cutoff = Date.now()) {
   if (!r.daily) return
   const day = Math.floor(Date.now() / 86400000) * 86400000
   for (const { user } of all(
-    'select user from votes where post=? and event=? and valid and direction=?',
+    'select user from votes where post=? and event=? and valid and direction=? and created<=? order by created',
     post,
     event,
     direction,
+    cutoff,
   )) {
     const ref = post + '/' + event
     if (one("select 1 from journal where user=? and reason='review' and ref=?", user, ref)) continue
@@ -166,9 +170,11 @@ function settle(p, b, e, now) {
   if (share) entry(author, 'source', b.id, p.id, { ...ids, delta: share })
   run('insert into recognition(event,at) values(?,?)', e.id, now)
   if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
-  reward(p.id, e.id, 1)
+  // Once the asker accepted, the outcome was public: only earlier votes earn.
+  const cutoff = b.state === 'notice' && b.due ? b.due - r.notice : now
+  reward(p.id, e.id, 1, cutoff)
   if (!one("select 1 from pools where post=? and state='settled' and id!=?", p.id, b.id))
-    reward(p.id, 0, 1)
+    reward(p.id, 0, 1, cutoff)
   refresh(p.id)
   const id = activity(p.id, p.owner, 'accept', String(e.id))
   alertParticipants(p, id, 'accept', p.owner, e.user)

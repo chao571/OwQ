@@ -12,7 +12,7 @@ export const rules = Object.freeze({
   parentShare: setting('CREDIT_PARENT_PERCENT', 15, 1, 49),
   reputation: setting('REVIEW_REPUTATION', 3, 1),
   threshold: setting('REVIEW_THRESHOLD', 3, 1),
-  daily: setting('REVIEW_DAILY_CAP', 0),
+  daily: setting('REVIEW_DAILY_CAP', 3),
   appeal: 3 * day,
   notice: setting('NOTICE_MS', day, 1),
   timeout: setting('UNHANDLED_MS', 2 * day, 1),

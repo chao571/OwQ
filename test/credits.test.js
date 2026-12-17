@@ -205,7 +205,7 @@ test('净踩拦截公示，取消资格、声誉扣减，求助销毁全部冻�
   assert.deepEqual([(await me(b)).balance, (await me(b)).reputation], [15, 0])
   assert.deepEqual([(await me(g)).reputation, (await me(d)).reputation], [2, 3])
   assert.equal((await me(g)).balance, 20)
-  assert.equal((await me(d)).balance, 20)
+  assert.equal((await me(d)).balance, 21)
   const next = await submit(c, p)
   await a(p + '/relay', { parent: next.id, bounty: 10 })
   await a(p + '/vote', { direction: -1 }, 403)
@@ -567,4 +567,20 @@ test('信任只来自不同可信者，背书限额，恶意清零并连带背�
     await Promise.all([a, b, c, d, f].map(async (x) => (await me(x)).reputation)),
     [2, 4, 0, 3, 2],
   )
+})
+
+test('投票赚分：结果一致的有效赞得 1 分，采纳后才投的不得分', async (t) => {
+  const {
+    db,
+    users: [a, b, c, d, e],
+  } = await fixture(t, 4719, { NOTICE_MS: 1500 }, 5)
+  reviewers(db, [3, 4])
+  const p = await create(a),
+    w = await submit(b, p)
+  await c(p + '/vote', { id: w.id, direction: 1 })
+  await e(p + '/vote', { id: w.id, direction: 1 })
+  await a(p + '/accept', w)
+  await d(p + '/vote', { id: w.id, direction: 1 })
+  await settled(a, p)
+  assert.deepEqual(await Promise.all([c, d, e].map(async (x) => (await me(x)).balance)), [21, 20, 20])
 })
