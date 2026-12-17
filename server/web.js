@@ -37,6 +37,17 @@ import {
   cancelBlocked,
 } from './credits.js'
 import { links, resources } from './resources.js'
+import {
+  isAdmin,
+  bootstrapAdmin,
+  queues,
+  reviewReport,
+  userAction,
+  takedown,
+  refundPost,
+  dmAction,
+  contentAuthor,
+} from './admin.js'
 const app = express(),
   demo = env.DEMO === '1',
   secure = env.ORIGIN?.startsWith('https://') || false
@@ -47,6 +58,7 @@ const cookieOptions = preview
   : { path: '/', secure, sameSite: 'lax' }
 migrate()
 if (demo && !one('select 1 from users')) seed()
+atomic(bootstrapAdmin)
 sweep()
 setInterval(() => {
   try {
@@ -487,7 +499,7 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
         ...account(u),
         accounts: all('select provider,login,avatar,trust_level from oauth_accounts where user_id=?', u),
         registered: !!one('select 1 from users where id=? and password is not null', u),
-
+        admin: isAdmin(u),
         seen: one('select seen from users where id=?', u).seen,
       }
     : null
@@ -1211,6 +1223,118 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
   )
 })
 
+// Admin page. Accounts with users.admin=1 run the same operator actions as
+// server/moderate.js from the website. Everything is recorded in admin_log.
+const adminOnly = (req, res, next) => {
+  check(isAdmin(req.uid), 'Not found', 404)
+  next()
+}
+const adminId = z.coerce.number().int().positive()
+const userRow = (u) => ({
+  ...person(u.id),
+  balance: u.balance,
+  frozen: u.frozen,
+  banned: !!u.banned,
+  admin: !!u.admin,
+  trusted: u.reputation >= rules.reputation,
+})
+app.get('/api/admin', adminOnly, (req, res) => {
+  const q = queues()
+  const target = (r) =>
+    r.event
+      ? one('select body,method from events where id=? and post=?', r.event, r.post)
+      : one('select title,body from posts where id=?', r.post)
+  const withContent = (rows) =>
+    rows.map((r) => {
+      const c = target(r) || {}
+      const author = contentAuthor(r)
+      return {
+        ...r,
+        author: author ? person(author) : null,
+        mine: author === req.uid,
+        title: c.title || '',
+        body: (c.body || '').slice(0, 1200),
+      }
+    })
+  const now = Date.now()
+  res.json({
+    stats:
+      one(`select (select count(*) from users) users,(select count(*) from users where banned=1) banned,
+ (select count(*) from posts) posts,(select count(*) from posts where hidden=1) hidden,
+ (select count(*) from users where admin=1) admins`),
+    credit: withContent(q.credit).map((r) => ({
+      ...r,
+      votes: (({ validUp, validDown, up, down }) => ({ validUp, validDown, up, down }))(
+        votesFor(r.post, r.event, 0),
+      ),
+      canPenalize:
+        r.status === 'proposed' && (r.appealStatus === 'open' || now >= r.reviewed + rules.appeal),
+    })),
+    reports: withContent(q.reports),
+    appeals: withContent(q.appeals),
+    dm: q.dm.map((d) => ({ ...d, sender: person(d.sender), body: d.body.slice(0, 600) })),
+    admins: all('select id from users where admin=1').map((u) => person(u.id)),
+    log: all('select * from admin_log order by id desc limit 50').map((l) => ({
+      ...l,
+      admin: l.admin ? person(l.admin) : null,
+    })),
+  })
+})
+app.get('/api/admin/users', adminOnly, (req, res) => {
+  const q = z
+    .string()
+    .trim()
+    .max(40)
+    .default('')
+    .parse(req.query.q ?? '')
+  const rows = /^\d+$/.test(q)
+    ? all('select * from users where id=?', +q)
+    : q
+      ? all(
+          "select * from users where name like ? escape '\\' order by id limit 30",
+          '%' + q.replace(/[\\%_]/g, '\\$&') + '%',
+        )
+      : all('select * from users order by id desc limit 30')
+  res.json({ users: rows.map(userRow) })
+})
+app.post('/api/admin/users/:id', limit(60), adminOnly, (req, res) => {
+  const id = adminId.parse(req.params.id)
+  const { action } = z
+    .object({ action: z.enum(['ban', 'unban', 'seed', 'admin', 'unadmin']) })
+    .parse(req.body)
+  atomic(() => userAction(id, action, req.uid))
+  res.json({ user: userRow(one('select * from users where id=?', id)) })
+})
+app.post('/api/admin/reports/:id', limit(60), adminOnly, (req, res) => {
+  const id = adminId.parse(req.params.id)
+  const { action } = z
+    .object({
+      action: z.enum([
+        'clear',
+        'quality',
+        'propose',
+        'penalize',
+        'dismiss',
+        'redact',
+        'restore',
+        'uphold',
+      ]),
+    })
+    .parse(req.body)
+  res.json(atomic(() => reviewReport(id, action, req.uid)))
+})
+app.post('/api/admin/posts/:id', limit(60), adminOnly, (req, res) => {
+  const id = adminId.parse(req.params.id)
+  const { action, event } = z
+    .object({ action: z.enum(['takedown', 'refund']), event: z.number().int().min(0).default(0) })
+    .parse(req.body)
+  res.json(atomic(() => (action === 'refund' ? refundPost(id, req.uid) : takedown(id, event, req.uid))))
+})
+app.post('/api/admin/dm/:id', limit(60), adminOnly, (req, res) => {
+  const id = adminId.parse(req.params.id)
+  const { action } = z.object({ action: z.enum(['hide', 'restore']) }).parse(req.body)
+  res.json(atomic(() => dmAction(id, action, req.uid)))
+})
 app.get('/health', (_, res) => res.json({ ok: true }))
 app.use('/sitemap.xml', limit(90))
 app.use(/^\/(?:(?:zh|en)\/)?(post|work|user)\/\d+\.png$/, limit(50))
@@ -1219,7 +1343,7 @@ app.use('/assets', express.static('dist/assets', { immutable: true, maxAge: '1y'
 app.use(express.static('dist'))
 app.get(
   // Personal views. Public landing pages and public posts are rendered in public.js.
-  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|mine|saved|account|messages(?:\/[1-9]\d{0,14})?|settings|notifications|inbox|login)\/?$/,
+  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|mine|saved|account|admin|messages(?:\/[1-9]\d{0,14})?|settings|notifications|inbox|login)\/?$/,
   (_, res) =>
     res
       .set({ 'Cache-Control': 'private,no-store', 'X-Robots-Tag': 'noindex' })

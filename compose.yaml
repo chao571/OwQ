@@ -15,6 +15,9 @@ services:
     volumes: [site:/data]
     environment:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
+      # 首次启动时创建管理员；创建后可从 .env 删除密码
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       PROXY_HOPS: ${PROXY_HOPS:-1}
       GH_WEBHOOK_SECRET: ${GH_WEBHOOK_SECRET:-}
       OWQ_DATABASE: ${OWQ_DATABASE:-}

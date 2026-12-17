@@ -551,3 +551,51 @@
     font-size: 12px;
   }
 }
+/* Admin page */
+.shell .admin .admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+}
+.shell .admin .admin-stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--soft);
+  box-shadow: var(--key);
+}
+.shell .admin .admin-stats b {
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+.shell .admin .admin-stats small,
+.shell .admin .admin-log {
+  color: var(--muted);
+}
+.shell .admin .admin-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.shell .admin .admin-item p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.shell .admin .admin-item blockquote {
+  margin: 0;
+  max-height: 9em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.shell .admin button.danger {
+  color: #d74961;
+}
+.shell .admin .row input {
+  min-width: 0;
+  flex: 1;
+}

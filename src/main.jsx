@@ -9,7 +9,8 @@ import { selectAdjacent } from './motion'
 import { Reactions } from './reactions'
 import { Messages } from './messages'
 import { Wishes, Gallery, Work, Transparency, useMotionPreference } from './community'
-import { ChartNoAxesColumn } from 'lucide-react'
+import { ChartNoAxesColumn, ShieldCheck } from 'lucide-react'
+import { Admin } from './admin'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -66,6 +67,7 @@ const pageTitles = {
   transparency: ['协作与信用规则', 'Credit rules'],
   inbox: ['通知', 'Notifications'],
   account: ['账户设置', 'Account settings'],
+  admin: ['管理后台', 'Admin'],
   login: ['登录', 'Sign in'],
 }
 const tabs = [
@@ -97,7 +99,7 @@ const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
 function currentRoute() {
   const old = location.hash.slice(1)
   if (
-    /^(?:(?:post|work|user)\/\d+|mine|explore|saved|account|transparency|help|recent|gallery|inbox|login)$/.test(
+    /^(?:(?:post|work|user)\/\d+|mine|explore|saved|account|admin|transparency|help|recent|gallery|inbox|login)$/.test(
       old,
     )
   )
@@ -379,6 +381,7 @@ function App({ returned }) {
     post: <Detail id={id} />,
     help: <Help />,
     account: me ? <Account /> : <Login done={refresh} dismiss={close} />,
+    admin: me?.admin ? <Admin /> : me ? <Help /> : <Login done={refresh} dismiss={close} />,
     user: <Profile id={id} />,
     login: me ? <Account /> : <Login />,
     recent: (
@@ -491,6 +494,12 @@ function App({ returned }) {
                   <SlidersHorizontal size={16} />
                   {t('账户设置', 'Account settings')}
                 </a>
+                {me.admin && (
+                  <a href="/admin">
+                    <ShieldCheck size={16} />
+                    {t('管理后台', 'Admin')}
+                  </a>
+                )}
                 <a href="/transparency">
                   <ChartNoAxesColumn size={16} />
                   {t('透明度中心', 'Transparency')}

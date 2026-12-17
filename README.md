@@ -6,7 +6,7 @@
 
 需要 Node.js 24.14 或更高版本和 npm。首次安装使用 `npm ci`。运行 `npm run dev` 构建并启动演示站，默认地址为 http://localhost:3000 。演示账户和数据与正式库分离。开发启动会迁移选中的演示库，如需隔离，请指定单独的 DATA_DIR。
 
-正常服务先执行 `npm run build`，再执行 `npm start`。生产环境配置见 [运维说明](OPERATIONS.md)，接口见 [协议](API.md)，设计和测试记录见 [开发说明](UDF/README.md)。
+正常服务先执行 `npm run build`，再执行 `npm start`。用 Docker 上线见 [部署步骤](DEPLOY.md)，生产环境配置见 [运维说明](OPERATIONS.md)，接口见 [协议](API.md)，设计和测试记录见 [开发说明](UDF/README.md)。
 
 ## 使用
 

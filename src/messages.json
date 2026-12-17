@@ -2826,5 +2826,257 @@
     "ko": "커뮤니티 투표로 선정되었습니다. 공시 기간에 요청자는 신고해 정산을 멈출 수 있습니다.",
     "es": "Elegido por votos de la comunidad. Quien pidió ayuda puede denunciarlo para pausar el pago durante la ventana.",
     "fr": "Choisi par les votes de la communauté. Le demandeur peut le signaler pour suspendre le paiement pendant la fenêtre."
+  },
+  "理由": {
+    "zh-TW": "理由",
+    "ja": "理由",
+    "ko": "사유",
+    "es": "Motivo",
+    "fr": "Motif"
+  },
+  "自己的内容由其他管理员处理": {
+    "zh-TW": "自己的內容由其他管理員處理",
+    "ja": "自分のコンテンツは他の管理者が対応します",
+    "ko": "본인 콘텐츠는 다른 관리자가 처리합니다",
+    "es": "Otro administrador gestiona tu propio contenido",
+    "fr": "Un autre administrateur traite votre propre contenu"
+  },
+  "用户管理": {
+    "zh-TW": "使用者管理",
+    "ja": "ユーザー管理",
+    "ko": "사용자 관리",
+    "es": "Usuarios",
+    "fr": "Utilisateurs"
+  },
+  "用户名或 ID": {
+    "zh-TW": "使用者名稱或 ID",
+    "ja": "ユーザー名または ID",
+    "ko": "사용자 이름 또는 ID",
+    "es": "Nombre o ID",
+    "fr": "Nom ou ID"
+  },
+  "搜索": {
+    "zh-TW": "搜尋",
+    "ja": "検索",
+    "ko": "검색",
+    "es": "Buscar",
+    "fr": "Rechercher"
+  },
+  "可信成员": {
+    "zh-TW": "可信成員",
+    "ja": "信頼メンバー",
+    "ko": "신뢰 멤버",
+    "es": "Miembro de confianza",
+    "fr": "Membre de confiance"
+  },
+  "管理员": {
+    "zh-TW": "管理員",
+    "ja": "管理者",
+    "ko": "관리자",
+    "es": "Administrador",
+    "fr": "Administrateur"
+  },
+  "已封禁": {
+    "zh-TW": "已停權",
+    "ja": "停止済み",
+    "ko": "정지됨",
+    "es": "Suspendido",
+    "fr": "Suspendu"
+  },
+  "设为创始成员": {
+    "zh-TW": "設為創始成員",
+    "ja": "創設メンバーにする",
+    "ko": "창립 멤버로 지정",
+    "es": "Hacer miembro fundador",
+    "fr": "Nommer membre fondateur"
+  },
+  "已设为可信成员": {
+    "zh-TW": "已設為可信成員",
+    "ja": "信頼メンバーになりました",
+    "ko": "신뢰 멤버로 지정됨",
+    "es": "Ahora es de confianza",
+    "fr": "Désormais membre de confiance"
+  },
+  "解封": {
+    "zh-TW": "解除停權",
+    "ja": "停止を解除",
+    "ko": "정지 해제",
+    "es": "Reactivar",
+    "fr": "Réactiver"
+  },
+  "封禁": {
+    "zh-TW": "停權",
+    "ja": "停止",
+    "ko": "정지",
+    "es": "Suspender",
+    "fr": "Suspendre"
+  },
+  "封禁后对方立即退出，认领和未结算的票作废。确定？": {
+    "zh-TW": "停權後對方立即登出，認領和未結算的票作廢。確定？",
+    "ja": "停止すると即ログアウトされ、引き受けと未精算の票は無効になります。よろしいですか？",
+    "ko": "정지하면 즉시 로그아웃되고 맡은 작업과 미정산 투표가 무효가 됩니다. 계속할까요?",
+    "es": "La cuenta se cerrará y sus reclamos y votos sin liquidar se anularán. ¿Continuar?",
+    "fr": "Le compte sera déconnecté, ses prises en charge et votes non réglés annulés. Continuer ?"
+  },
+  "撤销管理员": {
+    "zh-TW": "撤銷管理員",
+    "ja": "管理者を解除",
+    "ko": "관리자 해제",
+    "es": "Quitar administrador",
+    "fr": "Retirer l’administrateur"
+  },
+  "设为管理员": {
+    "zh-TW": "設為管理員",
+    "ja": "管理者にする",
+    "ko": "관리자로 지정",
+    "es": "Hacer administrador",
+    "fr": "Nommer administrateur"
+  },
+  "管理员可以封号、下架和退款。确定？": {
+    "zh-TW": "管理員可以停權、下架和退款。確定？",
+    "ja": "管理者は停止、非公開化、返金ができます。よろしいですか？",
+    "ko": "관리자는 정지, 게시 중단, 환불을 할 수 있습니다. 계속할까요?",
+    "es": "Los administradores pueden suspender, retirar y reembolsar. ¿Continuar?",
+    "fr": "Les administrateurs peuvent suspendre, retirer et rembourser. Continuer ?"
+  },
+  "下架与退款": {
+    "zh-TW": "下架與退款",
+    "ja": "非公開化と返金",
+    "ko": "게시 중단 및 환불",
+    "es": "Retirada y reembolso",
+    "fr": "Retrait et remboursement"
+  },
+  "求助 ID": {
+    "zh-TW": "求助 ID",
+    "ja": "依頼 ID",
+    "ko": "요청 ID",
+    "es": "ID de la tarea",
+    "fr": "ID de la tâche"
+  },
+  "成果或评论 ID（可选）": {
+    "zh-TW": "成果或留言 ID（選填）",
+    "ja": "成果またはコメント ID（任意）",
+    "ko": "결과물 또는 댓글 ID(선택)",
+    "es": "ID de trabajo o comentario (opcional)",
+    "fr": "ID du travail ou du commentaire (facultatif)"
+  },
+  "立即下架": {
+    "zh-TW": "立即下架",
+    "ja": "今すぐ非公開",
+    "ko": "즉시 게시 중단",
+    "es": "Retirar ahora",
+    "fr": "Retirer maintenant"
+  },
+  "已下架": {
+    "zh-TW": "已下架",
+    "ja": "非公開にしました",
+    "ko": "게시 중단됨",
+    "es": "Retirado",
+    "fr": "Retiré"
+  },
+  "退回悬赏": {
+    "zh-TW": "退回懸賞",
+    "ja": "報酬を返却",
+    "ko": "보상 반환",
+    "es": "Reembolsar recompensas",
+    "fr": "Rembourser les primes"
+  },
+  "管理后台": {
+    "zh-TW": "管理後台",
+    "ja": "管理画面",
+    "ko": "관리 페이지",
+    "es": "Administración",
+    "fr": "Administration"
+  },
+  "用户": {
+    "zh-TW": "使用者",
+    "ja": "ユーザー",
+    "ko": "사용자",
+    "es": "Usuarios",
+    "fr": "Utilisateurs"
+  },
+  "待复核内容": {
+    "zh-TW": "待複核內容",
+    "ja": "審査待ちのコンテンツ",
+    "ko": "검토 대기 콘텐츠",
+    "es": "Contenido por revisar",
+    "fr": "Contenus à examiner"
+  },
+  "有效票": {
+    "zh-TW": "有效票",
+    "ja": "有効票",
+    "ko": "유효 투표",
+    "es": "Votos válidos",
+    "fr": "Votes valides"
+  },
+  "申诉": {
+    "zh-TW": "申訴",
+    "ja": "異議申立",
+    "ko": "이의 신청",
+    "es": "Apelación",
+    "fr": "Recours"
+  },
+  "误判恢复": {
+    "zh-TW": "誤判恢復",
+    "ja": "誤判定として復元",
+    "ko": "오판으로 복원",
+    "es": "Restaurar por error",
+    "fr": "Restaurer (erreur)"
+  },
+  "拟处罚": {
+    "zh-TW": "擬處罰",
+    "ja": "処分を提案",
+    "ko": "제재 제안",
+    "es": "Proponer sanción",
+    "fr": "Proposer une sanction"
+  },
+  "确认处罚": {
+    "zh-TW": "確認處罰",
+    "ja": "処分を確定",
+    "ko": "제재 확정",
+    "es": "Confirmar sanción",
+    "fr": "Confirmer la sanction"
+  },
+  "驳回": {
+    "zh-TW": "駁回",
+    "ja": "却下",
+    "ko": "기각",
+    "es": "Desestimar",
+    "fr": "Rejeter"
+  },
+  "隐藏": {
+    "zh-TW": "隱藏",
+    "ja": "非表示",
+    "ko": "숨기기",
+    "es": "Ocultar",
+    "fr": "Masquer"
+  },
+  "恢复内容": {
+    "zh-TW": "恢復內容",
+    "ja": "コンテンツを復元",
+    "ko": "콘텐츠 복원",
+    "es": "Restaurar contenido",
+    "fr": "Restaurer le contenu"
+  },
+  "私信举报": {
+    "zh-TW": "私訊檢舉",
+    "ja": "メッセージの報告",
+    "ko": "메시지 신고",
+    "es": "Mensajes denunciados",
+    "fr": "Messages signalés"
+  },
+  "操作记录": {
+    "zh-TW": "操作紀錄",
+    "ja": "操作履歴",
+    "ko": "작업 기록",
+    "es": "Registro de acciones",
+    "fr": "Journal des actions"
+  },
+  "命令行": {
+    "zh-TW": "命令列",
+    "ja": "コマンドライン",
+    "ko": "명령줄",
+    "es": "Línea de comandos",
+    "fr": "Ligne de commande"
   }
 }

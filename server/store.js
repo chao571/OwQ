@@ -211,6 +211,7 @@ create table if not exists credit_flags(post integer references posts,event inte
         "webhook text default ''",
         `alerts text default '["submit","comment","accept","mention"]'`,
         'banned integer not null default 0',
+        'admin integer not null default 0',
       ],
       recognition: ['thanked integer', 'received integer'],
       reports: ["status text default 'open'", 'reviewed integer'],
