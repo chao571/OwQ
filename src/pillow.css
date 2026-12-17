@@ -1,5 +1,6 @@
 /* 窗口左上方的柔光。大块面、按键与凹槽有各自的厚度。 */
 :root {
+  color-scheme: light;
   --paper: #e9effb;
   --ink: #22315a;
   --control: #324578;
@@ -12,7 +13,20 @@
   --trim: #e5edfc;
   --ink-frame: #465884;
   --spring: cubic-bezier(0.24, 0.85, 0.4, 1.1);
+  --surface: #f3f7ff;
   --pad: var(--surface);
+  --input-focus-bg: #fafcff;
+  --focus-ring: #6980e042;
+  --selection-bg: rgba(74, 106, 224, 0.19);
+  --selection-ink: #162452;
+  --scroll-thumb: rgba(88, 109, 158, 0.28);
+  --scroll-thumb-hover: rgba(70, 92, 148, 0.46);
+  --tooltip-bg: linear-gradient(160deg, #32467a, #21315c);
+  --tooltip-solid: #283a69;
+  --tooltip-ink: #f7f9ff;
+  --tooltip-shadow: 0 10px 24px -6px rgba(24, 40, 86, 0.42);
+  --disabled-bg: #e4ecfa;
+  --disabled-ink: #8c9bbd;
   --press: inset 3px 4px 8px #667da94f, inset -3px -4px 7px #ffffffd6, 0 1.5px 2px #ffffffd4;
   --lift:
     inset 3px 5px 10px #fffffff2, inset -4px -8px 14px #7f9ad145, inset 0 -2px 4px #738fca2e,
@@ -34,6 +48,58 @@
     inset 2px 3px 7px #dce5ffd4, inset -3px -5px 9px #1b329199, 0 4px 6px #1d337742,
     4px 11px 20px -4px #3f5ac894;
 }
+html {
+  background: var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+html,
+.shell * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+html::-webkit-scrollbar,
+.shell *::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+html::-webkit-scrollbar-button,
+.shell *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+html::-webkit-scrollbar-track,
+.shell *::-webkit-scrollbar-track,
+html::-webkit-scrollbar-corner,
+.shell *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+html::-webkit-scrollbar-thumb,
+.shell *::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border-radius: 999px;
+  border: 2.5px solid transparent;
+  background-clip: content-box;
+  transition: background-color 0.2s ease;
+}
+html::-webkit-scrollbar-thumb:hover,
+.shell *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.shell .recent-viewport {
+  scrollbar-width: none;
+}
+.shell .recent-viewport::-webkit-scrollbar {
+  display: none;
+}
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
+  text-shadow: none;
+}
 body {
   background: var(--paper);
   color: var(--ink);
@@ -46,10 +112,19 @@ body {
   --code-bg: #e6eefc;
   --code-color: #344a99;
   --goop-input-color: #627ae2;
+  --goop-input-opacity: 0;
   background:
     radial-gradient(ellipse 68% 580px at 44% -95px, #ffffffd6, transparent 74%),
     radial-gradient(ellipse 52% 460px at 88% 12%, #dbe6ff8c, transparent 70%), var(--paper);
   min-height: 100dvh;
+}
+.shell [data-goop-part='input'] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none;
+}
+.shell :is(button, .page-num, .shelf-heading h2, .tabs, .switcher, .foot) {
+  user-select: none;
 }
 .shell:has(.studio[data-private='true']) {
   background:
@@ -149,6 +224,20 @@ body {
   width: 42px;
   height: 42px;
 }
+.shell .mast .tools .theme-btn {
+  color: var(--control);
+}
+.shell .mast .tools .theme-btn svg {
+  transition: transform 0.36s var(--spring);
+}
+.shell .mast .tools .theme-btn:hover svg {
+  transform: rotate(-16deg) scale(1.08);
+}
+@media (max-width: 640px) {
+  .shell .mast .tools .theme-btn {
+    display: none;
+  }
+}
 .shell .mast .bell i {
   background: linear-gradient(145deg, #ff8ba5, #f44a75);
   box-shadow: 0 2px 6px #f44a7570;
@@ -170,8 +259,28 @@ body {
   padding: 4px 6px;
   transition: transform 0.34s var(--spring);
 }
+.shell .mast .home-link .owq-face {
+  width: 72px;
+  color: #4945e9;
+  display: block;
+}
 .shell .mast .home-link:hover {
   transform: translateY(-1px) scale(1.04);
+}
+@media (max-width: 760px) {
+  .shell .mast .home-link .owq-face {
+    width: 50px;
+  }
+}
+@media (max-width: 480px) {
+  .shell .mast .home-link .owq-face {
+    width: 43px;
+  }
+}
+@media (max-width: 370px) {
+  .shell .mast .home-link .owq-face {
+    width: 38px;
+  }
 }
 #owq-tip button {
   border-radius: 20px;
@@ -629,10 +738,17 @@ dialog {
 .shell .directory .browse .search input[type='search'] {
   background: none;
   box-shadow: none;
+  outline: none;
 }
-.shell .directory .browse .search:focus-within,
+.shell .directory .browse .search:focus-within {
+  outline: none;
+  background: var(--input-focus-bg);
+  box-shadow:
+    var(--press),
+    0 0 0 3px var(--focus-ring);
+}
 .shell .studio .composer.dragging {
-  outline: 3px solid #7588e2;
+  outline: 2.5px solid var(--brand);
   outline-offset: 3px;
 }
 .shell .directory .browse .search kbd {
@@ -933,6 +1049,8 @@ dialog {
   }
 }
 .shell .owq-editor .vditor-content {
+  position: relative;
+  z-index: 1;
   background: #fcfdff;
   box-shadow:
     inset 2px 3px 7px #6c86b636,
@@ -940,12 +1058,36 @@ dialog {
   border-radius: 17px;
 }
 .shell .owq-editor .vditor-content .vditor-sv {
+  position: relative;
   background: transparent;
+  font:
+    500 15.5px/1.68 'Inter Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
+  caret-color: var(--brand);
+}
+.shell .owq-editor .vditor-sv:empty::before,
+.shell .owq-editor .vditor-sv[contenteditable='true']:empty::before {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 14px;
+  color: var(--muted-more-color) !important;
+  font: inherit;
+  pointer-events: none;
 }
 .shell .owq-editor .vditor-toolbar {
-  border-color: var(--line);
-  padding: 8px 0 10px !important;
-  gap: 2px;
+  position: relative;
+  z-index: 6;
+  overflow: visible;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  padding: 10px 2px 4px !important;
+  gap: 3px;
+}
+.shell .owq-editor .vditor-toolbar__item {
+  position: relative;
 }
 .shell .owq-editor .vditor-toolbar__item > button {
   width: 32px;
@@ -955,6 +1097,7 @@ dialog {
   transition:
     background-color 0.16s ease,
     box-shadow 0.16s ease,
+    color 0.16s ease,
     transform 0.24s var(--spring);
 }
 .shell .owq-editor .vditor-toolbar__item > button:hover {
@@ -964,6 +1107,92 @@ dialog {
 }
 .shell .owq-editor .vditor-toolbar__item > button:active {
   box-shadow: var(--press);
+}
+.shell .owq-editor .vditor-tooltipped::after {
+  padding: 6px 11px;
+  font:
+    600 12px/1.35 'Inter Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
+  color: var(--tooltip-ink);
+  background: var(--tooltip-bg);
+  border-radius: 10px;
+  box-shadow: var(--tooltip-shadow);
+  letter-spacing: 0.01em;
+}
+.shell .owq-editor .vditor-tooltipped__n::after,
+.shell .owq-editor .vditor-tooltipped__ne::after,
+.shell .owq-editor .vditor-tooltipped__nw::after {
+  margin-bottom: 8px;
+}
+.shell .owq-editor .vditor-tooltipped__n::before,
+.shell .owq-editor .vditor-tooltipped__ne::before,
+.shell .owq-editor .vditor-tooltipped__nw::before {
+  top: -8px;
+  border-top-color: var(--tooltip-solid);
+}
+.shell .owq-editor .vditor-tooltipped__s::after,
+.shell .owq-editor .vditor-tooltipped__se::after,
+.shell .owq-editor .vditor-tooltipped__sw::after {
+  margin-top: 8px;
+}
+.shell .owq-editor .vditor-tooltipped__s::before,
+.shell .owq-editor .vditor-tooltipped__se::before,
+.shell .owq-editor .vditor-tooltipped__sw::before {
+  bottom: -8px;
+  border-bottom-color: var(--tooltip-solid);
+}
+.shell .owq-editor .vditor-tooltipped:focus:not(:hover)::before,
+.shell .owq-editor .vditor-tooltipped:focus:not(:hover)::after,
+.shell .owq-editor .vditor-toolbar__item:has(.vditor-hint[style*='block']) .vditor-tooltipped::before,
+.shell .owq-editor .vditor-toolbar__item:has(.vditor-hint[style*='block']) .vditor-tooltipped::after {
+  display: none;
+}
+.shell .owq-editor .vditor-panel,
+.shell .owq-editor .vditor-hint {
+  z-index: 25;
+  top: calc(100% + 6px);
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--pad) 96%, white);
+  backdrop-filter: blur(14px);
+  box-shadow:
+    var(--lift),
+    0 18px 36px -8px #1f336938;
+  color: var(--ink);
+  min-width: 176px;
+}
+.shell .owq-editor .vditor-panel--arrow:before {
+  display: none;
+}
+.shell .owq-editor .vditor-panel button,
+.shell .owq-editor .vditor-hint button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: var(--control);
+  font:
+    600 13px/1.4 'Inter Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.shell .owq-editor .vditor-panel button:hover,
+.shell .owq-editor .vditor-hint button:hover,
+.shell .owq-editor .vditor-hint .vditor-hint--current {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.shell .Composer .attachments .attached-link {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-radius: 12px;
 }
 .shell [data-mode='compose'] .drawer > div {
   overflow: visible;
@@ -1268,24 +1497,57 @@ dialog:focus {
 }
 /* 分页与筛选芯片 */
 .shell .paging {
-  margin-top: 26px;
-  gap: 14px;
+  margin-top: 28px;
+  gap: 10px;
+}
+.shell .paging button {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 640;
+}
+.shell .paging button:disabled,
+.shell .outline:disabled {
+  opacity: 1;
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: not-allowed;
 }
 .shell .paging .page-num {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 14px;
   border-radius: 999px;
   display: inline-grid;
   place-items: center;
-  font-weight: 700;
+  font-weight: 760;
   font-size: 13.5px;
-  color: var(--control);
-  background: #e1e9fb;
-  box-shadow: var(--press);
+  color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow:
+    inset 1px 1.5px 3px #ffffffd8,
+    inset -1px -2px 4px #5670bc30;
 }
 .shell .filter-bar {
   margin-bottom: 14px;
+}
+.shell .sheet:has(.credit-thread) > h1,
+.shell .note-tools,
+.shell .interactions details {
+  color: var(--muted);
+}
+.shell .work-card:not(.update-card) footer .end,
+.shell .messages .origin,
+.shell .messages .thread b {
+  color: var(--brand);
+}
+.shell .Post-body blockquote {
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 3.5px solid var(--brand);
 }
 /* 私聊 */
 .shell .messages {
@@ -1447,7 +1709,7 @@ dialog form > button:not(.primary, .outline, .link):hover {
     0 14px 32px -6px #18275059;
 }
 .shell :is(a, button, summary):focus-visible {
-  outline: 3px solid #556bc8;
+  outline: 2.5px solid var(--brand);
   outline-offset: 3px;
 }
 .shell

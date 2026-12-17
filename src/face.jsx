@@ -84,35 +84,56 @@ export function OwQ({ look = 'frame', expression = 'rest', hero = false, shared 
         <defs>
           {/* The inner bevel faces away from the raised rim. Light catches its lower edge. */}
           <linearGradient id="owq-bevel" x1=".2" y1=".09" x2=".75" y2=".92">
-            <stop stopColor="white" stopOpacity=".14" />
-            <stop offset="1" stopColor="white" stopOpacity=".82" />
+            <stop
+              style={{
+                stopColor: 'var(--owq-bevel-color, #ffffff)',
+                stopOpacity: 'var(--owq-bevel-start, 0.14)',
+              }}
+            />
+            <stop
+              offset="1"
+              style={{
+                stopColor: 'var(--owq-bevel-color, #ffffff)',
+                stopOpacity: 'var(--owq-bevel-end, 0.82)',
+              }}
+            />
           </linearGradient>
           <radialGradient id="owq-lip">
             <stop offset=".92" stopColor="currentColor" stopOpacity="0" />
             <stop offset="1" stopColor="currentColor" />
           </radialGradient>
           <radialGradient id="owq-white" cx=".59" cy=".66" r=".636">
-            <stop offset=".33" stopColor="white" />
-            <stop offset=".52" stopColor="#fcfdff" />
-            <stop offset=".68" stopColor="#f1f3fe" />
-            <stop offset=".83" stopColor="#ccd2ed" />
-            <stop offset="1" stopColor="#a3abd5" />
+            <stop offset=".33" style={{ stopColor: 'var(--owq-eye-1, #ffffff)' }} />
+            <stop offset=".52" style={{ stopColor: 'var(--owq-eye-2, #fcfdff)' }} />
+            <stop offset=".68" style={{ stopColor: 'var(--owq-eye-3, #f1f3fe)' }} />
+            <stop offset=".83" style={{ stopColor: 'var(--owq-eye-4, #ccd2ed)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--owq-eye-5, #a3abd5)' }} />
           </radialGradient>
           <pattern id="owq-inset" width="1" height="1" viewBox="0 0 100 100">
             <rect width="100" height="100" fill="currentColor" />
             <rect width="100" height="100" fill="url(#owq-bevel)" />
             <rect width="100" height="100" fill="url(#owq-lip)" />
-            <circle cx="50" cy="51" r="41" fill="url(#owq-white) white" />
+            <circle cx="50" cy="51" r="41" fill="url(#owq-white)" />
           </pattern>
           <filter id="owq-relief" colorInterpolationFilters="sRGB">
             <feGaussianBlur in="SourceAlpha" stdDeviation="1.35" result="soft" />
             <feOffset in="soft" dx="1.35" dy="1.65" result="lower" />
             <feComposite in="SourceAlpha" in2="lower" operator="out" result="rim" />
-            <feFlood floodColor="white" floodOpacity=".76" />
+            <feFlood
+              style={{
+                floodColor: 'var(--owq-relief-light, #ffffff)',
+                floodOpacity: 'var(--owq-relief-light-op, 0.76)',
+              }}
+            />
             <feComposite in2="rim" operator="in" result="light" />
             <feOffset in="soft" dx="-1" dy="-1.7" result="upper" />
             <feComposite in="SourceAlpha" in2="upper" operator="out" result="edge" />
-            <feFlood floodColor="#131543" floodOpacity=".24" />
+            <feFlood
+              style={{
+                floodColor: 'var(--owq-relief-shade, #131543)',
+                floodOpacity: 'var(--owq-relief-shade-op, 0.24)',
+              }}
+            />
             <feComposite in2="edge" operator="in" result="shade" />
             <feMerge>
               <feMergeNode in="SourceGraphic" />

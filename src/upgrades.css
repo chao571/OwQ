@@ -1,127 +1,3 @@
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --rim: var(--line);
-  --trim: var(--soft);
-  --ink-frame: var(--muted);
-  --lift-hover: var(--lift);
-  --key-hover: var(--key);
-  --key-active: var(--press);
-  --paper: #151b2a;
-  --surface: #222d42;
-  --soft: #303e58;
-  --ink: #eef3ff;
-  --muted: #b6c5e1;
-  --brand: #aabfff;
-  --line: #42516d;
-  --control: var(--ink);
-  --brand-soft: var(--soft);
-  --lift: inset 2px 3px 5px #ffffff14, inset -3px -6px 9px #080e1b55, 3px 6px 14px #05091670;
-  --key: inset 1px 2px 4px #ffffff14, inset -2px -3px 5px #070e2080, 2px 3px 6px #05091573;
-  --press: inset 2px 3px 6px #06091b99, inset -2px -2px 4px #ffffff12;
-}
-:root[data-theme='dark'] .shell {
-  background: var(--paper);
-}
-:root[data-theme='dark'] .shell :is(h1, h2, h3) {
-  text-shadow: none;
-}
-:root[data-theme='dark']
-  .shell
-  :is(
-    .headline h1,
-    .request-card p,
-    .work-card:not(.update-card) p,
-    .credit-thread .Post-body,
-    .Post-body .markdown,
-    .Composer .actions button:not(.send),
-    .model-tags a,
-    .editor-head,
-    .preview-head,
-    .vditor-sv,
-    .vditor-toolbar__item button,
-    .settings,
-    .balances > div,
-    .settings summary,
-    .sheet .stats > div,
-    .sheet .numbers > div,
-    .menu button,
-    .menu a,
-    .request-card .work-count,
-    .foot button,
-    .login,
-    .markdown code
-  ) {
-  color: var(--ink);
-}
-:root[data-theme='dark']
-  .shell
-  :is(
-    .balances > div,
-    .sheet .stats > div,
-    .sheet .numbers > div,
-    .tabs,
-    .switcher,
-    .editor-preview.Post-body,
-    .forum-tools,
-    .request-card footer a.end,
-    .preview-head,
-    .model-tags a,
-    .model-tags button:not([aria-pressed='true']),
-    .Composer .actions button:not(.send),
-    .hint,
-    .markdown code,
-    .messages .bubble.out
-  ) {
-  background: var(--soft);
-  color: var(--ink);
-}
-:root[data-theme='dark']
-  .shell
-  :is(
-    .vditor-content,
-    .Composer .ComposerBody-header h3 input,
-    .directory .browse .search,
-    .collection input,
-    .sheet input,
-    .sheet select,
-    .sheet textarea,
-    .Composer .fields .link-paste,
-    .Composer .attached-link,
-    dialog input
-  ) {
-  color: var(--ink);
-  background: var(--paper);
-}
-:root[data-theme='dark'] .shell .directory .browse .search input {
-  background: none;
-}
-:root[data-theme='dark'] .shell :is(.tabs, .switcher) button[aria-pressed='true'] {
-  color: var(--paper);
-}
-:root[data-theme='dark']
-  .shell
-  :is(
-    .preview-empty,
-    .model-picker small,
-    .editor-head small,
-    .request-meta small,
-    .work-card:not(.update-card) footer,
-    .work-card:not(.update-card) .frame-top
-  ) {
-  color: var(--muted);
-}
-:root[data-theme='dark'] .shell .owq-editor {
-  --toolbar-icon-color: var(--ink);
-}
-:root[data-theme='dark'] .shell .owq-editor .vditor-toolbar__item > button:hover {
-  background: var(--soft);
-}
-:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer > textarea {
-  color: var(--paper);
-}
-:root[data-theme='dark'] .shell .menu [data-goop='highlight'] {
-  --goop-color: var(--soft);
-}
 .shell .resource-card,
 .shell .oauth-options {
   display: grid;
@@ -416,54 +292,10 @@
   }
 }
 
-:root[data-theme='dark'] .shell dialog .dialogHead,
-:root[data-theme='dark'] dialog .dialogHead {
-  background: var(--surface);
-  color: var(--ink);
-}
 .shell .markdown .resource-card > a {
   border-bottom: 0;
   box-shadow: none;
   background: none;
-}
-:root[data-theme='dark'] .shell .markdown .snippet :is(pre, code) {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-:root[data-theme='dark'] .shell .markdown .snippet {
-  background: var(--soft);
-  color: var(--ink);
-}
-:root[data-theme='dark'] .shell .markdown .snippet :is(.keyword, .literal) {
-  color: var(--brand);
-}
-:root[data-theme='dark'] .shell .markdown .snippet .note {
-  color: var(--muted);
-}
-:root[data-theme='dark'] .shell .shelf-heading a[data-fluid] {
-  color: var(--brand);
-}
-:root[data-theme='dark'] .shell .request-card .claim-pill {
-  background: var(--soft);
-  color: var(--muted);
-}
-:root[data-theme='dark'] .shell .request-card .claim-pill.active {
-  color: var(--brand);
-}
-
-:root[data-theme='dark'] .shell .credit-thread .Post-body .markdown,
-:root[data-theme='dark'] .shell .markdown :is(strong, b) {
-  color: var(--ink);
-}
-:root[data-theme='dark'] .shell .link.chat-link {
-  color: var(--brand);
-  background: var(--soft);
-  box-shadow: var(--key);
-}
-:root[data-theme='dark'] .shell .brief .Post-header .ico,
-:root[data-theme='dark'] .shell .Post .interactions .ico {
-  color: var(--muted);
 }
 
 .shell .foot .language-picker {
@@ -594,6 +426,9 @@
 }
 .shell .admin button.danger {
   color: #d74961;
+}
+:root[data-theme='dark'] .shell .admin button.danger {
+  color: #ff8a9b;
 }
 .shell .admin .row input {
   min-width: 0;

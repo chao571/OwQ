@@ -3,7 +3,8 @@ import { Discussion } from './forum'
 import { Fluid } from './fluid'
 import { selectAdjacent } from './motion'
 import { Reactions } from './reactions'
-import React, { useState, useEffect, useRef } from 'react'
+import { playCardExpand } from './transition'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { GitPullRequest, RefreshCw, Link2, Clock3, HandHelping } from 'lucide-react'
 import { useApp, api, When } from './common'
 import { CopyText } from './text'
@@ -396,7 +397,7 @@ function HelpAction({ claims, owner, act }) {
 }
 
 export function Thread({ p, selected, derived }) {
-  const { home, run, t, refresh } = useApp(),
+  const { home, run, t, refresh, paused } = useApp(),
     me = home.me?.id,
     owner = me === p.owner.id
   const [parent, base] = useState(null),
@@ -621,8 +622,12 @@ export function Thread({ p, selected, derived }) {
       </Fluid>
     )
   }
+  const threadRef = useRef(null)
+  useLayoutEffect(() => {
+    playCardExpand(threadRef.current, !!selected, paused)
+  }, [p.id, selected])
   return (
-    <div className={'flow credit-thread' + (selected ? '' : ' request-layout')}>
+    <div ref={threadRef} className={'flow credit-thread' + (selected ? '' : ' request-layout')}>
       {selected ? (
         <Fluid as="a" effect="card" className="brief" href={'/post/' + p.id}>
           <h2>{p.title} ↗</h2>

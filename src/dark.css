@@ -1,0 +1,978 @@
+/* ============================================================================
+   OwQ Obsidian Ceramic & Moonlit Slate — Luxury Dark Theme
+   Tactile architectural dark surfaces with top specular catchlights,
+   carved obsidian wells, glacier steel controls, and brushed champagne gold.
+   Zero purple/violet neon clichés.
+   ============================================================================ */
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']),
+  html:not([data-theme='light']) body {
+    color-scheme: dark;
+    background: #0b0d12;
+    color: #eef2f8;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0b0d12;
+  --ink: #eef2f8;
+  --control: #ccd5e5;
+  --muted: #8b96ab;
+  --brand: #6caeff;
+  --brand-soft: rgba(108, 174, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.085);
+  --soft: #171c27;
+  --rim: rgba(255, 255, 255, 0.12);
+  --trim: rgba(255, 255, 255, 0.06);
+  --ink-frame: #9eabbf;
+  --surface: #151922;
+  --pad: var(--surface);
+  --pad-surface: linear-gradient(168deg, #1a1f2c 0%, #131720 100%);
+  --well: #0d1017;
+  --input-focus-bg: #11151f;
+  --focus-ring: rgba(108, 174, 255, 0.28);
+  --selection-bg: rgba(108, 174, 255, 0.26);
+  --selection-ink: #f6f9ff;
+  --scroll-thumb: rgba(164, 180, 212, 0.22);
+  --scroll-thumb-hover: rgba(188, 204, 234, 0.42);
+  --tooltip-bg: linear-gradient(160deg, #252c3c, #171c28);
+  --tooltip-solid: #1e2534;
+  --tooltip-ink: #eff4fc;
+  --tooltip-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --disabled-bg: rgba(255, 255, 255, 0.035);
+  --disabled-ink: #5a6479;
+  /* Calm velvety pale-lavender eyes for dark mode OwQ (low-glare, soft center) */
+  --owq-eye-1: #dfd7fa;
+  --owq-eye-2: #d3c7f5;
+  --owq-eye-3: #c1b1ec;
+  --owq-eye-4: #a592d9;
+  --owq-eye-5: #8874bf;
+  --owq-bevel-color: #ebe4ff;
+  --owq-bevel-start: 0.08;
+  --owq-bevel-end: 0.34;
+  --owq-relief-light: #e8e2ff;
+  --owq-relief-light-op: 0.38;
+  --owq-relief-shade: #10142e;
+  --owq-relief-shade-op: 0.52;
+
+  /* Precision-milled dark tactile elevation: top catchlight + grounded AO */
+  --press:
+    inset 0 2px 7px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.075),
+    0 0 0 1px rgba(255, 255, 255, 0.055);
+  --lift:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.068), 0 16px 36px -14px rgba(0, 0, 0, 0.8),
+    0 3px 10px -2px rgba(0, 0, 0, 0.5);
+  --lift-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.155), inset 0 -1px 0 rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.115), 0 24px 48px -14px rgba(0, 0, 0, 0.9),
+    0 6px 16px -4px rgba(0, 0, 0, 0.58);
+  --key:
+    inset 0 1px 0 rgba(255, 255, 255, 0.105), inset 0 -1.5px 2px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(255, 255, 255, 0.078), 0 6px 16px -6px rgba(0, 0, 0, 0.68);
+  --key-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1.5px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.125), 0 10px 24px -6px rgba(0, 0, 0, 0.8);
+  --key-active:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.075),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  /* Glacier sapphire primary CTA */
+  --grape:
+    inset 0 1px 1px rgba(255, 255, 255, 0.32), inset 0 -2px 5px rgba(8, 28, 72, 0.58),
+    0 0 0 1px rgba(132, 190, 255, 0.24), 0 8px 22px -6px rgba(30, 100, 212, 0.55);
+  --grape-hover:
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.42), inset 0 -2px 5px rgba(8, 28, 72, 0.52),
+    0 0 0 1px rgba(154, 206, 255, 0.36), 0 12px 28px -6px rgba(42, 118, 236, 0.68);
+}
+
+/* Studio atmospheric dark canvas */
+:root[data-theme='dark'] .shell {
+  --control-color: #cbd4e4;
+  --control-bg: #181d28;
+  --muted-color: #8b96ab;
+  --muted-more-color: #69748a;
+  --body-bg: #141822;
+  --code-bg: #101520;
+  --code-color: #89c2ff;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  background:
+    radial-gradient(ellipse 74% 520px at 50% -120px, rgba(168, 198, 245, 0.095), transparent 72%),
+    radial-gradient(ellipse 46% 380px at 88% 18%, rgba(235, 194, 120, 0.045), transparent 72%),
+    radial-gradient(ellipse 52% 420px at 12% 85%, rgba(92, 152, 230, 0.045), transparent 74%),
+    var(--paper);
+}
+:root[data-theme='dark'] .shell:has(.studio[data-private='true']) {
+  background:
+    radial-gradient(ellipse 68% 480px at 50% -110px, rgba(126, 178, 214, 0.09), transparent 72%),
+    radial-gradient(ellipse 48% 360px at 84% 24%, rgba(94, 146, 178, 0.055), transparent 70%), #0a0e14;
+}
+
+/* Typography & crisp contrast */
+:root[data-theme='dark'] .shell :is(h1, h2, h3) {
+  color: var(--ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme='dark'] .shell .headline h1 {
+  color: #f2f5fb;
+  text-shadow:
+    0 2px 18px rgba(108, 174, 255, 0.14),
+    0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* OwQ Mascot & Header Mark — Moonlit Silver-Blue Rim & Pale Lavender White-Center Eyes */
+:root[data-theme='dark'] .shell .owq-face {
+  color: #a2bdfd;
+}
+:root[data-theme='dark'] .shell .owq-face .rings {
+  fill: url(#owq-inset) #cfc2f2;
+}
+:root[data-theme='dark'] .shell .hero-face .rings {
+  fill: url(#owq-inset) #cfc2f2;
+}
+:root[data-theme='dark'] .shell .owq-face .blush {
+  opacity: 0.84;
+}
+:root[data-theme='dark'] .shell .hero-face[data-look='curious'] {
+  color: #6ad8bb;
+}
+:root[data-theme='dark'] .shell .hero-face[data-look='smile'] {
+  color: #ee94b2;
+}
+:root[data-theme='dark'] .shell .hero-face[data-look='wink'] {
+  color: #e6c687;
+}
+:root[data-theme='dark'] .shell .face-switch .hero-face {
+  filter: drop-shadow(0 8px 22px rgba(138, 162, 248, 0.2)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.58));
+}
+:root[data-theme='dark'] .shell .mast .home-link .owq-face {
+  color: #a2bdfd;
+  filter: drop-shadow(0 2px 8px rgba(132, 160, 250, 0.2));
+}
+:root[data-theme='dark'] .shell .owq-helper .helper-face {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(19, 24, 34, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.55),
+    0 12px 28px -8px rgba(0, 0, 0, 0.84);
+}
+:root[data-theme='dark'] .shell .owq-helper .helper-face:hover {
+  background: rgba(26, 32, 46, 0.94);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 16px 34px -8px rgba(0, 0, 0, 0.9);
+}
+:root[data-theme='dark'] .shell .helper-face .hero-face {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.52));
+}
+
+/* 3D Cushion Icons on Obsidian */
+:root[data-theme='dark'] .cushion {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+:root[data-theme='dark'] .pencil .cushion {
+  filter: drop-shadow(0 3px 6px rgba(6, 14, 34, 0.62));
+}
+
+/* Navigation & Tactile Controls */
+:root[data-theme='dark'] .shell .mast nav button[data-fluid],
+:root[data-theme='dark'] .shell .mast .tools :is(.bell, .avatarButton),
+:root[data-theme='dark'] .shell .shelf-heading :is(a[data-fluid], button),
+:root[data-theme='dark'] .shell .directory .browse button[data-fluid],
+:root[data-theme='dark'] .shell .options .dropdown > button,
+:root[data-theme='dark'] .shell .back-community,
+:root[data-theme='dark'] .shell .foot button,
+:root[data-theme='dark'] .shell .outline,
+:root[data-theme='dark'] .shell .paging button,
+:root[data-theme='dark'] .shell .note-tools button:not(.primary),
+:root[data-theme='dark'] .shell .dialogHead button,
+:root[data-theme='dark'] .shell .Composer .actions button:not(.send),
+:root[data-theme='dark'] .shell .react-add[data-fluid],
+:root[data-theme='dark'] .shell .react-chip,
+:root[data-theme='dark'] .shell .request-card footer a.end,
+:root[data-theme='dark'] .shell .credit-thread .interactions > .link[data-fluid],
+:root[data-theme='dark'] .shell .credit-thread .forum-tools button:not(.link),
+:root[data-theme='dark'] .shell .brief .Post-header .ico,
+:root[data-theme='dark'] .shell .Post .interactions .ico,
+:root[data-theme='dark'] .shell .model-tags > :is(span, a, button),
+:root[data-theme='dark'] #owq-tip button {
+  background: linear-gradient(168deg, #1d2331, #141822);
+  color: var(--control);
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .mast nav button[data-fluid]:not([aria-current]) {
+  background: linear-gradient(160deg, #1d2739, #151c29);
+  color: #d9e7ff;
+  box-shadow:
+    inset 0 1px 0 rgba(164, 206, 255, 0.16),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(132, 184, 255, 0.14),
+    0 6px 16px -6px rgba(0, 0, 0, 0.7);
+}
+:root[data-theme='dark'] .shell .mast nav button[data-fluid]:nth-child(2):not([aria-current]) {
+  background: linear-gradient(160deg, #2b221a, #1e1813);
+  color: #f4cfb0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 206, 160, 0.16),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(246, 192, 140, 0.14),
+    0 6px 16px -6px rgba(0, 0, 0, 0.7);
+}
+:root[data-theme='dark'] .shell .mast .tools .theme-btn {
+  color: #f3cb78;
+}
+:root[data-theme='dark'] .shell .mast .bell i {
+  background: linear-gradient(145deg, #ff7e9c, #e6426d);
+  border-color: #161a24;
+  box-shadow: 0 2px 8px rgba(244, 74, 117, 0.55);
+}
+:root[data-theme='dark'] .shell .avatar {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 255, 255, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* Primary Sapphire-Steel Controls */
+:root[data-theme='dark'] .shell .mast nav button[data-fluid][aria-current],
+:root[data-theme='dark'] .shell .primary,
+:root[data-theme='dark'] .shell .primary[data-fluid],
+:root[data-theme='dark'] .shell .Composer .actions .send,
+:root[data-theme='dark'] .shell .studio .pencil[data-fluid],
+:root[data-theme='dark'] .shell .model-tags button[aria-pressed='true'],
+:root[data-theme='dark'] .shell .help-action .join-claim,
+:root[data-theme='dark'] .shell .credit-thread .forum-tools button[aria-pressed='true'] {
+  color: #f8fbff;
+  background: linear-gradient(165deg, #4b89ec, #2960c2 80%);
+  box-shadow: var(--grape);
+  text-shadow: 0 1px 2px rgba(7, 22, 54, 0.55);
+}
+:root[data-theme='dark'] .shell .primary:hover:not(:disabled),
+:root[data-theme='dark'] .shell .primary[data-fluid]:hover:not(:disabled),
+:root[data-theme='dark'] .shell .Composer .actions .send:hover:not(:disabled),
+:root[data-theme='dark'] .shell .studio .pencil[data-fluid]:hover:not(:disabled),
+:root[data-theme='dark'] .shell .help-action .join-claim:hover:not(:disabled),
+:root[data-theme='dark'] .shell .model-tags button[aria-pressed='true']:hover:not(:disabled),
+:root[data-theme='dark']
+  .shell
+  .credit-thread
+  .forum-tools
+  button[aria-pressed='true']:hover:not(:disabled) {
+  color: #fff;
+  background: linear-gradient(165deg, #5a96f5, #326bd1 80%);
+  box-shadow: var(--grape-hover);
+}
+:root[data-theme='dark'] .shell .primary:disabled,
+:root[data-theme='dark'] .shell .Composer .actions .send:disabled {
+  opacity: 0.5;
+  background: linear-gradient(165deg, #2b3f66, #213150);
+  box-shadow: none;
+}
+:root[data-theme='dark'] .shell .mast nav button[data-fluid][aria-current],
+:root[data-theme='dark'] .shell .mast nav button[data-fluid][aria-current]:hover {
+  background: linear-gradient(165deg, #356cc9, #2450a3);
+  box-shadow:
+    inset 0 2px 6px rgba(6, 18, 48, 0.68),
+    inset 0 -1px 0 rgba(174, 214, 255, 0.28),
+    0 0 0 1px rgba(132, 188, 255, 0.25);
+}
+
+/* Floating Assistant Quick Bubbles (Smoked Mineral Ceramics) */
+:root[data-theme='dark'] #owq-tip button:nth-child(1) {
+  background: linear-gradient(155deg, #33202a, #24171e);
+  color: #f6bfd1;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 198, 218, 0.16),
+    0 0 0 1px rgba(246, 174, 200, 0.16),
+    0 12px 26px -6px rgba(0, 0, 0, 0.78);
+}
+:root[data-theme='dark'] #owq-tip button:nth-child(2) {
+  background: linear-gradient(155deg, #1d283b, #151d2b);
+  color: #cfe3ff;
+  box-shadow:
+    inset 0 1px 0 rgba(176, 212, 255, 0.16),
+    0 0 0 1px rgba(140, 190, 255, 0.16),
+    0 12px 26px -6px rgba(0, 0, 0, 0.78);
+}
+:root[data-theme='dark'] #owq-tip button:nth-child(3) {
+  background: linear-gradient(155deg, #182b30, #122024);
+  color: #bcecf2;
+  box-shadow:
+    inset 0 1px 0 rgba(168, 232, 240, 0.16),
+    0 0 0 1px rgba(130, 214, 226, 0.15),
+    0 12px 26px -6px rgba(0, 0, 0, 0.78);
+}
+:root[data-theme='dark'] #owq-tip button:nth-child(4) {
+  background: linear-gradient(155deg, #2e231a, #211913);
+  color: #f5d2b2;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 172, 0.16),
+    0 0 0 1px rgba(245, 192, 142, 0.16),
+    0 12px 26px -6px rgba(0, 0, 0, 0.78);
+}
+
+/* Home Hero Quick Composer Chassis */
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer,
+:root[data-theme='dark'] .shell[data-motion='play'] [data-mode='browse'] .studio .composer:hover,
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer:focus-within {
+  background: linear-gradient(160deg, #1e2536, #141925);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.085),
+    0 20px 44px -12px rgba(0, 0, 0, 0.85);
+}
+:root[data-theme='dark'] .shell[data-motion='play'] [data-mode='browse'] .studio .composer:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.17),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.58),
+    0 0 0 1px rgba(132, 188, 255, 0.2),
+    0 24px 52px -12px rgba(0, 0, 0, 0.92);
+}
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer::before {
+  background: var(--well);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.075),
+    0 0 0 1px rgba(255, 255, 255, 0.045);
+}
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer:hover::before,
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer:focus-within::before {
+  background: #10141e;
+}
+:root[data-theme='dark'] .shell .studio .composer > textarea::placeholder {
+  color: #6d7990;
+}
+
+/* Shelf Heading Cushion Jewels */
+:root[data-theme='dark'] .shell .shelf-heading .cushion {
+  background-color: #3a2230;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 198, 218, 0.22),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 174, 200, 0.18),
+    0 8px 18px -6px rgba(0, 0, 0, 0.72);
+}
+:root[data-theme='dark'] .shell .landing-feed .shelf-heading .cushion {
+  background-color: #1c2a42;
+  box-shadow:
+    inset 0 1px 0 rgba(176, 214, 255, 0.22),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(132, 188, 255, 0.18),
+    0 8px 18px -6px rgba(0, 0, 0, 0.72);
+}
+:root[data-theme='dark'] .shell .shelf-heading .cushion::before {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+}
+
+/* Major Ceramic Surfaces */
+:root[data-theme='dark'] .shell .request-card,
+:root[data-theme='dark'] .shell .work-card:not(.update-card),
+:root[data-theme='dark'] .shell .credit-thread .brief,
+:root[data-theme='dark'] .shell .credit-thread .panel,
+:root[data-theme='dark'] .shell .sheet > :is(.panel, .settings, .flow:not(.credit-thread), .entry),
+:root[data-theme='dark'] .shell .stream .event,
+:root[data-theme='dark'] .shell .stream .empty,
+:root[data-theme='dark'] .shell .collection .empty,
+:root[data-theme='dark'] .shell .feed .empty,
+:root[data-theme='dark'] .shell .messages,
+:root[data-theme='dark'] .shell .entry,
+:root[data-theme='dark'] .shell .landing[data-mode='compose'] .studio .composer.Composer,
+:root[data-theme='dark'] .shell .thread-responses,
+:root[data-theme='dark'] .shell .rule-card,
+:root[data-theme='dark'] dialog {
+  background: var(--pad-surface);
+  box-shadow: var(--lift);
+}
+:root[data-theme='dark'] .shell .sheet > .flow.rules-grid {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Request & Work Cards */
+:root[data-theme='dark'] .shell .request-card p,
+:root[data-theme='dark'] .shell .work-card:not(.update-card) p,
+:root[data-theme='dark'] .shell .rule-card p {
+  color: #9ba6bc;
+}
+:root[data-theme='dark'] .shell .request-card .work-count {
+  color: #99a6bf;
+}
+:root[data-theme='dark'] .shell .request-card footer a.end {
+  background: rgba(108, 174, 255, 0.14);
+  color: #9ccaff;
+}
+:root[data-theme='dark'] .shell .request-card .claim-pill {
+  background: rgba(255, 255, 255, 0.055);
+  color: #939fb5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+:root[data-theme='dark'] .shell .request-card .claim-pill.active {
+  background: linear-gradient(155deg, rgba(46, 196, 146, 0.18), rgba(26, 140, 102, 0.12));
+  color: #7ae8c2;
+  box-shadow:
+    inset 0 1px 0 rgba(142, 244, 208, 0.2),
+    0 0 0 1px rgba(84, 218, 170, 0.22);
+}
+:root[data-theme='dark'] .shell .request-card .claim-pill.active::before {
+  background: #4ce2af;
+  box-shadow: 0 0 0 3px rgba(76, 226, 175, 0.22);
+}
+:root[data-theme='dark'] .shell .work-card:not(.update-card) .frame-top .end {
+  background: rgba(108, 174, 255, 0.12);
+  color: var(--brand);
+  box-shadow:
+    inset 0 1px 0 rgba(176, 214, 255, 0.16),
+    0 0 0 1px rgba(108, 174, 255, 0.16);
+}
+:root[data-theme='dark'] .shell[data-motion='play'] .work-card:not(.update-card):hover .frame-top .end {
+  background: rgba(108, 174, 255, 0.22);
+}
+
+/* 4-Tone Wish Cards — Smoked Mineral Jewels (Zero Neon) */
+:root[data-theme='dark'] .shell .work-card.update-card {
+  --tint-top: #212737;
+  --tint-bot: #161b26;
+  --rim-tint: rgba(168, 198, 245, 0.18);
+  --accent: #b8cef5;
+  background:
+    radial-gradient(ellipse 90% 80% at 32% 16%, rgba(255, 255, 255, 0.065), transparent 70%),
+    linear-gradient(158deg, var(--tint-top), var(--tint-bot));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    0 0 0 1px var(--rim-tint),
+    0 14px 32px -12px rgba(0, 0, 0, 0.8);
+  color: var(--accent);
+}
+:root[data-theme='dark'] .shell .work-card.update-card::after {
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.09) 48%,
+    rgba(255, 255, 255, 0.03) 56%,
+    transparent 65%
+  );
+}
+:root[data-theme='dark'] .shell .update-card.tone-0 {
+  --tint-top: #2d1e27;
+  --tint-bot: #1d151a;
+  --rim-tint: rgba(244, 168, 194, 0.2);
+  --accent: #f3b5ca;
+}
+:root[data-theme='dark'] .shell .update-card.tone-2 {
+  --tint-top: #182636;
+  --tint-bot: #121b27;
+  --rim-tint: rgba(136, 196, 255, 0.2);
+  --accent: #9ed0ff;
+}
+:root[data-theme='dark'] .shell .update-card.tone-3 {
+  --tint-top: #162925;
+  --tint-bot: #101e1c;
+  --rim-tint: rgba(126, 224, 194, 0.2);
+  --accent: #8ee3ca;
+}
+:root[data-theme='dark'] .shell .update-card h3 {
+  color: #f1f5fc;
+}
+:root[data-theme='dark'] .shell .update-card footer {
+  color: var(--accent);
+  opacity: 0.9;
+}
+:root[data-theme='dark'] .shell .update-card .frame-top .end {
+  background: rgba(255, 255, 255, 0.085);
+  color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Brushed Champagne Gold Credit Badges */
+:root[data-theme='dark'] .shell .update-type,
+:root[data-theme='dark'] .shell .reward,
+:root[data-theme='dark'] .shell .brief .reward-icon,
+:root[data-theme='dark'] .shell .Composer .actions .bounty:not(.send),
+:root[data-theme='dark'] .shell .note-tools .bounty-note {
+  color: #f4cf80;
+  background: linear-gradient(155deg, rgba(235, 184, 82, 0.19), rgba(182, 130, 44, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 162, 0.24),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(244, 207, 128, 0.22);
+}
+:root[data-theme='dark'] .shell .brief .reward-icon::after {
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  box-shadow: var(--tooltip-shadow);
+}
+
+/* Recessed Wells & Inputs */
+:root[data-theme='dark']
+  .shell
+  :is(
+    .directory .browse .search,
+    .sheet input:not([type='checkbox'], [type='radio'], [type='file']),
+    .content textarea,
+    .content select,
+    .collection input[type='search'],
+    dialog input:not([type='checkbox'], [type='radio'], [type='file']),
+    .Composer .fields .link-paste
+  ) {
+  background: var(--well);
+  color: var(--ink);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark']
+  .shell
+  :is(
+    .sheet input:not([type='checkbox'], [type='radio'], [type='file']),
+    .content textarea,
+    .content select,
+    .collection input[type='search'],
+    dialog input:not([type='checkbox'], [type='radio'], [type='file']),
+    .Composer .fields .link-paste
+  ):focus {
+  background: var(--input-focus-bg);
+  box-shadow:
+    var(--press),
+    0 0 0 3px var(--focus-ring);
+}
+:root[data-theme='dark'] .shell .directory .browse .search kbd {
+  background: #1b2130;
+  color: #9ba8bf;
+  box-shadow: var(--key);
+}
+
+/* Segmented Tabs & Switchers */
+:root[data-theme='dark'] .shell :is(.tabs, .switcher) {
+  background: var(--well);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell :is(.tabs, .switcher) button {
+  color: var(--muted);
+}
+:root[data-theme='dark'] .shell :is(.tabs, .switcher) button[aria-pressed='true'] {
+  color: #f3f7ff;
+}
+:root[data-theme='dark'] .shell [data-fluid='tabs'] [data-goop='highlight'] {
+  --goop-color: #222a3c;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+}
+:root[data-theme='dark'] .shell [data-fluid='tabs']:not([data-goop-menu]) button[aria-pressed='true'] {
+  background: #222a3c;
+  box-shadow: var(--key);
+}
+
+/* Detail Thread, Forum, Markdown & PR Card */
+:root[data-theme='dark'] .shell .chat-link {
+  background: rgba(108, 174, 255, 0.14);
+  color: #98c8ff;
+  box-shadow:
+    inset 0 1px 0 rgba(180, 218, 255, 0.16),
+    0 0 0 1px rgba(108, 174, 255, 0.18);
+}
+:root[data-theme='dark'] .shell .chat-link:hover {
+  background: rgba(108, 174, 255, 0.22);
+}
+:root[data-theme='dark'] .shell .credit-thread .Post-body .markdown {
+  color: #d3dceb;
+}
+:root[data-theme='dark'] .shell .markdown strong,
+:root[data-theme='dark'] .shell .markdown b {
+  color: #f3f6fc;
+}
+:root[data-theme='dark'] .shell .Post-body pre {
+  background: #0d111a;
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .thread-responses .forum-tools,
+:root[data-theme='dark'] .shell .credit-thread .pull,
+:root[data-theme='dark'] .shell .sheet .github-bar,
+:root[data-theme='dark'] .shell .sheet .hint,
+:root[data-theme='dark'] .shell .sheet .code,
+:root[data-theme='dark'] .shell .sheet blockquote {
+  background: #0f131c;
+  color: #c2cde0;
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .credit-thread .forum-quote {
+  background: #101622;
+  color: #b7c5dd;
+  border-left-color: var(--brand);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .credit-thread .forum-quote:hover {
+  background: #141c2b;
+}
+:root[data-theme='dark'] .shell .credit-thread article:focus,
+:root[data-theme='dark'] .shell .thread-responses .Post:target,
+:root[data-theme='dark'] .shell .thread-responses .Post:focus,
+:root[data-theme='dark'] .shell .thread-responses .Post:focus-visible {
+  background: rgba(108, 174, 255, 0.08);
+  box-shadow: inset 0 0 0 2px rgba(108, 174, 255, 0.55);
+}
+:root[data-theme='dark'] .shell .credit-thread .pull code {
+  background: #1a2130;
+  color: #93c7ff;
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .credit-thread .pull .pr-state {
+  background: rgba(108, 174, 255, 0.16);
+  color: #98c8ff;
+}
+:root[data-theme='dark'] .shell .credit-thread .pull .pr-state.open {
+  background: rgba(66, 212, 162, 0.16);
+  color: #72e6be;
+}
+:root[data-theme='dark'] .shell .credit-thread .pull .pr-state.merged {
+  background: rgba(124, 186, 255, 0.18);
+  color: #9fd0ff;
+}
+:root[data-theme='dark'] .shell .credit-thread .pull .pr-state.closed {
+  background: rgba(255, 118, 144, 0.16);
+  color: #ff94a8;
+}
+:root[data-theme='dark'] .shell .brief .Post-header .ico,
+:root[data-theme='dark'] .shell .Post .interactions .ico {
+  color: #9ba7be;
+}
+:root[data-theme='dark'] .shell .brief .Post-header .ico.save.active,
+:root[data-theme='dark'] .shell .Composer .actions button[aria-expanded='true'],
+:root[data-theme='dark'] .shell .react-chip[aria-pressed='true'],
+:root[data-theme='dark'] .shell .options .dropdown > button.on {
+  background: rgba(108, 174, 255, 0.18);
+  color: #a6d2ff;
+  box-shadow:
+    var(--press),
+    0 0 0 1px rgba(108, 174, 255, 0.28);
+}
+:root[data-theme='dark'] .shell .help-action .leave-claim {
+  background: linear-gradient(168deg, #1d2331, #141822);
+  color: #98c8ff;
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .credit-thread .note-card:focus-within {
+  box-shadow:
+    var(--lift),
+    0 0 0 3px var(--focus-ring);
+}
+
+/* Vditor Markdown Editor & Preview (Curated Dark) */
+:root[data-theme='dark'] .shell .Composer .ComposerBody-header h3 input {
+  background: var(--well);
+  color: var(--ink);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .Composer .ComposerBody-header h3 input:focus-visible {
+  box-shadow:
+    var(--press),
+    0 0 0 3px var(--focus-ring);
+}
+:root[data-theme='dark'] .shell .ComposerBody-header input::placeholder {
+  color: #657086;
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor {
+  --toolbar-icon-color: #9ba8bf;
+  --toolbar-icon-hover-color: #8cc4ff;
+  --textarea-text-color: #e4eaf5;
+  --textarea-background-color: transparent;
+  --second-color: #6d7992;
+  --ir-heading-color: #8cc4ff;
+  --ir-bi-color: #f0c97e;
+  --ir-link-color: #79e0c4;
+  --ir-title-color: #94a8c9;
+  --ir-bracket-color: #7c90b5;
+  --ir-paren-color: #7c90b5;
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor-content {
+  background: var(--well);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .owq-editor .editor-preview.Post-body {
+  background: #10141e;
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .owq-editor .preview-empty {
+  color: #6f7c94;
+}
+:root[data-theme='dark'] .shell .owq-editor .preview-empty svg {
+  color: #4c5870;
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor-toolbar__item > button:hover {
+  background: #20283a;
+  color: #8cc4ff;
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor-panel,
+:root[data-theme='dark'] .shell .owq-editor .vditor-hint {
+  background: rgba(23, 28, 39, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 22px 48px -10px rgba(0, 0, 0, 0.88);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor-panel button:hover,
+:root[data-theme='dark'] .shell .owq-editor .vditor-hint button:hover,
+:root[data-theme='dark'] .shell .owq-editor .vditor-hint .vditor-hint--current {
+  background: rgba(108, 174, 255, 0.16);
+  color: #9ad0ff;
+}
+
+/* Reaction Picker, Dropdown Menus, Dialogs & Toast */
+:root[data-theme='dark'] .shell .reaction-picker,
+:root[data-theme='dark'] .shell .menu {
+  background: rgba(22, 27, 38, 0.9);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 24px 52px -10px rgba(0, 0, 0, 0.86);
+}
+:root[data-theme='dark'] .shell .reaction-picker button:hover {
+  background: rgba(108, 174, 255, 0.16);
+}
+:root[data-theme='dark'] .shell .reaction-picker button[aria-pressed='true'] {
+  background: rgba(108, 174, 255, 0.24);
+}
+:root[data-theme='dark'] .shell .menu :is(a, button):hover {
+  color: #9ad0ff;
+  background: rgba(108, 174, 255, 0.14);
+}
+:root[data-theme='dark'] .shell .menu [data-goop='highlight'] {
+  --goop-color: rgba(108, 174, 255, 0.16);
+}
+:root[data-theme='dark'] dialog {
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 32px 72px -12px rgba(0, 0, 0, 0.9);
+}
+:root[data-theme='dark'] dialog::backdrop {
+  background: rgba(4, 6, 12, 0.72);
+  backdrop-filter: blur(10px);
+}
+:root[data-theme='dark'] dialog .dialogHead {
+  background: rgba(24, 29, 41, 0.9);
+  border-bottom-color: var(--line);
+}
+:root[data-theme='dark'] dialog form > button:not(.primary, .outline, .link):hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .notice {
+  background: linear-gradient(160deg, rgba(35, 44, 64, 0.94), rgba(22, 27, 40, 0.96));
+  color: #f3f7ff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 18px 40px -8px rgba(0, 0, 0, 0.82);
+}
+
+/* Account Balances, Profile Numbers & Accordion Cards (Smoked Mineral Trio) */
+:root[data-theme='dark'] .shell .balances > div:nth-child(1),
+:root[data-theme='dark'] .shell .sheet .numbers > div:nth-child(1) {
+  background: linear-gradient(158deg, #2b2316, #1c1710);
+  color: #f4cf80;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 152, 0.2),
+    0 0 0 1px rgba(244, 207, 128, 0.18),
+    0 12px 26px -10px rgba(0, 0, 0, 0.75);
+}
+:root[data-theme='dark'] .shell .balances > div:nth-child(2),
+:root[data-theme='dark'] .shell .sheet .numbers > div:nth-child(2) {
+  background: linear-gradient(158deg, #192438, #121a28);
+  color: #9ccaff;
+  box-shadow:
+    inset 0 1px 0 rgba(176, 214, 255, 0.18),
+    0 0 0 1px rgba(132, 188, 255, 0.18),
+    0 12px 26px -10px rgba(0, 0, 0, 0.75);
+}
+:root[data-theme='dark'] .shell .balances > div:nth-child(3),
+:root[data-theme='dark'] .shell .sheet .numbers > div:nth-child(3) {
+  background: linear-gradient(158deg, #2d1e27, #1d141a);
+  color: #f4b6cb;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 198, 218, 0.18),
+    0 0 0 1px rgba(244, 174, 198, 0.18),
+    0 12px 26px -10px rgba(0, 0, 0, 0.75);
+}
+:root[data-theme='dark'] .shell .settings details,
+:root[data-theme='dark'] .shell .ledger details,
+:root[data-theme='dark'] .shell .model-picker {
+  background: linear-gradient(168deg, #1b202d, #141822);
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .settings details[open],
+:root[data-theme='dark'] .shell .ledger details[open],
+:root[data-theme='dark'] .shell .messages .thread[aria-current='page'],
+:root[data-theme='dark'] .shell .messages .dm-compose {
+  background: var(--well);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .role-badge {
+  background: rgba(255, 255, 255, 0.065);
+  color: #b7c4dc;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-theme='dark'] .shell .role-badge.reviewer {
+  background: linear-gradient(155deg, rgba(235, 184, 82, 0.2), rgba(182, 130, 44, 0.12));
+  color: #f4cf80;
+}
+:root[data-theme='dark'] .shell .profile-sheet .entry {
+  background: linear-gradient(168deg, #1c2230, #141923);
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .profile-sheet .entry:hover {
+  box-shadow: var(--key-hover);
+}
+
+/* Rules & Transparency Badges */
+:root[data-theme='dark'] .shell .rule-index {
+  background: linear-gradient(155deg, #1e2d47, #152034);
+  color: #98c8ff;
+  box-shadow:
+    inset 0 1px 0 rgba(176, 214, 255, 0.2),
+    0 0 0 1px rgba(132, 188, 255, 0.2);
+}
+:root[data-theme='dark'] .shell .rule-card:nth-child(2) .rule-index {
+  background: linear-gradient(155deg, #332717, #221a10);
+  color: #f4cf80;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 152, 0.2),
+    0 0 0 1px rgba(244, 207, 128, 0.2);
+}
+:root[data-theme='dark'] .shell .rule-card:nth-child(3) .rule-index {
+  background: linear-gradient(155deg, #16302a, #10221e);
+  color: #7ee3c4;
+  box-shadow:
+    inset 0 1px 0 rgba(154, 240, 212, 0.2),
+    0 0 0 1px rgba(114, 226, 190, 0.2);
+}
+:root[data-theme='dark'] .shell .rule-card:nth-child(4) .rule-index {
+  background: linear-gradient(155deg, #35202a, #24161d);
+  color: #f5b0c7;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 198, 218, 0.2),
+    0 0 0 1px rgba(245, 168, 194, 0.2);
+}
+:root[data-theme='dark'] .shell .rule-card:nth-child(5) .rule-index {
+  background: linear-gradient(155deg, #1b2d36, #132028);
+  color: #92d9ec;
+  box-shadow:
+    inset 0 1px 0 rgba(172, 232, 248, 0.2),
+    0 0 0 1px rgba(132, 214, 236, 0.2);
+}
+
+/* Pagination */
+:root[data-theme='dark'] .shell .paging .page-num {
+  background: rgba(108, 174, 255, 0.16);
+  color: #9ad0ff;
+  box-shadow:
+    inset 0 1px 0 rgba(176, 214, 255, 0.2),
+    0 0 0 1px rgba(108, 174, 255, 0.24);
+}
+
+/* Messages */
+:root[data-theme='dark'] .shell .messages.inbox-empty,
+:root[data-theme='dark'] .shell .messages aside {
+  background: #131720;
+}
+:root[data-theme='dark'] .shell .messages .thread:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+:root[data-theme='dark'] .shell .messages .bubble {
+  background: linear-gradient(168deg, #1d2230, #161b26);
+  color: #e4eaf5;
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .messages .bubble.out {
+  background: linear-gradient(158deg, #1e3559, #172845);
+  color: #edf4ff;
+  box-shadow:
+    inset 0 1px 0 rgba(168, 208, 255, 0.2),
+    0 0 0 1px rgba(108, 174, 255, 0.2),
+    0 6px 16px -6px rgba(0, 0, 0, 0.65);
+}
+:root[data-theme='dark'] .shell .messages .dm-compose:focus-within {
+  box-shadow:
+    var(--press),
+    0 0 0 3px var(--focus-ring);
+}
+:root[data-theme='dark'] .shell .messages .dm-compose .accessories button:not(.primary, .chip) {
+  background: linear-gradient(168deg, #1e2433, #151a25);
+  color: var(--control);
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .messages.inbox-empty .cushion,
+:root[data-theme='dark'] .shell .no-chat .cushion {
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.68));
+}
+
+/* Footer */
+:root[data-theme='dark'] .shell .foot a:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .foot .theme-switch svg {
+  color: #f3cb78;
+}
+
+/* Semantic status colors tuned for high legibility on obsidian */
+:root[data-theme='dark'] .shell .ok {
+  color: #62e0b4;
+}
+:root[data-theme='dark'] .shell .danger {
+  color: #ff879c;
+}
+:root[data-theme='dark'] .shell .tag {
+  background: rgba(255, 255, 255, 0.08);
+  color: #b7c3da;
+}
+
+/* Rich-media Resource Cards, Code Snippets, Translation & Language Picker */
+:root[data-theme='dark'] .shell .resource-card {
+  background: var(--pad-surface);
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: var(--lift);
+}
+:root[data-theme='dark'] .shell .resource-card .provider-icon,
+:root[data-theme='dark'] .shell .resource-card button,
+:root[data-theme='dark'] .shell .translate-action,
+:root[data-theme='dark'] .shell .repo-topics span,
+:root[data-theme='dark'] .shell .resource-byline em {
+  background: rgba(108, 174, 255, 0.14);
+  color: #9ccaff;
+}
+:root[data-theme='dark'] .shell .draft-resource .attached-link {
+  background: var(--soft);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .foot .language-picker select {
+  background: linear-gradient(168deg, #1d2331, #141822);
+  color: var(--control);
+  border-color: transparent;
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .markdown .snippet {
+  background: #121722;
+  color: var(--ink);
+  box-shadow: var(--press);
+}
+:root[data-theme='dark'] .shell .markdown .snippet :is(pre, code) {
+  background: var(--well);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .markdown .snippet :is(.keyword, .literal) {
+  color: var(--brand);
+}
+:root[data-theme='dark'] .shell .markdown .snippet .note {
+  color: var(--muted);
+}
