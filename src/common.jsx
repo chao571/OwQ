@@ -1,5 +1,6 @@
+import { Cushion } from './cushion'
 import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
-import { X, Coins, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
+import { X, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
 export async function api(path, body, files = [], key, signal) {
@@ -82,13 +83,29 @@ export function When({ at }) {
     </time>
   )
 }
-export function Reward({ p }) {
+export function Reward({ p, iconOnly = false }) {
   const { t } = useApp()
+  const amount = p.bounty || p.original || 0
+  const pending = !p.bounty && p.pools?.some((x) => x.state === 'notice')
+  const label = amount + t(' 信用分', ' credits') + (pending ? t(' · 公示中', ' · Pending') : '')
+  if (iconOnly)
+    return (
+      <button
+        type="button"
+        className="reward-icon"
+        aria-label={label}
+        onClick={(e) => e.currentTarget.focus({ preventScroll: true })}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') e.currentTarget.blur()
+        }}
+      >
+        <Cushion name="coin" />
+      </button>
+    )
   return (
     <span className="reward">
-      <Coins size={16} />
-      {p.bounty || p.original || 0} {t('信用分', 'credits')}
-      {!p.bounty && p.pools?.some((x) => x.state === 'notice') && t(' · 公示中', ' · Pending')}
+      <Cushion name="coin" />
+      {label}
     </span>
   )
 }

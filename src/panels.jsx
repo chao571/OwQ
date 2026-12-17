@@ -1,8 +1,8 @@
 import { Fluid } from './fluid'
 import { MessageLink } from './common'
 import { Links } from './links'
-import { Pair, Draft, Decisions } from './approval'
-import { AI, Advanced, Ledger, Guide as Help } from './credits'
+import { Decisions } from './approval'
+import { Ledger, Guide as Help } from './credits'
 import { Thread } from './delivery'
 export { Help }
 
@@ -93,7 +93,9 @@ export function Login({ dismiss, done, action }) {
       title={signup ? t('创建账户', 'Create account') : t('登录 OwQ', 'Sign in to OwQ')}
     >
       <form className="flow" onSubmit={(e) => login(signup ? 'register' : 'login', values(e))}>
-        {!signup && <GithubLogin action={action} done={done || close} />}
+        <GithubLogin action={action} done={done || close}>
+          {signup ? t('使用 GitHub 注册', 'Sign up with GitHub') : undefined}
+        </GithubLogin>
         <label>
           {t('用户名', 'Username')}
           <input
@@ -185,15 +187,6 @@ function Recovery() {
 export function Account() {
   const { t, run, home } = useApp(),
     { me, githubEnabled, install } = home
-  const params = new URLSearchParams(location.search)
-  const pair = params.get('pair'),
-    draft = params.get('draft')
-  if (pair || draft)
-    return (
-      <Page title={t('账户确认', 'Account approval')}>
-        {pair ? <Pair code={pair} /> : <Draft id={draft} />}
-      </Page>
-    )
   return (
     <Page title={t('账户设置', 'Account settings')}>
       <div className="flow settings">
@@ -205,8 +198,6 @@ export function Account() {
         </div>
         <Decisions />
         <Ledger />
-        <AI />
-        <Advanced />
         {me.registered && <Recovery />}
         {me.registered && (
           <details>

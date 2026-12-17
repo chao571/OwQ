@@ -1,11 +1,15 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { start } from './helpers.js'
-const app = await start(4090, { PUBLIC_URL: 'http://127.0.0.1:4090', DEMO: '1', NOTICE_MS: 500 })
+const app = await start(4090, {
+  PUBLIC_URL: 'http://127.0.0.1:4090',
+  GH_CLIENT: 'browser-test',
+  GH_SECRET: 'simulated',
+  DEMO: '1',
+  NOTICE_MS: 500,
+})
 let browser
 try {
   browser = await chromium.launch({
@@ -41,12 +45,20 @@ try {
   const look = () => face.locator('svg').getAttribute('data-look')
   assert.equal(await face.locator(':scope > svg').count(), 1)
   assert.equal(await face.locator(':scope > span').count(), 0)
-  const ink = a.locator('.composer > [data-goop=layer]')
-  assert.equal(await ink.count(), 1)
-  assert.ok((await ink.locator('[data-goop=drips] > span').count()) > 0)
+  const composerSurface = a.locator('.studio .composer')
+  assert.equal(await composerSurface.locator('[data-goop=layer]').count(), 0)
+  assert.match(await composerSurface.evaluate((el) => getComputedStyle(el).boxShadow), /inset/)
+  assert.equal(await a.locator('.shelf-heading .cushion').count(), 2)
   const firstCard = a.locator('.request-card').first()
   await firstCard.hover({ position: { x: 75, y: 5 } })
-  await firstCard.locator('[data-goop=card] path[d]').waitFor({ state: 'attached' })
+  assert.equal(await a.locator('[data-goop=card]').count(), 0)
+  for (const selector of ['.mast nav button', '.composer .pencil']) {
+    const control = a.locator(selector).first()
+    await control.hover()
+    assert.equal(await control.locator('[data-goop=layer]').count(), 0)
+  }
+  await a.getByRole('heading', { name: '许愿' }).waitFor()
+  await a.getByRole('heading', { name: '最新', exact: true }).waitFor()
   await a.evaluate(() => scrollTo(0, 0))
   const initialLook = await look()
   const center = await face.boundingBox()
@@ -58,18 +70,51 @@ try {
   await a.mouse.up()
   assert.equal(await face.getAttribute('data-pulling'), null)
   assert.equal(await look(), initialLook)
+  assert.equal(await a.locator('#owq-tip').isVisible(), false)
   await face.click()
   assert.notEqual(await look(), initialLook)
+  await a.locator('#owq-tip').waitFor()
+  const afterTop = await look()
+  assert.equal(await a.locator('.helper-face svg').getAttribute('data-look'), afterTop)
   await a.locator('.foot .motion').click()
   assert.equal(await face.evaluate((el) => getComputedStyle(el).animationName), 'none')
-  assert.equal(await ink.count(), 0)
+  assert.equal(await a.locator('.shell').getAttribute('data-motion'), 'paused')
   await a.locator('.foot .motion').click()
-  assert.equal(await ink.count(), 1)
+  assert.equal(await a.locator('.shell').getAttribute('data-motion'), 'play')
   await a.evaluate(() => scrollTo(0, 0))
+  assert.equal(await a.locator('.home-link').count(), 0)
+  await a.locator('.helper-face').click()
+  await a.locator('#owq-tip').waitFor()
+  assert.equal(await look(), afterTop)
+  assert.equal(await a.locator('.helper-face svg').getAttribute('data-expression'), 'idle')
+  assert.equal(await a.locator('#owq-tip button').count(), 4)
+  assert.equal(
+    await a.locator('.helper-face svg').getAttribute('data-look'),
+    await a.locator('.face-switch svg').getAttribute('data-look'),
+  )
+  await a.locator('.helper-face').click()
+  await a.locator('#owq-tip').waitFor({ state: 'hidden' })
+  assert.equal(await look(), afterTop)
   const strip = a.locator('.recent-viewport')
   const position = () => strip.evaluate((el) => el.scrollLeft)
   await a.waitForFunction(() => document.querySelector('.recent-viewport')?.scrollLeft > 4)
   assert.equal(await strip.locator('.recent-track').count(), 2)
+  const queue = []
+  for (let offset = 0; ; offset += 10) {
+    const batch = await (await a.request.get(app.url + '/api/wishes?offset=' + offset)).json()
+    queue.push(...batch.items)
+    if (!batch.more) break
+  }
+  assert.ok(queue.length > 10)
+  assert.ok(queue.every((wish, i) => !i || queue[i - 1].bounty >= wish.bounty))
+  const tracks = await strip
+    .locator('.recent-track')
+    .evaluateAll((rows) => rows.map((row) => Array.from(row.children, (c) => c.getAttribute('href'))))
+  assert.deepEqual(
+    tracks[0],
+    queue.map((wish) => '/post/' + wish.id),
+  )
+  assert.deepEqual(tracks[1], tracks[0])
   assert.equal(await strip.locator('[aria-hidden=true] a:not([tabindex="-1"])').count(), 0)
   await a.locator('.recent-controls button').click()
   const x = await position()
@@ -133,16 +178,21 @@ try {
   await slide('touchEnd')
   await touch.locator('.tabs button:last-of-type[aria-pressed=true]').waitFor()
   await touch.close()
-  await b.goto(app.url)
   await b.emulateMedia({ reducedMotion: 'reduce' })
+  await b.goto(app.url)
+  await b.locator('.recent-track').first().waitFor()
   await b.locator('.recent-controls button').waitFor({ state: 'hidden' })
   assert.equal(await b.locator('.recent-track').count(), 1)
   assert.equal(await b.locator('.shell [data-goop]').count(), 0)
   await b.locator('.recent-controls a').click()
   await b.locator('.work-grid .update-card').first().waitFor()
-  await a.locator('.recent-track a[href^="/work/"]').first().click()
-  await a.locator('.solution-card').waitFor()
-  assert.equal(await a.locator('.solution-card').count(), 1)
+  const scores = await b.locator('.work-grid .update-type').allTextContents()
+  assert.ok(
+    scores.length > 1 &&
+      scores.every((x, i) => parseInt(x) > 0 && (!i || parseInt(scores[i - 1]) >= parseInt(x))),
+  )
+  await a.locator('.recent-track a[href^="/post/"]').first().click()
+  await a.locator('.credit-thread').waitFor()
   await a.goto(app.url + '/gallery')
   await a.locator('.work-card').first().waitFor()
   await a.goto(app.url)
@@ -166,43 +216,63 @@ try {
   await b.locator('.home-link').click()
   await b.waitForURL(app.url + '/')
   await b.setViewportSize({ width: 390, height: 844 })
-  await b.locator('.landing-feed article a[href*="?ai=1"]').first().click()
-  await b.getByText('复制通用接入指令').waitFor()
-  if (process.argv.includes('--evidence')) {
-    await b.locator('#connect-ai').scrollIntoViewIfNeeded()
-    await b.screenshot({ path: 'UDF/connect.png', animations: 'disabled' })
-  }
-  await b.goto(app.url)
+  assert.equal(await b.locator('a[href*="?ai="]').count(), 0)
   const draft = a.locator('.composer textarea[name=body]')
   await draft.click()
-  await draft.fill('验证信用分发布流程')
+  assert.equal(await a.locator('.home-link').count(), 0)
+  await a.locator('.face-switch').waitFor()
+  assert.equal(await a.locator('.composer [title="标签"]').count(), 0)
+  await face.click()
+  await a.locator('#owq-tip').waitFor()
+  await a.keyboard.press('Escape')
+  await a.locator('#owq-tip').waitFor({ state: 'hidden' })
+  await a.locator('[data-mode=compose]').waitFor()
+  await a.locator('.ComposerBody-header input').fill('验证信用分发布标题')
+  await a.locator('.composer .vditor-sv').fill('验证信用分发布流程')
+  await face.click()
+  await a.locator('#owq-tip').waitFor()
+  const beforeClose = await look()
+  await a.locator('.helper-face').click()
+  await a.locator('#owq-tip').waitFor({ state: 'hidden' })
+  assert.equal(await look(), beforeClose)
+  assert.equal((await a.locator('.composer .vditor-sv').innerText()).trim(), '验证信用分发布流程')
   await a.locator('.actions .bounty').click()
   await a.locator('[name=bounty]').fill('10')
-  await a.locator('button[title="仓库与链接"]').click()
-  await a.getByText('添加外部文件链接', { exact: false }).click()
-  await a.getByPlaceholder('https://…').fill('https://github.com/sti348/owq')
-  await a.getByPlaceholder('资料说明').fill('仓库示例')
+  const attachLink = async (text) => {
+    await a.locator('button[title="粘贴链接"]').click()
+    const link = a.getByPlaceholder('粘贴链接')
+    await link.waitFor()
+    assert.equal(await a.locator('.composer .fields input').count(), 1)
+    await link.evaluate((node, text) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', text)
+      node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    }, text)
+    await link.waitFor({ state: 'hidden' })
+  }
+  await attachLink('https://github.com/sti348/owq')
+  await attachLink('链接：https://pan.baidu.com/s/owq 提取码：R4x9')
+  assert.equal(await a.locator('.attached-link').count(), 2)
   await a.locator('.composer input[type=file]').setInputFiles('public/faces/1.jpg')
   await a.locator('.actions .send').click()
   await a.waitForURL(/post\/\d+$/)
   await a.locator('.credit-thread').waitFor()
   const url = a.url()
-  assert.ok((await a.locator('.credit-thread').innerText()).includes('仓库示例'))
-  await b.goto(url + '?ai=1')
-  await b.getByText('复制通用接入指令').waitFor()
-  const launch = new URL(await b.locator('#connect-ai a').getAttribute('href'))
-  assert.equal(launch.protocol, 'codex:')
-  assert.equal(launch.host, 'new')
-  assert.ok(launch.searchParams.get('prompt').includes(app.url + '/agent.md'))
-  assert.ok(launch.searchParams.get('prompt').includes('#' + url.split('/').pop()))
-  assert.equal(await b.locator('#connect-ai a, #connect-ai button').count(), 2)
-  assert.equal(
-    await b
-      .locator('#connect-ai')
-      .getByText(/Token|HTTP/)
-      .count(),
-    0,
-  )
+  const listed = async () => {
+    const id = Number(url.split('/').pop())
+    for (let offset = 0; offset < 100; offset += 10) {
+      const data = await (await a.request.get(app.url + '/api/wishes?offset=' + offset)).json()
+      if (data.items.some((x) => x.id === id)) return true
+      if (!data.more) return false
+    }
+    throw Error('unexpected page count')
+  }
+  assert.equal(await listed(), true)
+  assert.ok((await a.locator('.credit-thread').innerText()).includes('github.com/sti348/owq'))
+  assert.ok((await a.locator('.credit-thread').innerText()).includes('R4x9'))
+  await b.goto(url)
+  await b.locator('.credit-thread').waitFor()
+  assert.equal(await b.locator('a[href^="codex:"]').count(), 0)
 
   const reactions = b.locator('.brief .reactions')
   const openPicker = async () => {
@@ -234,44 +304,77 @@ try {
   assert.doesNotMatch(await reactions.innerText(), /有效|无效|Valid/)
   await reactions.locator('.react-chip').click()
   await reactions.locator('.react-chip').waitFor({ state: 'hidden' })
-  await b.getByText('软认领', { exact: true }).click()
-  await b.getByText('释放认领', { exact: false }).waitFor()
-  const data = {
-    body: '接入验证',
-    method: '对照实验',
-    links: [{ url: 'https://pan.baidu.com/s/a', note: '测试文件', access_code: 'abc' }],
-  }
-  await b.goto(url + '?submit=1#draft=' + encodeURIComponent(JSON.stringify(data)))
-  await b.locator('#submit').waitFor()
-  const combined = data.body + '\n\n## 做法与思路\n' + data.method
-  const note = b.locator('#submit textarea')
-  assert.equal(await note.inputValue(), combined)
-  assert.equal(await b.locator('.note-card textarea:visible').count(), 1)
+  assert.equal(await b.locator('.help-action small').count(), 0)
+  await b.getByRole('button', { name: '我来帮忙' }).click()
+  await b.getByRole('button', { name: '取消认领' }).waitFor()
+  await a.getByText('1 人正在帮忙').waitFor()
+  await b.getByRole('button', { name: '取消认领' }).click()
+  await b.getByRole('button', { name: '我来帮忙' }).click()
+  await b.locator('.claim-time').waitFor()
+  await b.goto(url + '?submit=1')
+  const combined = '网页提交验证\n\n## 做法与思路\n\n对照实验'
+  const note = b.locator('#submit .vditor-sv')
+  await note.click()
+  await b.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await b.evaluate((text) => navigator.clipboard.writeText(text), combined)
+  await note.press('Control+v')
+  await b.locator('#submit .editor-preview').getByText('做法与思路').waitFor({ state: 'attached' })
+  await b.locator('.model-picker summary').click()
+  for (const model of ['Claude', 'Gemini'])
+    await b.locator('.model-picker').getByText(model, { exact: true }).click()
+  await b.locator('#submit [title="添加外链"]').click()
+  await b.locator('#submit input[type=url]').fill('https://pan.baidu.com/s/a')
+  await b.locator('#submit [placeholder="说明"]').fill('测试文件')
+  await b.locator('#submit [placeholder^="提取码"]').fill('abc')
+  assert.equal(await b.locator('.note-card .vditor-sv:visible').count(), 1)
   await b.locator('.switcher button').first().press('ArrowRight')
   assert.equal(await b.locator('.switcher button').last().getAttribute('aria-pressed'), 'true')
-  await b.locator('#comment textarea').fill('请核对结果')
+  await b.locator('#comment .vditor-sv').fill('请核对结果')
+  assert.equal(await b.locator('.model-picker:visible').count(), 0)
   await b.locator('.switcher button').first().click()
-  assert.equal(await note.inputValue(), combined)
+  assert.equal((await note.textContent()).trim(), combined)
+  assert.equal(await b.locator('.model-picker [aria-pressed=true]').count(), 2)
   assert.equal(await b.locator('.credit-thread article').count(), 0)
   await b.getByText('确认提交', { exact: true }).click()
   await b.getByText('测试文件', { exact: false }).waitFor()
   await b.getByText(/做法与思路 · 对照实验/).waitFor()
-
-  await note.evaluate((el) => {
-    const clipboardData = new DataTransfer()
-    clipboardData.setData(
-      'text/plain',
-      JSON.stringify({ body: '粘贴成果', method: '方法', links: [{ url: 'https://example.org/' }] }),
-    )
-    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
-  })
-  assert.equal(await note.inputValue(), '粘贴成果\n\n## 做法与思路\n方法')
-  assert.equal(await b.locator('#submit input[type=url]').inputValue(), 'https://example.org/')
+  await b.locator('.model-tags a').getByText('Claude').waitFor()
   await b.locator('.switcher button').last().click()
-  assert.equal(await b.locator('#comment textarea').inputValue(), '请核对结果')
+  await b.locator('.thread-controls .primary').click()
+  assert.equal((await b.locator('#comment .vditor-sv').innerText()).trim(), '请核对结果')
   await b.locator('#comment .primary').click()
   await a.locator('.switcher button').last().click()
   await a.getByText('请核对结果', { exact: true }).waitFor()
+  const replies = a.locator('.reply-card')
+  await replies.last().getByText('回复', { exact: true }).click()
+  await a.locator('#comment .vditor-sv').fill('已经核对 **通过**')
+  await a.locator('#comment .editor-preview strong').waitFor()
+  await a.locator('#comment strong').waitFor()
+  await a.locator('#comment .vditor-sv').press('Control+Enter')
+  await replies.locator('.forum-quote').waitFor()
+  await a.getByText('只看楼主').click()
+  assert.equal(await replies.count(), 1)
+  await a.getByText('清除筛选').click()
+  await a.getByText('最早在前').click()
+  assert.equal(await replies.first().locator('.forum-floor').innerText(), '#2')
+  await a.locator('.forum-tools input[type=search]').fill('已经核对')
+  assert.equal(await replies.count(), 1)
+  await replies.locator('.forum-quote').click()
+  await a.locator('.reply-card:focus').waitFor()
+  assert.equal(await replies.count(), 2)
+  await a.locator('[name=floor]').fill('2')
+  await a.locator('.forum-tools').getByText('跳转').click()
+  assert.equal(await a.locator('.reply-card:focus .forum-floor').innerText(), '#2')
+  const id = (await replies.last().getAttribute('id')).slice(6)
+  await b.goto(a.url().split('?')[0] + '?event=' + id)
+  await b.locator('.reply-card:focus').waitFor()
+  assert.ok(await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  if (process.argv.includes('--evidence'))
+    await a.screenshot({ path: 'UDF/forum.png', animations: 'disabled' })
+  await a.locator('.switcher button').first().click()
+  await a.locator('.switcher button').last().click()
+  await a.getByText(/继续阅读 #/).click()
+  await a.locator('.reply-card:focus').waitFor()
   await a.locator('.switcher button').first().click()
 
   await a.locator('.solution-card .react-add').click()
@@ -279,25 +382,54 @@ try {
   await a.locator('.solution-card .react-chip').waitFor()
   await a.locator('article .primary').first().click()
   await a.getByText('已采纳', { exact: true }).waitFor()
+  assert.equal(await listed(), false)
   await a.getByText('接着完善（追加信用分）').click()
   await a.getByText('确认冻结', { exact: false }).click()
   await a.getByText('接力追加', { exact: false }).waitFor()
+  assert.equal(await listed(), true)
   if (process.argv.includes('--evidence')) {
     await a.evaluate(() => window.scrollTo(0, 0))
     await a.screenshot({ path: 'UDF/relay.png', fullPage: true, animations: 'disabled' })
   }
   await b.goto(app.url + '/account')
-  await b.getByText('高级选项', { exact: false }).click()
-  await b.getByText('生成 Token', { exact: true }).click()
-  await b.getByText('复制密钥').waitFor()
-  await b.getByText('撤销', { exact: true }).click()
-  await b.getByText('复制密钥').waitFor({ state: 'hidden' })
-  await b.getByText('高级选项', { exact: false }).click()
+  await b.getByText('账户设置', { exact: true }).first().waitFor()
+  assert.equal(await b.getByText('生成 Token').count(), 0)
   await b.getByText('信用分流水').click()
   await b.getByText('帮助结算', { exact: false }).waitFor()
   if (process.argv.includes('--evidence')) {
     await b.evaluate(() => window.scrollTo(0, 0))
     await b.screenshot({ path: 'UDF/account.png', animations: 'disabled' })
+  }
+  for (const width of [390, 1280]) {
+    const loginPage = await browser.newPage({ viewport: { width, height: 844 } })
+    loginPage.setDefaultTimeout(7500)
+    await loginPage.addInitScript(() => {
+      localStorage.noDemo = '1'
+    })
+    await loginPage.context().route('https://github.com/login/oauth/authorize**', async (route) => {
+      const params = new URL(route.request().url()).searchParams
+      assert.equal(params.get('client_id'), 'browser-test')
+      assert.equal(params.get('redirect_uri'), app.url + '/api/github/callback')
+      await route.fulfill({
+        status: 302,
+        headers: { location: params.get('redirect_uri') + '?code=ok&state=' + params.get('state') },
+      })
+    })
+    await loginPage.goto(app.url + (width === 390 ? '/login' : '/'))
+    if (width === 390) {
+      await loginPage.locator('dialog').getByRole('button', { name: '使用 GitHub 登录' }).waitFor()
+      if (process.argv.includes('--evidence'))
+        await loginPage.screenshot({ path: 'UDF/github-login.png', animations: 'disabled' })
+      await loginPage.locator('dialog').getByRole('button', { name: '使用 GitHub 登录' }).click()
+      await loginPage.waitForURL(app.url + '/')
+    } else {
+      await loginPage.locator('header').getByRole('button', { name: '使用 GitHub 登录' }).click()
+      await loginPage.locator('.avatarButton').first().waitFor()
+    }
+    await loginPage.waitForFunction(
+      async () => (await (await fetch('/api/home')).json()).me?.login === 'octo',
+    )
+    await loginPage.close()
   }
   const guest = await browser.newPage()
   guest.setDefaultTimeout(7500)
@@ -310,14 +442,14 @@ try {
     .getByRole('button', { name: /接着完善 #/ })
     .first()
     .click()
-  await guest.locator('#submit textarea[name=body]').fill('独立接力方案')
+  await guest.locator('#submit .vditor-sv').fill('独立接力方案')
   await guest.locator('#submit .primary').click()
   await guest.getByText('没有账户？注册').click()
   await guest.locator('dialog input[name=name]').fill('NewHelper')
   await guest.locator('dialog input[name=password]').fill('local-test-pass')
   await guest.locator('dialog .primary').click()
   await guest.locator('dialog').waitFor({ state: 'hidden' })
-  assert.equal(await guest.locator('#submit textarea[name=body]').inputValue(), '独立接力方案')
+  assert.equal((await guest.locator('#submit .vditor-sv').innerText()).trim(), '独立接力方案')
   await guest.locator('#submit .primary').click()
   await a.getByText('独立接力方案', { exact: true }).waitFor()
   await a.locator('article .primary').last().click()
@@ -325,29 +457,6 @@ try {
   await guest.goto(app.url + '/account')
   await guest.getByText('信用分流水').click()
   await guest.getByText('帮助结算', { exact: false }).waitFor()
-  // Only our local HTTP helper and Chromium participate. No external AI client is launched.
-  const script = join(app.env.DATA_DIR, 'agent.mjs')
-  writeFileSync(script, await (await fetch(app.url + '/agent.mjs')).text())
-  const env = {
-    ...app.env,
-    USERPROFILE: app.env.DATA_DIR,
-    HOME: app.env.DATA_DIR,
-    SystemRoot: process.env.SystemRoot,
-    // Preserve the module search path inherited by real terminal agents.
-    PSModulePath: process.env.PSModulePath,
-  }
-  const helper = (path, arg, input) => {
-    const result = execFileSync(process.execPath, [script, path, ...(arg ? [arg] : [])], {
-      env,
-      cwd: app.env.DATA_DIR,
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 25000,
-      input: input && JSON.stringify(input),
-    })
-    assert.ok(!result.includes('owq_'))
-    return JSON.parse(result)
-  }
   const post = async (title) => {
     const r = await b.request.post(app.url + '/api/posts', {
       headers: { 'X-OWQ': '1', 'Idempotency-Key': randomUUID() },
@@ -356,46 +465,6 @@ try {
     assert.equal(r.status(), 200)
     return (await r.json()).id
   }
-  const id = await post('浏览器配对与草稿验收')
-  const task = app.url + '/post/' + id
-  const pair = helper('pair', 'LocalTest')
-  const approve = await browser.newPage()
-  approve.setDefaultTimeout(10000)
-  await approve.addInitScript(() => {
-    localStorage.noDemo = '1'
-  })
-  approve.on('pageerror', (e) => errors.push(e.message))
-  await approve.goto(pair.url)
-  await approve.locator('dialog input[name=name]').fill('NewHelper')
-  await approve.locator('dialog input[name=password]').fill('local-test-pass')
-  await approve.locator('dialog .primary').click()
-  await approve.getByText(pair.code, { exact: false }).waitFor()
-  await approve.getByText('允许配对', { exact: true }).click()
-  await approve.getByText('高级选项', { exact: false }).waitFor()
-  assert.equal(helper('poll').connected, true)
-  assert.equal(helper('pair').connected, true)
-  const item = helper('tasks?id=' + id).items[0]
-  assert.equal(item.bounty, 10)
-  const path = 'posts/' + id
-  helper(path + '/claim', randomUUID())
-  assert.ok(helper(path).claims.mine)
-  helper(path + '/comment', randomUUID(), { body: '请确认需求' })
-  const pending = helper(path + '/draft', randomUUID(), {
-    body: '浏览器确认的原始成果',
-    method: '核对两端数据',
-  })
-  await approve.goto(pending.confirm)
-  await approve.getByText('浏览器确认的原始成果').waitFor()
-  assert.equal(helper(path).works, 0)
-  if (process.argv.includes('--evidence'))
-    await approve.screenshot({ path: 'UDF/draft.png', animations: 'disabled' })
-  await approve.getByText('确认公开提交', { exact: true }).click()
-  await approve.waitForURL(task + '?event=*')
-  await b.goto(task)
-  await b.getByText('浏览器确认的原始成果', { exact: true }).waitFor()
-  await b.locator('article .primary').first().click()
-  await b.getByText('已采纳', { exact: true }).waitFor()
-  assert.equal(helper('me/tasks?id=' + id).items[0].works[0].status, 'settled')
   const refundable = await post('取消未认领任务')
   await b.goto(app.url + '/post/' + refundable)
   await b.getByText('取消并退款', { exact: true }).click()

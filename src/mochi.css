@@ -18,7 +18,9 @@
   --grape: 0 4px 0 #4924bd;
 }
 body {
-  font-family: 'Inter Variable', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  font-family:
+    'Inter Variable', 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
+  font-weight: 500;
 }
 button,
 a,
@@ -781,11 +783,6 @@ dialog::backdrop {
   border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
-.sheet #connect-ai:not(details *) {
-  padding: 16px;
-  border-radius: 22px;
-  background: #f1edff;
-}
 .sheet .entry {
   display: block;
 }
@@ -1345,10 +1342,6 @@ dialog::backdrop {
   .solution-card > .wrap:first-of-type {
     gap: 7px;
   }
-  .brief .reward {
-    padding: 5px 8px;
-    font-size: 12px;
-  }
   .brief > .wrap:first-of-type > .ico {
     width: 27px;
     height: 30px;
@@ -1370,9 +1363,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 400px) {
-  .shell .brief > .wrap:first-of-type > .reward {
-    order: -1;
-  }
   .shell .brief > .wrap:first-of-type > .person {
     flex: 1;
     min-width: 76px;
@@ -1385,11 +1375,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 360px) {
-  .shell .brief > .wrap:first-of-type > .reward {
-    flex-basis: 100%;
-    width: max-content;
-    justify-content: center;
-  }
   .shell .brief > .wrap:first-of-type > .person b {
     max-width: 32vw;
   }
@@ -1416,14 +1401,6 @@ dialog::backdrop {
 [data-fluid='card'] {
   isolation: isolate;
   position: relative;
-}
-[data-fluid='card'] > svg[data-goop='card'] {
-  max-width: none;
-  max-height: none;
-}
-:is(.brief, .solution-card, .request-card) > svg[data-goop='card'] {
-  /* The SVG path uses border-box coordinates, absolute positioning starts at padding. */
-  translate: -2px -2px;
 }
 [data-fluid='field'] {
   isolation: isolate;
@@ -1483,27 +1460,13 @@ dialog::backdrop {
   --goop-color: #ffd9eb;
   color: #a5265b;
 }
-.shell :is([data-fluid='ink'], [data-fluid='button']):has(> [data-goop='layer']) {
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-.shell [data-fluid] > [data-goop='layer'] {
-  max-width: none;
-  max-height: none;
-}
+
 .shell .studio .composer {
   --goop-color: #7951ff;
   background: var(--goop-color);
   border: 0;
   box-shadow: 0 12px 26px -14px #7848ee63;
   isolation: isolate;
-}
-.shell .studio .composer:has(> [data-goop='layer']) {
-  background: transparent;
-}
-.studio .composer > [data-goop='layer'] {
-  z-index: -2 !important;
 }
 .studio .composer::before {
   content: '';
@@ -1536,7 +1499,7 @@ dialog::backdrop {
   overflow: visible;
 }
 .shell .request-card,
-.shell .credit-thread .panel:not(.note-card:focus-within),
+.shell .credit-thread .panel:not(.solution-card, .note-card),
 .shell .brief {
   border: 2px solid #e8e0ff;
   border-radius: 32px;
@@ -1595,40 +1558,107 @@ dialog::backdrop {
 .update-card:hover .frame-top .end {
   rotate: 12deg;
 }
-.update-card::after {
-  pointer-events: none;
-  content: '';
-  position: absolute;
-  bottom: -13px;
-  right: 12%;
-  width: 62px;
-  height: 16px;
-  background: var(--tint);
-  clip-path: path('M0 0H62V3C50 3 57 16 47 16S44 3 32 3C23 3 25 10 18 10S12 3 0 3Z');
-}
-.update-card:nth-child(even)::after {
-  right: 22%;
-  transform: scaleX(-1);
-}
 .work-grid:has(.update-card) {
   row-gap: 32px;
 }
-.request-card .reward,
-.brief .reward {
+.request-card .reward {
   position: relative;
 }
-.request-card .reward:after,
-.brief .reward:after {
-  pointer-events: none;
-  content: '';
-  position: absolute;
-  right: 17%;
-  bottom: -8px;
-  width: 32px;
-  height: 10px;
-  background: inherit;
-  clip-path: path('M0 0H32V2C23 2 24 10 17 10S11 2 0 2Z');
-}
+
 .shell [data-fluid='tabs'] button[data-highlighted] {
   color: var(--brand);
+}
+.shell .credit-thread {
+  --post-font-size: 16px;
+  font-weight: 530;
+}
+.shell .credit-thread .Post-body .markdown {
+  font-size: var(--post-font-size);
+  font-weight: 530;
+  line-height: 1.8;
+  color: #30294b;
+}
+.shell .credit-thread .brief h2 {
+  font-weight: 780;
+  letter-spacing: -0.012em;
+}
+.shell .credit-thread .Post-header,
+.shell .credit-thread .Post-header .link {
+  font-size: 14px;
+  font-weight: 600;
+}
+.shell .credit-thread .Post-header .person b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.shell .brief .reward-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: #fff0bf;
+  color: #93500b;
+  cursor: help;
+}
+.reward-icon svg {
+  stroke-width: 2.4;
+}
+.reward-icon:is(:hover, :focus)::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 7px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  background: var(--ink);
+  color: white;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font:
+    600 13px/1.5 'Noto Sans SC Variable',
+    sans-serif;
+  pointer-events: none;
+}
+
+.shell .model-picker {
+  margin: 12px 0;
+  font-size: 14px;
+}
+.shell .model-picker summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.8;
+}
+.shell .model-picker small {
+  margin-left: 6px;
+  color: #75689a;
+}
+.shell .model-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.shell .model-tags > :is(span, a, button) {
+  background: #f2effc;
+  color: #59488e;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border-radius: 16px;
+  text-decoration: none;
+}
+.shell .model-tags > :is(button, a):hover {
+  border-color: #9879ea;
+}
+.shell .model-tags button[aria-pressed='true'] {
+  color: white;
+  background: #7051c6;
 }

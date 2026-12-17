@@ -144,9 +144,8 @@ export function cancel(p, pool) {
       !paused(p.id) &&
       !one('select 1 from claims where post=? and expires>?', p.id, now) &&
       !one("select 1 from events where pool=? and kind='submit'", pool) &&
-      !one('select 1 from drafts where pool=? and expires>?', pool, now) &&
       !one("select 1 from reports where post=? and status='open' and event=0", p.id),
-    '已有认领、草稿、贡献或待处理举报，无法取消',
+    '已有认领、贡献或待处理举报，无法取消',
     409,
   )
   run("update pools set state='returned',closed=? where id=?", now, pool)

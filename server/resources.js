@@ -43,7 +43,6 @@ export function describe(value) {
   return {
     url: u.href,
     kind,
-    ai_readable: kind === 'github' && !raw.access_code,
     access_code: raw.access_code || '',
     note: raw.note || '',
   }

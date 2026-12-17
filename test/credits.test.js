@@ -214,7 +214,6 @@ test('净踩拦截公示，取消资格、声誉扣减，求助销毁全部冻�
   assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [-10, 0])
   await a('posts', draft, 409)
   assert.equal((await a('ledger')).items.filter((x) => x.reason === 'burn').length, 2)
-  assert.equal((await b('tasks')).items.length, 0)
 })
 test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回', async (t) => {
   const {
@@ -253,14 +252,7 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   await b(p + '/submit', { body: 'test', file: bad }, 400)
   await submit(b, p, { links, file })
   const detail = await a(p)
-  assert.deepEqual(
-    detail.links.map((v) => [v.kind, v.ai_readable]),
-    [
-      ['github', true],
-      ['drive', false],
-      ['web', false],
-    ],
-  )
+  assert.deepEqual(detail.links.map(v=>v.kind),['github','drive','web'])
   assert.equal(detail.events.at(-1).links[1].access_code, 'A3')
   for (const f of detail.files) {
     const buf = Buffer.from(await (await b.request('preview/' + f.id)).arrayBuffer())
@@ -272,63 +264,20 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   )
   assert.equal(db.prepare('select count(*) n from pending_objects').get().n, 0)
 })
-test('AI 凭据最小权限、过滤、排序、非排他锁过期、提交和讨论闭环', async (t) => {
-  const {
-    users: [a, b, c],
-    db,
-  } = await fixture(t, 4707, { CREDIT_START: 200, CLAIM_MS: 450, CLAIM_LIMIT: 1 })
-  const links = [{ url: 'https://gist.github.com/example/abc' }]
-  const p = await create(a, { tags: ['node'], bounty: 30, links }),
-    q = await create(a, { bounty: 25 }),
-    r = await create(a, { bounty: 25 })
-  const priv = await create(a, { private: true, title: 'private-text', bounty: 80 })
-  const { token, id } = await b('tokens', { name: 'Codex' })
-  const headers = { authorization: 'Bearer ' + token }
-  const bot = (path, body, status) => c(path, body, status, headers)
-  assert.ok(!JSON.stringify(await b('tokens')).includes(token))
-  assert.notEqual(db.prepare('select digest from agent_tokens').get().digest, token)
-  await bot('ledger', undefined, 403)
-  await bot('posts', draft, 403)
-  await bot(p + '/vote', { direction: 1 }, 403)
-  await bot(priv, undefined, 404)
-  const order = async () => (await bot('tasks')).items.map((x) => 'posts/' + x.id)
-  assert.deepEqual(await order(), [p, q, r])
-  assert.equal((await bot('tasks?kind=github&min=29&tag=NODE')).items.length, 1)
-  assert.equal((await bot('tasks?kind=drive')).items.length, 0)
-  const md = await (await c.request('tasks.md')).text()
-  assert.ok(
-    md.includes('/post/1?discussion=1') &&
-      md.includes('/post/1?submit=1') &&
-      !md.includes('private-text'),
-  )
-  await bot(p + '/claim', {})
-  await c(p + '/claim', {})
-  assert.equal((await bot(p)).claims.count, 2)
-  assert.deepEqual(await order(), [q, r, p])
-  await bot(q + '/claim', {}, 409)
-  await sleep(480)
-  assert.deepEqual(await order(), [p, q, r])
-  assert.equal((await bot(p)).claims.count, 0)
-  await bot(q + '/claim', {})
-  const msg = await bot(q + '/comment', { body: '版本？' })
-  await a(q + '/comment', { body: 'v1', replyTo: msg.id })
-  const parent = await submit(c, q)
-  await bot(q + '/submit', { body: 'v2' }, 403)
-  const pending = await c(q + '/draft', { body: 'v2', method: '验证', parent: parent.id, links }, 200, {
-    ...headers,
-    ...key,
-  })
-  const result = await b(q + '/confirm', { draft: pending.id }, 200, {
-    'Idempotency-Key': 'confirm-' + pending.id,
-  })
-  const task = (await bot('tasks?id=2')).items[0]
-  assert.equal(task.claims.count, 0)
-  assert.equal(task.works[0].id, result.id)
-  assert.equal(task.works[0].parent, parent.id)
-  await b('tokens/' + id + '/revoke', {})
-  await bot('tasks', undefined, 401)
+test('仅网页会话可写，旧任务分发、配对与代交路径关闭',async t=>{
+ const {app,users:[a,b],db}=await fixture(t,4707)
+ const p=await create(a)
+ for(const path of ['/agent.md','/agent.mjs','/api/tasks','/api/tasks.md','/api/me/tasks','/api/tokens','/api/drafts/test']){
+   assert.equal((await fetch(app.url+path)).status,404,path)
+ }
+ for(const path of ['tokens','device/start','device/poll',p+'/draft',p+'/confirm']){
+   assert.equal((await b.request(path,{body:'旧入口'},key)).status,404,path)
+ }
+ await b(p+'/submit',{body:'旧凭据'},401,{authorization:'Bearer invalid'})
+ assert.equal((await a(p)).events.filter(e=>e.kind==='submit'||e.kind==='comment').length,0)
+ assert.equal(db.prepare("select count(*) n from sqlite_master where name in ('devices','agent_tokens','drafts')").get().n,0)
+ await submit(b,p)
 })
-
 test('公示候选互斥，结算写入失败全部回滚并在重启后自动补结算', async (t) => {
   const {
     users: [a, b, c],
@@ -368,20 +317,18 @@ test('公示候选互斥，结算写入失败全部回滚并在重启后自动�
     rmSync(dir, { recursive: true, force: true })
   }
 })
-test('高赞降权，追加后恢复优先级，扣罚使提交者余额转负', async (t) => {
+test('追加后扣罚使提交者余额转负', async (t) => {
   const {
     users: [a, b, c, d, e, f],
     db,
     app,
   } = await fixture(t, 4709, { CREDIT_START: 50 }, 6)
   reviewers(db, [3, 4, 5])
-  const p = await create(a, { bounty: 25 }),
-    q = await create(b, { bounty: 20 })
+  const p=await create(a,{bounty:25})
+  await create(b,{bounty:20})
   const w = await submit(f, p)
   for (const v of [c, d, e]) await v(p + '/vote', { id: w.id, direction: 1 })
-  assert.equal((await c('tasks')).items[0].id, +q.split('/')[1])
   await a(p + '/relay', { parent: w.id, bounty: 10 })
-  assert.equal((await c('tasks')).items[0].id, +p.split('/')[1])
   await create(b, { bounty: 30 })
   const bad = await submit(b, p, { parent: w.id, body: '新成果' })
   for (const v of [c, d, e]) await v(p + '/vote', { id: bad.id, direction: -1 })
@@ -390,130 +337,7 @@ test('高赞降权，追加后恢复优先级，扣罚使提交者余额转负',
   await b('posts', draft, 409)
 })
 
-test('设备配对短码、轮询退避、会话审批、单次兑换、撤销与过期', async (t) => {
-  const {
-    app,
-    db,
-    users: [a, b],
-  } = await fixture(t, 4710, { PUBLIC_URL: 'https://owq.example/' })
-  const guest = client(app)
-  const guide = await (await fetch(app.url + '/agent.md')).text()
-  for (const term of [
-    'https://owq.example',
-    'device/start',
-    'device/poll',
-    'me/tasks',
-    '/draft',
-    '/claim',
-    '/comment',
-  ])
-    assert.ok(guide.includes(term))
-  const d = await guest('device/start', { name: 'Terminal' })
-  assert.equal(d.verification_uri_complete, 'https://owq.example/account?pair=' + d.user_code)
-  const row = JSON.stringify(db.prepare('select * from devices').get())
-  assert.ok(!row.includes(d.device_code) && !row.includes(d.user_code))
-  const choose = { code: d.user_code, approve: true }
-  await guest('device/decision', choose, 401)
-  assert.equal((await a('device/' + d.user_code)).name, 'Terminal')
-  const poll = (d, status = 400) => guest('device/poll', { device_code: d.device_code }, status)
-  assert.equal((await poll(d)).error, 'slow_down')
-  db.exec('update devices set next=0')
-  assert.equal((await poll(d)).error, 'authorization_pending')
-  await a('device/decision', choose)
-  await b('device/decision', choose, 409)
-  db.exec('update devices set next=0')
-  const grant = await poll(d, 200)
-  assert.equal((await poll(d)).error, 'expired_token')
-  assert.equal((await a('tokens')).items.length, 1)
-  const h = { authorization: 'Bearer ' + grant.access_token }
-  await b('me/tasks', undefined, 200, h)
-  await b('tokens', undefined, 403, h)
-  await a('device/decision', choose, 403, h)
-  await a('tokens/' + grant.id + '/revoke', {})
-  await a('tasks', undefined, 401, h)
-  const denied = await guest('device/start', {})
-  await b('device/decision', { code: denied.user_code, approve: false })
-  assert.equal((await poll(denied)).error, 'access_denied')
-  const expired = await guest('device/start', {})
-  db.exec('update devices set expires=1')
-  assert.equal((await poll(expired)).error, 'expired_token')
-  await b('device/decision', { code: expired.user_code, approve: true }, 409)
-  const closed = await guest('device/start', {})
-  await b('device/decision', { code: closed.user_code, approve: true })
-  await b('auth/logout', {})
-  assert.equal((await poll(closed)).error, 'expired_token')
-  for (let i = 0; i < 4; i++) await guest('device/start', {})
-  await guest('device/start', {}, 429)
-})
-test('本人确认原文与 R2 图片，拒绝越权重放，限权状态跟踪到结算', async (t) => {
-  const {
-    users: [a, b, c],
-    db,
-  } = await fixture(t, 4711, {
-    NOTICE_MS: 900,
-    R2_ENDPOINT: 'https://test.r2.cloudflarestorage.com',
-    R2_BUCKET: 'shots',
-    R2_ACCESS_KEY_ID: 'key',
-    R2_SECRET_ACCESS_KEY: 'secret',
-  })
-  const p = await create(a),
-    q = await create(a)
-  const { id, token } = await b('tokens', {})
-  const h = { authorization: 'Bearer ' + token }
-  const bot = (path, body, status = 200, extra = {}) => a(path, body, status, { ...h, ...extra })
-  const status = async () => (await bot('me/tasks?id=1')).items[0]
-  assert.equal(await status(), undefined)
-  await bot(p + '/claim', {})
-  assert.ok((await status()).claimedUntil)
-  const body = {
-    body: '原文',
-    method: '测试',
-    links: [{ url: 'https://github.com/sti348/owq' }],
-    file: { name: 'img.jpg', data: readFileSync('public/faces/1.jpg').toString('base64') },
-  }
-  const make = () => bot(p + '/draft', body, 200, key)
-  const draft = await make(),
-    input = { draft: draft.id }
-  assert.deepEqual(await make(), draft)
-  assert.equal((await status()).drafts[0].id, draft.id)
-  assert.equal((await a(p)).works, 0)
-  await bot(p + '/submit', body, 403)
-  await bot(p + '/confirm', input, 403, key)
-  await bot('drafts/' + draft.id, undefined, 403)
-  await c('drafts/' + draft.id, undefined, 404)
-  await c(p + '/confirm', input, 404, key)
-  await b(q + '/confirm', input, 409, { 'Idempotency-Key': 'other-pool' })
-  await b(p + '/confirm', { ...input, body: '篡改' }, 400, { 'Idempotency-Key': 'modify-123' })
-  const preview = await b('drafts/' + draft.id)
-  assert.equal(preview.content.body, body.body)
-  const img = 'drafts/' + draft.id + '/image/0'
-  assert.equal((await c.request(img)).status, 404)
-  const bytes = Buffer.from(await (await b.request(img)).arrayBuffer())
-  assert.equal(bytes.subarray(8, 12).toString(), 'WEBP')
-  const confirm = () => b(p + '/confirm', input, 200, { 'Idempotency-Key': 'confirm-123' })
-  const [x, y] = await Promise.all([confirm(), confirm()])
-  assert.deepEqual(x, y)
-  await b(p + '/confirm', input, 404, { 'Idempotency-Key': 'again-123' })
-  assert.equal((await b.request(img)).status, 404)
-  assert.equal((await a(p)).works, 1)
-  assert.equal((await status()).works[0].status, 'submitted')
-  await a(p + '/accept', x)
-  assert.equal((await status()).works[0].status, 'notice')
-  await settled(a, p)
-  assert.equal((await status()).works[0].status, 'settled')
-  assert.deepEqual((await c('me/tasks')).items, [])
-  const build = (k) => bot(q + '/draft', { body: '草稿' }, 200, { 'Idempotency-Key': k })
-  const gone = await build('expired-1')
-  db.exec('update drafts set expires=0')
-  await b('drafts/' + gone.id, undefined, 404)
-  const discard = await build('discard-1')
-  await b('drafts/' + discard.id + '/discard', {})
-  await b('drafts/' + discard.id, undefined, 404)
-  const stale = await build('revoked-1')
-  await b('tokens/' + id + '/revoke', {})
-  await b('drafts/' + stale.id, undefined, 404)
-})
-test('退款原子性、重放及认领/草稿/贡献/争议保护，追加独立取消', async (t) => {
+test('退款原子性、重放及认领/贡献/争议保护，追加独立取消', async (t) => {
   const {
     users: [a, b],
     db,
@@ -525,10 +349,6 @@ test('退款原子性、重放及认领/草稿/贡献/争议保护，追加独�
   await b(p + '/claim', {})
   await cancel(p, 1, 409)
   await b(p + '/release', {})
-  const { token } = await b('tokens', {})
-  const d = await b(p + '/draft', { body: '进行中' }, 200, { authorization: 'Bearer ' + token, ...key })
-  await cancel(p, 1, 409)
-  await b('drafts/' + d.id + '/discard', {})
   db.exec(
     "create trigger fail_cancel before insert on journal when new.reason='cancel' begin select raise(abort,'test rollback'); end",
   )
@@ -606,27 +426,18 @@ test('先投票再参赛取消有效票，注册限流不重复赠分', async (t
   const votes = (await a(p)).events.find((e) => e.id === w.id).votes
   assert.deepEqual([votes.up, votes.validUp], [1, 0])
 })
-test('接力草稿不跨赏池，提交后公示禁止退款，私有参与不进入状态列表', async (t) => {
+test('接力追加后公示禁止退款，私有参与仍可交付', async (t) => {
   const {
     users: [a, b, c],
   } = await fixture(t, 4715, { CREDIT_START: 80, NOTICE_MS: 10000 })
   const p = await create(a),
     parent = await submit(b, p)
-  const { token } = await c('tokens', {})
-  const headers = { authorization: 'Bearer ' + token }
-  const pending = await c(p + '/draft', { body: '接力草稿', parent: parent.id }, 200, {
-    ...headers,
-    ...key,
-  })
   await a(p + '/relay', { parent: parent.id, bounty: 20 })
-  await c(p + '/confirm', { draft: pending.id }, 409, { 'Idempotency-Key': 'confirm-new' })
   await a(p + '/accept', parent)
   await a(p + '/cancel', { pool: 1 }, 409, key)
   const q = await create(a, { private: true })
   await a(q + '/invite', { name: 'User3' })
   await submit(c, q)
-  await c(q + '/draft', { body: '私密' }, 404, headers)
-  assert.equal((await c('me/tasks?id=2', undefined, 200, headers)).items.length, 0)
 })
 
 test('表情互斥、撤回、旧票兼容，按评审方向结算和复核', async (t) => {

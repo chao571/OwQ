@@ -96,7 +96,7 @@ test('private access, rotating invites, replies, mention inbox, SSE and revocati
   await b(path + '/delete', { id: reply.id })
   await b(path + '/comment', { replyTo: reply.id, body: 'redacted' }, 400)
   await a(path + '/edit', { title: 'Updated title' })
-  assert.deepEqual((await b(path)).tags, ['RAG'])
+assert.deepEqual((await b(path)).tags, [])
   await b('auth/logout', {})
   await wait('revoked')
   await personal('revoked')

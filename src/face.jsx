@@ -1,5 +1,5 @@
 import { usePull } from './motion'
-import React, { useState } from 'react'
+import React from 'react'
 import { useApp } from './common'
 
 const looks = [
@@ -9,7 +9,7 @@ const looks = [
   ['wink', '眨眼', 'Wink'],
 ]
 
-function savedLook() {
+export function savedLook() {
   try {
     const id = localStorage.getItem('owq-face')
     return Math.max(
@@ -21,16 +21,18 @@ function savedLook() {
   }
 }
 
-export function FaceSwitch({ expression, composing, filled, inspire, repo, disabled }) {
-  const { t, menu, open, paused } = useApp()
-  const pull = usePull(composing || paused)
-  const [index, setIndex] = useState(savedLook)
+export function FaceButton({ expression = 'idle', shared = false, changeLook = false, ...props }) {
+  const { t, faceIndex: index, setFaceIndex: setIndex } = useApp()
+
   const [look, zh, en] = looks[index]
-  const label = composing
-    ? filled
-      ? t('OwQ 创作菜单', 'OwQ writing menu')
-      : t('给我灵感', 'Inspire me')
-    : 'OwQ · ' + t(zh, en) + ' · ' + t('切换表情', 'Change expression')
+  const label =
+    t('OwQ 助理', 'OwQ helper') +
+    ' · ' +
+    t(zh, en) +
+    ' · ' +
+    (changeLook
+      ? t('切换表情与快捷导航', 'Change expression and toggle navigation')
+      : t('快捷导航', 'Toggle navigation'))
   function cycle() {
     const next = (index + 1) % looks.length
     setIndex(next)
@@ -41,29 +43,35 @@ export function FaceSwitch({ expression, composing, filled, inspire, repo, disab
     }
   }
   return (
+    <button
+      {...props}
+      type="button"
+      title={label}
+      aria-label={label}
+      popoverTarget="owq-tip"
+      onClick={changeLook ? cycle : undefined}
+    >
+      <OwQ hero shared={shared} look={look} expression={expression} />
+    </button>
+  )
+}
+export function FaceSwitch({ expression, composing, disabled }) {
+  const { paused } = useApp()
+  const pull = usePull(composing || paused)
+  return (
     <div className="companion dropdown">
-      {composing && filled && menu === 'face' && (
-        <div className="menu" onClick={() => open('')}>
-          <button onClick={repo}>{t('绑定 GitHub 仓库', 'Attach GitHub repo')}</button>
-          <button onClick={cycle}>{t('切换表情', 'Change expression')}</button>
-        </div>
-      )}
-      <button
-        disabled={disabled}
-        type="button"
-        className="face-switch"
+      <FaceButton
+        changeLook
         {...pull}
-        title={label}
-        aria-label={label}
-        onClick={!composing ? cycle : !filled ? inspire : () => open(menu === 'face' ? '' : 'face')}
-      >
-        <OwQ hero look={look} expression={expression} />
-      </button>
+        className="face-switch"
+        expression={expression}
+        disabled={disabled}
+      />
     </div>
   )
 }
 
-export function OwQ({ look = 'frame', expression = 'rest', hero = false }) {
+export function OwQ({ look = 'frame', expression = 'rest', hero = false, shared = false }) {
   return (
     <svg
       className={hero ? 'owq-face hero-face' : 'owq-face'}
@@ -72,7 +80,7 @@ export function OwQ({ look = 'frame', expression = 'rest', hero = false }) {
       data-look={look}
       data-expression={expression}
     >
-      {hero && (
+      {hero && !shared && (
         <defs>
           {/* The inner bevel faces away from the raised rim. Light catches its lower edge. */}
           <linearGradient id="owq-bevel" x1=".2" y1=".09" x2=".75" y2=".92">

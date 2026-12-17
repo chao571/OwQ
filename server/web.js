@@ -1,7 +1,7 @@
 import { messages, unread } from './messages.js'
 import { people, pullSnapshot, close, votesFor } from './store.js'
 import { stream, settings, alertParticipants, closeStreams } from './updates.js'
-import { search, rank, knowledge, sourcesFor } from './discovery.js'
+import { search, rank, knowledge, modelChoices, sourcesFor } from './discovery.js'
 import { migrate, indexContent, activeSession } from './store.js'
 import { webhook, drain } from './automation.js'
 import { screenshots, download, multipart } from './storage.js'
@@ -30,8 +30,6 @@ import {
   vote,
   sweep,
 } from './credits.js'
-import { draftRoutes, readDraft, saveDraft, draftId } from './drafts.js'
-import { dispatch, authenticate, origin } from './dispatch.js'
 import { links, resources } from './resources.js'
 const app = express(),
   demo = env.DEMO === '1',
@@ -55,8 +53,6 @@ indexContent()
 setInterval(() => drain().catch(() => console.warn('Worker unavailable')), 1000).unref()
 setInterval(() => {
   try {
-    run('delete from drafts where expires<=?', Date.now())
-    run('delete from devices where expires<=?', Date.now())
     run('delete from github_flow where expires<=?', Date.now())
     run('delete from sessions where expires<=?', Date.now())
   } catch {
@@ -104,11 +100,11 @@ app.use(
   '/api',
   limit(360),
   (req, res, next) => {
-    authenticate(req)
+    check(!req.get('authorization'), '仅支持网页登录会话', 401)
     res.set('Cache-Control', 'private,no-store')
     if (!['GET', 'HEAD'].includes(req.method)) {
       check(
-        (req.agent || req.get('x-owq') === '1') &&
+        req.get('x-owq') === '1' &&
           (req.is('application/json') || req.is('multipart/form-data')) &&
           (!env.ORIGIN || !req.get('origin') || req.get('origin') === env.ORIGIN),
         'Invalid request',
@@ -120,10 +116,9 @@ app.use(
       .find((s) => s.startsWith(sessionName + '='))
       ?.split('=')[1]
     req.sid = hash(id || '')
-    req.uid ??= one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
+    req.uid = one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
     if (
       !['GET', 'HEAD'].includes(req.method) &&
-      !['/device/start', '/device/poll'].includes(req.path) &&
       req.path !== '/github' &&
       !req.path.startsWith('/auth/')
     )
@@ -134,7 +129,7 @@ app.use(
     // Reserve the larger JSON allowance for endpoints accepting files.
     const uploadRoute =
       /^\/messages\/\d+\/?$/i.test(req.path) ||
-      /^\/posts(?:\/\d+\/(?:submit|draft|comment))?\/?$/i.test(req.path)
+      /^\/posts(?:\/\d+\/(?:submit|comment))?\/?$/i.test(req.path)
     if (req.is('multipart/form-data')) {
       check(uploadRoute && req.method === 'POST', 'Invalid request', 403)
       return multipart(req, res, next)
@@ -150,9 +145,6 @@ app.use(
   },
 )
 settings(app, limit)
-dispatch(app, limit)
-draftRoutes(app, limit)
-app.post('/api/posts/:id/draft', limit(15))
 app.post('/api/security/set-password', limit(4), async (req, res) => {
   const pass = z.string().min(10).max(128).parse(req.body.next),
     salt = token()
@@ -192,8 +184,6 @@ app.post('/api/security/password', limit(6, 300000), async (req, res) => {
       409,
     )
     run('delete from sessions where user=? and id!=?', req.uid, req.sid)
-    run('delete from devices where user=?', req.uid)
-    run('delete from agent_tokens where user=?', req.uid)
   })
   res.json({ ok: true })
 })
@@ -252,7 +242,6 @@ app.post('/api/auth/recover', limit(6, 300000), async (req, res) => {
       row.id,
     )
     run('delete from sessions where user=?', row.id)
-    run('delete from agent_tokens where user=?', row.id)
   })
   res.json({ ok: true })
 })
@@ -377,9 +366,21 @@ const hydrate = (rows) => {
   const users = people(rows.map((e) => e.user))
   return rows.map((e) => ({ ...e, user: users.get(e.user) }))
 }
+app.get('/api/wishes', (req, res) => {
+  const rail = req.query.rail === '1'
+  const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset)
+  const rows = all(
+    `select p.id,p.owner user,p.title,p.created,max(b.amount) bounty
+     from posts p join pools b on b.post=p.id
+     where p.private=0 and p.hidden=0 and p.state='open' and b.state='open' and b.amount>0
+     group by p.id order by bounty desc,p.created desc,p.id desc limit ? offset ?`,
+    rail ? -1 : 11,
+    rail ? 0 : offset,
+  )
+  res.json({ items: hydrate(rail ? rows : rows.slice(0, 10)), more: !rail && rows.length > 10 })
+})
 app.get(['/api/home', '/api/notifications'], (req, res) => {
   const u = req.uid
-  const recent = hydrate(all(feed + ' and p.private=0 order by e.created desc limit 24', u, u))
   const inbox = u
     ? hydrate(
         all(
@@ -415,14 +416,8 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
     const items = noticesFor(u)
     return res.json({ items, seen: items.find((n) => n.created <= me.seen)?.id || 0 })
   }
-  const tags = new Map()
-  for (const p of all(
-    'select tags from posts where hidden=0 and private=0 order by created desc limit 400',
-  ))
-    for (const t of p.tags.split(',')) if (t) tags.set(t, (tags.get(t) || 0) + 1)
   res.json({
     me,
-    origin,
     github: githubEnabled,
     rules,
     smtp: !!(env.SMTP_URL && env.SMTP_FROM),
@@ -433,12 +428,11 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
     githubEnabled,
     install: githubEnabled ? env.GH_INSTALL : null,
 
-    recent,
     bubbles: all(
       "select id,title from posts where hidden=0 and private=0 and state='open' order by created desc,id desc limit 6",
     ),
     inbox,
-    tags: [...tags].sort((a, b) => b[1] - a[1]).slice(0, 10),
+    modelChoices,
   })
 })
 app.post('/api/seen', (req, res) => {
@@ -604,7 +598,6 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
     check(
       f &&
         (f.mime === 'image/webp' || f.hasThumb) &&
-        (!req.agent || (!f.dm && visible(f.post, 0))) &&
         (!req.uid || activeSession(req)) &&
         (f.dm != null
           ? req.uid &&
@@ -705,14 +698,7 @@ async function execute(req, res, prepare, required = false) {
   check(key || !required, '需要 Idempotency-Key')
   const digest =
     key &&
-    hash(
-      JSON.stringify([
-        req.path,
-        req.body,
-        req.files?.map((f) => [f.originalname, hash(f.buffer)]),
-        ...(req.params.action === 'draft' ? [req.agent] : []),
-      ]),
-    )
+    hash(JSON.stringify([req.path, req.body, req.files?.map((f) => [f.originalname, hash(f.buffer)])]))
   function previous() {
     if (!key) return
     const row = one('select digest,result from operations where user=? and key=?', req.uid, key)
@@ -757,7 +743,7 @@ app.post('/api/posts', limit(30), (req, res) =>
           u,
           data.title,
           data.body,
-          [...new Set(data.tags)].join(','),
+          '',
           JSON.stringify(data.links),
           +data.private,
           data.repo,
@@ -775,7 +761,7 @@ app.post('/api/posts', limit(30), (req, res) =>
 )
 function requirePost(req, res, next) {
   const p = visible(z.coerce.number().int().positive().parse(req.params.id), req.uid)
-  check(p && (!req.agent || !p.private), '未找到求助', 404)
+  check(p, '未找到求助', 404)
   req.post = p
   req.owner = p.owner === req.uid
   next()
@@ -817,7 +803,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
     if (e.kind === 'submit') {
       e.votes = votesFor(p.id, e.id, u)
       e.sources = sourcesFor(e.id)
-      if (e.recognized && [p.owner, e.user.id].includes(u) && !req.agent && !e.redacted)
+      if (e.recognized && [p.owner, e.user.id].includes(u) && !e.redacted)
         e.contact = one('select contact from users where id=?', e.user.id).contact
       if (e.pr)
         e.versions = all(
@@ -894,37 +880,19 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
     await syncPull(e, p, req)
     return res.json({ ok: true })
   }
-  const creditAction = [
-    'vote',
-    'accept',
-    'reject',
-    'relay',
-    'submit',
-    'claim',
-    'confirm',
-    'draft',
-    'cancel',
-  ].includes(a)
+  const creditAction = ['vote', 'accept', 'reject', 'relay', 'submit', 'claim', 'cancel'].includes(a)
   if (creditAction) atomic(() => advance(p.id))
   return execute(
     req,
     res,
     async () => {
-      const drafting = a === 'draft',
-        confirming = a === 'confirm'
-      const sub = a === 'submit' || drafting || confirming
-      if (drafting) check(req.agent, 'Agent only', 403)
-      const draft = confirming ? readDraft(req, z.strictObject({ draft: draftId }).parse(b).draft) : null
-      if (draft) check(draft.post === p.id, '任务不匹配', 409)
-      let input = null
-      if (draft) input = draft.content
-      else if (drafting) input = contribution.omit({ pr: true, knowledge: true, replyTo: true }).parse(b)
-      else if (sub || a === 'comment') input = contribution.parse(b)
+      const sub = a === 'submit'
+      const input = sub || a === 'comment' ? contribution.parse(b) : null
       let pics,
         pr = null,
         secret
       if (input) {
-        check(sub ? !input.replyTo : !input.parent && !input.pr)
+        check(sub ? !input.replyTo : !input.parent && !input.pr && !input.knowledge?.models)
         if (sub) choosePool(p, input.parent ?? null, u)
         if (a === 'submit') secret = one('select secret from users where id=?', u).secret
         if (secret && p.repo && !input.pr) {
@@ -932,17 +900,17 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           if (m && m[1].toLowerCase() === p.repo.toLowerCase()) input.pr = Number(m[2])
         }
         if (input.pr) {
-          check(!req.agent && p.repo && !JSON.parse(p.project)?.demo, '请从网页关联 PR')
+          check(p.repo && !JSON.parse(p.project)?.demo, '请从网页关联 PR')
           pr = await pull(u, p, input.pr)
         }
-        pics = draft ? draft.pictures : await images(req, input)
+        pics = await images(req, input)
       }
       const repoEdit = a === 'edit' && b.repo !== undefined && !b.id
       if (repoEdit) check(owner, 'Owner only', 403)
       const repo = repoEdit && b.repo ? await project(u, repoName.parse(b.repo), !!p.private) : null
       return () => {
         const fresh = visible(p.id, u)
-        check(fresh && (!req.agent || !fresh.private), 'Not found', 404)
+        check(fresh, 'Not found', 404)
         if (creditAction || a === 'edit') check(!paused(p.id), '人工复核中，请稍后再试', 409)
         if (input) {
           check(
@@ -953,11 +921,6 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           )
           const parent = input.parent ?? null
           const pool = sub ? choosePool(fresh, parent, u) : null
-          if (drafting) return saveDraft(req, pool, input, pics)
-          if (draft) {
-            check(readDraft(req, draft.id).pool === pool, '悬赏发生变化，请重新生成草稿', 409)
-            run('delete from drafts where id=?', draft.id)
-          }
           const kind = sub ? 'submit' : 'comment'
           const reply =
             input.replyTo &&
@@ -1134,7 +1097,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             'update posts set title=?,body=?,tags=?,links=?,repo=?,project=?,updated=? where id=?',
             data.title ?? fresh.title,
             data.body ?? fresh.body,
-            data.tags?.join(',') ?? fresh.tags,
+            fresh.tags,
             data.links ? JSON.stringify(data.links) : fresh.links,
             data.repo ?? fresh.repo,
             data.repo === undefined ? fresh.project : JSON.stringify(repo),
@@ -1146,7 +1109,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
         return review(fresh, positive.parse(b.id), a === 'accept')
       }
     },
-    ['relay', 'draft', 'confirm', 'cancel'].includes(a),
+    ['relay', 'cancel'].includes(a),
   )
 })
 
@@ -1157,7 +1120,7 @@ publicPages(app)
 app.use('/assets', express.static('dist/assets', { immutable: true, maxAge: '1y' }))
 app.use(express.static('dist'))
 app.get(
-  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|explore|mine|saved|account|messages(?:\/[1-9]\d{0,14})?|settings|notifications|about|gallery|help|inbox|recent|transparency)\/?$/,
+  /^\/(?:(?:post|user|work)\/[1-9]\d{0,14}|invite\/[a-f0-9]{48}|explore|mine|saved|account|messages(?:\/[1-9]\d{0,14})?|settings|notifications|about|gallery|help|inbox|login|recent|transparency)\/?$/,
   (_, res) =>
     res
       .set({ 'Cache-Control': 'private,no-store', 'X-Robots-Tag': 'noindex' })

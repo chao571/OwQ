@@ -94,7 +94,7 @@ export function GithubLogin({ action, done, children }) {
       }
       if (popup) popup.opener = null
       const result = await api('github', {
-        returnTo: location.pathname + location.search,
+        returnTo: location.pathname === '/login' ? '/' : location.pathname + location.search,
         popup: !!popup,
       })
       if (popup) {
@@ -111,7 +111,12 @@ export function GithubLogin({ action, done, children }) {
     }
   }
   return (
-    <button type="button" className="outline" onClick={start}>
+    <button
+      type="button"
+      className="outline"
+      aria-label={children === 'GitHub' ? t('使用 GitHub 登录', 'Continue with GitHub') : undefined}
+      onClick={start}
+    >
       <Git />
       {pending ? t('等待授权…', 'Waiting…') : children || t('使用 GitHub 登录', 'Continue with GitHub')}
     </button>

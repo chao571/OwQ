@@ -111,22 +111,22 @@ test('public SSE, @mentions, replies scoped to a visible request and redaction',
   await a('posts/' + other.id + '/comment', { replyTo: reply.id, body: 'unrelated' }, 400)
 })
 
-test('tag is an exact, normalized filter across public requests and gallery', async () => {
-  const tag = 'C++ & 视觉'
-  const { id } = await a('posts', { ...draft, tags: ['art', tag] })
-  await a('posts', { ...draft, tags: [tag + '扩展'] })
-  await a('posts', { ...draft, tags: [tag], private: true })
-  const work = await b('posts/' + id + '/submit', { body: 'a drawing' })
-  const suffix = '?tag=' + encodeURIComponent(tag.toLowerCase())
+test('models belong only to individual submissions', async () => {
+  const { id } = await a('posts', draft)
+  const path = 'posts/' + id
+  assert.deepEqual((await b(path)).tags, [])
+  const knowledge = { models: ['Claude', 'Gemini', 'Claude'] }
+  await b(path + '/comment', { body: 'hello', knowledge }, 400)
+  await b(path + '/submit', { body: 'wrong', knowledge: { models: ['HTML'] } }, 400)
+  const work = await b(path + '/submit', { body: 'a drawing', knowledge })
+  await c(path + '/submit', { body: 'handmade' })
+  const items = (await c('gallery?model=claude')).items
   assert.deepEqual(
-    (await c('posts' + suffix)).items.map((p) => p.id),
-    [id],
-  )
-  assert.deepEqual(
-    (await c('gallery' + suffix)).items.map((e) => e.id),
+    items.map((e) => e.id),
     [work.id],
   )
-  await c('posts?tag=one,two', undefined, 400)
+  assert.deepEqual(items[0].knowledge.models, ['Claude', 'Gemini'])
+  assert.equal((await c('gallery?model=Clau')).items.length, 0)
 })
 test('preview and OG card ETag 304 respects authorization, concurrent register avoids 500, offset capped', async () => {
   const picture = readFileSync('public/faces/1.jpg')

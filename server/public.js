@@ -84,15 +84,11 @@ export function publicPages(app) {
     const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset)
     const filters = [],
       args = []
-    if (req.query.tag) {
-      filters.push("instr(','||fold(p.tags)||',',','||fold(?)||',')>0")
-      args.push(
-        z
-          .string()
-          .max(40)
-          .regex(/^[^,，\x00]+$/)
-          .parse(req.query.tag),
+    if (req.query.model) {
+      filters.push(
+        "exists(select 1 from json_each(e.knowledge,'$.models') m where fold(m.value)=fold(?))",
       )
+      args.push(z.string().trim().min(1).max(40).parse(req.query.model))
     }
     for (const [key, sql] of [
       ['hasPR', 'e.pr is not null'],
@@ -152,11 +148,7 @@ export function publicPages(app) {
   app.get('/robots.txt', (req, res) =>
     res
       .type('txt')
-      .send(
-        'User-agent: *\nDisallow: /api/\nAllow: /api/tasks.md\nAllow: /api/preview/\nSitemap: ' +
-          origin +
-          '/sitemap.xml',
-      ),
+      .send('User-agent: *\nDisallow: /api/\nAllow: /api/preview/\nSitemap: ' + origin + '/sitemap.xml'),
   )
   app.get('/sitemap.xml', (req, res) => {
     const size = 5000

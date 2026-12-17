@@ -361,7 +361,6 @@ export function indexContent() {
   })
 }
 export function activeSession(req) {
-  if (req.agent) return !!one('select 1 from agent_tokens where user=? and digest=?', req.uid, req.agent)
   return !!one(
     'select 1 from sessions where user=? and id=? and expires>?',
     req.uid,
@@ -406,7 +405,7 @@ export function votesFor(post, event, user) {
 }
 export function claimStatus(post, user) {
   return one(
-    'select count(*) count,max(expires) expires,max(expires) filter(where user=?) mine from claims where post=? and expires>?',
+    'select count(*) count,min(expires) expires,max(expires) filter(where user=?) mine from claims where post=? and expires>?',
     user,
     post,
     Date.now(),

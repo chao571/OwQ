@@ -1,107 +1,38 @@
+import { Cushion } from './cushion'
+import { Editor } from './editor'
 import { Fluid } from './fluid'
-import { ResourceEditor } from './credits'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
-import { ArrowLeft, ArrowUp, Paperclip, Coins, Tags, Globe, LockKeyhole, PencilLine } from 'lucide-react'
+import { ArrowLeft, ArrowUp, Paperclip, Link2, X, Globe, LockKeyhole } from 'lucide-react'
 import { Files, useFiles } from './files'
 import { api, useApp, Git, Confirm } from './common'
 import { FaceSwitch } from './face'
-import { read, store, freshKey, GithubLogin } from './session'
+import { read, store, freshKey } from './session'
 
 const issueURL = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/\d+\/?(?:[?#].*)?$/i
-function Repository({ draft, change, close, importIssue, action }) {
-  const { home, t, notify } = useApp()
-  const [list, set] = useState([]),
-    [more, next] = useState(0)
-  const connected = home.githubEnabled && home.me?.login
-  function load(page) {
-    api('github/repos?page=' + page)
-      .then((r) => {
-        set((old) => [...old, ...r.items])
-        next(r.more ? page + 1 : 0)
-      })
-      .catch((e) => notify(e.message))
+function readShare(text) {
+  const url = text.match(/https:\/\/[^\s<>"，。；、【】]+/i)?.[0].replace(/[.,;）)]+$/, '')
+  if (!url || url.length > 2048) return
+  try {
+    const parsed = new URL(url)
+    if (!parsed.hostname.includes('.') || parsed.username || parsed.password || parsed.port) return
+    const code =
+      text.match(/(?:提取码|访问码|访问密码|口令|密码|passcode)\s*[:：]?\s*([a-z0-9_-]{1,80})/i)?.[1] ||
+      parsed.searchParams.get('pwd') ||
+      ''
+    return { url: parsed.href, access_code: code.slice(0, 80) }
+  } catch {
+    return
   }
-  useEffect(() => {
-    if (connected) load(1)
-  }, [connected])
-  return (
-    <div className="flow compact">
-      <input
-        autoFocus
-        placeholder="owner/repo"
-        value={draft.repo}
-        onChange={(e) => change({ repo: e.target.value })}
-      />
-      {connected ? (
-        <div className="repos">
-          {list
-            .filter((r) => r.name.toLowerCase().includes(draft.repo.toLowerCase()))
-            .map((r) => (
-              <button
-                key={r.id}
-                onClick={() => {
-                  change({ repo: r.name, private: draft.private || r.private })
-                  close()
-                }}
-              >
-                <Git size={15} />
-                {r.name}
-                {r.private && <LockKeyhole size={14} />}
-                <small className="end">
-                  {r.language} · {r.default_branch} · ★ {r.stars}
-                </small>
-              </button>
-            ))}
-          {more > 0 && <button onClick={() => load(more)}>{t('更多仓库', 'More repositories')}</button>}
-        </div>
-      ) : home.githubEnabled ? (
-        <GithubLogin action={action}>
-          {home.me ? t('关联 GitHub', 'Connect GitHub') : undefined}
-        </GithubLogin>
-      ) : (
-        <small>
-          {t('本站未配置 GitHub App，可添加外部链接。', 'GitHub App unavailable. Add a link instead.')}
-        </small>
-      )}
-      <input
-        type="url"
-        value={draft.link}
-        placeholder={t('参考链接或 GitHub Issue 地址', 'Reference or GitHub Issue URL')}
-        onChange={(e) => change({ link: e.target.value })}
-      />
-      <ResourceEditor value={draft.links || []} onChange={(links) => change({ links })} />
-      {connected && issueURL.test(draft.link) && (
-        <button className="link" onClick={() => importIssue(draft.link)}>
-          {t('导入 Issue', 'Import issue')}
-        </button>
-      )}
-    </div>
-  )
 }
 const empty = {
   body: '',
   title: '',
-  tags: '',
   link: '',
   repo: '',
   private: false,
   bounty: '',
   links: [],
 }
-const examples = [
-  [
-    '将流式接口的断线重连做成可复现的集成测试，覆盖重复事件与乱序。',
-    'Build reproducible tests for reconnects with duplicate and out-of-order events.',
-  ],
-  [
-    '对比两种中文文档检索方案，给出召回率、延迟和失败样本。',
-    'Compare two Chinese retrieval methods with recall, latency and failure cases.',
-  ],
-  [
-    '为低视力用户重新设计数据图例，交付可编辑矢量文件和对比度报告。',
-    'Redesign the legend for low vision, including vectors and contrast checks.',
-  ],
-]
 export function Composer({ input, composing, mode }) {
   const { t, en, home, auth, run, go, notify, busy, resume, consume, menu, open } = useApp()
   const storage = 'owq:post:' + (home.me?.id || 'guest')
@@ -125,9 +56,7 @@ export function Composer({ input, composing, mode }) {
     [drag, hover] = useState(false),
     [shake, warn] = useState(false)
   const timer = useRef(),
-    picker = useRef(),
-    prev = useRef(-1)
-  const filled = !!draft.body.trim()
+    picker = useRef()
   const dirty =
     draft.references ||
     files.length ||
@@ -135,7 +64,22 @@ export function Composer({ input, composing, mode }) {
     Object.keys(empty).some((k) =>
       k === 'links' ? draft.links?.length : (draft[k] ?? empty[k]) !== empty[k],
     )
-  const action = { draft, files }
+  const resources = (draft.links || []).filter((item) => item.url)
+  function addLink(raw) {
+    const item = readShare(raw)
+    if (!item) return notify(t('请粘贴有效的 HTTPS 链接', 'Paste a valid HTTPS link'))
+    const links = resources.filter((link) => link.url !== item.url)
+    if (links.length >= 8) return notify(t('最多添加 8 个链接', 'Up to 8 links'))
+    const existing = resources.find((link) => link.url === item.url)
+    change({
+      link: '',
+      links: [
+        ...links,
+        { ...existing, ...item, access_code: item.access_code || existing?.access_code || '' },
+      ],
+    })
+    show('')
+  }
   function change(fields) {
     const next = { ...draft, ...fields, key: undefined }
     set(next)
@@ -152,7 +96,9 @@ export function Composer({ input, composing, mode }) {
   }
   function focus() {
     enter()
-    input.current.focus({ preventScroll: true })
+    ;(input.current.parentElement.querySelector('.vditor-sv') ?? input.current).focus({
+      preventScroll: true,
+    })
   }
   function leave() {
     if (busy) return
@@ -169,15 +115,14 @@ export function Composer({ input, composing, mode }) {
     warn(true)
     timer.current = setTimeout(() => warn(false), 450)
   }
-  function inspire() {
-    let i = Math.floor(Math.random() * examples.length)
-    if (prev.current === i) i = (i + 1) % examples.length
-    prev.current = i
-    change({ body: t(...examples[i]) })
-    focus()
-  }
   const onPage = useEffectEvent((e) => {
-    if (busy || document.querySelector('dialog[open]')) return
+    if (
+      busy ||
+      document.querySelector('dialog[open]') ||
+      e.target.closest?.('.owq-helper') ||
+      (e.key === 'Escape' && document.querySelector('#owq-tip:popover-open'))
+    )
+      return
     if (e.type === 'keydown') {
       if (e.key === 'Escape' && !e.isComposing && !dirty && !menu && composing) leave()
     } else if (e.type === 'pointerdown') {
@@ -233,12 +178,26 @@ export function Composer({ input, composing, mode }) {
       return
     }
     const text = e.clipboardData.getData('text/plain').trim()
-    if (e.target === input.current && home.me?.login && issueURL.test(text)) {
+    if (
+      (e.target === input.current || e.target.closest('.owq-editor')) &&
+      home.me?.login &&
+      issueURL.test(text)
+    ) {
       e.preventDefault()
       importIssue(text)
     }
   }
   function publish(signed = false) {
+    if (draft.link?.trim() && !readShare(draft.link)) {
+      show('github')
+      return notify(t('请检查链接地址', 'Check the link'))
+    }
+    if (!draft.title.trim()) {
+      notify(t('请填写需求标题', 'Enter a title'))
+      document.querySelector('.ComposerBody-header input')?.focus()
+      return
+    }
+    if (draft.body.length > 8000) return invalid(t('正文最多 8000 字', 'Body exceeds 8000 characters'))
     const body = draft.body.trim()
     if (body.length < 2) return invalid(t('请至少写两个字', 'Write at least two characters'))
     if (draft.attached && !files.length)
@@ -259,18 +218,10 @@ export function Composer({ input, composing, mode }) {
           'posts',
           {
             body,
-            title:
-              draft.title.trim() ||
-              Array.from(
-                body.split(/\n|(?<=[。！？])/, 1)[0].trim().length >= 2
-                  ? body.split(/\n|(?<=[。！？])/, 1)[0]
-                  : body,
-              )
-                .slice(0, 60)
-                .join(''),
+            title: draft.title.trim(),
             links: [
-              ...(draft.link ? [{ url: draft.link }] : []),
-              ...(draft.links || []),
+              ...(draft.link?.trim() ? [readShare(draft.link)] : []),
+              ...resources,
               ...(draft.references || '')
                 .split('\n')
                 .filter(Boolean)
@@ -278,10 +229,6 @@ export function Composer({ input, composing, mode }) {
             ],
             bounty: amount,
             repo: draft.repo,
-            tags: draft.tags
-              .split(/[,，]/)
-              .map((x) => x.trim())
-              .filter(Boolean),
             private: draft.private,
           },
           files,
@@ -323,14 +270,7 @@ export function Composer({ input, composing, mode }) {
       </button>
       <section className="studio" data-private={composing && draft.private}>
         <div className="intro">
-          <FaceSwitch
-            expression={state}
-            composing={composing}
-            filled={filled}
-            disabled={busy}
-            repo={() => show('github')}
-            inspire={inspire}
-          />
+          <FaceSwitch expression={state} composing={composing} disabled={busy} />
           <div className="headline" inert={composing}>
             <div>
               <h1>{t('今天想一起做什么？', 'What can we do together?')}</h1>
@@ -339,15 +279,28 @@ export function Composer({ input, composing, mode }) {
         </div>
         <Fluid
           as="div"
-          effect="rim"
-          className={'composer' + (drag ? ' dragging' : '')}
+          effect="static"
+          className={'composer' + (composing ? ' Composer' : '') + (drag ? ' dragging' : '')}
           onClick={(e) => {
             if (e.target === e.currentTarget) focus()
           }}
-          onPaste={busy ? (e) => e.preventDefault() : paste}
+          onPasteCapture={(e) => {
+            if (busy) e.preventDefault()
+            else paste(e)
+            if (e.defaultPrevented) e.stopPropagation()
+          }}
+          onDropCapture={(e) => {
+            if (e.dataTransfer.files.length) {
+              e.stopPropagation()
+              e.preventDefault()
+              hover(false)
+              if (!busy) add(e.dataTransfer.files)
+            }
+          }}
         >
           {drag && <div className="drop-target">{t('松开添加图片', 'Drop to attach')}</div>}
           <textarea
+            hidden={composing}
             {...field('body')}
             value={composing ? draft.body : draft.private ? '' : draft.body.split('\n')[0]}
             ref={input}
@@ -374,13 +327,48 @@ export function Composer({ input, composing, mode }) {
               }
             }}
           />
+          {composing && (
+            <header className="ComposerBody-header">
+              <h3>
+                <input
+                  {...field('title')}
+                  required
+                  maxLength={120}
+                  autoFocus
+                  aria-label={t('需求标题', 'Request title')}
+                  placeholder={t('给你的需求起个标题', 'Give your request a title')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      focus()
+                    }
+                  }}
+                />
+              </h3>
+            </header>
+          )}
+          {composing && (
+            <Editor
+              value={draft.body}
+              change={(body) => change({ body })}
+              disabled={busy}
+              limit={8000}
+              send={() => {
+                if (!busy) publish()
+              }}
+              placeholder={t(
+                '描述背景、目标和预期结果，支持 Markdown…',
+                'Describe your goals in Markdown…',
+              )}
+            />
+          )}
           <Fluid
             inert={composing}
             className="pencil"
             aria-label={t('开始创作', 'Write')}
             onClick={focus}
           >
-            <PencilLine size={18} />
+            <Cushion name="write" />
           </Fluid>
           <div className="drawer" inert={!composing || busy}>
             <div>
@@ -391,36 +379,54 @@ export function Composer({ input, composing, mode }) {
                     {t('附件需重选', 'Reattach files')} ×
                   </button>
                 )}
-                {draft.repo && (
-                  <button onClick={() => toggle('github')}>
-                    <Git size={14} />
-                    <span>{draft.repo}</span>
+                {resources.map((item, i) => (
+                  <button
+                    className="attached-link"
+                    key={item.url}
+                    title={item.url}
+                    aria-label={t('移除链接 ', 'Remove link ') + item.url}
+                    onClick={() => change({ links: resources.filter((_, n) => n !== i) })}
+                  >
+                    <Link2 size={15} />
+                    <span>{item.url.replace(/^https:\/\//i, '')}</span>
+                    {item.access_code && (
+                      <small>
+                        {t('提取码 ', 'Code ')}
+                        {item.access_code}
+                      </small>
+                    )}
+                    <X size={14} />
                   </button>
-                )}
-                {draft.title && (
-                  <button onClick={() => toggle('meta')}>
-                    <span>{draft.title}</span>
+                ))}
+                {draft.repo && (
+                  <button onClick={() => change({ repo: '' })}>
+                    <Git size={14} />
+                    <span>{draft.repo} ×</span>
                   </button>
                 )}
               </div>
               {panel && (
                 <div className="content flow compact fields">
                   {panel === 'github' ? (
-                    <Repository
-                      action={action}
-                      draft={draft}
-                      change={change}
-                      importIssue={importIssue}
-                      close={() => show('')}
+                    <input
+                      {...field('link')}
+                      className="link-paste"
+                      type="url"
+                      autoFocus
+                      autoComplete="off"
+                      aria-label={t('粘贴链接', 'Paste link')}
+                      placeholder={t('粘贴链接', 'Paste link')}
+                      onPaste={(e) => {
+                        e.preventDefault()
+                        addLink(e.clipboardData.getData('text/plain'))
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault()
+                          addLink(e.currentTarget.value)
+                        }
+                      }}
                     />
-                  ) : panel === 'meta' ? (
-                    <>
-                      <input {...field('title')} maxLength={120} placeholder={t('自定标题', 'Title')} />
-                      <input
-                        {...field('tags')}
-                        placeholder={t('标签，用逗号分隔，最多 6 个', 'Up to 6 tags, comma separated')}
-                      />
-                    </>
                   ) : (
                     <>
                       <div className="row">
@@ -465,30 +471,22 @@ export function Composer({ input, composing, mode }) {
                 </button>
                 <button
                   aria-expanded={panel === 'github'}
-                  title={t('仓库与链接', 'Repository and link')}
+                  title={t('粘贴链接', 'Paste link')}
                   onClick={() => toggle('github')}
                 >
-                  <Git />
-                  <span>GitHub / {t('外链', 'Links')}</span>
-                </button>
-                <button
-                  aria-expanded={panel === 'meta'}
-                  title={t('标题与标签', 'Title and tags')}
-                  onClick={() => toggle('meta')}
-                >
-                  <Tags size={17} />
-                  <span>{t('标题与标签', 'Title & tags')}</span>
+                  <Link2 size={18} />
+                  <span>{t('链接', 'Link')}</span>
                 </button>
                 <button
                   className="bounty"
+                  aria-label={t('调整信用分', 'Set credits')}
                   aria-expanded={panel === 'reward'}
                   onClick={() => {
                     toggle('reward')
                   }}
                 >
-                  <Coins size={17} />
+                  <Cushion name="coin" />
                   {draft.bounty || home.rules.minimum}
-                  {t(' 信用分', ' credits')}
                 </button>
                 <button
                   className="end"
@@ -499,8 +497,14 @@ export function Composer({ input, composing, mode }) {
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
                   {draft.private ? t('私有', 'Private') : t('公开', 'Public')}
                 </button>
-                <Fluid className="send" title={t('发布需求', 'Post request')} onClick={() => publish()}>
-                  <ArrowUp size={21} />
+                <Fluid
+                  className="send"
+                  aria-label={t('发布需求', 'Publish request')}
+                  title={t('发布需求', 'Post request')}
+                  onClick={() => publish()}
+                >
+                  <ArrowUp size={19} />
+                  <span>{t('发布需求', 'Publish')}</span>
                 </Fluid>
               </div>
             </div>

@@ -1,31 +1,27 @@
+import { Cushion } from './cushion'
+import { savedLook } from './face'
+import { Assistant } from './assistant'
 import { Fluid } from './fluid'
 import { selectAdjacent } from './motion'
 import { Reactions } from './reactions'
 import { Messages } from './messages'
-import { Latest, Gallery, Work, Transparency, useMotionPreference } from './community'
-import { Images, ChartNoAxesColumn } from 'lucide-react'
+import { Wishes, Gallery, Work, Transparency, useMotionPreference } from './community'
+import { ChartNoAxesColumn } from 'lucide-react'
 import React, { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Bookmark,
-  MessageCircleQuestion,
   Search,
   Plus,
-  Bell,
   Globe,
   ChevronDown,
-  MessageCircle,
-  Sparkles,
   ArrowDownWideNarrow,
   SlidersHorizontal,
-  Activity,
   X,
   Check,
   LogOut,
   UserRound,
   CircleHelp,
-  Compass,
-  PanelsTopLeft,
 } from 'lucide-react'
 import { OwQ } from './face'
 import {
@@ -43,15 +39,17 @@ import {
 } from './common'
 import { Detail, Account, Profile, Login, Help } from './panels'
 import '@fontsource-variable/inter/index.css'
+import '@fontsource-variable/noto-sans-sc/index.css'
 import './style.css'
 import './round.css'
 import { Composer } from './composer'
 import './home.css'
-import { returnedAction } from './session'
+import { returnedAction, GithubLogin } from './session'
 import { Pause, Play, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './stage.css'
 import './showcase.css'
 import './mochi.css'
+import './pillow.css'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -96,7 +94,6 @@ function currentRoute() {
     .slice(1)
     .replace(/\/$/, '')
 }
-const queryTag = () => new URLSearchParams(location.search).get('tag') || ''
 function Invite({ id }) {
   const { home, auth, t, run, go } = useApp()
   const [failed, set] = useState(false)
@@ -135,18 +132,18 @@ function Home({ input, navigate }) {
     <main className="landing" data-mode={composing ? 'compose' : 'browse'}>
       <Composer input={input} composing={composing} mode={set} />
       <div className="shelf" inert={composing}>
-        <Latest composing={composing} />
+        <Wishes composing={composing} />
         <section className="directory landing-feed" inert={composing}>
           <div className="shelf-heading">
             <h2>
-              <MessageCircleQuestion aria-hidden="true" />
-              {t('求助', 'Requests')}
+              <Cushion name="latest" />
+              {t('最新', 'Latest')}
             </h2>
             <Fluid as="a" className="end row" href="/explore">
               {t('全部', 'All')} <ArrowUpRight size={15} />
             </Fluid>
           </div>
-          <Feed scope="home" q="" tag="" navigate={navigate} onClear={() => {}} />
+          <Feed scope="home" q="" navigate={navigate} onClear={() => {}} />
         </section>
       </div>
     </main>
@@ -157,6 +154,7 @@ function App({ returned }) {
   const reduced = useMotionPreference()
   const [paused, pause] = useState(preferences['owq-motion'] === 'paused')
   const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
+    [faceIndex, setFaceIndex] = useState(savedLook),
     t = (zh, eng) => (en ? eng : zh)
   const [home, setHome] = useState(),
     [err, setError] = useState(''),
@@ -166,7 +164,6 @@ function App({ returned }) {
     scope = route || 'home'
   const [menu, open] = useState(''),
     [q, search] = useState(''),
-    [tag, filterTag] = useState(queryTag),
     [toast, show] = useState(''),
     [busy, lock] = useState(false)
   const timer = useRef(),
@@ -182,7 +179,6 @@ function App({ returned }) {
     setResume(null)
     if (path === 'home') path = ''
     history[replace ? 'replaceState' : 'pushState'](null, '', '/' + path)
-    filterTag(queryTag())
     setRoute(currentRoute())
     window.scrollTo(0, 0)
   }
@@ -217,7 +213,6 @@ function App({ returned }) {
     const change = () => {
       ask(null)
       setResume(null)
-      filterTag(queryTag())
       setRoute(currentRoute())
       open('')
       show('')
@@ -232,7 +227,7 @@ function App({ returned }) {
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
-        !e.target.closest('input,textarea,select,dialog')
+        !e.target.closest('input,textarea,select,dialog,[contenteditable]')
       ) {
         e.preventDefault()
         open('')
@@ -265,7 +260,7 @@ function App({ returned }) {
     let valid = true
     async function load() {
       let data = await api('home')
-      if (data.demo && !data.me && !preferences.noDemo && valid) {
+      if (data.demo && view !== 'login' && !data.me && !preferences.noDemo && valid) {
         await api('auth/demo', {})
         data = await api('home')
       }
@@ -299,13 +294,8 @@ function App({ returned }) {
   function navigate(key) {
     if (['mine', 'saved'].includes(key) && !auth(() => go(key))) return
     search('')
-    filterTag('')
     go(key)
     window.scrollTo(0, 0)
-  }
-  function tagClick(s) {
-    search('')
-    go('explore?tag=' + encodeURIComponent(s))
   }
   async function logout() {
     preferences.noDemo = '1'
@@ -335,7 +325,8 @@ function App({ returned }) {
     menu,
     open,
     busy,
-    tagClick,
+    faceIndex,
+    setFaceIndex,
   }
   if (!home)
     return (
@@ -358,10 +349,10 @@ function App({ returned }) {
     help: <Help />,
     account: me ? <Account /> : <Login done={refresh} dismiss={close} />,
     user: <Profile id={id} />,
-    login: <Login />,
+    login: me ? <Account /> : <Login />,
     recent: (
-      <Page title={t('最新进展', 'Latest updates')}>
-        <Latest all />
+      <Page title={t('许愿', 'Wishes')}>
+        <Wishes all />
       </Page>
     ),
     inbox: (
@@ -416,7 +407,7 @@ function App({ returned }) {
                 aria-current={scope === key ? 'page' : undefined}
                 onClick={() => navigate(key)}
               >
-                {key === 'explore' ? <Compass size={18} /> : <PanelsTopLeft size={18} />}
+                <Cushion name={key} />
                 {t(zh, eng)}
               </Fluid>
             ))}
@@ -430,7 +421,7 @@ function App({ returned }) {
                 title={t('私聊', 'Messages')}
                 href="/messages"
               >
-                <MessageCircle size={19} />
+                <Cushion name="chat" />
                 {home.dmUnread > 0 && <i />}
               </Fluid>
             )}
@@ -445,7 +436,7 @@ function App({ returned }) {
                   }
                 }}
               >
-                <Bell size={20} />
+                <Cushion name="bell" />
                 {inbox.some((e) => e.created > me?.seen) && <i />}
               </Fluid>
             )}
@@ -483,9 +474,12 @@ function App({ returned }) {
                 </button>
               </Drop>
             ) : (
-              <Fluid className="primary small" onClick={() => auth()}>
-                {t('登录', 'Sign in')}
-              </Fluid>
+              <>
+                <GithubLogin>GitHub</GithubLogin>
+                <Fluid className="primary small" onClick={() => auth()}>
+                  {t('登录', 'Sign in')}
+                </Fluid>
+              </>
             )}
           </div>
         </header>
@@ -510,40 +504,32 @@ function App({ returned }) {
                     ref={input}
                     value={q}
                     maxLength={120}
-                    placeholder={t('搜索需求、标签…', 'Search requests…')}
+                    placeholder={t('搜索需求…', 'Search requests…')}
                     onChange={(e) => search(e.target.value)}
                   />
                   {!q && <kbd>/</kbd>}
                 </Fluid>
 
                 <Fluid onClick={() => go('gallery')}>
-                  <Images size={17} />
+                  <Cushion name="gallery" />
                   {t('成果展厅', 'Showcase')}
                 </Fluid>
                 <Fluid onClick={() => go('recent')}>
-                  <Activity size={17} />
-                  {t('最新进展', 'Activity')}
+                  <Cushion name="recent" />
+                  {t('许愿', 'Wishes')}
                 </Fluid>
                 <Fluid onClick={() => navigate('saved')}>
-                  <Bookmark size={17} />
+                  <Cushion name="saved" />
                   {t('我的收藏', 'Saved')}
                 </Fluid>
               </div>
-              {tag && (
-                <button className="tag" onClick={() => go('explore')}>
-                  # {tag}
-                  <X size={15} />
-                </button>
-              )}
               <Feed
-                key={scope + tag}
+                key={scope}
                 scope={scope}
                 q={q}
-                tag={tag}
                 navigate={navigate}
                 onClear={() => {
                   search('')
-                  if (tag) go(scope)
                 }}
               />
             </main>
@@ -581,6 +567,7 @@ function App({ returned }) {
             }}
           />
         )}
+        <Assistant key={'helper-' + scope} homePage={scope === 'home'} navigate={navigate} />
         {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>
@@ -621,7 +608,7 @@ function Drop({ name, label, children, className = '' }) {
     </div>
   )
 }
-function Feed({ scope, q, tag, navigate, onClear }) {
+function Feed({ scope, q, navigate, onClear }) {
   const { t } = useApp()
   const [tab, setTab] = useState(''),
     [sort, order] = useState(''),
@@ -643,11 +630,10 @@ function Feed({ scope, q, tag, navigate, onClear }) {
         status,
         offset,
         q: term,
-        tag,
         scope,
       }),
   )
-  const filtered = term || tag || tab || status
+  const filtered = term || tab || status
   function resetFilters() {
     setTab('')
     state('')
@@ -721,8 +707,8 @@ function Feed({ scope, q, tag, navigate, onClear }) {
       {sort === 'match' && (
         <p className="muted">
           {t(
-            '根据你最近参与的标签匹配，暂无记录时按时间排序。',
-            'Matches your recent collaboration tags. Newest first without history.',
+            '根据你最近参与的需求匹配，暂无记录时按时间排序。',
+            'Matches your recent collaborations. Newest first without history.',
           )}
         </p>
       )}
@@ -805,7 +791,7 @@ function Card({ p }) {
         <State p={p} />
         {p.state === 'open' && (
           <small className="end">
-            {p.claims.count ? p.claims.count + t(' 人进行中', ' working') : t('未认领', 'Unclaimed')}
+            {p.claims.count ? p.claims.count + t(' 人正在帮忙', ' helping') : t('未认领', 'Unclaimed')}
           </small>
         )}
       </div>
@@ -820,12 +806,6 @@ function Card({ p }) {
           {p.works}
           {t(' 份成果', p.works === 1 ? ' work' : ' works')}
         </a>
-        {!p.private && !!p.bounty && (
-          <a className="row end" href={'/post/' + p.id + '?ai=1'}>
-            <Sparkles size={14} />
-            {t('接入我的 AI', 'Connect AI')}
-          </a>
-        )}
       </footer>
     </Fluid>
   )

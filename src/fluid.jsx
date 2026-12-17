@@ -1,46 +1,9 @@
 import React, { useLayoutEffect, useRef, useImperativeHandle } from 'react'
-import { attachCard, attachGoop, attachMenuHighlight, attachInput, TABS_FEEL } from '@goopui/core'
+import { attachMenuHighlight, attachInput, TABS_FEEL } from '@goopui/core'
 import { useApp } from './common'
 
 // Keep the controls native. goopUI owns only the aria-hidden drawing layers.
-const gel = {
-  preset: 'playful',
-  splash: 'off',
-  hitEffect: 'none',
-  reach: 18,
-  idle: false,
-  taffyLength: 52,
-  dripCount: 1,
-  dripSize: 6,
-  dripLength: 9,
-  fallDistance: 14,
-  softness: 3.4,
-  squish: 0.12,
-}
 const effects = {
-  button: (el) => attachGoop(el, gel),
-  ink: (el) => attachGoop(el, { ...gel, restingDrips: [{ x: 0.68, length: 1.4, size: 1.05 }] }),
-  rim: (el) =>
-    attachGoop(el, {
-      ...gel,
-      interactive: false,
-      keyboard: false,
-      taffy: false,
-      squish: 0,
-      clickGoop: 0,
-      reach: 0,
-      maxDrips: 2,
-      pointerReaction: 0,
-      flowToCursor: 0,
-      scrollSlosh: 0,
-      idle: true,
-      restingDrips: [
-        { x: 0.115, length: 1.3, size: 1.35 },
-        { x: 0.159, length: 4, size: 1.5 },
-        { x: 0.76, length: 1.8, size: 1.2 },
-      ],
-    }),
-  card: (el) => attachCard(el, { swell: 1.35 }),
   field: (el) => attachInput(el, el.querySelector('textarea,input'), { ripple: 1.3 }),
   // Preserve aria-pressed on filter buttons, use the same physics as goopUI tabs.
   tabs: (el) =>
@@ -118,18 +81,10 @@ export function Fluid({ as: Tag = 'button', effect = 'button', children, ref, ..
   useImperativeHandle(ref, () => host.current, [Tag])
   const active = !paused && !props.disabled && !props.inert && !props.hidden
   useLayoutEffect(() => {
-    if (!active) return
+    if (!active || !effects[effect]) return
     const el = host.current
     const handle = effects[effect](el)
-    if (effect !== 'rim') return () => handle.destroy()
-    // A single drop on the first edit of a draft. Never animate individual keystrokes.
-    const field = el.querySelector('textarea')
-    const start = () => handle.drip(el.clientWidth * 0.63)
-    field.addEventListener('input', start, { once: true })
-    return () => {
-      field.removeEventListener('input', start)
-      handle.destroy()
-    }
+    return () => handle.destroy()
   }, [effect, Tag, active])
   return (
     <Tag

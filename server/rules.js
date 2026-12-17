@@ -40,17 +40,6 @@ export function creditSchema({ exec, run, one }) {
  create table if not exists pairs(a integer references users,b integer references users,at integer not null,primary key(a,b),check(a<b));
  create table if not exists claims(post integer references posts,user integer references users,expires integer not null,primary key(post,user));
  create index if not exists claims_user on claims(user,expires);
- create table if not exists agent_tokens(id integer primary key,user integer not null references users,name text not null,digest text unique not null,created integer not null);
- create table if not exists devices(
- digest text primary key,code text unique not null,name text not null,expires integer not null,
- next integer not null,interval integer not null,session text references sessions(id) on delete cascade,user integer references users,denied integer not null default 0);
- create index if not exists device_expiry on devices(expires);
- create table if not exists drafts(
- id text primary key,user integer not null references users,post integer not null references posts,
- pool integer not null references pools,agent text not null references agent_tokens(digest) on delete cascade,
- content text not null,pictures text not null,expires integer not null);
- create index if not exists draft_owner on drafts(user,post,expires);
- create index if not exists draft_expiry on drafts(expires);
  create index if not exists credit_review on reports(post,status,event);
  create table if not exists operations(user integer references users,key text,digest text not null,result text not null,primary key(user,key));
  create table if not exists journal(

@@ -138,7 +138,10 @@ function unchanged(req, account) {
 const returnPath =
   /^\/(?:(?:(?:en|zh)\/)?(?:post|work|user)\/\d+|invite\/[a-f0-9]{48}|explore|messages(?:\/\d+)?|about|notifications|settings|account|mine|saved|inbox|gallery|recent|help|transparency)?(?:\?[^#\s\\]*)?$/
 export function oauth(app, signIn, options, limit) {
-  const redirect = (env.ORIGIN || 'http://localhost:' + (env.PORT || 3000)) + '/api/github/callback'
+  const redirect = new URL(
+    '/api/github/callback',
+    env.ORIGIN || env.PUBLIC_URL || 'http://localhost:' + (env.PORT || 3000),
+  ).href
   const flowCookie = options.secure ? '__Host-owq-flow' : 'owq-flow'
   app.post('/api/github', limit(20), (req, res) => {
     check(githubEnabled)

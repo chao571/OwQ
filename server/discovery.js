@@ -1,9 +1,32 @@
 import { z } from 'zod'
 import { normalized, check } from './common.js'
 import { all, one, run, access } from './store.js'
+export const modelChoices = [
+  'GPT-5',
+  'Claude',
+  'Gemini',
+  'DeepSeek',
+  'Qwen',
+  'Kimi',
+  'GLM',
+  'Grok',
+  'Llama',
+  '豆包',
+  'Midjourney',
+  'Stable Diffusion',
+  'FLUX',
+  'Sora',
+  'Veo',
+  '可灵',
+]
 
 export const knowledge = z
   .object({
+    models: z
+      .array(z.enum(modelChoices))
+      .max(modelChoices.length)
+      .transform((xs) => [...new Set(xs)])
+      .optional(),
     prompt: z.string().trim().max(3000).optional(),
     method: z.string().trim().max(2000).optional(),
     tools: z.array(z.string().trim().min(1).max(80)).max(12).optional(),

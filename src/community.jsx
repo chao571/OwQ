@@ -1,25 +1,26 @@
+import { Cushion } from './cushion'
 import { Fluid } from './fluid'
 import { useRailDrag } from './motion'
 import React from 'react'
-import {
-  Heart,
-  Activity,
-  MessageCircle,
-  Gift,
-  Feather,
-  Pause,
-  Play,
-  Hourglass,
-  FlagTriangleRight,
-  BookOpen,
-  ArrowUpRight,
-  BadgeCheck,
-  ShieldCheck,
-  Flag,
-  ExternalLink,
-} from 'lucide-react'
-import { useApp, useData, Page, Status, Avatar, When, eventsText, eventPath } from './common'
+import { Pause, Play, ArrowUpRight, BadgeCheck, ShieldCheck, Flag, ExternalLink } from 'lucide-react'
+import { useApp, useData, Page, Status, Avatar, When } from './common'
 
+export function ModelTags({ models, linked = false }) {
+  if (!models?.length) return null
+  return (
+    <span className="model-tags">
+      {models.map((model) =>
+        linked ? (
+          <a key={model} href={'/gallery?model=' + encodeURIComponent(model)}>
+            {model}
+          </a>
+        ) : (
+          <span key={model}>{model}</span>
+        ),
+      )}
+    </span>
+  )
+}
 function WorkCard({ e }) {
   const { t } = useApp()
   return (
@@ -31,6 +32,7 @@ function WorkCard({ e }) {
       </div>
       {e.preview && <img className="work-preview" src={'/api/preview/' + e.preview} alt="" />}
       <h3>{e.title}</h3>
+      <ModelTags models={e.knowledge?.models} />
       <p>{e.body}</p>
       <footer className="row">
         <When at={e.created} />
@@ -45,36 +47,25 @@ function WorkCard({ e }) {
   )
 }
 
-const types = {
-  submit: [Feather, 0],
-  comment: [MessageCircle, 1],
-  accept: [Heart, 0],
-  post: [BookOpen, 2],
-  relay: [Gift, 3],
-  notice: [Hourglass, 1],
-  dispute: [FlagTriangleRight, 2],
-}
-function UpdateCard({ event: e, work, copy }) {
+function WishCard({ wish: e, copy, tone }) {
   const { t } = useApp()
-  const [Icon, tone] = types[e.kind]
   return (
     <Fluid
       as="a"
       effect="card"
       className={'work-card update-card tone-' + tone}
       title={e.title}
-      href={eventPath(e)}
+      href={'/post/' + e.id}
       tabIndex={copy ? -1 : undefined}
     >
       <div className="frame-top">
         <span className="update-type">
-          <Icon size={16} />
-          {t(...eventsText[e.kind])}
+          <Cushion name="coin" />
+          {e.bounty} {t('信用分', 'credits')}
         </span>
         <ArrowUpRight className="end" size={15} />
       </div>
-      {work?.preview && <img className="work-preview" src={'/api/preview/' + work.preview} alt="" />}
-      <h3>{work?.body?.split('\n')[0] || e.title}</h3>
+      <h3>{e.title}</h3>
       <footer className="row">
         <Avatar user={e.user} size={19} />
         <strong>{e.user.name}</strong>
@@ -116,9 +107,19 @@ function useMarquee(viewport, playing) {
     return () => cancelAnimationFrame(frame)
   }, [playing, viewport])
 }
-export function Latest({ all = false, composing = false }) {
-  const { t, home, paused } = useApp(),
-    { data } = useData('gallery')
+export function Wishes({ all = false, composing = false }) {
+  const { t, paused } = useApp()
+  const [offset, page] = React.useState(0)
+  const [version, tick] = React.useReducer((n) => n + 1, 0)
+  React.useEffect(() => {
+    window.addEventListener('focus', tick)
+    return () => window.removeEventListener('focus', tick)
+  }, [])
+  const { data, error } = useData(all ? 'wishes?offset=' + offset : 'wishes?rail=1', version)
+  const wishes = data?.items ?? []
+  React.useEffect(() => {
+    if (data && !data.items.length && offset) page((n) => Math.max(0, n - 10))
+  }, [data, offset])
   const viewport = React.useRef(null)
   const [stop, toggle] = React.useState(false),
     [hover, over] = React.useState(false),
@@ -134,48 +135,54 @@ export function Latest({ all = false, composing = false }) {
       hold(false)
     }, 600)
   }
-  const seen = new Set()
-  const events = home.recent.filter((e) => {
-    if (!types[e.kind]) return false
-    if (all || e.kind !== 'comment') return true
-    if (seen.has(e.post)) return false
-    seen.add(e.post)
-    return true
-  })
-  const scrolls = !all && events.length >= 5 && !paused
+  const scrolls = !all && wishes.length >= 2 && !paused
   const playing = scrolls && !stop && !hover && !focus && !touch && !composing
   useMarquee(viewport, playing)
   const drag = useRailDrag(viewport, scrolls, !paused && !stop && !composing)
   function cards(copy = false) {
     return (
       <div className={all ? 'work-grid' : 'recent-track'} aria-hidden={copy || undefined}>
-        {events.map((e) => (
-          <UpdateCard
-            event={e}
-            work={e.result && data?.items.find((w) => w.id === e.result)}
-            copy={copy}
-            key={e.id}
-          />
+        {wishes.map((e, i) => (
+          <WishCard wish={e} key={e.id} copy={copy} tone={(offset + i) % 4} />
         ))}
       </div>
     )
   }
+  const empty = data ? (
+    <div className="empty">{t('暂时没有待解决的许愿', 'No open wishes yet')}</div>
+  ) : (
+    <Status error={error} />
+  )
   if (all)
-    return events.length ? cards() : <div className="empty">{t('暂无动态', 'No updates yet')}</div>
-  if (!events.length) return null
+    return (
+      <>
+        {wishes.length ? cards() : empty}
+        {(offset > 0 || data?.more) && (
+          <div className="row">
+            <button disabled={!offset} onClick={() => page(offset - 10)}>
+              {t('上一页', 'Previous')}
+            </button>
+            <span>{offset / 10 + 1}</span>
+            <button disabled={!data?.more} onClick={() => page(offset + 10)}>
+              {t('下一页', 'Next')}
+            </button>
+          </div>
+        )}
+      </>
+    )
   return (
     <section className="showcase" aria-labelledby="recent-title">
       <div className="shelf-heading">
         <h2 id="recent-title">
-          <Activity aria-hidden="true" />
-          {t('最新进展', 'Latest updates')}
+          <Cushion name="recent" />
+          {t('许愿', 'Wishes')}
         </h2>
         <div className="row recent-controls">
           {scrolls && (
             <button
               aria-pressed={stop}
               onClick={() => toggle(!stop)}
-              title={stop ? t('继续滚动', 'Play updates') : t('暂停滚动', 'Pause updates')}
+              title={stop ? t('继续滚动', 'Play wishes') : t('暂停滚动', 'Pause wishes')}
             >
               {stop ? <Play size={14} /> : <Pause size={14} />}
             </button>
@@ -186,37 +193,42 @@ export function Latest({ all = false, composing = false }) {
           </Fluid>
         </div>
       </div>
-      <div
-        className="recent-viewport"
-        {...drag}
-        ref={viewport}
-        data-playing={playing}
-        onPointerEnter={(e) => over(e.pointerType === 'mouse')}
-        onPointerLeave={() => over(false)}
-        onFocus={() => inside(true)}
-        onBlur={(e) => inside(e.currentTarget.contains(e.relatedTarget))}
-        onTouchStart={() => {
-          clearTimeout(resume.current)
-          resume.current = null
-          hold(true)
-        }}
-        onScroll={() => {
-          if (resume.current !== null) resumeWhenStill()
-        }}
-        onTouchEnd={(e) => {
-          if (!e.touches.length) resumeWhenStill()
-        }}
-        onTouchCancel={resumeWhenStill}
-      >
-        {cards()}
-        {scrolls && cards(true)}
-      </div>
+      {!wishes.length ? (
+        empty
+      ) : (
+        <div
+          className="recent-viewport"
+          {...drag}
+          ref={viewport}
+          data-playing={playing}
+          onPointerEnter={(e) => over(e.pointerType === 'mouse')}
+          onPointerLeave={() => over(false)}
+          onFocus={() => inside(true)}
+          onBlur={(e) => inside(e.currentTarget.contains(e.relatedTarget))}
+          onTouchStart={() => {
+            clearTimeout(resume.current)
+            resume.current = null
+            hold(true)
+          }}
+          onScroll={() => {
+            if (resume.current !== null) resumeWhenStill()
+          }}
+          onTouchEnd={(e) => {
+            if (!e.touches.length) resumeWhenStill()
+          }}
+          onTouchCancel={resumeWhenStill}
+        >
+          {cards()}
+          {scrolls && cards(true)}
+          {scrolls && wishes.length < 4 && cards(true)}
+        </div>
+      )}
     </section>
   )
 }
 export function Gallery({ initial = '' }) {
   const { t } = useApp()
-  const [tag, setTag] = React.useState(() => new URLSearchParams(location.search).get('tag') || '')
+  const [model, setModel] = React.useState(() => new URLSearchParams(location.search).get('model') || '')
   const [offset, page] = React.useState(0)
   const [q, search] = React.useState(initial)
   const [term, apply] = React.useState(initial)
@@ -228,23 +240,28 @@ export function Gallery({ initial = '' }) {
     return () => clearTimeout(id)
   }, [q])
   const { data, error } = useData(
-    'gallery?offset=' + offset + '&q=' + encodeURIComponent(term) + '&tag=' + encodeURIComponent(tag),
+    'gallery?offset=' +
+      offset +
+      '&q=' +
+      encodeURIComponent(term) +
+      '&model=' +
+      encodeURIComponent(model),
   )
   return (
     <section className="collection">
-      {tag && (
+      {model && (
         <button
           onClick={() => {
-            setTag('')
+            setModel('')
             page(0)
           }}
         >
-          #{tag} ×
+          #{model} ×
         </button>
       )}
       <input
         type="search"
-        placeholder={t('搜索成果、方法或提示词', 'Search work, methods and prompts')}
+        placeholder={t('搜索成果、模型或方法', 'Search work, models or methods')}
         maxLength={120}
         value={q}
         onChange={(e) => search(e.target.value)}

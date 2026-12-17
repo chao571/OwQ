@@ -1,51 +1,7 @@
-import { Fluid } from './fluid'
 import React, { useState } from 'react'
-import { api, useApp, useData, Page, Status } from './common'
+import { useApp, useData, Page, Status } from './common'
 import { CopyText } from './text'
 
-export function ResourceEditor({ value, onChange }) {
-  const { t } = useApp()
-  return (
-    <div className="flow compact">
-      {value.map((row, i) => (
-        <div key={i} className="flow compact">
-          {['url', 'note', 'access_code'].map((k, j) => (
-            <input
-              key={k}
-              type={j ? 'text' : 'url'}
-              maxLength={[2048, 160, 80][j]}
-              placeholder={
-                ['https://…', t('资料说明', 'Description'), t('网盘提取码（选填）', 'Access code')][j]
-              }
-              value={row[k] || ''}
-              onChange={(e) =>
-                onChange(value.map((v, n) => (n === i ? { ...v, [k]: e.target.value } : v)))
-              }
-            />
-          ))}
-          <button
-            className="link"
-            type="button"
-            onClick={() => onChange(value.filter((_, n) => n !== i))}
-          >
-            {t('移除外链', 'Remove link')}
-          </button>
-        </div>
-      ))}
-      {value.length < 8 && (
-        <button className="link" type="button" onClick={() => onChange([...value, { url: '' }])}>
-          ＋ {t('添加外部文件链接', 'Add file link')}
-        </button>
-      )}
-      <small>
-        {t(
-          '代码与文档请用外链。提取码对所有可查看此帖的人可见。',
-          'Use links for project files. Codes are visible to everyone with access.',
-        )}
-      </small>
-    </div>
-  )
-}
 export function Resources({ items }) {
   const { t } = useApp()
   return items.map((v, i) => (
@@ -53,12 +9,7 @@ export function Resources({ items }) {
       <a className="link" href={v.url} target="_blank" rel="noreferrer">
         {v.note || v.url} ↗
       </a>
-      <small>
-        {v.kind} ·{' '}
-        {v.ai_readable
-          ? t('公开时 AI 可直读', 'AI-readable if public')
-          : t('手动下载或确认权限', 'Manual access')}
-      </small>
+      <small>{v.kind}</small>
       {v.access_code && (
         <CopyText text={v.access_code}>
           {t('提取码 ', 'Code ')}
@@ -135,116 +86,6 @@ export function Ledger() {
     </section>
   )
 }
-export function AI({ post }) {
-  const { home, t } = useApp()
-  const prompt = t(
-    '请读取 ' +
-      home.origin +
-      '/agent.md ，接入 OwQ 并' +
-      (post ? '查看任务 #' + post : '为我推荐适合的任务') +
-      '。',
-    'Read ' +
-      home.origin +
-      '/agent.md to connect to OwQ and ' +
-      (post ? 'show task #' + post : 'recommend tasks for me') +
-      '.',
-  )
-  return (
-    <section className="flow compact" id="connect-ai">
-      {!post && <h3>{t('接入我的 AI 帮忙', 'Connect my AI')}</h3>}
-      <div className="wrap">
-        <Fluid
-          as="a"
-          className="primary small row"
-          href={'codex://new?prompt=' + encodeURIComponent(prompt)}
-        >
-          {t('在 Codex 中打开', 'Open in Codex')}
-        </Fluid>
-        <CopyText text={prompt}>{t('复制通用接入指令', 'Copy connection instructions')}</CopyText>
-      </div>
-    </section>
-  )
-}
-export function Advanced() {
-  const { home, t, run, auth } = useApp()
-  const [secret, set] = useState(null),
-    [name, rename] = useState('Agent')
-  const { data, error } = useData('tokens')
-  const base = home.origin + '/api'
-  return (
-    <details
-      onToggle={(e) => {
-        if (!e.currentTarget.open) set(null)
-      }}
-    >
-      <summary>{t('高级选项 · 已授权设备与 Token', 'Advanced · Devices and tokens')}</summary>
-      <section className="flow compact">
-        <a className="link" target="_blank" rel="noreferrer" href={home.origin + '/agent.md'}>
-          /agent.md
-        </a>
-        <small>
-          {t(
-            '手动接入时用本机密钥管理器提供 OWQ_TOKEN。只允许读公开任务、本人状态、认领、讨论和草稿。',
-            'Use a local secret store for OWQ_TOKEN. Limited to public tasks, your status, claims, discussions and drafts.',
-          )}
-        </small>
-        <CopyText
-          text={JSON.stringify({
-            baseURL: base,
-            tokenEnv: 'OWQ_TOKEN',
-            authorization: 'Bearer',
-            tasks: '/tasks',
-            status: '/me/tasks',
-          })}
-        >
-          {t('复制 HTTP 配置', 'Copy HTTP config')}
-        </CopyText>
-        <CopyText text={'curl -fsS -H "Authorization: Bearer $OWQ_TOKEN" "' + base + '/tasks"'}>
-          {t('复制调试命令（Bash）', 'Copy Bash command')}
-        </CopyText>
-        <div className="wrap">
-          <input
-            aria-label="Token name"
-            maxLength={60}
-            value={name}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <button
-            className="outline"
-            onClick={() => auth() && run(async () => set(await api('tokens', { name })))}
-          >
-            {t('生成 Token', 'Create token')}
-          </button>
-        </div>
-        {secret && (
-          <div className="flow">
-            <b>{t('仅显示本次，请安全保存', 'Shown once. Store securely.')}</b>
-            <code>{secret.token}</code>
-            <CopyText text={secret.token}>{t('复制密钥', 'Copy token')}</CopyText>
-            <button onClick={() => set(null)}>{t('隐藏', 'Hide')}</button>
-          </div>
-        )}
-        {error && <small>{error}</small>}
-        {data?.items.map((x) => (
-          <div className="wrap" key={x.id}>
-            {x.name} · {new Date(x.created).toLocaleString()}{' '}
-            <button
-              className="danger"
-              onClick={() =>
-                run(async () => {
-                  await api('tokens/' + x.id + '/revoke', {})
-                  if (secret?.id === x.id) set(null)
-                })
-              }
-            >
-              {t('撤销', 'Revoke')}
-            </button>
-          </div>
-        ))}
-      </section>
-    </details>
-  )
-}
 export function Guide() {
   const {
     home: { rules: r },
@@ -272,10 +113,9 @@ export function Guide() {
           {r.postPenalty} 分。垃圾交付折叠、扣 {r.workPenalty} 分并减 1 声誉，声誉最低 0。
         </p>
         <p>
-          软认领有效 {r.claim / 3600000} 小时，每人最多 {r.maxClaims}{' '}
-          项，其他人仍可提交。无人认领、无有效草稿、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。
+          点击「我来帮忙」后，认领有效 {r.claim / 3600000} 小时，每人最多 {r.maxClaims}{' '}
+          项，其他人仍可提交。无人认领、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。
         </p>
-        <AI />
       </div>
     </Page>
   )
