@@ -1,6 +1,7 @@
 import { Cushion } from './cushion'
 import { Fluid } from './fluid'
 import { useRailDrag } from './motion'
+import { OwQ } from './face'
 import React from 'react'
 import { Pause, Play, ArrowUpRight, BadgeCheck, ShieldCheck, Flag, ExternalLink } from 'lucide-react'
 import { useApp, useData, Page, Status, Avatar, When } from './common'
@@ -149,7 +150,10 @@ export function Wishes({ all = false, composing = false }) {
     )
   }
   const empty = data ? (
-    <div className="empty">{t('暂时没有待解决的许愿', 'No open wishes yet')}</div>
+    <div className="empty">
+      <OwQ expression="rest" />
+      {t('暂时没有待解决的许愿', 'No open wishes yet')}
+    </div>
   ) : (
     <Status error={error} />
   )
@@ -158,12 +162,26 @@ export function Wishes({ all = false, composing = false }) {
       <>
         {wishes.length ? cards() : empty}
         {(offset > 0 || data?.more) && (
-          <div className="row">
-            <button disabled={!offset} onClick={() => page(offset - 10)}>
+          <div className="paging row">
+            <button
+              className="outline"
+              disabled={!offset}
+              onClick={() => {
+                page(offset - 10)
+                window.scrollTo(0, 0)
+              }}
+            >
               {t('上一页', 'Previous')}
             </button>
-            <span>{offset / 10 + 1}</span>
-            <button disabled={!data?.more} onClick={() => page(offset + 10)}>
+            <span className="page-num">{offset / 10 + 1}</span>
+            <button
+              className="outline"
+              disabled={!data?.more}
+              onClick={() => {
+                page(offset + 10)
+                window.scrollTo(0, 0)
+              }}
+            >
               {t('下一页', 'Next')}
             </button>
           </div>
@@ -250,14 +268,17 @@ export function Gallery({ initial = '' }) {
   return (
     <section className="collection">
       {model && (
-        <button
-          onClick={() => {
-            setModel('')
-            page(0)
-          }}
-        >
-          #{model} ×
-        </button>
+        <div className="wrap filter-bar">
+          <button
+            className="outline small filter-chip"
+            onClick={() => {
+              setModel('')
+              page(0)
+            }}
+          >
+            #{model} ×
+          </button>
+        </div>
       )}
       <input
         type="search"
@@ -277,6 +298,7 @@ export function Gallery({ initial = '' }) {
           </div>
           {!data.items.length && (
             <div className="empty">
+              <OwQ expression="rest" />
               {term
                 ? t('没有匹配的成果', 'No results')
                 : t('这里将展示公开贡献', 'Public work will appear here.')}
@@ -284,10 +306,25 @@ export function Gallery({ initial = '' }) {
           )}
           {(data.more || offset > 0) && (
             <div className="paging row">
-              <button disabled={!offset} onClick={() => page(offset - 12)}>
+              <button
+                className="outline"
+                disabled={!offset}
+                onClick={() => {
+                  page(offset - 12)
+                  window.scrollTo(0, 0)
+                }}
+              >
                 {t('上一页', 'Previous')}
               </button>
-              <button disabled={!data.more} onClick={() => page(offset + 12)}>
+              <span className="page-num">{offset / 12 + 1}</span>
+              <button
+                className="outline"
+                disabled={!data.more}
+                onClick={() => {
+                  page(offset + 12)
+                  window.scrollTo(0, 0)
+                }}
+              >
                 {t('下一页', 'Next')}
               </button>
             </div>

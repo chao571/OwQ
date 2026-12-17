@@ -1,6 +1,7 @@
 import { Fluid } from './fluid'
+import { Cushion } from './cushion'
 import React, { useEffect, useState, useRef } from 'react'
-import { ArrowLeft, ArrowUp, MessageCircle } from 'lucide-react'
+import { ArrowLeft, ArrowUp } from 'lucide-react'
 import { useApp, useData, api, Avatar, Person, Confirm, Status, When } from './common'
 import { Markdown } from './text'
 import { Picture } from './files'
@@ -28,7 +29,7 @@ export function Messages({ id }) {
       <section className="messages inbox-empty">
         <h1>{t('私聊', 'Messages')}</h1>
         <div>
-          <MessageCircle size={64} strokeWidth={2.5} aria-hidden="true" />
+          <Cushion name="chat" />
           <p>
             {t(
               '还没有会话。打开一条求助，点「私聊」就能联系作者。',
@@ -75,7 +76,7 @@ export function Messages({ id }) {
         <Chat key={id} peer={id} />
       ) : (
         <div className="no-chat">
-          <MessageCircle />
+          <Cushion name="chat" />
           <p>{t('选择会话，继续交流', 'Choose a conversation')}</p>
         </div>
       )}
@@ -283,7 +284,7 @@ function Chat({ peer }) {
       {blocked || unavailable ? (
         <p className="empty">{t('当前无法发送消息', 'Messaging unavailable')}</p>
       ) : (
-        <Fluid as="form" effect="field" className="dm-compose fields" {...f.handlers} onSubmit={send}>
+        <Fluid as="form" effect="static" className="dm-compose fields" {...f.handlers} onSubmit={send}>
           {context && data.context && (
             <div className="row">
               <Origin post={data.context} />

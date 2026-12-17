@@ -357,7 +357,7 @@ function App({ returned }) {
     ),
     inbox: (
       <Page title={t('通知', 'Notifications')}>
-        <Stream rows={inbox} />
+        <Stream rows={inbox} icon={<OwQ expression="rest" />} />
       </Page>
     ),
   }
@@ -757,7 +757,7 @@ function Feed({ scope, q, navigate, onClear }) {
               >
                 {t('上一页', 'Previous')}
               </button>
-              {offset / 10 + 1}
+              <span className="page-num">{offset / 10 + 1}</span>
               <button
                 disabled={!data.more}
                 className="outline"
@@ -790,7 +790,7 @@ function Card({ p }) {
         <Reward p={p} />
         <State p={p} />
         {p.state === 'open' && (
-          <small className="end">
+          <small className={'end claim-pill' + (p.claims.count ? ' active' : '')}>
             {p.claims.count ? p.claims.count + t(' 人正在帮忙', ' helping') : t('未认领', 'Unclaimed')}
           </small>
         )}

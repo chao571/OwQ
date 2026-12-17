@@ -183,11 +183,14 @@ export function Dialog({ title, children, wide = false, onClose }) {
   useEffect(() => {
     const el = ref.current
     el.showModal()
+    const target = el.querySelector('input:not([type=hidden]):not(:disabled),textarea:not(:disabled)')
+    ;(target || el).focus({ preventScroll: true })
     return () => el.close()
   }, [])
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={wide ? 'wide' : ''}
       onCancel={(e) => {
         e.preventDefault()
@@ -228,11 +231,16 @@ export function eventPath(e) {
     ? '/work/' + e.result
     : '/post/' + e.post + (e.kind === 'comment' || e.kind === 'submit' ? '?event=' + e.id : '')
 }
-export function Stream({ rows }) {
+export function Stream({ rows, icon }) {
   const { t, home } = useApp()
   return (
     <div className="stream">
-      {!rows.length && <div className="empty">{t('暂无动态', 'No updates yet')}</div>}
+      {!rows.length && (
+        <div className="empty">
+          {icon}
+          {t('暂无动态', 'No updates yet')}
+        </div>
+      )}
       {rows.map((e, i) => (
         <div className="event" key={i}>
           <Person user={e.user} size={32} only />

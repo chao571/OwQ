@@ -18,7 +18,7 @@ export function Pull({ p, e, act }) {
         <a target="_blank" rel="noreferrer" href={url}>
           #{pr.number} {pr.title}
         </a>
-        <b className="end">{pr.state}</b>
+        <b className={'end pr-state ' + pr.state}>{pr.state}</b>
       </div>
       <div className="wrap">
         <code>
@@ -257,7 +257,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
               <option value="solution">{t('完整方案', 'Solution')}</option>
               <option value="step">{t('阶段成果', 'Step')}</option>
             </select>
-            <small>
+            <small className="bounty-note">
               {b ? b.amount + t(' 分', ' credits') : t('请选择接力成果', 'Choose a funded parent')}
               {target ? ' · ' + t('原作者分成 ', 'Source share ') + home.rules.parentShare + '%' : ''}
             </small>

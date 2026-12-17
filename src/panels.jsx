@@ -54,7 +54,7 @@ export function Login({ dismiss, done, action }) {
           </small>
           <label>
             {t('用户名', 'Username')}
-            <input name="name" required autoComplete="username" maxLength={30} />
+            <input name="name" autoFocus required autoComplete="username" maxLength={30} />
           </label>
           <label>
             {t('恢复码', 'Recovery code')}
@@ -100,6 +100,7 @@ export function Login({ dismiss, done, action }) {
           {t('用户名', 'Username')}
           <input
             name="name"
+            autoFocus
             required
             minLength={2}
             maxLength={30}
@@ -238,7 +239,7 @@ export function Account() {
           </details>
         )}
         <button
-          className="outline"
+          className="outline account-action"
           onClick={() =>
             run(() => api('security/sessions', {}), t('其他设备已退出', 'Other sessions signed out'))
           }
@@ -316,60 +317,81 @@ export function Profile({ id }) {
   return (
     <Page title={t('贡献记录', 'Contributions')}>
       {d ? (
-        <div className="flow">
-          <div className="row">
-            <Avatar user={d.user} size={48} />
-            <h2>{d.user.name}</h2>
-            <MessageLink user={d.user} />
-            {d.user.login && (
-              <External url={'https://github.com/' + d.user.login}>
-                <Git />
-                {d.user.login}
-              </External>
-            )}
+        <div className="flow profile-sheet">
+          <div className="row profile-head">
+            <Avatar user={d.user} size={52} />
+            <div className="profile-meta">
+              <div className="wrap">
+                <h2>{d.user.name}</h2>
+                <span className={'role-badge' + (d.reviewer ? ' reviewer' : '')}>
+                  {d.reviewer ? t('评审者', 'Reviewer') : t('普通用户', 'Member')}
+                </span>
+              </div>
+              <div className="wrap">
+                <MessageLink user={d.user} />
+                {d.user.login && (
+                  <External url={'https://github.com/' + d.user.login}>
+                    <Git />
+                    {d.user.login}
+                  </External>
+                )}
+              </div>
+            </div>
           </div>
-          <p>{d.bio}</p>
-          {d.tools && <small>{d.tools}</small>}
+          {d.bio && <p className="profile-bio">{d.bio}</p>}
+          {d.tools && <small className="profile-tools">{d.tools}</small>}
           <Links items={d.links} />
           <div className="numbers">
-            <span>
-              <b>{d.reputation}</b>
-              {t('声誉值', 'Reputation')}
-            </span>
-            <span>
-              <b>{d.count}</b>
-              {t('份成果', 'submitted')}
-            </span>
-            <span>
-              <b>{d.accepted}</b>
-              {t('次采纳', 'accepted')}
-            </span>
+            <div>
+              <small>{t('声誉值', 'Reputation')}</small>
+              <strong>{d.reputation}</strong>
+            </div>
+            <div>
+              <small>{t('份成果', 'Submitted')}</small>
+              <strong>{d.count}</strong>
+            </div>
+            <div>
+              <small>{t('次采纳', 'Accepted')}</small>
+              <strong>{d.accepted}</strong>
+            </div>
           </div>
-          <b>{d.reviewer ? t('评审者', 'Reviewer') : t('普通用户', 'Member')}</b>
           {d.balance != null && <Ledger />}
           <h3>{t('发布的求助', 'Requests')}</h3>
-          {d.published.map((p) => (
-            <Fluid as="a" effect="card" className="entry" key={p.id} href={'/post/' + p.id}>
-              {p.title} · <When at={p.created} />
-            </Fluid>
-          ))}
+          {d.published.length ? (
+            d.published.map((p) => (
+              <Fluid as="a" effect="card" className="entry" key={p.id} href={'/post/' + p.id}>
+                <div className="row">
+                  <strong>{p.title}</strong>
+                  <span className="end">
+                    <When at={p.created} />
+                  </span>
+                </div>
+              </Fluid>
+            ))
+          ) : (
+            <small className="muted-empty">{t('暂未发布求助', 'No requests yet')}</small>
+          )}
           <h3>{t('帮助记录', 'Contributions')}</h3>
-          {d.results.map((r, i) => (
-            <Fluid
-              as="a"
-              effect="card"
-              key={i}
-              className="entry"
-              href={r.private ? '/post/' + r.id : '/work/' + r.result}
-            >
-              <b>{r.title}</b>
-              <p>{r.excerpt}</p>
-              <div className="row">
-                <When at={r.created} />
-                {!!r.accepted && <span className="ok">{t('已采纳', 'Accepted')}</span>}
-              </div>
-            </Fluid>
-          ))}
+          {d.results.length ? (
+            d.results.map((r, i) => (
+              <Fluid
+                as="a"
+                effect="card"
+                key={i}
+                className="entry"
+                href={r.private ? '/post/' + r.id : '/work/' + r.result}
+              >
+                <b>{r.title}</b>
+                <p>{r.excerpt}</p>
+                <div className="row">
+                  <When at={r.created} />
+                  {!!r.accepted && <span className="ok end">{t('已采纳', 'Accepted')}</span>}
+                </div>
+              </Fluid>
+            ))
+          ) : (
+            <small className="muted-empty">{t('暂无帮助记录', 'No contributions yet')}</small>
+          )}
         </div>
       ) : (
         <Status error={error} />

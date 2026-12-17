@@ -91,31 +91,40 @@ export function Guide() {
     home: { rules: r },
     t,
   } = useApp()
+  const sections = [
+    [
+      t('初始赠分与冻结', 'Starter credits & escrow'),
+      `新账户获得 ${r.starter} 分。发布或追加至少 ${r.minimum} 分，立即冻结。可用分不足时可先帮助他人。`,
+    ],
+    [
+      t('采纳公示与结算', 'Review window & settlement'),
+      `采纳公示 ${r.notice / 3600000} 小时。拒收或提交后 ${r.timeout / 3600000} 小时未处理，评审净赞达到 ${r.threshold} 自动结算。扣除 ${r.fee}% 销毁费，接力按剩余分数的 ${r.parentShare}% 分给直接父作者，四舍五入。`,
+    ],
+    [
+      t('声誉与社区评审', 'Reputation & peer review'),
+      `声誉达到 ${r.reputation} 可参与评审。每次帮助结算声誉 +1，同一对账户 ${r.cooldown / 86400000} 天内重复结算不增加。本人参与交付、求助者或与被评者近期有结算关系的回应不影响结算。${r.daily ? '评审奖励每日最多 ' + r.daily + ' 分。' : '评审奖励已关闭。'}`,
+    ],
+    [
+      t('净踩复核与申诉', 'Moderation & appeals'),
+      `评审净踩达到 ${r.threshold} 后先折叠并人工复核。低质量不罚分，拟处罚可在账户设置中申诉。确认恶意后，垃圾求助下架、销毁剩余冻结分并扣 ${r.postPenalty} 分。垃圾交付折叠、扣 ${r.workPenalty} 分并减 1 声誉，声誉最低 0。`,
+    ],
+    [
+      t('软认领与退款', 'Claims & cancellation'),
+      `点击「我来帮忙」后，认领有效 ${r.claim / 3600000} 小时，每人最多 ${r.maxClaims} 项，其他人仍可提交。无人认领、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。`,
+    ],
+  ]
   return (
     <Page title={t('协作与信用规则', 'Credit rules')}>
-      <div className="flow">
-        <p>
-          新账户获得 {r.starter} 分。发布或追加至少 {r.minimum} 分，立即冻结。可用分不足时可先帮助他人。
-        </p>
-        <p>
-          采纳公示 {r.notice / 3600000} 小时。拒收或提交后 {r.timeout / 3600000} 小时未处理，评审净赞达到{' '}
-          {r.threshold} 自动结算。扣除 {r.fee}% 销毁费，接力按剩余分数的 {r.parentShare}%
-          分给直接父作者，四舍五入。
-        </p>
-        <p>
-          声誉达到 {r.reputation} 可参与评审。每次帮助结算声誉 +1，同一对账户 {r.cooldown / 86400000}{' '}
-          天内重复结算不增加。本人参与交付、求助者或与被评者近期有结算关系的回应不影响结算。
-          {r.daily ? '评审奖励每日最多 ' + r.daily + ' 分。' : '评审奖励已关闭。'}
-        </p>
-        <p>
-          评审净踩达到 {r.threshold}{' '}
-          后先折叠并人工复核。低质量不罚分，拟处罚可在账户设置中申诉。确认恶意后，垃圾求助下架、销毁剩余冻结分并扣{' '}
-          {r.postPenalty} 分。垃圾交付折叠、扣 {r.workPenalty} 分并减 1 声誉，声誉最低 0。
-        </p>
-        <p>
-          点击「我来帮忙」后，认领有效 {r.claim / 3600000} 小时，每人最多 {r.maxClaims}{' '}
-          项，其他人仍可提交。无人认领、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。
-        </p>
+      <div className="flow rules-grid">
+        {sections.map(([heading, copy], i) => (
+          <article className="rule-card" key={heading}>
+            <div className="rule-head">
+              <span className="rule-index">0{i + 1}</span>
+              <h3>{heading}</h3>
+            </div>
+            <p>{copy}</p>
+          </article>
+        ))}
       </div>
     </Page>
   )
