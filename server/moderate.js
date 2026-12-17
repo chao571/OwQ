@@ -1,5 +1,5 @@
 // Local privileged moderation, including a separate credit decision before any penalty.
-import { resolveCredit } from './credits.js'
+import { resolveCredit, seed } from './credits.js'
 import { one, run, all, atomic } from './store.js'
 import { check } from './common.js'
 const [, , command = 'list', id, user, ref] = process.argv
@@ -32,6 +32,9 @@ if (action === 'list') {
       +id,
     ),
   )
+} else if (action === 'seed') {
+  // Make a founding member trusted, the root of all later endorsements.
+  atomic(() => console.log(JSON.stringify(seed(+id))))
 } else
   atomic(() => {
     const report = one('select * from reports where id=?', id)

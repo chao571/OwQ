@@ -20,7 +20,7 @@
 - GitHub 使用 GH_CLIENT、GH_SECRET、GH_TOKEN_KEY（32 字节密钥的十六进制）、GH_INSTALL、GH_WEBHOOK_SECRET。保持既有加密密钥，回调路径为 /api/github/callback，签名事件入口为 /hooks/github。SMTP_URL 与 SMTP_FROM 用于可选邮件通知。
 - 信用、声誉、窗口和认领参数见 server/rules.js 与 .env.example。所有时间参数用毫秒。变更配置需重启。已开启公示使用入库的截止时间，已投票保留资格快照。结算费率、冷却、兜底超时和净票门槛按处理时配置生效。
 - 定时器每秒检查到期赏池，启动也执行一次，单轮最多 100 个求助。每条求助使用独立事务。故障日志中的 Settlement deferred 带求助 ID，修复后下轮重试。GitHub 后台同步独立运行。所有投票及积分判断均在本地完成。若没有满足条件的成果，赏池保持冻结，不会自动退款。
-- 新账户赠分及同对冷却不能阻止全部多账号串通。生产需关注异常注册和集中重复合作。日志、分析系统和反向代理应隐藏 Authorization、Cookie和敏感请求体。
+- 声誉即信任分，只来自不同可信者的背书，小号互相结算不会产生声誉。新库没有可信者，上线前用 `node server/moderate.js seed 用户ID` 把几位创始成员设为可信者（声誉补到 REVIEW_REPUTATION）。可信者串通仍可为小号背书，受 VOUCH_LIMIT、VOUCH_WINDOW_MS 限速，并在恶意终判时连带扣分，生产仍需关注异常注册和集中重复合作。日志、分析系统和反向代理应隐藏 Authorization、Cookie和敏感请求体。
 
 默认 REVIEW_DAILY_CAP=0。旧部署若显式配置了正数，升级时需改成 0 才会关闭奖励。密码注册每 IP 每小时最多 8 次尝试，限流器驻留在单个服务进程，反向代理必须正确设置 PROXY_HOPS。共享出口可能受限，分布式注册和多账号共谋仍需运营观察。
 
