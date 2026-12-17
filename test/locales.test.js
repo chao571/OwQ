@@ -21,10 +21,10 @@ test('按浏览器优先级、文字和地区选择语言', () => {
   assert.equal(systemLanguage({ languages: ['de'] }), 'en')
 })
 test('翻译词条与指南参数完整', () => {
-  for (const lang of Object.keys(languages).filter((k) => k !== 'zh')) {
-    if (lang !== 'en')
+  for (const lang of Object.keys(languages)) {
+    if (lang !== 'en' && lang !== 'zh')
       for (const [key, row] of Object.entries(messages)) assert.ok(row[lang], key + ' ' + lang)
     const vars = (s) => s.match(/\{\w+\}/g)?.sort()
-    assert.deepEqual(guides[lang].map(vars), guides.en.map(vars))
+    assert.deepEqual(guides[languages[lang].tag].map(vars), guides.en.map(vars))
   }
 })

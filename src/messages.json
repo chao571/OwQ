@@ -2777,5 +2777,40 @@
     "ko": "Lanzou",
     "es": "Lanzou",
     "fr": "Lanzou"
+  },
+  "投票奖励": {
+    "zh-TW": "投票獎勵",
+    "ja": "投票報酬",
+    "ko": "투표 보상",
+    "es": "Premio por voto",
+    "fr": "Prime de vote"
+  },
+  "获得背书": {
+    "zh-TW": "獲得背書",
+    "ja": "推薦獲得",
+    "ko": "보증 획득",
+    "es": "Aval recibido",
+    "fr": "Parrainage reçu"
+  },
+  "复核推翻扣信任": {
+    "zh-TW": "複核推翻扣信任",
+    "ja": "再審査による信頼度減少",
+    "ko": "재검토 신뢰도 차감",
+    "es": "Pérdida de confianza tras revisión",
+    "fr": "Retrait de confiance après examen"
+  },
+  "设为可信者": {
+    "zh-TW": "設為可信者",
+    "ja": "信頼者に指定",
+    "ko": "신뢰 사용자 지정",
+    "es": "Usuario de confianza",
+    "fr": "Membre de confiance"
+  },
+  "信任分与社区评审": {
+    "zh-TW": "信任分與社區評審",
+    "ja": "信頼度と審査",
+    "ko": "신뢰도와 검토",
+    "es": "Confianza y revisión",
+    "fr": "Confiance et évaluation"
   }
 }

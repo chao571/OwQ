@@ -12,11 +12,15 @@ export const rules = Object.freeze({
   parentShare: setting('CREDIT_PARENT_PERCENT', 15, 1, 49),
   reputation: setting('REVIEW_REPUTATION', 3, 1),
   threshold: setting('REVIEW_THRESHOLD', 3, 1),
-  daily: setting('REVIEW_DAILY_CAP', 0),
+  daily: setting('REVIEW_DAILY_CAP', 3),
   appeal: 3 * day,
   notice: setting('NOTICE_MS', day, 1),
   timeout: setting('UNHANDLED_MS', 2 * day, 1),
   cooldown: setting('PAIR_COOLDOWN_MS', 7 * day, 1),
+  // Trust: each trusted member endorses a person at most once, and at most
+  // VOUCH_LIMIT new people per VOUCH_WINDOW_MS.
+  vouchLimit: setting('VOUCH_LIMIT', 3, 1),
+  vouchWindow: setting('VOUCH_WINDOW_MS', 7 * day, 1),
   postPenalty: setting('POST_PENALTY', 10, 1),
   workPenalty: setting('WORK_PENALTY', 5, 1),
   claim: setting('CLAIM_MS', 7200000, 1),
@@ -49,6 +53,7 @@ export function creditSchema({ exec, run, one }) {
  unique(user,reason,ref));
  create index if not exists journal_user on journal(user,id);
  create index if not exists journal_daily on journal(user,reason,created);
+ create index if not exists vouch_given on journal(ref,created) where reason='vouch';
  create trigger if not exists journal_apply after insert on journal begin
  update users set balance=balance+new.delta,frozen=frozen+new.held,reputation=reputation+new.rep where id=new.user;
  end;
