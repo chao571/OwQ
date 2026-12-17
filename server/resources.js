@@ -1,3 +1,4 @@
+import { drive } from '../shared/share.js'
 import { z } from 'zod'
 import { isIP } from 'node:net'
 import { check } from './common.js'
@@ -35,7 +36,8 @@ export function describe(value) {
       h,
     )
       ? 'github'
-      : /(^|\.)(drive\.google\.com|docs\.google\.com|dropbox\.com|pan\.baidu\.com|pan\.quark\.cn|aliyundrive\.com|alipan\.com|1drv\.ms|onedrive\.live\.com|mega\.nz|lanzou[a-z]?\.com|cloud\.189\.cn|123pan\.com|pan\.xunlei\.com|weiyun\.com|sharepoint\.com)$/.test(
+      : drive(h) ||
+          /(^|\.)(drive\.google\.com|docs\.google\.com|dropbox\.com|pan\.baidu\.com|pan\.quark\.cn|aliyundrive\.com|alipan\.com|1drv\.ms|onedrive\.live\.com|mega\.nz|lanzou[a-z]?\.com|cloud\.189\.cn|123pan\.com|pan\.xunlei\.com|weiyun\.com|sharepoint\.com)$/.test(
             h,
           )
         ? 'drive'

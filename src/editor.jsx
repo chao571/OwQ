@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Eye, FilePenLine, PanelsTopLeft } from 'lucide-react'
+import { languages } from '../shared/locales.js'
+import { ArticlePreview } from './article-preview'
+import { Eye, FilePenLine } from 'lucide-react'
 import { useApp } from './common'
-import { Markdown } from './text'
+import { driveShare } from '../shared/share.js'
+import { Dialog } from './common'
 import './flarum.css'
 import './editor.css'
 
@@ -10,20 +13,28 @@ export function Editor({
   change,
   placeholder,
   limit,
+  onShare,
+  title,
+  files,
+  links,
+  models,
+  local = false,
   autoFocus = false,
   send,
   reply = false,
   disabled = false,
 }) {
-  const { t, en } = useApp()
+  const { t, lang } = useApp()
   const host = useRef(null),
     instance = useRef(null),
     latest = useRef(),
     fallback = useRef(null)
+  const [large, expand] = useState(false)
   const [ready, setReady] = useState(false),
     [preview, toggle] = useState(false)
   latest.current = { value, change }
   useEffect(() => {
+    setReady(false)
     let cancelled = false
     const container = document.createElement('div')
     host.current.append(container)
@@ -36,7 +47,7 @@ export function Editor({
       if (cancelled) return
       const editor = new Vditor(container, {
         cdn: '/vditor',
-        lang: en ? 'en_US' : 'zh_CN',
+        lang: languages[lang].editor,
         icon: '',
         mode: 'sv',
         value: latest.current.value,
@@ -93,7 +104,7 @@ export function Editor({
       instance.current = null
       container.remove()
     }
-  }, [])
+  }, [lang])
   useEffect(() => {
     const ed = instance.current
     if (ed && ed.getValue().trimEnd() !== value.trimEnd()) ed.setValue(value, true)
@@ -102,6 +113,26 @@ export function Editor({
   return (
     <div
       className="owq-editor"
+      onPasteCapture={(e) => {
+        if (!onShare || e.clipboardData.files.length) return
+        const text = e.clipboardData.getData('text/plain')
+        const item = driveShare(text)
+        if (!item) {
+          // Avoid treating a pasted document as one URL when replacing selected content.
+          if (instance.current && text.includes('\n') && text.includes('https://')) {
+            const selected = window.getSelection()?.toString().trim()
+            if (!value.trim() || selected === value.trim()) {
+              e.preventDefault()
+              e.stopPropagation()
+              change(text.replaceAll('\r\n', '\n'))
+            }
+          }
+          return
+        }
+        e.preventDefault()
+        e.stopPropagation()
+        onShare(text, item)
+      }}
       data-preview={preview}
       inert={disabled}
       onKeyDownCapture={(e) => {
@@ -138,9 +169,12 @@ export function Editor({
           <Eye size={16} />
           {t('实时预览', 'Live preview')}
         </span>
+        <button type="button" className="link end preview-zoom" onClick={() => expand(true)}>
+          {t('放大预览', 'Expand')}
+        </button>
         <button
           type="button"
-          className="link end"
+          className="link"
           title={preview ? t('显示预览', 'Show preview') : t('收起预览', 'Hide preview')}
           aria-pressed={preview}
           onClick={() => toggle(!preview)}
@@ -158,15 +192,15 @@ export function Editor({
         </button>
       </div>
       <div className="editor-preview Post-body" aria-label={t('实时预览', 'Live preview')}>
-        {value.trim() ? (
-          <Markdown body={value} />
-        ) : (
-          <div className="preview-empty">
-            <PanelsTopLeft size={32} strokeWidth={1.5} />
-            {t('输入正文后，排版效果会显示在这里', 'Start writing to preview')}
-          </div>
-        )}
+        {large ? null : <ArticlePreview {...{ value, title, files, links, models, local }} />}
       </div>
+      {large && (
+        <Dialog wide title={t('预览', 'Preview')} onClose={() => expand(false)}>
+          <div className="Post-body reading-preview">
+            <ArticlePreview expanded {...{ value, title, files, links, models, local }} />
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

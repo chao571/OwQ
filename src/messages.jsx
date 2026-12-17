@@ -100,7 +100,7 @@ function Chat({ peer }) {
     busy,
     t,
     notify: toast,
-    en,
+    lang,
   } = useApp()
   const path = 'messages/' + peer
   const post = new URLSearchParams(location.search).get('post')
@@ -231,7 +231,7 @@ function Chat({ peer }) {
         {items.map((m) => (
           <article key={m.id} className={'bubble ' + (m.sender === me.id ? 'out' : '')}>
             <Origin post={m.post} />
-            {m.body && <Markdown body={m.body} />}
+            {m.body && <Markdown local body={m.body} />}
             {m.files.map((f) => (
               <React.Fragment key={f.id}>
                 <Picture file={f} />
@@ -242,9 +242,9 @@ function Chat({ peer }) {
             ))}
             <Links items={m.links} />
             <div className="row">
-              <small title={new Date(m.created).toLocaleString(en ? 'en' : 'zh-CN')}>
+              <small title={new Date(m.created).toLocaleString(lang)}>
                 <time dateTime={new Date(m.created).toISOString()}>
-                  {new Intl.DateTimeFormat(en ? 'en' : 'zh-CN', {
+                  {new Intl.DateTimeFormat(lang, {
                     ...(new Date(m.created).toDateString() !== new Date().toDateString()
                       ? { month: 'short', day: 'numeric' }
                       : {}),

@@ -5,6 +5,11 @@ import { existsSync } from 'node:fs'
 import { start } from './helpers.js'
 const app = await start(4090, {
   PUBLIC_URL: 'http://127.0.0.1:4090',
+  MOCK_CARDS: '1',
+  GOOGLE_CLIENT_ID: 'mock',
+  GOOGLE_CLIENT_SECRET: 'mock',
+  LINUXDO_CLIENT_ID: 'mock',
+  LINUXDO_CLIENT_SECRET: 'mock',
   GH_CLIENT: 'browser-test',
   GH_SECRET: 'simulated',
   DEMO: '1',
@@ -18,8 +23,8 @@ try {
       (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : null) ||
       (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   })
-  const a = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
-    b = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const a = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 960 } }),
+    b = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
   const errors = []
   for (const p of [a, b]) {
     p.setDefaultTimeout(7500)
@@ -161,7 +166,11 @@ try {
   await choices.last().press('Home')
   assert.equal(await choices.first().getAttribute('aria-pressed'), 'true')
   // Exercise implicit touch capture on a child button, then transfer it to the tray.
-  const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  const touch = await browser.newPage({
+    locale: 'zh-CN',
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  })
   touch.setDefaultTimeout(5000)
   touch.on('pageerror', (e) => errors.push(e.message))
   await touch.goto(app.url + '/explore')
@@ -251,7 +260,15 @@ try {
     await link.waitFor({ state: 'hidden' })
   }
   await attachLink('https://github.com/sti348/owq')
-  await attachLink('链接：https://pan.baidu.com/s/owq 提取码：R4x9')
+  await a.locator('.composer .vditor-sv').evaluate((node) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', '素材包 链接：https://pan.baidu.com/s/owq 提取码：R4x9')
+    node.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  await a.locator('.draft-resource').getByText('素材包').waitFor()
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await a.locator('.draft-resource .resource-code button').click()
+  await a.locator('.draft-resource').getByText('已复制').waitFor()
   assert.equal(await a.locator('.attached-link').count(), 2)
   await a.locator('.composer input[type=file]').setInputFiles('public/faces/1.jpg')
   await a.locator('.actions .send').click()
@@ -336,7 +353,7 @@ try {
   assert.equal(await b.locator('.model-picker [aria-pressed=true]').count(), 2)
   assert.equal(await b.locator('.credit-thread article').count(), 0)
   await b.getByText('确认提交', { exact: true }).click()
-  await b.getByText('测试文件', { exact: false }).waitFor()
+  await b.locator('.credit-thread article').getByText('测试文件', { exact: false }).waitFor()
   await b.getByText(/做法与思路 · 对照实验/).waitFor()
   await b.locator('.model-tags a').getByText('Claude').waitFor()
   await b.locator('.switcher button').last().click()
@@ -401,7 +418,7 @@ try {
     await b.screenshot({ path: 'UDF/account.png', animations: 'disabled' })
   }
   for (const width of [390, 1280]) {
-    const loginPage = await browser.newPage({ viewport: { width, height: 844 } })
+    const loginPage = await browser.newPage({ locale: 'zh-CN', viewport: { width, height: 844 } })
     loginPage.setDefaultTimeout(7500)
     await loginPage.addInitScript(() => {
       localStorage.noDemo = '1'
@@ -418,6 +435,7 @@ try {
     await loginPage.goto(app.url + (width === 390 ? '/login' : '/'))
     if (width === 390) {
       await loginPage.locator('dialog').getByRole('button', { name: '使用 GitHub 登录' }).waitFor()
+      assert.equal(await loginPage.locator('dialog .oauth-option').count(), 3)
       if (process.argv.includes('--evidence'))
         await loginPage.screenshot({ path: 'UDF/github-login.png', animations: 'disabled' })
       await loginPage.locator('dialog').getByRole('button', { name: '使用 GitHub 登录' }).click()
@@ -431,7 +449,7 @@ try {
     )
     await loginPage.close()
   }
-  const guest = await browser.newPage()
+  const guest = await browser.newPage({ locale: 'zh-CN' })
   guest.setDefaultTimeout(7500)
   guest.on('pageerror', (e) => errors.push(e.message))
   await guest.addInitScript(() => {
@@ -470,6 +488,30 @@ try {
   await b.getByText('取消并退款', { exact: true }).click()
   await b.getByText('确认', { exact: true }).click()
   await b.getByText('已取消', { exact: true }).waitFor()
+  await guest.goto(app.url + '/account')
+  await guest.locator('.oauth-options').waitFor()
+  assert.equal(await guest.locator('.oauth-option').count(), 3)
+  await guest.getByRole('button', { name: '深色模式' }).click()
+  await guest.goto(app.url + '/post/' + refundable)
+  await guest.locator('.brief').waitFor()
+  assert.equal(await guest.locator('html').getAttribute('data-theme'), 'dark')
+  await guest.evaluate(() => {
+    Object.defineProperty(window, 'Translator', {
+      configurable: true,
+      value: {
+        availability: async () => 'available',
+        create: async () => ({
+          translate: async (v) => v.replace('请补充说明', 'More details'),
+          destroy() {},
+        }),
+      },
+    })
+  })
+  await guest.locator('.language-picker select').selectOption('en')
+  await guest.locator('.brief .translate-action').click()
+  await guest.locator('.brief').getByText('More details').waitFor()
+  await guest.locator('.brief .translate-action').click()
+  await guest.locator('.brief').getByText('请补充说明').waitFor()
   assert.deepEqual(errors, [])
   console.log('桌面和移动端验证通过')
 } finally {

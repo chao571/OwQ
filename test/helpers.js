@@ -65,7 +65,7 @@ export function client(app) {
       }
     }
     const r = await fetch(app.url + '/api/' + path, options)
-    if (r.headers.has('set-cookie')) cookie = r.headers.get('set-cookie').split(';')[0]
+    for (const header of r.headers.getSetCookie()) cookie = header.split(';')[0]
     return r
   }
   async function call(path, body, status = 200, headers) {

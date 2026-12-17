@@ -1,3 +1,4 @@
+import guides from './guide.json'
 import React, { useState } from 'react'
 import { useApp, useData, Page, Status } from './common'
 import { CopyText } from './text'
@@ -64,7 +65,7 @@ export function Ledger() {
         <summary>{t('信用分流水', 'Credit history')}</summary>
         {data.items.map((v) => (
           <p key={v.id}>
-            #{v.id} · {new Date(v.created).toLocaleString()} · {t(reasons[v.reason], v.reason)}{' '}
+            #{v.id} · {new Date(v.created).toLocaleString(t.locale)} · {t(reasons[v.reason], v.reason)}{' '}
             {v.post ? ' · ' + t('求助', 'Request') + ' #' + v.post : ''}{' '}
             {v.event ? ' / #' + v.event : ''}
             <br />
@@ -91,6 +92,25 @@ export function Guide() {
     home: { rules: r },
     t,
   } = useApp()
+  const vars = {
+    ...r,
+    notice: r.notice / 3600000,
+    timeout: r.timeout / 3600000,
+    cooldown: r.cooldown / 86400000,
+    claim: r.claim / 3600000,
+  }
+  function localizedRule(copy, i) {
+    const template = guides[t.locale]?.[i]
+    if (!template) return copy
+    let text = template.replace(/\{(\w+)\}/g, (_, key) => vars[key])
+    if (i === 2)
+      text +=
+        ' ' +
+        (r.daily
+          ? t('评审奖励每日最多 ', 'Daily review limit ') + r.daily + t(' 分。', ' credits.')
+          : t('评审奖励已关闭。', 'Review rewards are disabled.'))
+    return text
+  }
   const sections = [
     [
       t('初始赠分与冻结', 'Starter credits & escrow'),
@@ -122,7 +142,7 @@ export function Guide() {
               <span className="rule-index">0{i + 1}</span>
               <h3>{heading}</h3>
             </div>
-            <p>{copy}</p>
+            <p>{localizedRule(copy, i)}</p>
           </article>
         ))}
       </div>

@@ -1,0 +1,44 @@
+{
+  "en": [
+    "New accounts receive {starter} points. Posting or increasing a reward immediately reserves at least {minimum} points. Earn more by helping others.",
+    "Acceptance is announced for {notice} h. After rejection or {timeout} h without action, {threshold} net reviewer votes trigger settlement. After the {fee}% fee, the direct source gets {parentShare}% of the remainder, rounded.",
+    "Reviewers need {reputation} reputation. Settlement adds 1 unless the same pair settled within {cooldown} days. Votes by contributors, the requester or recent settlement partners do not count.",
+    "At {threshold} net negative reviewer votes, content is collapsed for review. Low quality alone carries no penalty. Appeal in settings. Confirmed spam requests lose frozen points and {postPenalty} more. Spam submissions are collapsed and lose {workPenalty} points and 1 reputation, minimum 0.",
+    "Claims last {claim} h, up to {maxClaims} per person. Others may still contribute. Cancel for a refund if there are no claims, submissions or pending reports."
+  ],
+  "zh-TW": [
+    "新帳戶獲得 {starter} 分。發布或追加至少 {minimum} 分，立即凍結。可用分不足時可先幫助他人。",
+    "採納公示 {notice} 小時。拒收或提交後 {timeout} 小時未處理，評審淨讚達到 {threshold} 自動結算。扣除 {fee}% 銷毀費後，直接上游作者獲得餘額的 {parentShare}%，四捨五入。",
+    "聲譽達到 {reputation} 可評審。每次結算聲譽 +1，同一對帳戶 {cooldown} 天內不重複增加。參與交付者、求助者或近期與被評者有結算關係者的回應不影響結算。",
+    "評審淨負評達 {threshold} 後摺疊並人工複核。低品質不罰分，可於帳戶設定申訴。確認惡意後，垃圾求助下架、銷毀剩餘凍結分並扣 {postPenalty} 分。垃圾交付摺疊、扣 {workPenalty} 分並減 1 聲譽，最低 0。",
+    "認領有效 {claim} 小時，每人最多 {maxClaims} 項，其他人仍可提交。無人認領、無交付及待處理檢舉時，求助者可取消並退回信用分。"
+  ],
+  "ja": [
+    "新規登録で{starter}ポイント獲得。依頼と追加報酬には最低{minimum}ポイントが必要で、即時凍結されます。不足時は他の人を手伝えます。",
+    "採用の確認期間は{notice}時間。拒否または提出後{timeout}時間未対応の場合、審査の正味賛成数が{threshold}で自動精算。{fee}%消却後、残額の{parentShare}%を四捨五入して直前の作者に配分します。",
+    "審査には評価{reputation}が必要です。精算で評価+1。同一ペアの{cooldown}日以内の再精算は対象外。提出者・依頼者・直近の精算相手の票は精算に影響しません。",
+    "正味反対数{threshold}で折りたたみ審査します。低品質だけでは減点なし。設定から異議申立可能です。悪質な依頼は削除し凍結残高を消却、さらに{postPenalty}点減点。悪質な提出は非表示、{workPenalty}点と評価1を減算（評価下限0）。",
+    "参加は{claim}時間、一人{maxClaims}件まで。他の人も提出可能。参加・提出・未処理の通報がなければ取消と返還が可能です。"
+  ],
+  "ko": [
+    "새 계정에 {starter}포인트를 지급합니다. 게시 및 추가 보상은 최소 {minimum}포인트이며 즉시 동결됩니다. 다른 사람을 도와 포인트를 모으세요.",
+    "채택 공시는 {notice}시간입니다. 거절되거나 제출 후 {timeout}시간 동안 미처리 시 검토 순추천 {threshold}표로 자동 정산됩니다. {fee}% 소각 후 잔액의 {parentShare}%를 반올림해 직전 작성자에게 지급합니다.",
+    "검토에 평판 {reputation}이 필요합니다. 정산 시 평판 +1, 같은 두 계정은 {cooldown}일 내 중복 불가. 제출자, 요청자 및 최근 정산 상대의 투표는 제외됩니다.",
+    "검토 순반대 {threshold}표로 접고 검토합니다. 품질만으로 감점하지 않으며 설정에서 이의 신청이 가능합니다. 악성 요청은 삭제, 잔여 동결분 소각 및 {postPenalty}점 차감. 악성 제출은 접고 {workPenalty}점과 평판 1 차감 (최소 0).",
+    "참여 유효 기간은 {claim}시간, 1인당 최대 {maxClaims}건입니다. 다른 사람도 제출할 수 있습니다. 참여, 제출 및 대기 신고가 없으면 취소하고 환급받을 수 있습니다."
+  ],
+  "es": [
+    "Cada cuenta recibe {starter} puntos. Publicar o ampliar una recompensa retiene al menos {minimum} puntos al instante. Ayuda para ganar más.",
+    "La aceptación se anuncia durante {notice} h. Tras un rechazo o {timeout} h sin respuesta, {threshold} votos netos a favor activan el pago. Se elimina el {fee}% y el autor anterior recibe el {parentShare}% del resto, redondeado.",
+    "Se requiere {reputation} de reputación para revisar. Cada pago suma 1 salvo entre la misma pareja en {cooldown} días. No cuentan los votos de participantes, solicitantes ni socios de pagos recientes.",
+    "Con {threshold} votos negativos netos se oculta para revisión. La baja calidad no se penaliza. Apela en ajustes. El spam confirmado en solicitudes pierde el saldo retenido y {postPenalty} puntos más. Las entregas abusivas se ocultan y pierden {workPenalty} puntos y 1 de reputación, mínimo 0.",
+    "La reserva dura {claim} h, hasta {maxClaims} por persona. Otros pueden participar. Cancela con reembolso si no hay reservas, entregas ni reportes pendientes."
+  ],
+  "fr": [
+    "Chaque compte reçoit {starter} points. Publier ou augmenter une récompense bloque immédiatement au moins {minimum} points. Aidez pour en gagner davantage.",
+    "La validation dure {notice} h. Après refus ou {timeout} h sans réponse, {threshold} votes nets favorables déclenchent le règlement. Après destruction de {fee} %, l’auteur précédent reçoit {parentShare} % du reste, arrondi.",
+    "Il faut {reputation} de réputation pour évaluer. Chaque règlement ajoute 1 sauf pour le même duo sous {cooldown} jours. Les votes des participants, du demandeur et des partenaires de règlement récents sont exclus.",
+    "Après {threshold} votes nets négatifs, le contenu est masqué pour examen. La qualité seule ne justifie pas de sanction. Recours dans les paramètres. Les demandes abusives perdent les points bloqués et {postPenalty} points supplémentaires. Les travaux abusifs sont masqués et perdent {workPenalty} points et 1 de réputation, minimum 0.",
+    "Une réservation dure {claim} h, maximum {maxClaims} par personne. Les autres peuvent participer. Annulation avec remboursement sans réservation, travail ni signalement en attente."
+  ]
+}

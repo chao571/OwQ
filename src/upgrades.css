@@ -1,0 +1,553 @@
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --rim: var(--line);
+  --trim: var(--soft);
+  --ink-frame: var(--muted);
+  --lift-hover: var(--lift);
+  --key-hover: var(--key);
+  --key-active: var(--press);
+  --paper: #151b2a;
+  --surface: #222d42;
+  --soft: #303e58;
+  --ink: #eef3ff;
+  --muted: #b6c5e1;
+  --brand: #aabfff;
+  --line: #42516d;
+  --control: var(--ink);
+  --brand-soft: var(--soft);
+  --lift: inset 2px 3px 5px #ffffff14, inset -3px -6px 9px #080e1b55, 3px 6px 14px #05091670;
+  --key: inset 1px 2px 4px #ffffff14, inset -2px -3px 5px #070e2080, 2px 3px 6px #05091573;
+  --press: inset 2px 3px 6px #06091b99, inset -2px -2px 4px #ffffff12;
+}
+:root[data-theme='dark'] .shell {
+  background: var(--paper);
+}
+:root[data-theme='dark'] .shell :is(h1, h2, h3) {
+  text-shadow: none;
+}
+:root[data-theme='dark']
+  .shell
+  :is(
+    .headline h1,
+    .request-card p,
+    .work-card:not(.update-card) p,
+    .credit-thread .Post-body,
+    .Post-body .markdown,
+    .Composer .actions button:not(.send),
+    .model-tags a,
+    .editor-head,
+    .preview-head,
+    .vditor-sv,
+    .vditor-toolbar__item button,
+    .settings,
+    .balances > div,
+    .settings summary,
+    .sheet .stats > div,
+    .sheet .numbers > div,
+    .menu button,
+    .menu a,
+    .request-card .work-count,
+    .foot button,
+    .login,
+    .markdown code
+  ) {
+  color: var(--ink);
+}
+:root[data-theme='dark']
+  .shell
+  :is(
+    .balances > div,
+    .sheet .stats > div,
+    .sheet .numbers > div,
+    .tabs,
+    .switcher,
+    .editor-preview.Post-body,
+    .forum-tools,
+    .request-card footer a.end,
+    .preview-head,
+    .model-tags a,
+    .model-tags button:not([aria-pressed='true']),
+    .Composer .actions button:not(.send),
+    .hint,
+    .markdown code,
+    .messages .bubble.out
+  ) {
+  background: var(--soft);
+  color: var(--ink);
+}
+:root[data-theme='dark']
+  .shell
+  :is(
+    .vditor-content,
+    .Composer .ComposerBody-header h3 input,
+    .directory .browse .search,
+    .collection input,
+    .sheet input,
+    .sheet select,
+    .sheet textarea,
+    .Composer .fields .link-paste,
+    .Composer .attached-link,
+    dialog input
+  ) {
+  color: var(--ink);
+  background: var(--paper);
+}
+:root[data-theme='dark'] .shell .directory .browse .search input {
+  background: none;
+}
+:root[data-theme='dark'] .shell :is(.tabs, .switcher) button[aria-pressed='true'] {
+  color: var(--paper);
+}
+:root[data-theme='dark']
+  .shell
+  :is(
+    .preview-empty,
+    .model-picker small,
+    .editor-head small,
+    .request-meta small,
+    .work-card:not(.update-card) footer,
+    .work-card:not(.update-card) .frame-top
+  ) {
+  color: var(--muted);
+}
+:root[data-theme='dark'] .shell .owq-editor {
+  --toolbar-icon-color: var(--ink);
+}
+:root[data-theme='dark'] .shell .owq-editor .vditor-toolbar__item > button:hover {
+  background: var(--soft);
+}
+:root[data-theme='dark'] .shell [data-mode='browse'] .studio .composer > textarea {
+  color: var(--paper);
+}
+:root[data-theme='dark'] .shell .menu [data-goop='highlight'] {
+  --goop-color: var(--soft);
+}
+.shell .resource-card,
+.shell .oauth-options {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.shell .resource-card {
+  margin: 10px 0;
+  padding: 14px;
+  border-radius: 19px;
+  box-shadow: var(--lift);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.shell .resource-card > a {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.shell .resource-card > a:hover strong {
+  color: var(--brand);
+}
+.shell .resource-card .provider-icon {
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+  background: var(--soft);
+  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+.shell .resource-card > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.shell .resource-card .resource-byline,
+.resource-heading,
+.repo-stats,
+.repo-topics,
+.repo-stats span,
+.resource-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.shell .resource-card .resource-byline {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.resource-byline > span:not(.provider-icon) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.resource-byline > svg:last-child {
+  margin-inline-start: auto;
+  flex: none;
+}
+.shell .resource-card .provider-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.resource-heading strong {
+  font-size: 1.14em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.resource-description,
+.resource-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.shell
+  .resource-card
+  :is(small, .resource-note, .resource-description, .repo-stats, .resource-error, .preview-loading) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.shell .resource-card .media-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.shell .resource-card[data-kind='video'] .media-cover {
+  aspect-ratio: 16/9;
+}
+.shell .resource-card .repo-avatar {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.repo-stats,
+.repo-topics,
+.resource-error {
+  flex-wrap: wrap;
+}
+.repo-stats {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  gap: 16px;
+}
+.repo-stats i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.repo-topics span,
+.resource-byline em {
+  font-size: 12px;
+  background: var(--soft);
+  color: var(--brand);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-style: normal;
+}
+.shell .owq-editor .editor-preview.Post-body {
+  background: var(--paper);
+  padding: clamp(10px, 1.4vw, 22px);
+  max-height: 54dvh;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.shell .owq-editor .editor-preview.Post-body:has(.resource-card, .owq-tweet) {
+  height: clamp(320px, 54dvh, 680px);
+}
+.shell .owq-editor .vditor-content .vditor-sv {
+  max-height: 54dvh;
+}
+.preview-article {
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.shell .preview-article > h2 {
+  margin: 0 0 14px;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  color: var(--ink);
+  text-align: start;
+}
+.shell .preview-article > img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 14px;
+  margin: 10px auto;
+}
+.shell .reading-preview {
+  max-width: 760px;
+  margin: auto;
+  min-width: 0;
+}
+.shell .owq-editor .preview-head {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shell .owq-editor .preview-head button {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .shell .owq-editor .preview-head .preview-zoom {
+    display: none;
+  }
+}
+.shell .owq-tweet {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.shell .owq-tweet .react-tweet-theme {
+  max-width: 100%;
+  width: 100%;
+  margin-inline: auto;
+}
+.shell .owq-tweet a {
+  border: 0;
+}
+.shell .resource-card iframe {
+  aspect-ratio: 16/9;
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+}
+.shell .resource-card button,
+.shell .translate-action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  align-self: flex-start;
+  gap: 6px;
+  background: var(--soft);
+  color: var(--brand);
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.shell .resource-card .resource-code button {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.shell .translate-action {
+  margin: 0 0 6px;
+}
+.shell .oauth-option,
+.shell .oauth-option > span,
+.shell .draft-resource {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.shell .oauth-option > span {
+  overflow-wrap: anywhere;
+}
+.oauth-option img {
+  border-radius: 50%;
+}
+.shell .oauth-option button.outline {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.shell .draft-resource {
+  width: 100%;
+  flex-wrap: nowrap;
+}
+.shell .draft-resource .attached-link {
+  flex: none;
+  color: var(--ink);
+  background: var(--soft);
+  padding: 9px;
+}
+.shell .resource-card img[hidden],
+.shell .owq-tweet img[hidden] {
+  display: none;
+}
+:root[data-theme] .shell .owq-tweet .react-tweet-theme {
+  --tweet-container-margin: 12px 0;
+  --tweet-bg-color: var(--surface);
+  --tweet-bg-color-hover: var(--soft);
+  --tweet-font-color: var(--ink);
+  --tweet-font-color-secondary: var(--muted);
+  --tweet-border: 1px solid var(--line);
+  --tweet-link-color: var(--brand);
+  --tweet-font-family: inherit;
+  --tweet-body-font-size: 1rem;
+  --tweet-quoted-bg-color-hover: var(--soft);
+  box-shadow: var(--lift);
+  border-radius: 20px;
+}
+@media (max-width: 520px) {
+  .shell .resource-card {
+    padding: 10px;
+  }
+  .shell .resource-card > a {
+    gap: 7px;
+  }
+  .shell .resource-card .resource-cover {
+    height: 48px;
+    width: 48px;
+  }
+  .shell .resource-card > a > svg {
+    display: none;
+  }
+}
+
+:root[data-theme='dark'] .shell dialog .dialogHead,
+:root[data-theme='dark'] dialog .dialogHead {
+  background: var(--surface);
+  color: var(--ink);
+}
+.shell .markdown .resource-card > a {
+  border-bottom: 0;
+  box-shadow: none;
+  background: none;
+}
+:root[data-theme='dark'] .shell .markdown .snippet :is(pre, code) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .shell .markdown .snippet {
+  background: var(--soft);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .markdown .snippet :is(.keyword, .literal) {
+  color: var(--brand);
+}
+:root[data-theme='dark'] .shell .markdown .snippet .note {
+  color: var(--muted);
+}
+:root[data-theme='dark'] .shell .shelf-heading a[data-fluid] {
+  color: var(--brand);
+}
+:root[data-theme='dark'] .shell .request-card .claim-pill {
+  background: var(--soft);
+  color: var(--muted);
+}
+:root[data-theme='dark'] .shell .request-card .claim-pill.active {
+  color: var(--brand);
+}
+
+:root[data-theme='dark'] .shell .credit-thread .Post-body .markdown,
+:root[data-theme='dark'] .shell .markdown :is(strong, b) {
+  color: var(--ink);
+}
+:root[data-theme='dark'] .shell .link.chat-link {
+  color: var(--brand);
+  background: var(--soft);
+  box-shadow: var(--key);
+}
+:root[data-theme='dark'] .shell .brief .Post-header .ico,
+:root[data-theme='dark'] .shell .Post .interactions .ico {
+  color: var(--muted);
+}
+
+.shell .foot .language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  max-width: 100%;
+}
+.shell .foot .language-picker select {
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.resource-byline b,
+.resource-byline em {
+  white-space: nowrap;
+  flex: none;
+}
+.shell .resource-card .resource-byline b {
+  color: var(--muted);
+}
+.shell .owq-tweet .tweet-profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tweet-profile img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.tweet-profile svg {
+  margin-inline-start: auto;
+}
+.tweet-profile small {
+  color: var(--muted);
+}
+.shell .owq-tweet .tweet-compact p {
+  margin: 8px 0 0;
+  line-height: 1.55;
+  font-size: 15px;
+}
+.shell .editor-preview .resource-card {
+  padding: 12px;
+  gap: 7px;
+}
+.shell .editor-preview .resource-card > a {
+  gap: 6px;
+}
+@media (min-width: 761px) {
+  .shell .editor-preview .resource-card[data-kind='video'] a:has(.media-cover:not([hidden])) {
+    grid-template-columns: minmax(92px, 36%) minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .shell .editor-preview .resource-card[data-kind='video'] .media-cover:not([hidden]) {
+    grid-column: 1;
+    grid-row: 1/5;
+    align-self: center;
+  }
+  .shell .editor-preview .resource-card[data-kind='video'] .resource-description {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  :root:is(:lang(fr), :lang(es), :lang(en), :lang(ko), :lang(ja)) .shell .mast nav .cushion {
+    display: none;
+  }
+  :root:is(:lang(fr), :lang(es), :lang(en), :lang(ko), :lang(ja)) .shell .mast nav button[data-fluid] {
+    padding-inline: 6px;
+    line-height: 1.15;
+    white-space: normal;
+    font-size: 12px;
+  }
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { useApp, api, Git, Avatar } from './common'
+import { PlatformIcon, RemoteImage } from './platform-icon'
+import { useApp, api, Avatar } from './common'
 export const freshKey = () => crypto.getRandomValues(new Uint32Array(4)).join('-')
 export function read(key) {
   try {
@@ -43,7 +44,7 @@ function transfer(key, write) {
   })
 }
 export async function returnedAction() {
-  const m = location.hash.match(/^#github-(ok|cancel)=([a-f0-9]{64})$/)
+  const m = location.hash.match(/^#(?:github|google|linuxdo)-(ok|cancel|error|conflict)=([a-f0-9]{64})$/)
   if (!m) {
     if (window.indexedDB) transfer('').catch(() => {})
     return
@@ -53,9 +54,9 @@ export async function returnedAction() {
     if (sessionStorage.getItem('owq-return') === m[2]) {
       sessionStorage.removeItem('owq-return')
       const action = await transfer(m[2]).catch(() => null)
-      if (action) return { ...action, cancelled: m[1] === 'cancel' }
+      return { ...action, cancelled: m[1] !== 'ok', oauthResult: m[1] }
     } else {
-      localStorage.setItem('owq-github', m[0])
+      localStorage.setItem('owq-oauth', m[0])
       window.close()
     }
   } catch {
@@ -63,27 +64,81 @@ export async function returnedAction() {
     return
   }
 }
-export function GithubLogin({ action, done, children }) {
+const names = { github: 'GitHub', google: 'Google', linuxdo: 'Linux DO' }
+export function LoginOptions({ action, done, signup = false, binding = false }) {
+  const { home, t, run } = useApp()
+  const available = home.oauthProviders || []
+  if (!available.length) return null
+  const accounts = home.me?.accounts || []
+  return (
+    <div className="oauth-options">
+      {binding && <h3>{t('第三方账号绑定', 'Linked accounts')}</h3>}
+      {available.map((provider) => {
+        const name = names[provider],
+          linked = accounts.find((a) => a.provider === provider)
+        const removable =
+          home.me?.registered || accounts.some((a) => a !== linked && available.includes(a.provider))
+        return (
+          <div className="oauth-option" key={provider}>
+            {binding && linked && (
+              <span>
+                {linked.avatar && <RemoteImage width="26" height="26" alt="" src={linked.avatar} />}{' '}
+                {linked.login}
+                {linked.trust_level != null ? ' · TL' + linked.trust_level : ''}
+              </span>
+            )}
+            <ProviderLogin provider={provider} action={action} done={done}>
+              {binding
+                ? (linked ? t('重新授权 ', 'Reconnect ') : t('绑定 ', 'Connect ')) + name
+                : signup
+                  ? t('使用 {0} 注册', 'Sign up with {0}').replace('{0}', name)
+                  : undefined}
+            </ProviderLogin>
+            {binding && linked && (
+              <button
+                type="button"
+                className="danger"
+                disabled={!removable}
+                title={
+                  !removable ? t('请先设置密码或绑定其他账号', 'Add a login method first') : undefined
+                }
+                onClick={() =>
+                  run(() => api('oauth/' + provider + '/unlink', {}), t('已解绑', 'Disconnected'))
+                }
+              >
+                {t('解绑', 'Disconnect')}
+              </button>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+export function ProviderLogin({ action, done, children, provider = 'github' }) {
+  const name = names[provider]
   const { t, home, notify, refresh } = useApp()
   const [pending, set] = useState('')
   useEffect(() => {
     if (!pending) return
     function callback(e) {
       if (
-        e.key !== 'owq-github' ||
-        !['#github-ok=' + pending, '#github-cancel=' + pending].includes(e.newValue)
+        e.key !== 'owq-oauth' ||
+        !['ok', 'cancel', 'error', 'conflict'].some(
+          (status) => e.newValue === '#' + provider + '-' + status + '=' + pending,
+        )
       )
         return
       set('')
-      if (e.newValue.startsWith('#github-ok')) {
+      if (e.newValue.startsWith('#' + provider + '-ok')) {
         refresh()
         done?.()
-      }
+      } else notify(oauthMessage(e.newValue.split('-')[1].split('=')[0], t))
     }
     addEventListener('storage', callback)
     return () => removeEventListener('storage', callback)
   }, [pending, done])
-  if (!home.githubEnabled) return null
+  if (!home.oauthProviders?.includes(provider)) return null
   async function start() {
     let popup
     try {
@@ -93,7 +148,7 @@ export function GithubLogin({ action, done, children }) {
         } catch {}
       }
       if (popup) popup.opener = null
-      const result = await api('github', {
+      const result = await api('oauth/' + provider, {
         returnTo: location.pathname === '/login' ? '/' : location.pathname + location.search,
         popup: !!popup,
       })
@@ -117,10 +172,19 @@ export function GithubLogin({ action, done, children }) {
       aria-label={children === 'GitHub' ? t('使用 GitHub 登录', 'Continue with GitHub') : undefined}
       onClick={start}
     >
-      <Git />
-      {pending ? t('等待授权…', 'Waiting…') : children || t('使用 GitHub 登录', 'Continue with GitHub')}
+      <PlatformIcon name={name} />
+      {pending
+        ? t('等待授权…', 'Waiting…')
+        : children || t('使用 {0} 登录', 'Continue with {0}').replace('{0}', name)}
     </button>
   )
+}
+export function oauthMessage(status, t) {
+  return status === 'conflict'
+    ? t('此身份已绑定其他账号', 'Account already linked')
+    : status === 'cancel'
+      ? t('已取消授权', 'Authorization cancelled')
+      : t('授权失败，请重试', 'Authorization failed. Try again.')
 }
 export function Preferences() {
   const { run, t, notify } = useApp(),

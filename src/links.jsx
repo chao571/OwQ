@@ -20,17 +20,18 @@ export function useScreenshots() {
     const next = [...files, ...incoming]
     if (
       next.length > 4 ||
+      next.reduce((n, f) => n + f.size, 0) > 20 * 1048576 ||
       next.some(
         (f) =>
           !f.size ||
-          f.size > 2 * 1024 ** 2 ||
+          f.size > 10 * 1024 ** 2 ||
           (!f.type?.startsWith('image/') && !/\.(png|jpe?g|gif|webp)$/i.test(f.name)),
       )
     )
       return toast(
         t(
-          '最多 4 张 PNG、JPEG、GIF 或 WebP，每张不超过 2 MiB。代码请附 GitHub，大文件或源稿请附网盘链接。',
-          'Up to 4 PNG, JPEG, GIF or WebP images, 2 MiB each. Link code on GitHub and large files on cloud storage.',
+          '最多 4 张 PNG、JPEG、GIF 或 WebP，合计 20 MiB，每张不超过 10 MiB。代码请附 GitHub，大文件或源稿请附网盘链接。',
+          'Up to 4 PNG, JPEG, GIF or WebP images, 20 MiB total, 10 MiB each. Link code on GitHub and large files on cloud storage.',
         ),
       )
     replace(
@@ -75,8 +76,8 @@ export function useScreenshots() {
         <button
           type="button"
           title={t(
-            '粘贴或上传截图，最多 4 张，每张 2 MiB',
-            'Paste or upload up to 4 screenshots, 2 MiB each',
+            '粘贴或上传截图，最多 4 张，合计 20 MiB，每张 10 MiB',
+            'Paste or upload up to 4 screenshots, 10 MiB each',
           )}
           onClick={() => input.current.click()}
         >

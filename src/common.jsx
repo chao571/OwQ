@@ -72,14 +72,13 @@ export function When({ at }) {
   const { t } = useApp(),
     n = Math.floor((Date.now() - at) / 60000)
   return (
-    <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString()}>
+    <time dateTime={new Date(at).toISOString()} title={new Date(at).toLocaleString(t.locale)}>
       {n < 1
         ? t('刚刚', 'now')
-        : n < 60
-          ? n + t(' 分钟前', 'm ago')
-          : n < 1440
-            ? Math.floor(n / 60) + t(' 小时前', 'h ago')
-            : Math.floor(n / 1440) + t(' 天前', 'd ago')}
+        : new Intl.RelativeTimeFormat(t.locale, { style: 'short' }).format(
+            -Math.floor(n < 60 ? n : n < 1440 ? n / 60 : n / 1440),
+            n < 60 ? 'minute' : n < 1440 ? 'hour' : 'day',
+          )}
     </time>
   )
 }
@@ -203,7 +202,7 @@ export function Dialog({ title, children, wide = false, onClose }) {
       <div>
         <div className="dialogHead row">
           <strong>{title}</strong>
-          <button className="ico end" aria-label={t('关闭', 'Close')} onClick={close}>
+          <button type="button" className="ico end" aria-label={t('关闭', 'Close')} onClick={close}>
             <X size={21} />
           </button>
         </div>

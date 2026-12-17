@@ -17,6 +17,7 @@ USER node
 FROM base AS web
 ENV XDG_CACHE_HOME=/tmp
 COPY --from=build /app/NotoSansCJKsc-Regular.otf /app/server/OFL.txt /usr/local/share/fonts/
+COPY --chown=node:node shared/ ./shared/
 COPY --chown=node:node server/ ./server/
 COPY --chown=node:node --from=build /app/dist ./dist
 ENV HOST=0.0.0.0

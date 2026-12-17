@@ -9,11 +9,88 @@ function record(data) {
 }
 nodemailer.createTransport = () => ({ sendMail: async (data) => record({ mail: data }) })
 dns.lookup = async (host) => [
-  { family: 4, address: host === 'hooks.example.org' ? '93.184.216.34' : '127.0.0.1' },
+  {
+    family: 4,
+    address:
+      host === 'mixed.example.org' ||
+      host === 'hooks.example.org' ||
+      (process.env.MOCK_CARDS && host !== 'blocked.example.org')
+        ? '93.184.216.34'
+        : '127.0.0.1',
+  },
+  ...(host === 'mixed.example.org' ? [{ family: 6, address: '::1' }] : []),
 ]
 https.request = (url, opts, done) => ({
-  on() {},
+  on(name, cb) {
+    if (name === 'error') this.fail = cb
+  },
   end(payload) {
+    if (opts.method !== 'POST') {
+      const { hostname: h, pathname: path } = url
+      opts.lookup(h, {}, (_, address) =>
+        record({ address, card: url.href, token: !!opts.headers.Authorization }),
+      )
+      if (path === '/slow') {
+        opts.signal.addEventListener('abort', () => this.fail(opts.signal.reason))
+        return
+      }
+      const location =
+        path === '/three'
+          ? 'https://xhslink.com/a'
+          : path === '/loop'
+            ? '/loop'
+            : path === '/bad'
+              ? 'https://blocked.example.org/'
+              : path === '/local'
+                ? 'https://127.0.0.1/a'
+                : path === '/plain'
+                  ? 'http://example.org'
+                  : path === '/drive'
+                    ? 'https://pan.baidu.com/s/a'
+                    : h === 'b23.tv'
+                      ? 'https://www.bilibili.com/video/BV1234567890'
+                      : h === 'xhslink.com'
+                        ? 'https://t.cn/abc'
+                        : h === 't.cn'
+                          ? 'https://example.org/page'
+                          : null
+      const html =
+        path === '/huge'
+          ? 'x'.repeat(1048577)
+          : h === 'api.bilibili.com'
+            ? JSON.stringify({
+                data: {
+                  title: '影片',
+                  duration: 145,
+                  pic: 'http://example.org/video.png',
+                  owner: { name: '作者' },
+                  stat: { view: 10 },
+                },
+              })
+            : h === 'api.github.com' || h === 'gitee.com'
+              ? JSON.stringify({
+                  private: path.includes('/private/'),
+                  title: path.includes('/issues/') ? 'Issue' : undefined,
+                  full_name: 'owq/test',
+                  state: path.includes('/issues/') ? 'open' : undefined,
+                  stargazers_count: 5,
+                  forks_count: 3,
+                  open_issues_count: 2,
+                  language: 'TypeScript',
+                  description: '示例仓库说明',
+                  topics: ['design', 'web'],
+                })
+              : '<meta property="og:title" content="示例"><meta name="twitter:description" content="介绍"><meta property="og:image" content="/cover.jpg"><link rel="icon" href="/favicon.png">'
+      done({
+        headers: { location },
+        statusCode: location ? 302 : 200,
+        async *[Symbol.asyncIterator]() {
+          yield Buffer.from(html)
+        },
+        destroy() {},
+      })
+      return
+    }
     opts.lookup(url.hostname, {}, (_, address) => record({ address, hook: JSON.parse(payload) }))
     done({ statusCode: 204, destroy() {} })
   },
@@ -25,6 +102,36 @@ const local = globalThis.fetch
 globalThis.fetch = async (input, opts) => {
   const url = new URL(input.url || input)
   if (url.hostname === '127.0.0.1') return local(input, opts)
+  if (url.hostname === 'translation.googleapis.com') {
+    const { q, target } = JSON.parse(opts.body)
+    record({ q, target })
+    return Response.json({
+      data: { translations: q.map((text) => ({ translatedText: text.replaceAll('Hello', '你好') })) },
+    })
+  }
+  if (url.hostname === 'oauth2.googleapis.com' || url.pathname === '/oauth2/token') {
+    if (
+      !opts.body.get('code_verifier') ||
+      (url.hostname === 'connect.linux.do' && !opts.headers.Authorization.startsWith('Basic '))
+    )
+      throw Error('Missing credentials')
+    return Response.json({ access_token: opts.body.get('code') })
+  }
+  if (url.hostname === 'openidconnect.googleapis.com')
+    return Response.json({
+      sub: '101',
+      email: 'user@example.org',
+      email_verified: opts.headers.Authorization !== 'Bearer unverified',
+      name: '同名用户',
+      picture: 'https://example.org/google.jpg',
+    })
+  if (url.hostname === 'connect.linux.do')
+    return Response.json({
+      id: 101,
+      username: 'linux',
+      avatar_template: 'https://example.org/{size}.jpg',
+      trust_level: 3,
+    })
   if (url.origin === 'https://storage.example.org' || url.hostname === 'test.r2.cloudflarestorage.com') {
     if (
       url.hostname.includes('r2.') &&
@@ -32,6 +139,11 @@ globalThis.fetch = async (input, opts) => {
         !input.headers.get('authorization')?.includes('/auto/s3/aws4_request'))
     )
       throw Error('Invalid R2 signature')
+    if (input.method === 'DELETE') {
+      record({ deleted: url.pathname })
+      objects.delete(url.pathname)
+      return new Response(null, { status: 204 })
+    }
     if (input.method === 'PUT') {
       objects.set(url.pathname, await input.arrayBuffer())
       return new Response(null)

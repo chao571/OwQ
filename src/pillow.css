@@ -12,7 +12,7 @@
   --trim: #e5edfc;
   --ink-frame: #465884;
   --spring: cubic-bezier(0.24, 0.85, 0.4, 1.1);
-  --pad: #f3f7ff;
+  --pad: var(--surface);
   --press: inset 3px 4px 8px #667da94f, inset -3px -4px 7px #ffffffd6, 0 1.5px 2px #ffffffd4;
   --lift:
     inset 3px 5px 10px #fffffff2, inset -4px -8px 14px #7f9ad145, inset 0 -2px 4px #738fca2e,

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { LinkCard } from './link-card'
 import { marked } from 'marked'
 import { Copy, Check } from 'lucide-react'
 import { useApp } from './common'
@@ -59,10 +60,45 @@ function Code({ token }) {
     </div>
   )
 }
-function render(tokens, level = 0) {
+function render(tokens, level = 0, local = false) {
   if (level > 18) return null
   return tokens.map((x, i) => {
-    const children = x.tokens ? render(x.tokens, level + 1) : x.text
+    if (x.type === 'paragraph' && x.tokens.some((y) => y.type === 'link')) {
+      const parts = [],
+        group = []
+      const flush = () => {
+        const nodes = group.splice(0)
+        const empty = (y) => y.type === 'br' || !y.raw.trim()
+        while (nodes.length && empty(nodes.at(-1))) nodes.pop()
+        const start = nodes.findIndex((y) => !empty(y))
+        if (start >= 0)
+          parts.push(<p key={parts.length}>{render(nodes.slice(start), level + 1, local)}</p>)
+      }
+      for (const [n, y] of x.tokens.entries()) {
+        const before = x.tokens[n - 1],
+          after = x.tokens[n + 1]
+        if (
+          y.type === 'link' &&
+          /^https:\/\//i.test(y.href) &&
+          (!before || before.type === 'br' || /\n\s*$/.test(before.raw)) &&
+          (!after || after.type === 'br' || /^\s*\n/.test(after.raw))
+        ) {
+          flush()
+          parts.push(
+            <LinkCard
+              key={parts.length + ':' + y.href}
+              item={{ url: y.href, note: y.text !== y.href ? y.text : '' }}
+              local={local}
+            />,
+          )
+        } else group.push(y)
+      }
+      if (parts.length) {
+        flush()
+        return <React.Fragment key={i}>{parts}</React.Fragment>
+      }
+    }
+    const children = x.tokens ? render(x.tokens, level + 1, local) : x.text
     switch (x.type) {
       case 'space':
         return null
@@ -78,7 +114,7 @@ function render(tokens, level = 0) {
         return React.createElement(
           x.ordered ? 'ol' : 'ul',
           { key: i },
-          x.items.map((li, j) => <li key={j}>{render(li.tokens, level + 1)}</li>),
+          x.items.map((li, j) => <li key={j}>{render(li.tokens, level + 1, local)}</li>),
         )
       case 'link':
         return /^https:\/\/[^\s\\]+$/i.test(x.href) ? (
@@ -120,10 +156,10 @@ function render(tokens, level = 0) {
     }
   })
 }
-export function Markdown({ body }) {
+export function Markdown({ body, local }) {
   let content = body
   try {
-    content = render(marked.lexer(body))
+    content = render(marked.lexer(body), 0, local)
   } catch {}
   return <div className="markdown">{content}</div>
 }

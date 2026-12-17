@@ -52,6 +52,7 @@ function legacy(dir, name) {
       Date.now(),
     )
   const pass = scryptSync('12345678', 'salt', 64, { N: 32768, maxmem: 67108864 }).toString('hex')
+  db.exec("update users set github='829',login='legacy' where id=1")
   db.prepare('update users set password=? where id=1').run('salt:' + pass)
   if (name === 'community') {
     db.exec(`update users set bio='developer',email='x@example.org',alerts='[]' where id=1;
@@ -79,6 +80,10 @@ for (const [i, name] of ['owq', 'community'].entries())
           await a('auth/login', { name: 'Original', password: '12345678' })
           const home = await a('home')
           assert.equal(home.me.id, 1)
+          assert.deepEqual(
+            home.me.accounts.map((a) => a.login),
+            ['legacy'],
+          )
           assert.equal((await a('posts?q=solution')).items[0].title, 'Index recall')
           const post = await a('posts/1')
           assert.equal(post.events[1].sources[0].id, 10)

@@ -40,9 +40,16 @@ GET /posts 支持 q、tag、offset、status、scope、sort、tab。scope 可选 
 
 links 为最多 8 个对象，url 必须为 HTTPS。服务端生成 kind。实际权限由资源方决定。网盘需要手动下载。access_code 最多 80 字符，note 最多 160 字符。拒绝账号密码、IP 字面量、本地域、非默认端口和常见通配解析域。本站不请求外链、不跟随重定向。客户端自行下载时仍需复核 DNS 和跳转目标，避免访问私网或携带本站凭据。
 
-图片可用 multipart/form-data 的 payload JSON 字符串和重复 files 字段，最多 4 张、每张 2 MiB。求助、成果和讨论也支持 JSON 的 files 数组，每项含 name、data，data 是原始图片 Base64，JSON 总体限制 3 MiB。支持 PNG、JPEG、GIF 和 WebP，统一解码并转为静态 WebP。GET /preview/:id 展示图片，GET /files/:id 下载图片，两者均检查可见性。
+图片上传使用 multipart/form-data，payload 是 JSON 字符串，files 可重复，最多 4 张、每张 10 MiB、合计 20 MiB。兼容 JSON files 数组（name、Base64 data，JSON 总体限制 3 MiB）。PNG、JPEG、GIF、WebP 解码限制 4000 万像素。前端上传原件，服务端按方向转正，宽度上限 2400，长宽比高宽达到 2 时限宽 1600。PNG 转近无损 WebP，其余质量 84。未超宽且无敏感元数据时，低于 250 KiB 或节省不足 15% 的图片保留原件。GET /preview/:id 按需生成宽度不超过 1100 的预览，GET /preview/:id?full=1 与 GET /files/:id 返回处理后的完整图片。历史已有缩略图的文件仍仅提供预览。所有路径均检查权限。
 
 ## 许愿
 
 GET /api/wishes?offset=0 每页返回十条公开、可见且仍有开放悬赏的帖子。items 含 id、title、created、user 和 bounty，more 表示还有下一页。每帖只展示一次，按最高开放积分、发布时间和编号降序排列。原首页动态字段 recent 已移除。
 首页使用 GET /api/wishes?rail=1 获取完整降序队列，此模式忽略 offset。
+
+## 链接、翻译和登录
+
+- GET /api/unfurl?url= 接收 URL 编码的公开 HTTPS 链接，返回 url、provider、kind、title、desc、image、icon、meta。常规缓存 7 天。网盘只分类。外部抓取共限 4 秒、1 MiB、3 跳。违规地址返回 400，超限返回 413，网络失败时客户端保留链接。
+- POST /api/translate 需登录，提交 {"target_key":"post:42","lang":"zh"}。成果使用 work:42，目标语言支持 zh、zh-TW、en、ja、ko、es、fr。服务端自行读取可见正文并返回 translated，原文变化会重新计费。无权限返回 404，云端未启用且无缓存返回 503。
+- GET /api/home 的 oauthProviders 列出已启用的平台。POST /api/oauth/:provider 接收本站 returnTo 与布尔 popup，返回 url 和 completion。provider 为 github、google 或 linuxdo。浏览器需保留 Cookie。回调成功、取消、冲突、错误分别以 ok、cancel、conflict、error 标示。state 仅限原会话和平台，10 分钟内一次有效，失败返回 403。
+- 已登录时发起同一授权即绑定。POST /api/oauth/:provider/unlink 解绑，最后一个可用登录方式受保护，返回 409。原 GitHub 入口 /api/github 和 /api/unlink 兼容保留。账号恢复后需重新绑定。

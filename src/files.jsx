@@ -8,12 +8,13 @@ export function useFiles(files, setFiles) {
     const next = [...files, ...added]
     if (
       next.length > 4 ||
-      next.some((f) => !f.size || f.size > 2097152 || !/^image\/(png|jpeg|webp|gif)$/.test(f.type))
+      next.reduce((n, f) => n + f.size, 0) > 20 * 1048576 ||
+      next.some((f) => !f.size || f.size > 10485760 || !/^image\/(png|jpeg|webp|gif)$/.test(f.type))
     )
       return notify(
         t(
-          '仅支持最多 4 张图片，每张 2 MiB。其他文件请添加外链。',
-          'Up to 4 images, 2 MiB each. Link other files.',
+          '仅支持最多 4 张图片，合计 20 MiB，每张 10 MiB。其他文件请添加外链。',
+          'Up to 4 images, 20 MiB total, 10 MiB each. Link other files.',
         ),
       )
     setFiles(next)
@@ -83,7 +84,7 @@ export function Picture({ file: result, original }) {
           <button autoFocus aria-label={t('关闭大图', 'Close image')}>
             ×
           </button>
-          <img src={src} alt={file.name} onClick={(e) => e.stopPropagation()} />
+          <img src={src + '?full=1'} alt={file.name} onClick={(e) => e.stopPropagation()} />
         </div>
       )}
     </>

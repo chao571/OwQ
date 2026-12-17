@@ -1,8 +1,9 @@
 import multer from 'multer'
-import sharp from 'sharp'
+import { prepare } from './images.js'
+export { prepare }
 import { AwsClient } from 'aws4fetch'
 import { all, run } from './store.js'
-import { env, check, token, hash } from './common.js'
+import { env, check, token } from './common.js'
 const r2 = !!(env.R2_ENDPOINT || env.R2_BUCKET || env.R2_ACCESS_KEY_ID || env.R2_SECRET_ACCESS_KEY)
 const bucket = r2
   ? env.R2_ENDPOINT?.replace(/\/$/, '') + '/' + env.R2_BUCKET
@@ -31,7 +32,7 @@ async function request(key, body, method = body ? 'PUT' : 'GET') {
     redirect: 'error',
     signal: AbortSignal.timeout(15000),
   })
-  check(r.ok, 'Storage unavailable', 503)
+  check(r.ok || (method === 'DELETE' && r.status === 404), 'Storage unavailable', 503)
   return r
 }
 export async function download(key) {
@@ -47,7 +48,7 @@ export async function download(key) {
 }
 // Only uncommitted objects created by this service are eligible for cleanup.
 let cleaning = false
-async function sweep() {
+export async function sweepObjects() {
   if (cleaning) return
   cleaning = true
   try {
@@ -62,13 +63,16 @@ async function sweep() {
     cleaning = false
   }
 }
-if (external && env.S3_CLEANUP === 'yes')
-  setInterval(() => sweep().catch(() => console.warn('S3 cleanup deferred')), 3600000).unref()
+if (external && (env.S3_CLEANUP === 'yes' || (r2 && env.S3_CLEANUP !== 'no'))) {
+  const clean = () => sweepObjects().catch(() => console.warn('Object cleanup deferred'))
+  setImmediate(clean)
+  setInterval(clean, 3600000).unref()
+}
 
 const parser = multer({
   defParamCharset: 'utf8',
   preservePath: true,
-  limits: { fields: 1, fieldSize: 65536, files: 4, fileSize: 2097153, parts: 6 },
+  limits: { fields: 1, fieldSize: 65536, files: 4, fileSize: 10485761, parts: 6 },
   storage: {
     _handleFile(req, file, done) {
       let size = 0
@@ -76,7 +80,7 @@ const parser = multer({
       file.stream.on('data', (chunk) => {
         size += chunk.length
         req.total += chunk.length
-        if (req.total <= 8388608 && size <= 2097152) chunks.push(chunk)
+        if (req.total <= 20971520 && size <= 10485760) chunks.push(chunk)
       })
       file.stream.on('end', () => done(null, { size, buffer: Buffer.concat(chunks) }))
     },
@@ -90,7 +94,7 @@ let inflight = 0
 export function multipart(req, res, next) {
   check(inflight < 4, 'Uploads busy', 429)
   check(!req.headers['content-encoding'], 'Unexpected encoding')
-  check(Number(req.headers['content-length'] || 0) <= 9 * 1048576, 'Upload too large', 413)
+  check(Number(req.headers['content-length'] || 0) <= 21 * 1048576, 'Upload too large', 413)
   req.total = 0
   inflight++
   let released = false
@@ -105,7 +109,7 @@ export function multipart(req, res, next) {
     try {
       check(!error, 'Invalid multipart upload', error?.code?.startsWith('LIMIT_') ? 413 : 400)
       check(
-        req.total <= 8388608 && req.files.every((f) => f.size && f.size <= 2097152),
+        req.total <= 20971520 && req.files.every((f) => f.size && f.size <= 10485760),
         'Invalid attachment size',
         413,
       )
@@ -121,45 +125,6 @@ export function multipart(req, res, next) {
   })
 }
 
-const MiB = 1048576
-export async function prepare(name, data) {
-  check(name.length <= 150 && !/[/\\\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(name), 'Bad filename')
-  check(data.length > 0 && data.length <= 2 * MiB, '2 MiB per image', 413)
-  const format =
-    data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-      ? 'png'
-      : data.subarray(0, 3).toString('hex') === 'ffd8ff'
-        ? 'jpeg'
-        : ['GIF87a', 'GIF89a'].includes(data.subarray(0, 6).toString('latin1'))
-          ? 'gif'
-          : data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP'
-            ? 'webp'
-            : null
-  check(format, 'Screenshots only / 仅支持 PNG、JPEG、WebP、GIF 图片')
-  let bytes
-  try {
-    const img = sharp(data, { limitInputPixels: 20000000, failOn: 'warning' })
-    const m = await img.metadata()
-    check(m.format === format && m.width * m.height <= 20000000 && m.width <= 12000 && m.height <= 12000)
-    bytes = await img
-      .rotate()
-      .resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 88 })
-      .toBuffer()
-  } catch {
-    check(false, 'Invalid or oversized image / 图片无效或像素超限')
-  }
-  check(bytes.length <= 2 * MiB, 'Converted image exceeds 2 MiB', 413)
-  return {
-    name: (name.replace(/\.[^.]+$/, '') || 'screenshot') + '.webp',
-    data: bytes,
-    mime: 'image/webp',
-    thumb: null,
-    bytes: bytes.length,
-    digest: hash(bytes),
-    key: null,
-  }
-}
 export async function screenshots(req) {
   check((req.files?.length || 0) <= 4, 'Maximum 4 screenshots', 413)
   const list = []

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { languages } from './shared/locales.js'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 export default defineConfig({
@@ -9,8 +10,7 @@ export default defineConfig({
       generateBundle() {
         for (const file of [
           'js/lute/lute.min.js',
-          'js/i18n/zh_CN.js',
-          'js/i18n/en_US.js',
+          ...Object.values(languages).map((l) => 'js/i18n/' + l.editor + '.js'),
           'css/content-theme/light.css',
         ]) {
           const path = 'dist/' + file

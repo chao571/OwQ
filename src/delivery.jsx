@@ -61,7 +61,9 @@ export function Pull({ p, e, act }) {
   )
 }
 import { Confirm, Person, MessageLink, Save, State, Reward } from './common'
-import { Resources } from './credits'
+import { LinkCard } from './link-card'
+import { Translation } from './translation'
+import { driveShare } from '../shared/share.js'
 import { Markdown } from './text'
 import { Picture } from './files'
 import { useScreenshots } from './links'
@@ -147,6 +149,11 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       )}
       {active && (
         <Editor
+          local={!!p.private}
+          files={shots.files}
+          links={links}
+          models={models}
+          onShare={links.length < 8 ? (_, item) => update([...links, item]) : undefined}
           value={text}
           change={set}
           reply={!sub}
@@ -208,29 +215,41 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       )}
 
       {links.map((row, i) => (
-        <div className="link-line" key={i}>
-          {['url', 'note', 'access_code'].map((field, j) => (
-            <input
-              key={field}
-              required={!j}
-              type={j ? 'text' : 'url'}
-              placeholder={
-                ['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][j]
-              }
-              maxLength={[2048, 160, 80][j]}
-              value={row[field] || ''}
-              onChange={(e) =>
-                update(links.map((x, k) => (k === i ? { ...x, [field]: e.target.value } : x)))
-              }
-            />
-          ))}
-          <button
-            type="button"
-            aria-label={t('移除外链', 'Remove link')}
-            onClick={() => update(links.filter((_, k) => k !== i))}
-          >
-            ×
-          </button>
+        <div key={i}>
+          {row.url && <LinkCard item={row} local />}
+          <div className="link-line">
+            {['url', 'note', 'access_code'].map((field, j) => (
+              <input
+                key={field}
+                onPaste={(e) => {
+                  const item = !j && driveShare(e.clipboardData.getData('text/plain'))
+                  if (item) {
+                    e.preventDefault()
+                    update(links.map((x, k) => (i === k ? item : x)))
+                  }
+                }}
+                required={!j}
+                type={j ? 'text' : 'url'}
+                placeholder={
+                  ['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][
+                    j
+                  ]
+                }
+                maxLength={[2048, 160, 80][j]}
+                value={row[field] || ''}
+                onChange={(e) =>
+                  update(links.map((x, k) => (k === i ? { ...x, [field]: e.target.value } : x)))
+                }
+              />
+            ))}
+            <button
+              type="button"
+              aria-label={t('移除外链', 'Remove link')}
+              onClick={() => update(links.filter((_, k) => k !== i))}
+            >
+              ×
+            </button>
+          </div>
         </div>
       ))}
       {shots.list}
@@ -283,7 +302,7 @@ function Relay({ e, act }) {
       <div className="wrap">
         <input
           type="number"
-          aria-label="追加信用分"
+          aria-label={t('追加信用分', 'Add credits')}
           min={home.rules.minimum}
           value={amount}
           onChange={(x) => {
@@ -316,7 +335,9 @@ function Relay({ e, act }) {
 function Attachments({ p, e }) {
   return (
     <>
-      <Resources items={(e || p).links} />
+      {(e || p).links.map((item) => (
+        <LinkCard key={item.url} item={item} local={!!p.private} />
+      ))}
       {(e || p).files
         .filter((f) => e || !f.event)
         .map((f) => (
@@ -342,18 +363,18 @@ function HelpAction({ claims, owner, act }) {
   }, [mine])
   const minutes = Math.max(1, Math.ceil((mine - now) / 60000))
   const hint = t(
-    '认领有效期 ' + home.rules.claim / 3600000 + ' 小时，其他人仍可提交成果。',
-    'Claim lasts ' + home.rules.claim / 3600000 + ' hours. Others can still contribute.',
-  )
+    '认领有效期 {0} 小时，其他人仍可提交成果。',
+    'Claim lasts {0} hours. Others can still contribute.',
+  ).replace('{0}', home.rules.claim / 3600000)
   return (
     <div className="help-action">
       {mine ? (
-        <small className="claim-time" title={new Date(mine).toLocaleString()}>
+        <small className="claim-time" title={new Date(mine).toLocaleString(t.locale)}>
           <Clock3 size={14} />
-          {t('剩余 ' + minutes + ' 分钟', minutes + ' min left')}
+          {t('剩余 ', 'Remaining ') + minutes + t(' 分钟', ' min')}
         </small>
       ) : count > 0 ? (
-        <small>{t(count + ' 人正在帮忙', count + ' helping')}</small>
+        <small>{count + t(' 人正在帮忙', ' helping')}</small>
       ) : null}
       {!owner && (
         <button
@@ -493,7 +514,13 @@ export function Thread({ p, selected, derived }) {
               </button>
             )}
             <div className="Post-body">
-              <Markdown body={e.body} />
+              {sub ? (
+                <Translation body={e.body} target={'work:' + e.id}>
+                  {(body) => <Markdown local={!!p.private} body={body} />}
+                </Translation>
+              ) : (
+                <Markdown local={!!p.private} body={e.body} />
+              )}
             </div>
             {e.method && (
               <p>
@@ -531,7 +558,7 @@ export function Thread({ p, selected, derived }) {
                   ) : b?.winner === e.id ? (
                     <b>
                       {t('公示中，截止 ', 'Pending until ')}
-                      {new Date(b.due).toLocaleString()}
+                      {new Date(b.due).toLocaleString(t.locale)}
                     </b>
                   ) : e.disputed ? (
                     <b>{t('争议处理中', 'Disputed')}</b>
@@ -612,7 +639,9 @@ export function Thread({ p, selected, derived }) {
           </div>
           <h2>{p.title}</h2>
           <div className="Post-body">
-            <Markdown body={p.body} />
+            <Translation body={p.body} target={'post:' + p.id}>
+              {(body) => <Markdown local={!!p.private} body={body} />}
+            </Translation>
           </div>
           {p.repo && (
             <div className="wrap">
@@ -655,8 +684,12 @@ export function Thread({ p, selected, derived }) {
             .filter((x) => owner || x.state !== 'open')
             .map((x) => (
               <small key={x.id}>
-                {x.parent ? '接着完善 #' + x.parent : '原悬赏'} · {x.amount} 分 ·{' '}
-                {{ open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state]}{' '}
+                {x.parent ? t('接着完善 #', 'Improve #') + x.parent : t('原悬赏', 'Original reward')} ·{' '}
+                {x.amount} {t('分', 'credits')} ·{' '}
+                {t(
+                  { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
+                  x.state,
+                )}{' '}
                 {x.winner ? '#' + x.winner : ''}
                 {owner &&
                   !p.paused &&
@@ -671,16 +704,18 @@ export function Thread({ p, selected, derived }) {
                     </Confirm>
                   )}{' '}
                 {x.closed && x.state === 'settled'
-                  ? ' · 帮助者 ' +
+                  ? t(' · 帮助者 ', ' · Contributor ') +
                     (x.amount - x.fee - x.share) +
-                    ' · 溯源 ' +
+                    t(' · 溯源 ', ' · Source ') +
                     x.share +
-                    ' · 销毁 ' +
+                    t(' · 销毁 ', ' · Burned ') +
                     x.fee
                   : ''}
               </small>
             ))}
-          {!p.pools.length && <small>历史求助，无冻结信用分</small>}
+          {!p.pools.length && (
+            <small>{t('历史求助，无冻结信用分', 'Legacy request without frozen credits')}</small>
+          )}
           <div className="wrap interactions">
             <Reactions post={p} />
             {!p.paused && !!p.bounty && <HelpAction claims={p.claims} owner={owner} act={act} />}

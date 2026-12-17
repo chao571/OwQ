@@ -12,7 +12,7 @@ const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT 
   '',
 )
 check(/^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'Set an absolute public origin')
-const works = `select (select id from files where event=e.id and (thumb is not null or mime='image/webp')) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.method,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
+const works = `select (select id from files where event=e.id and (thumb is not null or (mime='image/webp' or (id>cast((select value from meta where key='images-original-v1') as integer) and mime in ('image/png','image/jpeg','image/gif') and digest is not null)))) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.method,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
 function content(kind, id, en) {
   if (kind === 'post') {
     const p = one('select * from posts where hidden=0 and id=? and private=0', id)
@@ -140,7 +140,7 @@ export function publicPages(app) {
         item.id,
       ),
       files: all(
-        "select id,name,digest,bytes,mime from files where dm is null and (mime='image/webp' or thumb is not null) and event=?",
+        "select id,name,digest,bytes,mime from files where dm is null and ((mime='image/webp' or (id>cast((select value from meta where key='images-original-v1') as integer) and mime in ('image/png','image/jpeg','image/gif') and digest is not null)) or thumb is not null) and event=?",
         item.id,
       ),
     })

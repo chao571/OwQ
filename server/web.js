@@ -1,3 +1,7 @@
+import { enabled as oauthProviders } from './oauth-providers.js'
+import { cards } from './unfurl.js'
+import { translate, cloudTranslation } from './translate.js'
+import { thumbnail } from './images.js'
 import { messages, unread } from './messages.js'
 import { people, pullSnapshot, close, votesFor } from './store.js'
 import { stream, settings, alertParticipants, closeStreams } from './updates.js'
@@ -53,6 +57,8 @@ indexContent()
 setInterval(() => drain().catch(() => console.warn('Worker unavailable')), 1000).unref()
 setInterval(() => {
   try {
+    run('delete from link_cards where updated<?', Date.now() - 7 * 86400000)
+    run('delete from oauth_flows where expires<=?', Date.now())
     run('delete from github_flow where expires<=?', Date.now())
     run('delete from sessions where expires<=?', Date.now())
   } catch {
@@ -67,6 +73,10 @@ app.use(
       directives: {
         'upgrade-insecure-requests': secure ? [] : null,
         'default-src': ["'self'"],
+        'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+        'frame-src': ["'self'", 'https://player.bilibili.com'],
+        'connect-src': ["'self'", 'https://react-tweet.vercel.app'],
+        'media-src': ["'self'", 'https://video.twimg.com'],
         'object-src': ["'none'"],
         'frame-ancestors': preview
           ? [
@@ -120,6 +130,7 @@ app.use(
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       req.path !== '/github' &&
+      !/^\/oauth\/(github|google|linuxdo)$/.test(req.path) &&
       !req.path.startsWith('/auth/')
     )
       check(req.uid, 'Sign in / 请先登录', 401)
@@ -144,6 +155,8 @@ app.use(
     next()
   },
 )
+cards(app, limit)
+translate(app, limit)
 settings(app, limit)
 app.post('/api/security/set-password', limit(4), async (req, res) => {
   const pass = z.string().min(10).max(128).parse(req.body.next),
@@ -152,7 +165,7 @@ app.post('/api/security/set-password', limit(4), async (req, res) => {
   check(
     activeSession(req) &&
       run(
-        'update users set password=? where id=? and password is null and github is not null',
+        'update users set password=? where id=? and password is null and exists(select 1 from oauth_accounts where user_id=users.id)',
         encoded,
         req.uid,
       ).changes,
@@ -241,6 +254,7 @@ app.post('/api/auth/recover', limit(6, 300000), async (req, res) => {
       encoded,
       row.id,
     )
+    run('delete from oauth_accounts where user_id=?', row.id)
     run('delete from sessions where user=?', row.id)
   })
   res.json({ ok: true })
@@ -406,6 +420,7 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
     ? {
         ...person(u),
         ...account(u),
+        accounts: all('select provider,login,avatar,trust_level from oauth_accounts where user_id=?', u),
         registered: !!one('select 1 from users where id=? and password is not null', u),
 
         seen: one('select seen from users where id=?', u).seen,
@@ -418,6 +433,8 @@ app.get(['/api/home', '/api/notifications'], (req, res) => {
   }
   res.json({
     me,
+    cloudTranslation,
+    oauthProviders,
     github: githubEnabled,
     rules,
     smtp: !!(env.SMTP_URL && env.SMTP_FROM),
@@ -570,7 +587,11 @@ const file = z.object({
 const attach = (post, event, items, dm = null) => {
   for (const f of items) {
     if (f.key)
-      check(run('delete from pending_objects where key=?', f.key).changes, 'Object expired', 409)
+      check(
+        run('delete from pending_objects where key=? and at>=?', f.key, Date.now() - 86400000).changes,
+        'Object expired',
+        409,
+      )
     run(
       'insert into files(post,event,name,data,objectKey,thumb,digest,bytes,dm,mime) values(?,?,?,?,?,?,?,?,?,?)',
       post,
@@ -592,12 +613,16 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
   const id = z.coerce.number().int().positive().parse(req.params.id)
   const allowed = () => {
     const f = one(
-      'select post,dm,name,objectKey,digest,bytes,mime,thumb is not null hasThumb from files where id=? and not exists(select 1 from events where id=files.event and redacted!=0)',
+      `select id<=cast((select value from meta where key='images-original-v1') as integer) legacy,post,dm,name,objectKey,digest,bytes,mime,thumb is not null hasThumb from files where id=? and not exists(select 1 from events where id=files.event and redacted!=0)`,
       id,
     )
     check(
       f &&
-        (f.mime === 'image/webp' || f.hasThumb) &&
+        (f.hasThumb ||
+          f.mime === 'image/webp' ||
+          (!f.legacy &&
+            f.digest &&
+            ['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(f.mime))) &&
         (!req.uid || activeSession(req)) &&
         (f.dm != null
           ? req.uid &&
@@ -614,15 +639,15 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
     return f
   }
   const f = allowed()
-  check(!preview || f.hasThumb || f.mime === 'image/webp', 'Not found', 404)
+  const small = preview && req.query.full !== '1'
   if (preview) res.set('Cache-Control', 'private,no-cache')
-  const thumb = f.hasThumb
-  if (!thumb && f.digest) {
+  const thumb = (small || f.legacy) && f.hasThumb
+  if (!small && !thumb && f.digest) {
     const tag = '"' + f.digest + '"'
     res.set('ETag', tag)
     if (req.get('If-None-Match') === tag) return res.status(304).end()
   }
-  const bytes = thumb
+  let bytes = thumb
     ? one('select thumb from files where id=?', id).thumb
     : f.objectKey
       ? await download(f.objectKey)
@@ -633,13 +658,18 @@ app.get(['/api/files/:id', '/api/preview/:id'], async (req, res) => {
     'Attachment integrity check failed',
     502,
   )
-  if (thumb) {
+  if (small && !thumb && !f.legacy) {
+    bytes = await thumbnail(bytes)
+    allowed()
+    if (bytes.length <= 1048576) run('update files set thumb=? where id=? and thumb is null', bytes, id)
+  }
+  if (small) {
     const tag = '"' + hash(bytes) + '"'
     res.set('ETag', tag)
     if (req.get('If-None-Match') === tag) return res.status(304).end()
   }
   res.set('Content-Security-Policy', "default-src 'none'; sandbox")
-  if (preview) res.type('webp')
+  if (preview) res.type(small || thumb ? 'webp' : f.mime)
   else
     res.set({
       'Content-Disposition':
@@ -780,7 +810,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
     ),
   )
   const files = all(
-    "select id,event,name,bytes,mime,1 preview from files where post=? and dm is null and (mime='image/webp' or thumb is not null) and not exists(select 1 from events where id=files.event and redacted!=0)",
+    "select id,event,name,bytes,mime,1 preview from files where post=? and dm is null and ((mime='image/webp' or (id>cast((select value from meta where key='images-original-v1') as integer) and mime in ('image/png','image/jpeg','image/gif') and digest is not null)) or thumb is not null) and not exists(select 1 from events where id=files.event and redacted!=0)",
     p.id,
   )
   const byId = new Map(events.map((e) => [e.id, e]))
