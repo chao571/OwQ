@@ -210,6 +210,7 @@ create table if not exists credit_flags(post integer references posts,event inte
         "email text default ''",
         "webhook text default ''",
         `alerts text default '["submit","comment","accept","mention"]'`,
+        'banned integer not null default 0',
       ],
       recognition: ['thanked integer', 'received integer'],
       reports: ["status text default 'open'", 'reviewed integer'],
@@ -372,7 +373,7 @@ export function indexContent() {
 }
 export function activeSession(req) {
   return !!one(
-    'select 1 from sessions where user=? and id=? and expires>?',
+    'select 1 from sessions s join users u on u.id=s.user where s.user=? and s.id=? and s.expires>? and u.banned=0',
     req.uid,
     req.sid,
     Date.now(),

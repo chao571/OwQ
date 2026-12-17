@@ -2,7 +2,7 @@
 
 ## 服务
 
-单个 Node.js 服务同时提供 API、静态页面、GitHub Webhook 与定时结算。默认监听 127.0.0.1:3000，健康检查为 GET /health。反向代理要保留原始 Origin 和请求头、关闭 SSE 缓冲，允许最多 21 MiB 的图片表单。PUBLIC_URL 与 ORIGIN 请填站点根地址，不带路径。配置可信代理层数 PROXY_HOPS，生产使用 HTTPS。
+单个 Node.js 服务同时提供 API、静态页面、GitHub Webhook 与定时结算。默认监听 127.0.0.1:3000，健康检查为 GET /health。反向代理要保留原始 Origin 和请求头、关闭 SSE 缓冲，允许最多 21 MiB 的图片表单。PUBLIC_URL 与 ORIGIN 请填站点根地址，不带路径。配置可信代理层数 PROXY_HOPS：前面每有一层反向代理就加 1，compose 默认 1。若服务收到 X-Forwarded-For 而 PROXY_HOPS 为 0，会在日志里提示一次，此时所有访客共用一个 IP，限流会互相影响。生产使用 HTTPS。
 
 可用 Compose 的 web 服务构建和运行。保留 site 卷，默认映射到容器 /data。直接运行 Node 时通过启动环境或 Node 的 --env-file 参数载入配置，npm start 本身不会解析 .env。生产使用 NODE_ENV=production，禁止在公网开启 DEMO。配置样例见 [.env.example](.env.example)。
 
@@ -25,7 +25,9 @@
 - 定时器每秒检查到期赏池，启动也执行一次，单轮最多 100 个求助。每条求助使用独立事务。故障日志中的 Settlement deferred 带求助 ID，修复后下轮重试。GitHub 后台同步独立运行。所有投票及积分判断均在本地完成。若没有满足条件的成果，赏池保持冻结，不会自动退款。
 - 声誉即信任分，只来自不同可信者的背书，小号互相结算不会产生声誉。新库没有可信者，上线前用 `node server/moderate.js seed 用户ID` 把几位创始成员设为可信者（声誉补到 REVIEW_REPUTATION）。可信者串通仍可为小号背书，受 VOUCH_LIMIT、VOUCH_WINDOW_MS 限速，并在恶意终判时连带扣分，生产仍需关注异常注册和集中重复合作。日志、分析系统和反向代理应隐藏 Authorization、Cookie和敏感请求体。
 
-默认 REVIEW_DAILY_CAP=3：可信者的有效票与最终结果一致时得 1 信用分，每人每 UTC 日最多 3 分，求助者采纳后才投的票不得分。设为 0 关闭。密码注册每 IP 每小时最多 8 次尝试，限流器驻留在单个服务进程，反向代理必须正确设置 PROXY_HOPS。共享出口可能受限，分布式注册和多账号共谋仍需运营观察。
+默认 REVIEW_DAILY_CAP=3：可信者的有效票与最终结果一致时得 1 信用分，每人每 UTC 日最多 3 分，求助者采纳后才投的票不得分。设为 0 关闭。密码注册每 IP 每小时最多 8 次尝试，每个 /24（IPv4）或 /48（IPv6）网段每小时最多 SIGNUP_SUBNET_HOURLY 次（默认 20），可选 SIGNUP_HOURLY 全站上限（默认关闭）。限流器驻留在单个服务进程，反向代理必须正确设置 PROXY_HOPS。三方登录注册不经过这些限流。
+
+小号刷分防护：注册未满 NEWCOMER_MS 且未获信任的账户发出的悬赏，结算后进入暂存（holds 表），HOLD_MS 后由定时器发放；恶意终判或 `ban` 会作废双方相关的暂存。社区投票选出的成果同样进入 NOTICE_MS 公示，求助者在公示期内举报该成果即暂停结算。共享出口可能受限，耐心的分布式注册和多账号共谋仍需运营观察。
 
 ## 人工复核
 
@@ -35,3 +37,4 @@
 2. `node server/moderate.js inspect 42` 阅读原文、投票和申诉。误判用 `clear 42` 恢复。低质量用 `quality 42`，不扣分、不销毁。低质量求助恢复可见，低质量交付保持折叠，若是公示候选则重新开放该池。后文命令均使用同一 node server/moderate.js 前缀。
 3. 有恶意证据才执行 `propose 42`。作者在账户设置查看拟处罚，72 小时内可申诉一次。未决案即使超过 72 小时也接受申诉，直至人工定案。申诉后再次 inspect，由复核人员决定 clear、quality 或 penalize。无申诉时，提出处罚满 72 小时才能执行 `penalize 42`。
 4. 最终判恶意才在一个事务内扣罚和销毁，拒绝重复处理。申诉发生在扣罚之前，终判后没有在线冲正入口。解除暂停后会补处理到期公示，原截止时间不顺延。取消退款独立记录为 journal.cancel，赏池进入 returned，禁止手改账本。
+5. 处置违规账号和内容：`ban 用户ID` 封号（注销会话、作废该用户在未结算求助上的投票和认领、作废暂存奖励），`unban 用户ID` 解封。`refund 求助ID` 把该求助仍冻结的赏池全部退回发布者并关闭求助。`takedown 求助ID [交付ID]` 立即下架求助或某个交付（原文留存在 meta，生成一条运营举报记录）；若下架的交付是公示候选，该池重新开放。有赏池的内容也可以 `redact`。

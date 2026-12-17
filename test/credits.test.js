@@ -176,9 +176,13 @@ test('真实净赞兜底、展示票、每日奖励上限、拒收立即争议',
     v = await submit(b, q)
   for (const x of [d, e, f]) await x(q + '/vote', { id: v.id, direction: 1 })
   await a(q + '/reject', v)
-  assert.equal((await a(q)).pools[0].state, 'settled')
+  // Votes no longer settle at once: they open the same review window as an acceptance.
+  const pool = (await a(q)).pools[0]
+  assert.deepEqual([pool.state, pool.chosen], ['notice', 'votes'])
+  await settled(a, q)
   assert.equal((await me(d)).balance, 21)
-  assert.equal((await me(b)).reputation, 3)
+  // One endorsement per settlement, and d already vouched for b.
+  assert.equal((await me(b)).reputation, 1)
 })
 test('净踩拦截公示，取消资格、声誉扣减，求助销毁全部冻结分并可扣负', async (t) => {
   const {
@@ -368,9 +372,8 @@ test('退款原子性、重放及认领/贡献/争议保护，追加独立取消
   const cancel = (path, pool, status = 200) =>
     a(path + '/cancel', { pool }, status, { 'Idempotency-Key': 'cancel-pool-' + pool })
   await b(p + '/cancel', { pool: 1 }, 403, key)
+  // A claim alone no longer freezes the bounty.
   await b(p + '/claim', {})
-  await cancel(p, 1, 409)
-  await b(p + '/release', {})
   db.exec(
     "create trigger fail_cancel before insert on journal when new.reason='cancel' begin select raise(abort,'test rollback'); end",
   )
@@ -387,12 +390,16 @@ test('退款原子性、重放及认领/贡献/争议保护，追加独立取消
   const q = await create(a),
     w = await submit(b, q)
   await cancel(q, 2, 409)
+  // Rejected work without valid upvotes no longer blocks a refund.
   await a(q + '/reject', w)
-  await cancel(q, 2, 409)
-  const { pool } = await a(q + '/relay', { parent: w.id, bounty: 15 })
-  await cancel(q, pool)
+  await cancel(q, 2)
+  const r = await create(a),
+    z = await submit(b, r)
+  const { pool } = await a(r + '/relay', { parent: z.id, bounty: 15 })
+  await cancel(r, 3, 409)
+  await cancel(r, pool)
   assert.equal((await me(a)).frozen, 10)
-  assert.equal((await a('ledger')).items.filter((x) => x.reason === 'cancel').length, 2)
+  assert.equal((await a('ledger')).items.filter((x) => x.reason === 'cancel').length, 3)
 })
 test('低质量不罚，利害关系票无效，申诉成功恢复公示并仅结算一次', async (t) => {
   const {
@@ -501,7 +508,8 @@ test('表情互斥、撤回、旧票兼容，按评审方向结算和复核', as
   await a(p + '/reject', w)
   await c(path, { id: w.id, emoji: '🔥' })
   await d(path, { id: w.id, emoji: '💯' })
-  assert.equal((await a(p)).pools[0].state, 'settled')
+  assert.equal((await a(p)).pools[0].state, 'notice')
+  await settled(a, p)
   await d(path, { id: w.id, emoji: null }, 409)
   const q = await create(a)
   await c(q + '/vote', { emoji: '😞' })

@@ -29,7 +29,11 @@ function entry(
 }
 export function account(user) {
   const a = one('select balance,frozen,reputation from users where id=?', user)
-  return { ...a, reviewer: a.reputation >= r.reputation }
+  const { pending } = one(
+    "select coalesce(sum(amount),0) pending from holds where user=? and state='pending'",
+    user,
+  )
+  return { ...a, pending, reviewer: a.reputation >= r.reputation }
 }
 export function work(post, id) {
   const e = one("select * from events where post=? and id=? and kind='submit' and redacted=0", post, id)
@@ -66,6 +70,16 @@ export function freeze(p, amount, parent = null) {
 }
 export function choosePool(p, parent, user) {
   check(p.owner !== user, '不能提交自己的求助', 403)
+  check(
+    !one(
+      "select 1 from events where post=? and user=? and kind='submit' and disputed>?",
+      p.id,
+      user,
+      Date.now() - r.resubmit,
+    ),
+    '成果刚被拒收，请稍后再提交',
+    409,
+  )
   if (parent) check(work(p.id, parent).user !== user, '请选择他人的成果')
   const pool = one(
     "select * from pools where post=? and state='open' and (parent is ? or parent is null) order by parent is null limit 1",
@@ -134,6 +148,32 @@ function refresh(post) {
     run('delete from claims where post=?', post)
   }
 }
+// A bounty posted by an untrusted account in its first NEWCOMER_MS days.
+function newcomerPool(owner, b) {
+  if (!r.newcomer || !r.hold || account(owner).reviewer) return false
+  const since = one('select min(created) t from journal where user=?', owner).t
+  return since == null || since > b.created - r.newcomer
+}
+// A malicious verdict or a ban voids payouts still on hold, both to and from that account.
+export function voidHolds(user) {
+  return run(
+    `update holds set state='void' where state='pending' and (user=? or pool in
+ (select b.id from pools b join posts p on p.id=b.post where p.owner=?))`,
+    user,
+    user,
+  ).changes
+}
+export function releaseHolds(now = Date.now()) {
+  for (const h of all("select * from holds where state='pending' and due<=? order by id limit 100", now))
+    try {
+      atomic(() => {
+        if (run("update holds set state='paid' where id=? and state='pending'", h.id).changes)
+          entry(h.user, h.reason, h.pool, h.post, { pool: h.pool, event: h.event, delta: h.amount })
+      })
+    } catch (e) {
+      console.warn('Hold deferred', h.id, e.message)
+    }
+}
 function settle(p, b, e, now) {
   const fee = Math.round((b.amount * r.fee) / 100)
   const author = e.parent && one('select user from events where id=? and redacted=0', e.parent)?.user
@@ -156,25 +196,40 @@ function settle(p, b, e, now) {
   const a = Math.min(p.owner, e.user),
     c = Math.max(p.owner, e.user)
   run('insert or replace into pairs values(?,?,?)', a, c, now)
-  entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount - fee - share })
-  // Trust comes only from trusted people: the payer and the valid upvoters.
-  const backers = [
-    p.owner,
-    ...all(
-      'select user from votes where post=? and event=? and valid and direction=1 order by created',
-      p.id,
-      e.id,
-    ).map((v) => v.user),
-  ]
-  for (const from of backers) vouch(from, e.user, p.id, ids, now)
-  if (share) entry(author, 'source', b.id, p.id, { ...ids, delta: share })
+  const held = newcomerPool(p.owner, b)
+  const pay = (user, reason, amount) => {
+    if (!amount) return
+    if (held)
+      run(
+        'insert into holds(pool,user,reason,post,event,amount,due) values(?,?,?,?,?,?,?)',
+        b.id,
+        user,
+        reason,
+        p.id,
+        e.id,
+        amount,
+        now + r.hold,
+      )
+    else entry(user, reason, b.id, p.id, { ...ids, delta: amount })
+  }
+  pay(e.user, 'earned', b.amount - fee - share)
+  if (share) pay(author, 'source', share)
+  // Once the outcome was public (accepted, or chosen by votes), later votes neither earn nor endorse.
+  const cutoff = b.state === 'notice' && b.due ? b.due - r.notice : now
+  // One endorsement per settlement: the payer if trusted, otherwise the earliest valid upvoter.
+  const voucher = account(p.owner).reviewer
+    ? p.owner
+    : one(
+        'select user from votes where post=? and event=? and valid and direction=1 and created<=? order by created limit 1',
+        p.id,
+        e.id,
+        cutoff,
+      )?.user
+  if (voucher) vouch(voucher, e.user, p.id, ids, now)
   run('insert into recognition(event,at) values(?,?)', e.id, now)
   if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
-  // Once the asker accepted, the outcome was public: only earlier votes earn.
-  const cutoff = b.state === 'notice' && b.due ? b.due - r.notice : now
+  // Only votes on the chosen result earn, not votes on the request itself.
   reward(p.id, e.id, 1, cutoff)
-  if (!one("select 1 from pools where post=? and state='settled' and id!=?", p.id, b.id))
-    reward(p.id, 0, 1, cutoff)
   refresh(p.id)
   const id = activity(p.id, p.owner, 'accept', String(e.id))
   alertParticipants(p, id, 'accept', p.owner, e.user)
@@ -182,18 +237,24 @@ function settle(p, b, e, now) {
 export function paused(post) {
   return !!one("select 1 from reports where post=? and status in ('credit_review','proposed')", post)
 }
+// Claims never block a refund. Work blocks it until the asker rejects it, and
+// rejected work that trusted members upvoted keeps it open for UNHANDLED_MS more.
+export function cancelBlocked(post, pool, now = Date.now()) {
+  return (
+    paused(post) ||
+    !!one("select 1 from reports where post=? and status='open' and event=0", post) ||
+    !!one(
+      `select 1 from events e where e.pool=? and e.kind='submit' and e.redacted=0 and (e.disputed is null or
+ (e.disputed>? and (select coalesce(sum(valid*direction),0) from votes where post=e.post and event=e.id)>0))`,
+      pool,
+      now - r.timeout,
+    )
+  )
+}
 export function cancel(p, pool) {
   const b = one("select * from pools where id=? and post=? and state='open'", pool, p.id)
   const now = Date.now()
-  check(
-    b &&
-      !paused(p.id) &&
-      !one('select 1 from claims where post=? and expires>?', p.id, now) &&
-      !one("select 1 from events where pool=? and kind='submit'", pool) &&
-      !one("select 1 from reports where post=? and status='open' and event=0", p.id),
-    '已有认领、贡献或待处理举报，无法取消',
-    409,
-  )
+  check(b && !cancelBlocked(p.id, pool, now), '还有未处理的成果或待处理举报，无法取消', 409)
   run("update pools set state='returned',closed=? where id=?", now, pool)
   entry(p.owner, 'cancel', pool, p.id, { delta: b.amount, held: -b.amount, pool })
   refresh(p.id)
@@ -201,8 +262,16 @@ export function cancel(p, pool) {
   run('update revisions set version=version+1 where post=?', p.id)
   return { pool, refunded: b.amount }
 }
+// The asker can pause a winner chosen by votes by reporting it; an operator decides.
+const contested = `exists(select 1 from reports rr join posts pp on pp.id=rr.post where rr.post=b.post
+ and rr.event=b.winner and rr.reporter=pp.owner and rr.status='open')`
 function decide(p, pool, now = Date.now()) {
-  const b = one("select * from pools where id=? and post=? and state in ('open','notice')", pool, p.id)
+  const b = one(
+    `select * from pools b where id=? and post=? and state in ('open','notice')
+ and not (chosen is 'votes' and ${contested})`,
+    pool,
+    p.id,
+  )
   if (!b || p.hidden || paused(p.id)) return
   if (b.state === 'notice') {
     if (b.due <= now) settle(p, b, work(p.id, b.winner), now)
@@ -216,7 +285,17 @@ function decide(p, pool, now = Date.now()) {
     now - r.timeout,
     r.threshold,
   )
-  if (e) settle(p, b, e, now)
+  // Votes never pay out at once: they open the same review window as an acceptance.
+  if (e) {
+    run(
+      "update pools set state='notice',winner=?,due=?,chosen='votes' where id=? and state='open'",
+      e.id,
+      now + r.notice,
+      b.id,
+    )
+    if (!one("select 1 from pools where post=? and state='open'", p.id))
+      run('delete from claims where post=?', p.id)
+  }
 }
 // The deadline is enforced even between timer ticks and after a restart.
 export function advance(post) {
@@ -228,7 +307,7 @@ export function advance(post) {
 export function sweep() {
   const now = Date.now()
   const rows = all(
-    `select distinct post from pools b where not exists(select 1 from reports where post=b.post and status in ('credit_review','proposed')) and ((state='notice' and due<=?) or
+    `select distinct post from pools b where not exists(select 1 from reports where post=b.post and status in ('credit_review','proposed')) and ((state='notice' and due<=? and not (chosen is 'votes' and ${contested})) or
  (state='open' and exists(select 1 from events e where e.pool=b.id and redacted=0 and (disputed is not null or created<=?)
  and (select sum(valid*direction) from votes where post=e.post and event=e.id)>=?))) limit 100`,
     now,
@@ -239,9 +318,10 @@ export function sweep() {
     try {
       atomic(() => advance(row.post))
     } catch (e) {
-      console.warn('Settlement deferred', row.post, e.code)
+      console.warn('Settlement deferred', row.post, e.message)
     }
   }
+  releaseHolds(now)
   run('delete from claims where expires<=?', now)
 }
 export function review(p, id, accept) {
@@ -281,7 +361,10 @@ function foldWork(p, e, malicious) {
       rep: -account(e.user).reputation,
       event: e.id,
     })
-  run("update pools set winner=null,due=null,state='open' where winner=? and state='notice'", e.id)
+  run(
+    "update pools set winner=null,due=null,chosen=null,state='open' where winner=? and state='notice'",
+    e.id,
+  )
   // A deleted source cannot attract new submissions. Preserve already submitted work.
   for (const b of all(
     "select * from pools where state='open' and (parent=? or (id=? and exists(select 1 from events src where src.id=pools.parent and src.redacted!=0)))",
@@ -432,8 +515,11 @@ export function resolveCredit(report, action) {
       malicious ? 1 : -1,
     ))
       slash(user, id, post, event)
-    if (malicious)
-      condemn(event ? one('select user from events where id=?', event).user : p.owner, id, post, event)
+    if (malicious) {
+      const culprit = event ? one('select user from events where id=?', event).user : p.owner
+      condemn(culprit, id, post, event)
+      voidHolds(culprit)
+    }
   }
   advance(post)
 }
@@ -460,4 +546,35 @@ export function claim(p, user) {
   run('insert or replace into claims values(?,?,?)', p.id, user, expires)
   run('insert into revisions values(?,1) on conflict(post) do update set version=version+1', p.id)
   return { expires }
+}
+
+// Operator-only. A banned account cannot sign in, its sessions and claims end,
+// its votes on unsettled work stop counting, and payouts on hold are voided.
+export function ban(user, on = true) {
+  check(one('select 1 from users where id=?', user), 'User not found', 404)
+  run('update users set banned=? where id=?', +on, user)
+  if (!on) return { user, banned: false }
+  run('delete from sessions where user=?', user)
+  run('delete from claims where user=?', user)
+  const votes = run(
+    `update votes set valid=0 where user=? and valid=1 and (event=0 or exists(select 1 from events e
+ join pools b on b.id=e.pool where e.id=votes.event and b.state in ('open','notice')))`,
+    user,
+  ).changes
+  return { user, banned: true, votes, holds: voidHolds(user) }
+}
+// Operator-only. Return every open or pending bounty of a request to its owner,
+// e.g. after a takedown of content that was not malicious.
+export function refund(post) {
+  const p = one('select * from posts where id=?', post)
+  check(p, 'Post not found', 404)
+  let refunded = 0
+  for (const b of all("select * from pools where post=? and state in ('open','notice')", post)) {
+    run("update pools set state='returned',closed=? where id=?", Date.now(), b.id)
+    entry(p.owner, 'return', b.id, p.id, { held: -b.amount, delta: b.amount, pool: b.id })
+    refunded += b.amount
+  }
+  run('delete from claims where post=?', post)
+  if (refunded) run("update posts set state='cancelled' where id=?", post)
+  return { post, refunded }
 }

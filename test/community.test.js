@@ -160,7 +160,7 @@ test('preview and OG card ETag 304 respects authorization, concurrent register a
   await a('posts?offset=100001', undefined, 400)
 })
 
-test('public routes, sharing and moderation cannot interrupt an active bounty', async () => {
+test('public routes, sharing, and operators can take down and refund an active bounty', async () => {
   const { id } = await a('posts', { ...draft, title: '<unsafe> & other' })
   const p = 'posts/' + id
   for (const route of ['/post/' + id, '/en/post/' + id, '/zh/post/' + id]) {
@@ -173,8 +173,16 @@ test('public routes, sharing and moderation cannot interrupt an active bounty', 
   )
   await c(p + '/report', { reason: 'test' })
   const result = spawnSync(process.execPath, ['server/moderate.js', 'hide', '1'], { env: app.env })
-  assert.notEqual(result.status, 0)
-  await a(p)
+  assert.equal(result.status, 0, String(result.stderr))
+  const before = await a('ledger')
+  const refund = spawnSync(process.execPath, ['server/moderate.js', 'refund', String(id)], {
+    env: app.env,
+  })
+  assert.equal(refund.status, 0, String(refund.stderr))
+  const { refunded } = JSON.parse(refund.stdout)
+  assert.ok(refunded > 0)
+  const after = await a('ledger')
+  assert.deepEqual([after.balance, after.frozen], [before.balance + refunded, before.frozen - refunded])
 })
 test('a stream disconnects at session expiry without another user action', async () => {
   const user = client(app)

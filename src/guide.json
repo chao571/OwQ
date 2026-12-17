@@ -1,58 +1,58 @@
 {
   "en": [
-    "New accounts receive {starter} points. Posting or increasing a reward immediately reserves at least {minimum} points. Earn more by helping others.",
-    "Acceptance is announced for {notice} h. After rejection or {timeout} h without action, {threshold} net reviewer votes trigger settlement. After the {fee}% fee, the direct source gets {parentShare}% of the remainder, rounded.",
-    "Review at {reputation} trust points. On settlement, trusted requesters and valid trusted upvoters endorse the winner once per person for life, up to {vouchLimit} new people per {vouchWindow} days. Requesters, contributors and recent settlement partners cannot cast qualifying votes.",
+    "New accounts receive {starter} points. Posting or increasing a reward immediately reserves at least {minimum} points. Earn more by helping others. Rewards from untrusted accounts younger than {newcomer} days are paid {hold} days after settlement, and are voided if either side is found malicious or suspended.",
+    "Acceptance is announced for {notice} h. After rejection or {timeout} h without action, {threshold} net reviewer votes open the same {notice} h window, and the requester can report the pick to pause payout. After the {fee}% fee, the direct source gets {parentShare}% of the remainder, rounded.",
+    "Review at {reputation} trust points. Each settlement gives one endorsement: from the requester if trusted, otherwise from the earliest valid upvoter before the review window opened. Each person endorses you once for life, up to {vouchLimit} new people per {vouchWindow} days. Requesters, contributors and recent settlement partners cannot cast qualifying votes.",
     "At {threshold} net downvotes, content is collapsed for review. No penalty for quality alone. Appeal in settings. Malicious requests lose frozen points plus {postPenalty} and are removed. Abusive submissions are hidden and lose {workPenalty}. Trust resets to zero for offenders. Backers and reviewers whose valid votes are overturned lose at most 1 per case, minimum 0.",
-    "Claims last {claim} h, up to {maxClaims} per person. Others may still contribute. Cancel for a refund if there are no claims, submissions or pending reports.",
+    "Claims last {claim} h, up to {maxClaims} per person, and never block cancellation. Others may still contribute. Once every submission is rejected you can cancel for a refund; rejected work with valid upvotes keeps the reward open {timeout} h longer. A rejected contributor waits {resubmit} h before submitting to the same request again. Pending reports block cancellation.",
     "A valid vote matching the outcome earns 1 point, up to {daily} per UTC day. Votes after acceptance earn nothing."
   ],
   "zh-TW": [
-    "新帳戶獲得 {starter} 分。發布或追加至少 {minimum} 分，立即凍結。可用分不足時可先幫助他人。",
-    "採納公示 {notice} 小時。拒收或提交後 {timeout} 小時未處理，評審淨讚達到 {threshold} 自動結算。扣除 {fee}% 銷毀費後，直接上游作者獲得餘額的 {parentShare}%，四捨五入。",
-    "信任分達 {reputation} 即可評審。結算時，可信求助者和有效正評者為獲勝者背書。同一人終身只能為你背書一次，每人每 {vouchWindow} 天最多為 {vouchLimit} 位新人背書。求助者、交付者和近期結算夥伴的票不計入評審。",
+    "新帳戶獲得 {starter} 分。發布或追加至少 {minimum} 分，立即凍結。可用分不足時可先幫助他人。 註冊未滿 {newcomer} 天且未獲信任的帳戶發出的懸賞，結算後再等 {hold} 天入帳，期間任一方被判惡意或被停權則作廢。",
+    "採納公示 {notice} 小時。拒收或提交後 {timeout} 小時未處理，評審淨讚達到 {threshold} 時同樣進入 {notice} 小時公示，求助者可檢舉該成果暫停結算。扣除 {fee}% 銷毀費，接力按剩餘分數的 {parentShare}% 分給直接父作者，四捨五入。",
+    "信任分達 {reputation} 即可評審。每次結算只產生一次背書：求助者可信時由求助者背書，否則由公示開始前最早投有效正評的可信者背書。同一人終身只能為你背書一次，每人每 {vouchWindow} 天最多為 {vouchLimit} 位新人背書。求助者、交付者和近期結算夥伴的票不計入評審。",
     "淨負評達 {threshold} 時摺疊並人工複核。低品質不罰分，可在帳戶設定申訴。惡意求助下架、銷毀凍結分並扣 {postPenalty} 分，惡意交付摺疊並扣 {workPenalty} 分。當事人信任歸零，背書者和有效票被推翻者每案最多減 1，最低 0。",
-    "認領有效 {claim} 小時，每人最多 {maxClaims} 項，其他人仍可提交。無人認領、無交付及待處理檢舉時，求助者可取消並退回信用分。",
+    "點擊「我來幫忙」後，認領有效 {claim} 小時，每人最多 {maxClaims} 項，其他人仍可提交，認領不會阻止取消。求助者拒收全部成果後可取消並退回信用分；被拒收但有有效正評的成果會讓賞池再保留 {timeout} 小時。被拒收者 {resubmit} 小時內不能再向同一求助提交。有待處理檢舉時不能取消。",
     "有效票與最終結果一致得 1 信用分，採納後投票不得分。每個 UTC 日最多 {daily} 分。"
   ],
   "ja": [
-    "新規登録で{starter}ポイント獲得。依頼と追加報酬には最低{minimum}ポイントが必要で、即時凍結されます。不足時は他の人を手伝えます。",
-    "採用の確認期間は{notice}時間。拒否または提出後{timeout}時間未対応の場合、審査の正味賛成数が{threshold}で自動精算。{fee}%消却後、残額の{parentShare}%を四捨五入して直前の作者に配分します。",
-    "信頼度{reputation}で審査可能。精算時、信頼された依頼者と有効な賛成票を投じた信頼者が採用者を推薦します。同一相手に生涯1回、{vouchWindow}日間で新規{vouchLimit}人まで。依頼者、提出者、最近の精算相手の票は対象外。",
+    "新規登録で{starter}ポイント獲得。依頼と追加報酬には最低{minimum}ポイントが必要で、即時凍結されます。不足時は他の人を手伝えます。 登録から{newcomer}日未満で未信頼のアカウントが出した報酬は、精算後{hold}日経ってから支払われます。その間にどちらかが悪質と判定されるか停止された場合は無効になります。",
+    "採用は{notice}時間公示されます。却下後または{timeout}時間対応がない場合、審査者の純賛成が{threshold}に達すると同じく{notice}時間の公示に入り、依頼者はその成果を通報して精算を一時停止できます。{fee}%の手数料を差し引き、リレーでは残額の{parentShare}%を直接の親作者に分配します（四捨五入）。",
+    "信頼度{reputation}で審査可能。精算1回につき推薦は1件だけです。依頼者が信頼されていれば依頼者が、そうでなければ公示開始前に最初に有効な賛成票を投じた信頼者が推薦します。同一相手に生涯1回、{vouchWindow}日間で新規{vouchLimit}人まで。依頼者、提出者、最近の精算相手の票は対象外。",
     "正味反対{threshold}票で非表示にして再審査。低品質のみでは減点なし。設定から異議申立可能。悪質な依頼は削除し凍結分消却と{postPenalty}点減点、悪質な提出は非表示と{workPenalty}点減点。違反者の信頼度は0、推薦者と判定を覆された投票者は案件ごとに最大1減点、下限0。",
-    "参加は{claim}時間、一人{maxClaims}件まで。他の人も提出可能。参加・提出・未処理の通報がなければ取消と返還が可能です。",
+    "参加は{claim}時間、一人{maxClaims}件まで。他の人も提出でき、参加は取消を妨げません。すべての提出を却下すれば取消と返還が可能です。有効な賛成票を得た却下済みの成果があるとさらに{timeout}時間保留されます。却下された人は{resubmit}時間、同じ依頼に再提出できません。未処理の通報がある間は取消できません。",
     "結果と一致する有効票は1点、UTC日ごとに最大{daily}点。採用後の投票は対象外。"
   ],
   "ko": [
-    "새 계정에 {starter}포인트를 지급합니다. 게시 및 추가 보상은 최소 {minimum}포인트이며 즉시 동결됩니다. 다른 사람을 도와 포인트를 모으세요.",
-    "채택 공시는 {notice}시간입니다. 거절되거나 제출 후 {timeout}시간 동안 미처리 시 검토 순추천 {threshold}표로 자동 정산됩니다. {fee}% 소각 후 잔액의 {parentShare}%를 반올림해 직전 작성자에게 지급합니다.",
-    "신뢰도 {reputation}부터 검토할 수 있습니다. 정산 시 신뢰받는 요청자와 유효 추천자가 채택된 사람을 보증합니다. 같은 상대는 평생 한 번, {vouchWindow}일마다 신규 {vouchLimit}명까지 가능합니다. 요청자, 제출자, 최근 정산 상대의 투표는 제외됩니다.",
+    "새 계정에 {starter}포인트를 지급합니다. 게시 및 추가 보상은 최소 {minimum}포인트이며 즉시 동결됩니다. 다른 사람을 도와 포인트를 모으세요. 가입 {newcomer}일 미만이고 신뢰를 받지 못한 계정의 보상은 정산 후 {hold}일 뒤에 지급되며, 그 사이 어느 쪽이든 악의로 판정되거나 정지되면 무효가 됩니다.",
+    "채택은 {notice}시간 공시됩니다. 거절 후 또는 {timeout}시간 동안 처리되지 않으면 심사자 순추천이 {threshold}에 도달할 때 같은 {notice}시간 공시에 들어가며, 요청자는 해당 결과를 신고해 정산을 멈출 수 있습니다. {fee}% 수수료를 뺀 뒤 릴레이는 남은 점수의 {parentShare}%를 직접 부모 작성자에게 나눕니다(반올림).",
+    "신뢰도 {reputation}부터 검토할 수 있습니다. 정산마다 보증은 한 번만 생깁니다. 요청자가 신뢰받으면 요청자가, 아니면 공시 시작 전 가장 먼저 유효 추천한 신뢰자가 보증합니다. 같은 상대는 평생 한 번, {vouchWindow}일마다 신규 {vouchLimit}명까지 가능합니다. 요청자, 제출자, 최근 정산 상대의 투표는 제외됩니다.",
     "순반대 {threshold}표면 숨기고 검토합니다. 품질만으로 감점하지 않으며 설정에서 이의 신청이 가능합니다. 악성 요청은 삭제하고 동결분 소각 및 {postPenalty}점 차감, 악성 제출은 숨기고 {workPenalty}점 차감합니다. 위반자 신뢰도는 0, 보증인과 판정이 뒤집힌 투표자는 건당 최대 1 차감, 최저 0입니다.",
-    "참여 유효 기간은 {claim}시간, 1인당 최대 {maxClaims}건입니다. 다른 사람도 제출할 수 있습니다. 참여, 제출 및 대기 신고가 없으면 취소하고 환급받을 수 있습니다.",
+    "참여 유효 기간은 {claim}시간, 1인당 최대 {maxClaims}건이며 참여는 취소를 막지 않습니다. 다른 사람도 제출할 수 있습니다. 모든 제출을 거절하면 취소하고 환급받을 수 있으며, 유효 추천을 받은 거절된 결과가 있으면 {timeout}시간 더 유지됩니다. 거절된 사람은 {resubmit}시간 동안 같은 요청에 다시 제출할 수 없습니다. 대기 중인 신고가 있으면 취소할 수 없습니다.",
     "결과와 일치한 유효표당 1점, UTC 하루 최대 {daily}점입니다. 채택 후 투표는 제외됩니다."
   ],
   "es": [
-    "Cada cuenta recibe {starter} puntos. Publicar o ampliar una recompensa retiene al menos {minimum} puntos al instante. Ayuda para ganar más.",
-    "La aceptación se anuncia durante {notice} h. Tras un rechazo o {timeout} h sin respuesta, {threshold} votos netos a favor activan el pago. Se elimina el {fee}% y el autor anterior recibe el {parentShare}% del resto, redondeado.",
-    "Se puede revisar con {reputation} puntos de confianza. Al liquidar, el solicitante y los votantes favorables válidos de confianza avalan al ganador una vez por persona de por vida, hasta {vouchLimit} personas nuevas cada {vouchWindow} días. No cuentan votos de solicitantes, participantes ni socios de pagos recientes.",
+    "Cada cuenta recibe {starter} puntos. Publicar o ampliar una recompensa retiene al menos {minimum} puntos al instante. Ayuda para ganar más. Las recompensas de cuentas sin confianza con menos de {newcomer} días se pagan {hold} días después de la liquidación y se anulan si cualquiera de las partes es declarada maliciosa o suspendida.",
+    "La aceptación se anuncia durante {notice} h. Tras un rechazo o {timeout} h sin respuesta, {threshold} votos netos de revisores abren la misma ventana de {notice} h, y quien pidió ayuda puede denunciar el resultado para pausar el pago. Tras la comisión del {fee}%, la fuente directa recibe el {parentShare}% del resto, redondeado.",
+    "Se puede revisar con {reputation} puntos de confianza. Cada liquidación da un solo aval: del solicitante si es de confianza; si no, del primer votante favorable válido antes de abrir la ventana. Cada persona te avala una vez de por vida, hasta {vouchLimit} personas nuevas cada {vouchWindow} días. No cuentan votos de solicitantes, participantes ni socios de pagos recientes.",
     "Con {threshold} votos negativos netos se oculta para revisión. La baja calidad no se penaliza. Apela en ajustes. Se retiran las solicitudes abusivas y pierden lo retenido más {postPenalty} puntos. Las entregas abusivas se ocultan y pierden {workPenalty}. El infractor pierde toda la confianza. Avalistas y votantes desautorizados pierden hasta 1 por caso, mínimo 0.",
-    "La reserva dura {claim} h, hasta {maxClaims} por persona. Otros pueden participar. Cancela con reembolso si no hay reservas, entregas ni reportes pendientes.",
+    "La reserva dura {claim} h, hasta {maxClaims} por persona, y nunca impide cancelar. Otros pueden participar. Al rechazar todas las entregas puedes cancelar con reembolso; una entrega rechazada con votos favorables válidos mantiene la recompensa abierta {timeout} h más. Quien fue rechazado espera {resubmit} h para volver a entregar en la misma solicitud. Los reportes pendientes impiden cancelar.",
     "Cada voto válido acorde al resultado suma 1 punto, hasta {daily} por día UTC. No se premian votos tras la aceptación."
   ],
   "fr": [
-    "Chaque compte reçoit {starter} points. Publier ou augmenter une récompense bloque immédiatement au moins {minimum} points. Aidez pour en gagner davantage.",
-    "La validation dure {notice} h. Après refus ou {timeout} h sans réponse, {threshold} votes nets favorables déclenchent le règlement. Après destruction de {fee} %, l’auteur précédent reçoit {parentShare} % du reste, arrondi.",
-    "L’évaluation exige {reputation} points de confiance. Au règlement, le demandeur et les votants favorables valides de confiance parrainent le gagnant une seule fois à vie, jusqu’à {vouchLimit} nouvelles personnes par période de {vouchWindow} jours. Les votes du demandeur, des participants et partenaires récents sont exclus.",
+    "Chaque compte reçoit {starter} points. Publier ou augmenter une récompense bloque immédiatement au moins {minimum} points. Aidez pour en gagner davantage. Les récompenses des comptes non fiables de moins de {newcomer} jours sont versées {hold} jours après le règlement, et annulées si l’une des parties est jugée malveillante ou suspendue.",
+    "L’acceptation est annoncée pendant {notice} h. Après un refus ou {timeout} h sans action, {threshold} votes nets d’évaluateurs ouvrent la même fenêtre de {notice} h, et le demandeur peut signaler le choix pour suspendre le paiement. Après les {fee} % de frais, la source directe reçoit {parentShare} % du reste, arrondi.",
+    "L’évaluation exige {reputation} points de confiance. Chaque règlement donne un seul parrainage : celui du demandeur s’il est fiable, sinon celui du premier votant favorable valide avant l’ouverture de la fenêtre. Chaque personne vous parraine une seule fois à vie, jusqu’à {vouchLimit} nouvelles personnes par période de {vouchWindow} jours. Les votes du demandeur, des participants et partenaires récents sont exclus.",
     "À {threshold} votes nets négatifs, le contenu est masqué pour examen. La qualité seule ne justifie pas de sanction. Recours dans les paramètres. Les demandes abusives sont retirées et perdent les points bloqués plus {postPenalty} points. Les travaux abusifs sont masqués et perdent {workPenalty} points. La confiance du fautif tombe à zéro. Parrains et votants désavoués perdent au plus 1 par dossier, minimum 0.",
-    "Une réservation dure {claim} h, maximum {maxClaims} par personne. Les autres peuvent participer. Annulation avec remboursement sans réservation, travail ni signalement en attente.",
+    "Une réservation dure {claim} h, maximum {maxClaims} par personne, et n’empêche jamais l’annulation. Les autres peuvent participer. Une fois toutes les contributions refusées, vous pouvez annuler avec remboursement ; un travail refusé ayant reçu des votes favorables valides garde la récompense ouverte {timeout} h de plus. Une personne refusée attend {resubmit} h avant de contribuer à nouveau à la même demande. Un signalement en attente empêche l’annulation.",
     "Chaque vote valide conforme au résultat rapporte 1 point, maximum {daily} par jour UTC. Les votes après acceptation ne rapportent rien."
   ],
   "zh-CN": [
-    "新账户获得 {starter} 分。发布或追加至少 {minimum} 分，立即冻结。可用分不足时可先帮助他人。",
-    "采纳公示 {notice} 小时。拒收或提交后 {timeout} 小时未处理，评审净赞达到 {threshold} 自动结算。扣除 {fee}% 销毁费，接力按剩余分数的 {parentShare}% 分给直接父作者，四舍五入。",
-    "信任分达到 {reputation} 即可评审。结算时，可信求助者和投有效赞的可信者为获胜者背书。同一人终身只能为你背书一次，每人每 {vouchWindow} 天最多为 {vouchLimit} 位新人背书。求助者、交付者和近期结算伙伴的票不计入评审。",
+    "新账户获得 {starter} 分。发布或追加至少 {minimum} 分，立即冻结。可用分不足时可先帮助他人。 注册未满 {newcomer} 天且未获信任的账户发出的悬赏，结算后再等 {hold} 天到账，期间任一方被判恶意或被封禁则作废。",
+    "采纳公示 {notice} 小时。拒收或提交后 {timeout} 小时未处理，评审净赞达到 {threshold} 时同样进入 {notice} 小时公示，求助者可举报该成果暂停结算。扣除 {fee}% 销毁费，接力按剩余分数的 {parentShare}% 分给直接父作者，四舍五入。",
+    "信任分达到 {reputation} 即可评审。每次结算只产生一次背书：求助者可信时由求助者背书，否则由公示开始前最早投有效赞的可信者背书。同一人终身只能为你背书一次，每人每 {vouchWindow} 天最多为 {vouchLimit} 位新人背书。求助者、交付者和近期结算伙伴的票不计入评审。",
     "净踩达到 {threshold} 时折叠并人工复核。低质量不罚分，可在账户设置申诉。恶意求助下架、销毁冻结分并扣 {postPenalty} 分，恶意交付折叠并扣 {workPenalty} 分。当事人信任清零，背书者和有效票被复核推翻者每案最多减 1，最低 0。",
-    "点击「我来帮忙」后，认领有效 {claim} 小时，每人最多 {maxClaims} 项，其他人仍可提交。无人认领、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。",
+    "点击「我来帮忙」后，认领有效 {claim} 小时，每人最多 {maxClaims} 项，其他人仍可提交，认领不会阻止取消。求助者拒收全部成果后可取消开放赏池并退回信用分；被拒收但有有效赞的成果会让赏池再保留 {timeout} 小时。被拒收的人 {resubmit} 小时内不能再向同一求助提交。有待处理举报时不能取消。",
     "有效票与最终结果一致得 1 信用分，采纳后投票不得分。每个 UTC 日最多 {daily} 分。"
   ]
 }

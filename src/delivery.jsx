@@ -691,18 +691,23 @@ export function Thread({ p, selected, derived }) {
                   x.state,
                 )}{' '}
                 {x.winner ? '#' + x.winner : ''}
-                {owner &&
-                  !p.paused &&
-                  x.state === 'open' &&
-                  !p.claims.count &&
-                  !works.some((e) => e.pool === x.id) && (
-                    <Confirm
-                      question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
-                      onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
-                    >
-                      {t('取消并退款', 'Cancel and refund')}
-                    </Confirm>
-                  )}{' '}
+                {x.state === 'notice' && x.chosen === 'votes' && (
+                  <>
+                    {' · '}
+                    {t(
+                      '社区投票选出，公示期内求助者可举报该成果暂停结算',
+                      'Chosen by community votes. The asker can report it to pause payout during the window.',
+                    )}
+                  </>
+                )}
+                {x.cancellable && (
+                  <Confirm
+                    question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
+                    onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
+                  >
+                    {t('取消并退款', 'Cancel and refund')}
+                  </Confirm>
+                )}{' '}
                 {x.closed && x.state === 'settled'
                   ? t(' · 帮助者 ', ' · Contributor ') +
                     (x.amount - x.fee - x.share) +

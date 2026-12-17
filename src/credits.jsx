@@ -51,6 +51,7 @@ export function Ledger() {
         {[
           [t('可用信用分', 'Balance'), data.balance],
           [t('冻结', 'Frozen'), data.frozen],
+          ...(data.pending ? [[t('待到账', 'On hold'), data.pending]] : []),
           [t('声誉', 'Reputation'), data.reputation],
         ].map(([label, n]) => (
           <div key={label}>
@@ -101,6 +102,9 @@ export function Guide() {
     timeout: r.timeout / 3600000,
     vouchWindow: r.vouchWindow / 86400000,
     claim: r.claim / 3600000,
+    newcomer: r.newcomer / 86400000,
+    hold: r.hold / 86400000,
+    resubmit: r.resubmit / 3600000,
   }
   function localizedRule(i) {
     const rules = guides[t.locale] || guides.en

@@ -1,5 +1,5 @@
 // Local privileged moderation, including a separate credit decision before any penalty.
-import { resolveCredit, seed } from './credits.js'
+import { resolveCredit, seed, ban, refund } from './credits.js'
 import { one, run, all, atomic } from './store.js'
 import { check } from './common.js'
 const [, , command = 'list', id, user, ref] = process.argv
@@ -35,6 +35,34 @@ if (action === 'list') {
 } else if (action === 'seed') {
   // Make a founding member trusted, the root of all later endorsements.
   atomic(() => console.log(JSON.stringify(seed(+id))))
+} else if (action === 'ban' || action === 'unban') {
+  atomic(() => console.log(JSON.stringify(ban(+id, action === 'ban'))))
+} else if (action === 'refund') {
+  // Return a request's open bounties to its owner, e.g. after a takedown.
+  atomic(() => console.log(JSON.stringify(refund(+id))))
+} else if (action === 'takedown') {
+  // Hide a post (takedown POST) or one contribution (takedown POST EVENT) at once,
+  // even with a bounty attached. The bounty stays frozen; see refund.
+  atomic(() => {
+    const post = +id,
+      event = +(user || 0)
+    check(one('select 1 from posts where id=?', post), 'Post not found', 404)
+    check(
+      !event ||
+        one("select 1 from events where id=? and post=? and kind in ('submit','comment')", event, post),
+      'Event not found',
+      404,
+    )
+    const report = run(
+      "insert into reports(post,event,reason,created,status) values(?,?,'运营下架 / Operator takedown',?,'open')",
+      post,
+      event,
+      Date.now(),
+    ).lastInsertRowid
+    hide(one('select * from posts where id=?', post), event)
+    run("update reports set status='redact',reviewed=? where id=?", Date.now(), report)
+    console.log(JSON.stringify({ report }))
+  })
 } else
   atomic(() => {
     const report = one('select * from reports where id=?', id)
@@ -128,28 +156,33 @@ if (action === 'list') {
           !p.hidden &&
           (!event || one('select 1 from events where id=? and redacted=0', event)),
       )
-      if (action === 'redact') {
-        check(
-          !one("select 1 from pools where post=? and state in ('open','notice')", p.id),
-          'Active credit pool',
-        )
-        const data = event
-          ? one('select body,link,pr from events where post=? and id=?', p.id, event)
-          : one('select title,body,tags,link,repo,project from posts where id=?', p.id)
-        check(data && !one('select 1 from meta where key=?', key))
-        run('insert into meta values(?,?)', key, JSON.stringify(data))
-        if (event)
-          run("update events set body='[已隐藏 / Hidden]',link='',pr=null,redacted=1 where id=?", event)
-        else
-          run(
-            "update posts set title='[已隐藏 / Hidden]',body='',tags='',link='',repo='',project=null,hidden=1 where id=?",
-            p.id,
-          )
-        run('delete from insights where post=?', p.id)
-        run('delete from work where post=?', p.id)
-        if (!event) run("delete from insights where kind='related' and value=?", String(p.id))
-      }
+      if (action === 'redact') hide(p, event)
     }
     run('update reports set status=?,reviewed=? where id=?', action, Date.now(), report.id)
     console.log('Review recorded.')
   })
+// A hidden post pauses its bounties. A hidden contribution loses a pending
+// acceptance, and its bounty reopens for other work.
+function hide(p, event) {
+  const key = 'moderated-' + p.id + '-' + event
+  const data = event
+    ? one('select body,link,pr from events where post=? and id=?', p.id, event)
+    : one('select title,body,tags,link,repo,project from posts where id=?', p.id)
+  check(data && !one('select 1 from meta where key=?', key))
+  run('insert into meta values(?,?)', key, JSON.stringify(data))
+  if (event)
+    run("update events set body='[已隐藏 / Hidden]',link='',pr=null,redacted=1 where id=?", event)
+  else
+    run(
+      "update posts set title='[已隐藏 / Hidden]',body='',tags='',link='',repo='',project=null,hidden=1 where id=?",
+      p.id,
+    )
+  run('delete from insights where post=?', p.id)
+  run('delete from work where post=?', p.id)
+  if (!event) run("delete from insights where kind='related' and value=?", String(p.id))
+  if (event)
+    run(
+      "update pools set winner=null,due=null,chosen=null,state='open' where winner=? and state='notice'",
+      event,
+    )
+}

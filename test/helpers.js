@@ -12,6 +12,8 @@ export async function start(port, options = {}) {
     DATA_DIR: dir,
     XDG_CACHE_HOME: dir,
     PORT: port,
+    // Newcomer payout holds are tested on their own; elsewhere pay out at settlement.
+    NEWCOMER_MS: '0',
     ...options,
   }
   const url = 'http://127.0.0.1:' + port

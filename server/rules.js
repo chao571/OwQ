@@ -25,6 +25,13 @@ export const rules = Object.freeze({
   workPenalty: setting('WORK_PENALTY', 5, 1),
   claim: setting('CLAIM_MS', 7200000, 1),
   maxClaims: setting('CLAIM_LIMIT', 3, 1),
+  // Bounties from an untrusted account younger than NEWCOMER_MS pay out only
+  // after HOLD_MS; a malicious verdict or a ban in that window voids the payout.
+  // Either set to 0 turns the hold off.
+  newcomer: setting('NEWCOMER_MS', 7 * day),
+  hold: setting('HOLD_MS', 7 * day),
+  // A rejected contributor waits this long before submitting to the same request again.
+  resubmit: setting('RESUBMIT_MS', day),
 })
 // Called inside the same IMMEDIATE transaction as the compatibility migration.
 export function creditSchema({ exec, run, one }) {
@@ -63,11 +70,21 @@ export function creditSchema({ exec, run, one }) {
  insert into journal(user,reason,ref,delta,held,rep,created) values(new.id,'starter','signup',(select cast(value as integer) from meta where key='credit-start'),0,0,cast(unixepoch('subsec')*1000 as integer));
  end;
  create index if not exists work_pool on events(pool,redacted,created);
+ create table if not exists holds(
+ id integer primary key,pool integer not null references pools,user integer not null references users,
+ reason text not null check(reason in ('earned','source')),post integer references posts,event integer references events,
+ amount integer not null check(amount>0),due integer not null,
+ state text not null default 'pending' check(state in ('pending','paid','void')),unique(pool,user,reason));
+ create index if not exists holds_due on holds(state,due);
+ create index if not exists holds_user on holds(user,state);
  create view if not exists vote_totals as select post,event,count(*) filter(where direction=1) up,count(*) filter(where direction=-1) down,
  count(*) filter(where direction=1 and valid) validUp,count(*) filter(where direction=-1 and valid) validDown,sum(direction*valid) net from votes group by post,event;
  `)
   if (!one("select 1 from pragma_table_info('votes') where name='emoji'"))
     exec('alter table votes add column emoji text')
+  // 'votes' marks a review window opened by community votes rather than the asker.
+  if (!one("select 1 from pragma_table_info('pools') where name='chosen'"))
+    exec('alter table pools add column chosen text')
   run("insert or replace into meta values('credit-start',?)", String(rules.starter))
   if (!one("select 1 from meta where key='credit-v1'")) {
     run(

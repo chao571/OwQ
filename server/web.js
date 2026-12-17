@@ -10,6 +10,7 @@ import { migrate, indexContent, activeSession } from './store.js'
 import { webhook, drain } from './automation.js'
 import { screenshots, download, multipart } from './storage.js'
 import express from 'express'
+import ipaddr from 'ipaddr.js'
 import helmet from 'helmet'
 import { rateLimit } from 'express-rate-limit'
 import { scrypt } from 'node:crypto'
@@ -33,6 +34,7 @@ import {
   advance,
   vote,
   sweep,
+  cancelBlocked,
 } from './credits.js'
 import { links, resources } from './resources.js'
 const app = express(),
@@ -66,6 +68,19 @@ setInterval(() => {
   }
 }, 3600000).unref()
 if (env.PROXY_HOPS) app.set('trust proxy', Number(env.PROXY_HOPS))
+else {
+  // Behind a reverse proxy every visitor would share the proxy's address for rate limits.
+  let warned = false
+  app.use((req, res, next) => {
+    if (!warned && req.get('x-forwarded-for')) {
+      warned = true
+      console.error(
+        'X-Forwarded-For received but PROXY_HOPS=0: all visitors share one IP for rate limits. Set PROXY_HOPS to the number of proxies in front of OwQ.',
+      )
+    }
+    next()
+  })
+}
 app.use(
   helmet({
     xFrameOptions: preview ? false : undefined,
@@ -126,7 +141,12 @@ app.use(
       .find((s) => s.startsWith(sessionName + '='))
       ?.split('=')[1]
     req.sid = hash(id || '')
-    req.uid = one('select user from sessions where id=? and expires>?', req.sid, Date.now())?.user || 0
+    req.uid =
+      one(
+        'select s.user from sessions s join users u on u.id=s.user where s.id=? and s.expires>? and u.banned=0',
+        req.sid,
+        Date.now(),
+      )?.user || 0
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       req.path !== '/github' &&
@@ -301,6 +321,46 @@ app.post('/api/security/appeal', limit(10, 300000), (req, res) => {
   res.json({ ok: true })
 })
 app.post('/api/auth/register', limit(8, 3600000))
+// Alt accounts usually come from one network: also cap sign-ups per /24 (IPv4) or /48 (IPv6),
+// and optionally site-wide (SIGNUP_HOURLY, off by default because it can lock out real visitors).
+const network = (req) => {
+  try {
+    let ip = ipaddr.process(req.ip || '')
+    const bits = ip.kind() === 'ipv4' ? 24 : 48
+    return (
+      ip.kind() +
+      ':' +
+      ipaddr.fromByteArray(ip.toByteArray().map((b, i) => (i * 8 < bits ? b : 0))).toString()
+    )
+  } catch {
+    return 'unknown'
+  }
+}
+app.post(
+  '/api/auth/register',
+  rateLimit({
+    limit: Number(env.SIGNUP_SUBNET_HOURLY || 20),
+    windowMs: 3600000,
+    keyGenerator: network,
+    validate: { keyGeneratorIpFallback: false },
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many requests / 请求过于频繁' },
+  }),
+)
+if (Number(env.SIGNUP_HOURLY))
+  app.post(
+    '/api/auth/register',
+    rateLimit({
+      limit: Number(env.SIGNUP_HOURLY),
+      windowMs: 3600000,
+      keyGenerator: () => 'site',
+      validate: { keyGeneratorIpFallback: false },
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: 'Too many sign-ups, try later / 注册人数过多，请稍后再试' },
+    }),
+  )
 app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   const a = req.params.action
   check(
@@ -352,6 +412,11 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   res.json({ id: uid })
 })
 function signIn(req, res, uid) {
+  check(
+    !one('select banned from users where id=?', uid)?.banned,
+    'Account suspended / 账号已被封禁',
+    403,
+  )
   const sid = token(),
     maxAge = 14 * 86400000
   run('delete from sessions where id=? or expires<=?', req.sid, Date.now())
@@ -842,8 +907,11 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
         )
     }
   }
+  const summary = summaries([p], u)[0]
+  for (const x of summary.pools)
+    x.cancellable = req.owner && x.state === 'open' && !cancelBlocked(p.id, x.id)
   res.json({
-    ...summaries([p], u)[0],
+    ...summary,
     events,
     files,
     paused: paused(p.id),

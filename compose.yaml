@@ -15,7 +15,7 @@ services:
     volumes: [site:/data]
     environment:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
-      PROXY_HOPS: ${PROXY_HOPS:-0}
+      PROXY_HOPS: ${PROXY_HOPS:-1}
       GH_WEBHOOK_SECRET: ${GH_WEBHOOK_SECRET:-}
       OWQ_DATABASE: ${OWQ_DATABASE:-}
       SMTP_URL: ${SMTP_URL:-}
@@ -59,6 +59,11 @@ services:
       PAIR_COOLDOWN_MS: ${PAIR_COOLDOWN_MS:-604800000}
       CLAIM_MS: ${CLAIM_MS:-7200000}
       CLAIM_LIMIT: ${CLAIM_LIMIT:-3}
+      NEWCOMER_MS: ${NEWCOMER_MS:-604800000}
+      HOLD_MS: ${HOLD_MS:-604800000}
+      RESUBMIT_MS: ${RESUBMIT_MS:-86400000}
+      SIGNUP_SUBNET_HOURLY: ${SIGNUP_SUBNET_HOURLY:-20}
+      SIGNUP_HOURLY: ${SIGNUP_HOURLY:-0}
     healthcheck:
       test:
         ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]

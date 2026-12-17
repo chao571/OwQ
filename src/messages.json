@@ -2812,5 +2812,19 @@
     "ko": "신뢰도와 검토",
     "es": "Confianza y revisión",
     "fr": "Confiance et évaluation"
+  },
+  "待到账": {
+    "zh-TW": "待入帳",
+    "ja": "保留中",
+    "ko": "지급 대기",
+    "es": "Retenido",
+    "fr": "En attente"
+  },
+  "社区投票选出，公示期内求助者可举报该成果暂停结算": {
+    "zh-TW": "社群投票選出，公示期內求助者可檢舉該成果暫停結算",
+    "ja": "コミュニティ投票で選ばれました。公示期間中、依頼者は通報して精算を一時停止できます。",
+    "ko": "커뮤니티 투표로 선정되었습니다. 공시 기간에 요청자는 신고해 정산을 멈출 수 있습니다.",
+    "es": "Elegido por votos de la comunidad. Quien pidió ayuda puede denunciarlo para pausar el pago durante la ventana.",
+    "fr": "Choisi par les votes de la communauté. Le demandeur peut le signaler pour suspendre le paiement pendant la fenêtre."
   }
 }
