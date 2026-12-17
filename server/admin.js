@@ -55,7 +55,7 @@ export function createAdmin(name, password, by = null) {
 }
 
 export function setAdmin(user, on, by = null) {
-  check(one('select 1 from users where id=?', user), 'User not found', 404)
+  check(one('select 1 from users where id=?', user), '找不到这个用户', 404)
   if (!on) {
     check(user !== by, '不能撤销自己的管理员身份')
     check(
@@ -93,9 +93,9 @@ export function bootstrapAdmin() {
 
 // Users: ban, unban, seed (founding trusted member), admin, unadmin.
 export function userAction(user, action, by = null) {
-  check(one('select 1 from users where id=?', user), 'User not found', 404)
+  check(one('select 1 from users where id=?', user), '找不到这个用户', 404)
   if (action === 'admin' || action === 'unadmin') return setAdmin(user, action === 'admin', by)
-  check(['ban', 'unban', 'seed'].includes(action), 'Unknown action')
+  check(['ban', 'unban', 'seed'].includes(action), '未知操作')
   if (action === 'ban') {
     check(user !== by, '不能封禁自己')
     check(!one('select 1 from users where id=? and admin=1', user), '请先撤销对方的管理员身份')
@@ -108,11 +108,11 @@ export function userAction(user, action, by = null) {
 // Hide a post (takedown POST) or one contribution (takedown POST EVENT) at once,
 // even with a bounty attached. The bounty stays frozen; see refund.
 export function takedown(post, event = 0, by = null) {
-  check(one('select 1 from posts where id=?', post), 'Post not found', 404)
+  check(one('select 1 from posts where id=?', post), '找不到这个帖子', 404)
   check(
     !event ||
       one("select 1 from events where id=? and post=? and kind in ('submit','comment')", event, post),
-    'Event not found',
+    '找不到这条成果或讨论',
     404,
   )
   check(
@@ -144,8 +144,8 @@ export function refundPost(post, by = null) {
 }
 
 export function dmAction(report, action, by = null) {
-  check(['hide', 'restore'].includes(action), 'Use hide or restore')
-  check(one('select 1 from dm_reports where id=?', report), 'Not found', 404)
+  check(['hide', 'restore'].includes(action), '只能隐藏或恢复')
+  check(one('select 1 from dm_reports where id=?', report), '找不到这条举报', 404)
   run(
     'update direct_messages set hidden=? where id=(select dm from dm_reports where id=?)',
     +(action === 'hide'),
@@ -164,7 +164,7 @@ export const contentAuthor = (r) =>
 // (dismiss, redact), hidden content (restore, uphold an appeal).
 export function reviewReport(id, action, by = null) {
   const report = one('select * from reports where id=?', id)
-  check(report, 'Not found', 404)
+  check(report, '找不到这条举报', 404)
   if (by) check(contentAuthor(report) !== by, '不能处理自己的内容', 403)
   if (['credit_review', 'proposed'].includes(report.status)) {
     resolveCredit(report, action)
@@ -192,7 +192,7 @@ export function reviewReport(id, action, by = null) {
   const event = report.event
   const key = 'moderated-' + p.id + '-' + event
   if (action === 'restore') {
-    check(report.status === 'redact', 'Only hidden content can be restored')
+    check(report.status === 'redact', '只有已隐藏的内容可以恢复')
     const saved = one('select value from meta where key=?', key)
     if (!saved) {
       // Earlier community moderation kept the original in place.

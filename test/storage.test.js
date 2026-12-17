@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import sharp from 'sharp'
+import { setTimeout as sleep } from 'node:timers/promises'
 import { prepare, thumbnail } from '../server/images.js'
 test('保留安全的小图，长截图仅限宽，照片转正清除 EXIF', async () => {
   const make = (width, height) =>
@@ -74,13 +75,14 @@ test('私有 R2 签名上传、读取原件、按需缓存缩略图及安全清�
     )
     const child = await start(4835, { ...opts, DATA_DIR: app.env.DATA_DIR })
     try {
-      assert.deepEqual(
+      // Startup cleanup runs after the server answers /health, so wait for it.
+      const pending = () =>
         db
           .prepare('select key from pending_objects order by key')
           .all()
-          .map((row) => row.key),
-        ['fresh', file().objectKey].sort(),
-      )
+          .map((row) => row.key)
+      for (let i = 0; i < 50 && pending().includes('orphan'); i++) await sleep(50)
+      assert.deepEqual(pending(), ['fresh', file().objectKey].sort())
       assert.match(readFileSync(join(app.env.DATA_DIR, 'deliveries'), 'utf8'), /owq\/orphan/)
     } finally {
       await child.stop()

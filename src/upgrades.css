@@ -423,6 +423,7 @@
   max-height: 9em;
   overflow: auto;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .shell .admin button.danger {
   color: #d74961;
@@ -433,4 +434,12 @@
 .shell .admin .row input {
   min-width: 0;
   flex: 1;
+}
+@media (max-width: 560px) {
+  .shell .admin div.row {
+    flex-wrap: wrap;
+  }
+  .shell .admin div.row input {
+    flex-basis: 100%;
+  }
 }
