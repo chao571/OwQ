@@ -1,6 +1,7 @@
 /* Surfaces share one light source and a short contact shadow. */
 :root {
   --paper: #fcfaff;
+  --surface: #f3f7ff;
   --ink: #282047;
   --control: #4d4371;
   --brand: #6234f6;

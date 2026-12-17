@@ -32,7 +32,7 @@ export function Decisions() {
                 ? t('拟扣交付分及声誉', 'Work and reputation penalty')
                 : t('拟销毁剩余冻结分并扣分', 'Forfeit frozen credits and apply penalty')}{' '}
               · {t('请在此时间前申诉 ', 'Appeal before ')}
-              {new Date(r.reviewed + home.rules.appeal).toLocaleString()}
+              {new Date(r.reviewed + home.rules.appeal).toLocaleString(t.locale)}
             </small>
           )}
           {['redact', 'proposed'].includes(r.status) && !r.appeal && (

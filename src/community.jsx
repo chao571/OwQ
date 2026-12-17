@@ -1,3 +1,4 @@
+import { Translation } from './translation'
 import { Cushion } from './cushion'
 import { Fluid } from './fluid'
 import { useRailDrag } from './motion'
@@ -23,18 +24,29 @@ export function ModelTags({ models, linked = false }) {
   )
 }
 function WorkCard({ e }) {
-  const { t } = useApp()
+  const { t, go } = useApp()
   return (
-    <Fluid as="a" effect="card" className="work-card" href={'/work/' + e.id}>
+    <Fluid
+      as="article"
+      effect="card"
+      className="work-card"
+      onClick={(ev) => {
+        if (!ev.target.closest('button,a')) go('work/' + e.id)
+      }}
+    >
       <div className="frame-top">
         <Avatar user={e.user} size={22} />
         <strong>{e.user.name}</strong>
         <ArrowUpRight className="end" size={15} />
       </div>
       {e.preview && <img className="work-preview" src={'/api/preview/' + e.preview} alt="" />}
-      <h3>{e.title}</h3>
+      <h3>
+        <a href={'/work/' + e.id}>{e.title}</a>
+      </h3>
       <ModelTags models={e.knowledge?.models} />
-      <p>{e.body}</p>
+      <Translation body={e.body} target={'work:' + e.id}>
+        {(body) => <p>{body}</p>}
+      </Translation>
       <footer className="row">
         <When at={e.created} />
         {!!e.recognized && (

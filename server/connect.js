@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
-import { env, check, token, hash } from './common.js'
+import { check, hash } from './common.js'
 import { one, run, atomic, activeSession, visible } from './store.js'
-const key = Buffer.from(env.GH_TOKEN_KEY || hash(env.GH_SECRET || ''), 'hex')
-export const githubEnabled = !!(env.GH_CLIENT && env.GH_SECRET && key.length === 32)
+import { registerOAuth } from './oauth.js'
+import { enabled, githubKey as key } from './oauth-providers.js'
+export const githubEnabled = enabled.includes('github')
 function encrypt(str) {
   const iv = randomBytes(12),
     cipher = createCipheriv('aes-256-gcm', key, iv)
@@ -135,122 +136,16 @@ function identity(req) {
 function unchanged(req, account) {
   check(identity(req).secret === account.secret, 'GitHub account changed', 409)
 }
-const returnPath =
-  /^\/(?:(?:(?:en|zh)\/)?(?:post|work|user)\/\d+|invite\/[a-f0-9]{48}|explore|messages(?:\/\d+)?|about|notifications|settings|account|mine|saved|inbox|gallery|recent|help|transparency)?(?:\?[^#\s\\]*)?$/
 export function oauth(app, signIn, options, limit) {
-  const redirect = new URL(
-    '/api/github/callback',
-    env.ORIGIN || env.PUBLIC_URL || 'http://localhost:' + (env.PORT || 3000),
-  ).href
-  const flowCookie = options.secure ? '__Host-owq-flow' : 'owq-flow'
-  app.post('/api/github', limit(20), (req, res) => {
-    check(githubEnabled)
-    const { returnTo = req.uid ? '/account' : '/', popup = false } = req.body
-    check(
-      typeof returnTo === 'string' &&
-        returnTo.length <= 2048 &&
-        returnPath.test(returnTo) &&
-        typeof popup === 'boolean',
-    )
-    const state = token(),
-      expires = Date.now() + 600000
-    // Authenticated flows stay bound to the originating session. Guests need a separate nonce cookie.
-    if (!req.uid) res.cookie(flowCookie, state, { ...options, httpOnly: true, maxAge: 600000 })
+  registerOAuth(app, signIn, options, limit, (uid, profile) => {
     run(
-      'insert into github_flow values(?,?,?,?,?)',
-      hash(state),
-      req.uid ? req.sid : null,
-      expires,
-      returnTo,
-      +popup,
+      'update users set github=?,login=?,secret=? where id=?',
+      profile?.id ?? null,
+      profile?.login ?? null,
+      profile ? encrypt(profile.access) : null,
+      uid,
     )
-    res.json({
-      completion: hash(state),
-      url:
-        'https://github.com/login/oauth/authorize?' +
-        new URLSearchParams({ client_id: env.GH_CLIENT, state, redirect_uri: redirect }),
-    })
-  })
-  app.get('/api/github/callback', async (req, res) => {
-    const { state, code } = req.query
-    check(
-      githubEnabled && typeof state === 'string' && /^[a-f0-9]{48}$/.test(state),
-      'Invalid OAuth state',
-      403,
-    )
-    const digest = hash(state)
-    const flow = one('select * from github_flow where digest=? and expires>?', digest, Date.now())
-    check(
-      flow &&
-        (flow.session
-          ? req.uid && req.sid === flow.session
-          : !req.uid && req.headers.cookie?.split('; ').includes(flowCookie + '=' + state)),
-      'Invalid OAuth state',
-      403,
-    )
-    run('delete from github_flow where digest=?', digest)
-    if (!flow.session) res.clearCookie(flowCookie, options)
-    const finish = (success) =>
-      res.redirect(
-        (flow.popup ? '/' : flow.returnTo) + '#github-' + (success ? 'ok' : 'cancel') + '=' + digest,
-      )
-    if (req.query.error === 'access_denied') return finish(false)
-    check(typeof code === 'string' && code.length > 0)
-    const r = await fetch('https://github.com/login/oauth/access_token', {
-      method: 'POST',
-      headers: { Accept: 'application/json' },
-      body: new URLSearchParams({
-        client_id: env.GH_CLIENT,
-        client_secret: env.GH_SECRET,
-        redirect_uri: redirect,
-        code,
-      }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(10000),
-    })
-    const data = await r.json()
-    check(r.ok && data.access_token, 'GitHub authorization failed')
-    const me = await gh(null, '/user', 'GET', data.access_token)
-    check(Number.isSafeInteger(me.id) && me.id > 0 && /^[\w-]+$/.test(me.login))
-    atomic(() => {
-      const id = String(me.id)
-      const linked = one('select id from users where github=?', id)
-      let uid = req.uid || linked?.id
-      if (req.uid) {
-        check(activeSession(req), 'Session expired', 401)
-        check(!linked || linked.id === uid, 'Already linked', 409)
-        const old = one('select github from users where id=?', uid)
-        check(!old.github || old.github === id, 'Disconnect the existing account first', 409)
-      } else if (!uid) {
-        // Never sign into a password account by matching a mutable GitHub login.
-        const stem = me.login.slice(0, 21)
-        let name = stem
-        if (name.length < 2 || one('select 1 from users where name=?', name))
-          name = stem + '_' + token().slice(0, 8)
-        uid = run('insert into users(name) values(?)', name).lastInsertRowid
-      }
-      run(
-        'update users set github=?,login=?,secret=? where id=?',
-        id,
-        me.login,
-        encrypt(data.access_token),
-        uid,
-      )
-      repoCache.delete(uid)
-      if (!req.uid) signIn(req, res, uid)
-    })
-    finish(true)
-  })
-  app.post('/api/unlink', (req, res) => {
-    check(
-      one('select password from users where id=?', req.uid).password ||
-        (env.DEMO === '1' && one('select avatar from users where id=?', req.uid).avatar === 15),
-      'Set a password first / 请先设置密码',
-      409,
-    )
-    run('update users set github=null,login=null,secret=null where id=?', req.uid)
-    repoCache.delete(req.uid)
-    res.json({})
+    repoCache.delete(uid)
   })
   app.get('/api/github/repos', limit(45), async (req, res) => {
     const account = identity(req)

@@ -9,21 +9,8 @@ import { FaceSwitch } from './face'
 import { read, store, freshKey } from './session'
 
 const issueURL = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/\d+\/?(?:[?#].*)?$/i
-function readShare(text) {
-  const url = text.match(/https:\/\/[^\s<>"，。；、【】]+/i)?.[0].replace(/[.,;）)]+$/, '')
-  if (!url || url.length > 2048) return
-  try {
-    const parsed = new URL(url)
-    if (!parsed.hostname.includes('.') || parsed.username || parsed.password || parsed.port) return
-    const code =
-      text.match(/(?:提取码|访问码|访问密码|口令|密码|passcode)\s*[:：]?\s*([a-z0-9_-]{1,80})/i)?.[1] ||
-      parsed.searchParams.get('pwd') ||
-      ''
-    return { url: parsed.href, access_code: code.slice(0, 80) }
-  } catch {
-    return
-  }
-}
+import { driveShare, readShare } from '../shared/share.js'
+import { LinkCard } from './link-card'
 const empty = {
   body: '',
   title: '',
@@ -34,7 +21,7 @@ const empty = {
   links: [],
 }
 export function Composer({ input, composing, mode }) {
-  const { t, en, home, auth, run, go, notify, busy, resume, consume, menu, open } = useApp()
+  const { t, home, auth, run, go, notify, busy, resume, consume, menu, open } = useApp()
   const storage = 'owq:post:' + (home.me?.id || 'guest')
   const [draft, set] = useState(() => resume?.draft || read(storage) || empty)
   const [files, attach] = useState(() => resume?.files || [])
@@ -178,6 +165,11 @@ export function Composer({ input, composing, mode }) {
       return
     }
     const text = e.clipboardData.getData('text/plain').trim()
+    if (e.target === input.current && driveShare(text)) {
+      e.preventDefault()
+      addLink(text)
+      return
+    }
     if (
       (e.target === input.current || e.target.closest('.owq-editor')) &&
       home.me?.login &&
@@ -349,6 +341,11 @@ export function Composer({ input, composing, mode }) {
           )}
           {composing && (
             <Editor
+              title={draft.title}
+              files={files}
+              links={resources}
+              local={draft.private || draft.privateSource}
+              onShare={(raw) => addLink(raw)}
               value={draft.body}
               change={(body) => change({ body })}
               disabled={busy}
@@ -380,23 +377,19 @@ export function Composer({ input, composing, mode }) {
                   </button>
                 )}
                 {resources.map((item, i) => (
-                  <button
-                    className="attached-link"
-                    key={item.url}
-                    title={item.url}
-                    aria-label={t('移除链接 ', 'Remove link ') + item.url}
-                    onClick={() => change({ links: resources.filter((_, n) => n !== i) })}
-                  >
-                    <Link2 size={15} />
-                    <span>{item.url.replace(/^https:\/\//i, '')}</span>
-                    {item.access_code && (
-                      <small>
-                        {t('提取码 ', 'Code ')}
-                        {item.access_code}
-                      </small>
-                    )}
-                    <X size={14} />
-                  </button>
+                  <div key={item.url} className="draft-resource">
+                    <LinkCard item={item} local />
+                    <button
+                      type="button"
+                      className="attached-link"
+                      key={item.url}
+                      title={item.url}
+                      aria-label={t('移除链接 ', 'Remove link ') + item.url}
+                      onClick={() => change({ links: resources.filter((_, n) => n !== i) })}
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 ))}
                 {draft.repo && (
                   <button onClick={() => change({ repo: '' })}>

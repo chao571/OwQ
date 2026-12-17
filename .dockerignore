@@ -3,6 +3,8 @@
 !server/*.js
 !public/
 !public/**
+!shared/
+!shared/*.js
 !src/
 !src/**
 !*.json

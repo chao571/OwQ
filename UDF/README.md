@@ -157,3 +157,33 @@ npm run build 通过。修正测试变量重名后，帖子反应模拟失败用
 本地构建和 npm test 的 34 项测试通过。npm run e2e -- --evidence 桌面与移动端均通过。Chrome 视口检查覆盖 320、360、390、1280、1440 像素。修复了窄屏顶部导航重叠与图集相邻图案溢出。小屏内页仅显示导航文字。表情与导航继续沿用上一节交互。使用隔离演示库，未在实体手机或 Safari 上验证。
 
 [桌面首页](pillow-home.png) · [手机首页](pillow-mobile.png) · [气泡](pillow-bubbles.png) · [撰写](pillow-editor.png) · [探索](pillow-explore.png) · [帖子](pillow-detail.png) · [提交成果](pillow-submit.png) · [展厅](pillow-gallery.png) · [账户](pillow-account.png)
+
+## 四项定向升级
+在现有 Express、SQLite 与 React 上增加链接预览、图片保真处理、按需翻译与三方授权。server/store.js 的迁移增加 link_cards、translations、oauth_accounts、oauth_flows，复用 files 和 pending_objects。server/public-fetch.js 校验 DNS 并固定地址，linkpeek 只解析已下载的 HTML。server/images.js 按内容与宽度选择输出，私有存储经授权代理。shared/translation.js 保护 Markdown，server/translate.js 按原文权限与哈希缓存。server/oauth.js 与 oauth-providers.js 分离流程和提供商，兼容 GitHub。UI 复用 mochi 变量与深色模式。不得改动信用与结算。验收运行 npm test、npm run e2e，使用临时库和模拟服务，检查重定向、缓存、上传、绑定、回放与权限。
+
+### 集成与验证记录
+
+基于 48d7343 的高清软瓷图标及交互修复，使用 linkpeek 3.6.7 与 react-tweet 3.3.1。安装依赖后执行 npm run build。配置见 ../.env.example 和 ../OPERATIONS.md，接口见 ../API.md。新增共享模块随 Docker 构建和运行镜像一起复制，Compose 传递环境配置。
+
+- npm test（含生产构建）40 项全部通过。隔离 SQLite 覆盖迁移和旧 GitHub 身份回填、三平台注册登录和绑定、state 防重放、私有附件和历史预览限制、模拟 R2 签名读写清理、链接重定向与超时、翻译缓存及 Markdown 保护，含原有信用分回归。
+- npm run e2e 桌面和移动端通过。Chrome 另检暗色 1200 和 360 像素布局、B 站展开与收起、推文加载失败回退。修复登录标题和卡片文字对比度、连续卡片间空白。见 [登录](up-login.png)、[帖子](up-post.png)、[窄屏](up-small.png)。
+- 外部服务和端侧翻译使用模拟，未连接正式库、真实 OAuth 应用、付费翻译和 R2 桶。当前环境没有 Docker CLI，未构建容器镜像。
+
+## 多语言与系统偏好
+简体、繁体中文、英语、日语、韩语、西班牙语和法语共用语言表。按 navigator.languages、navigator.language 匹配，自动模式监听 languagechange。手动选择单独保存，忽略旧版自动写入的 lang。同步界面、日期、编辑器和翻译目标。使用离线语言表、隔离库、模拟浏览器语言切换和 Google 请求验证，不改信用规则或表结构。
+
+## 发布前预览
+公开编辑器按独立行的 URL 防抖请求，和已发布内容复用 LinkCard。私有请求和私聊只用本地识别。预览标题、Markdown、图片和资源，支持放大查看。模拟推文、仓库、视频、失败重试和私有请求隔离，核对明暗与手机布局。
+
+### 多语言与预览验收
+
+基于 48d7343。在仓库根目录运行 npm test（包含 npm run build）共 43 项通过，npm run e2e 桌面、移动端通过。node test/preview.js --evidence 模拟法语地区、日语固定偏好、香港繁中、简中、韩语切换及草稿保留，并检查私有链接不解析、推文失败重试、仓库统计、B 站封面与播放器、放大及移动端。7 种语言的首页在 360 像素宽度下无横向溢出，导航与账户按钮未重叠。
+
+多行替换选区时绕过编辑器自动包裹链接，避免多条资料被拼成单一网址。多语言接口测试独立运行，避免密集请求触发生产限流。第三方平台测试采用本地模拟数据，真实可用性取决于目标站点与网络。第三方嵌入自带按钮和服务端原有报错未全部翻译。
+
+[编辑器](preview-editor.png) · [放大预览](preview-large.png) · [手机](preview-mobile.png) · [法语首页](preview-fr.png)
+
+## 合入 PR #2 的信任分与投票奖励
+经确认合入 1504193，沿用 48d7343 的界面。信任分由不同可信者背书，替代此前结算自动增加声誉的规则。Compose 透传背书窗口和限额，投票奖励默认每日上限 3 分，显式设为 0 可关闭。新库的初始可信者设置见 OPERATIONS.md。未更改实际数据库。
+
+合并后 npm test 含生产构建和 45 项测试全部通过。npm run e2e 与 node test/preview.js --evidence 均通过。另用隔离库将窗口设为 5 天、背书限额 6 人、每日奖励上限 9 分，检查七种语言的 /help 均正确显示自定义参数。

@@ -6,10 +6,10 @@ import { Ledger, Guide as Help } from './credits'
 import { Thread } from './delivery'
 export { Help }
 
-import { GithubLogin, Preferences } from './session'
+import { LoginOptions, Preferences } from './session'
 import { useEffect } from 'react'
 function useAddress(path, title) {
-  const { en } = useApp()
+  const { lang } = useApp()
   useEffect(() => {
     if (path && title) {
       document.title = title + ' · OwQ'
@@ -17,7 +17,7 @@ function useAddress(path, title) {
         document.title = 'OwQ'
       }
     }
-  }, [path, title, en])
+  }, [path, title, lang])
 }
 import React, { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
@@ -48,8 +48,8 @@ export function Login({ dismiss, done, action }) {
         >
           <small>
             {t(
-              '需要此前保存的恢复码。重设后所有设备将退出，GitHub 需重新授权。',
-              'Use a previously saved recovery code. All sessions will end and GitHub will need reconnecting.',
+              '需要此前保存的恢复码。重设后所有设备将退出，所有第三方账号需重新绑定。',
+              'Use a previously saved recovery code. All sessions will end and all third-party accounts will need reconnecting.',
             )}
           </small>
           <label>
@@ -93,9 +93,7 @@ export function Login({ dismiss, done, action }) {
       title={signup ? t('创建账户', 'Create account') : t('登录 OwQ', 'Sign in to OwQ')}
     >
       <form className="flow" onSubmit={(e) => login(signup ? 'register' : 'login', values(e))}>
-        <GithubLogin action={action} done={done || close}>
-          {signup ? t('使用 GitHub 注册', 'Sign up with GitHub') : undefined}
-        </GithubLogin>
+        <LoginOptions signup={signup} action={action} done={done || close} />
         <label>
           {t('用户名', 'Username')}
           <input
@@ -256,7 +254,7 @@ export function Account() {
         )}
         <Preferences />
         <hr />
-        {!me.registered && me.login && (
+        {!me.registered && !!me.accounts?.length && (
           <form
             className="row"
             onSubmit={(e) => {
@@ -267,44 +265,16 @@ export function Account() {
             <input
               type="password"
               name="next"
-              placeholder={t('设置密码后可解绑 GitHub', 'Set a password to disconnect GitHub')}
+              placeholder={t('设置备用登录密码', 'Set a backup password')}
               required
               minLength={10}
             />
             <button>{t('保存密码', 'Set password')}</button>
           </form>
         )}
-        <h3 className="row">
-          <Git />
-          GitHub {me.login && ' · @' + me.login}
-        </h3>
-        {githubEnabled ? (
-          <>
-            <small>
-              {t(
-                '通过 GitHub App 选择授权仓库。令牌过期后请重新关联。',
-                'Choose repositories in the GitHub App. Reconnect when access expires.',
-              )}
-            </small>
-            <div className="wrap">
-              {install && <External url={install}>{t('选择仓库', 'Select repositories')}</External>}
-              <GithubLogin>
-                {me.login ? t('重新授权', 'Reconnect') : t('关联 GitHub', 'Connect GitHub')}
-              </GithubLogin>
-              {me.login && me.registered && (
-                <button className="danger" onClick={() => run(() => api('unlink', {}))}>
-                  {t('解除关联', 'Disconnect')}
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <small>
-            {t(
-              '此环境未配置 GitHub App，可使用普通项目链接。',
-              'GitHub App is not configured. Project links are available.',
-            )}
-          </small>
+        <LoginOptions binding />
+        {githubEnabled && install && (
+          <External url={install}>{t('选择 GitHub 仓库', 'Select GitHub repositories')}</External>
         )}
       </div>
     </Page>

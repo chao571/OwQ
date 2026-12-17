@@ -75,14 +75,18 @@ export function choosePool(p, parent, user) {
   check(pool, '没有匹配的开放悬赏', 409)
   return pool.id
 }
-function reward(post, event, direction) {
+// Voting is a way to earn credit: a valid vote that matches the final outcome
+// earns 1 credit, at most REVIEW_DAILY_CAP per UTC day. Votes cast after the
+// outcome was already known (cutoff) earn nothing.
+function reward(post, event, direction, cutoff = Date.now()) {
   if (!r.daily) return
   const day = Math.floor(Date.now() / 86400000) * 86400000
   for (const { user } of all(
-    'select user from votes where post=? and event=? and valid and direction=?',
+    'select user from votes where post=? and event=? and valid and direction=? and created<=? order by created',
     post,
     event,
     direction,
+    cutoff,
   )) {
     const ref = post + '/' + event
     if (one("select 1 from journal where user=? and reason='review' and ref=?", user, ref)) continue
@@ -92,6 +96,37 @@ function reward(post, event, direction) {
     )
       entry(user, 'review', ref, post, { delta: 1, event: event || null })
   }
+}
+// Trust score T = number of distinct trusted members who have endorsed you.
+function vouch(from, to, post, ids, now) {
+  if (from === to || !account(from).reviewer) return
+  const ref = String(from)
+  if (one("select 1 from journal where user=? and reason='vouch' and ref=?", to, ref)) return
+  const given = one(
+    "select count(*) n from journal where reason='vouch' and ref=? and created>?",
+    ref,
+    now - r.vouchWindow,
+  ).n
+  if (given < r.vouchLimit) entry(to, 'vouch', ref, post, { ...ids, rep: 1 })
+}
+// A human verdict that overturns your valid vote, or condemns someone you vouched
+// for, costs 1 trust. At most once per case.
+function slash(user, report, post, event) {
+  const ref = 'report-' + report
+  if (!account(user).reputation) return
+  if (one("select 1 from journal where user=? and reason='misjudge' and ref=?", user, ref)) return
+  entry(user, 'misjudge', ref, post, { rep: -1, event: event || null })
+}
+function condemn(user, report, post, event) {
+  const backers = all("select ref from journal where user=? and reason='vouch'", user)
+  for (const { ref } of backers) slash(Number(ref), report, post, event)
+}
+export function seed(user) {
+  const a = one('select reputation from users where id=?', user)
+  check(a, 'User not found', 404)
+  if (a.reputation < r.reputation)
+    entry(user, 'seed', Date.now(), null, { rep: r.reputation - a.reputation })
+  return account(user)
 }
 function refresh(post) {
   if (!one("select 1 from pools where post=? and state in ('open','notice')", post)) {
@@ -120,15 +155,26 @@ function settle(p, b, e, now) {
   if (fee) entry(p.owner, 'fee', b.id, p.id, { ...ids, held: -fee })
   const a = Math.min(p.owner, e.user),
     c = Math.max(p.owner, e.user)
-  const rep = one('select 1 from pairs where a=? and b=? and at>?', a, c, now - r.cooldown) ? 0 : 1
   run('insert or replace into pairs values(?,?,?)', a, c, now)
-  entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount - fee - share, rep })
+  entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount - fee - share })
+  // Trust comes only from trusted people: the payer and the valid upvoters.
+  const backers = [
+    p.owner,
+    ...all(
+      'select user from votes where post=? and event=? and valid and direction=1 order by created',
+      p.id,
+      e.id,
+    ).map((v) => v.user),
+  ]
+  for (const from of backers) vouch(from, e.user, p.id, ids, now)
   if (share) entry(author, 'source', b.id, p.id, { ...ids, delta: share })
   run('insert into recognition(event,at) values(?,?)', e.id, now)
   if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
-  reward(p.id, e.id, 1)
+  // Once the asker accepted, the outcome was public: only earlier votes earn.
+  const cutoff = b.state === 'notice' && b.due ? b.due - r.notice : now
+  reward(p.id, e.id, 1, cutoff)
   if (!one("select 1 from pools where post=? and state='settled' and id!=?", p.id, b.id))
-    reward(p.id, 0, 1)
+    reward(p.id, 0, 1, cutoff)
   refresh(p.id)
   const id = activity(p.id, p.owner, 'accept', String(e.id))
   alertParticipants(p, id, 'accept', p.owner, e.user)
@@ -220,7 +266,10 @@ function spamPost(p) {
     run("update pools set state='burned',closed=? where id=?", Date.now(), b.id)
     entry(p.owner, 'burn', b.id, p.id, { held: -b.amount, pool: b.id })
   }
-  entry(p.owner, 'post_penalty', p.id, p.id, { delta: -r.postPenalty })
+  entry(p.owner, 'post_penalty', p.id, p.id, {
+    delta: -r.postPenalty,
+    rep: -account(p.owner).reputation,
+  })
   run("update posts set hidden=1,state='spam' where id=?", p.id)
   run('delete from claims where post=?', p.id)
 }
@@ -229,7 +278,7 @@ function foldWork(p, e, malicious) {
   if (malicious)
     entry(e.user, 'work_penalty', e.id, p.id, {
       delta: -r.workPenalty,
-      rep: account(e.user).reputation ? -1 : 0,
+      rep: -account(e.user).reputation,
       event: e.id,
     })
   run("update pools set winner=null,due=null,state='open' where winner=? and state='notice'", e.id)
@@ -374,6 +423,18 @@ export function resolveCredit(report, action) {
   } else if (malicious) spamPost(p)
   else run('update posts set hidden=0 where id=?', post)
   if (malicious) reward(post, event, -1)
+  if (malicious || action === 'clear') {
+    // Upvoting condemned content, or downvoting cleared content, was a wrong call.
+    for (const { user } of all(
+      'select user from votes where post=? and event=? and valid and direction=?',
+      post,
+      event,
+      malicious ? 1 : -1,
+    ))
+      slash(user, id, post, event)
+    if (malicious)
+      condemn(event ? one('select user from events where id=?', event).user : p.owner, id, post, event)
+  }
   advance(post)
 }
 export function claim(p, user) {

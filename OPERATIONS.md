@@ -2,7 +2,7 @@
 
 ## 服务
 
-单个 Node.js 服务同时提供 API、静态页面、GitHub Webhook 与定时结算。默认监听 127.0.0.1:3000，健康检查为 GET /health。反向代理要保留原始 Origin 和请求头、关闭 SSE 缓冲，允许最多 9 MiB 的图片表单。PUBLIC_URL 与 ORIGIN 请填站点根地址，不带路径。配置可信代理层数 PROXY_HOPS，生产使用 HTTPS。
+单个 Node.js 服务同时提供 API、静态页面、GitHub Webhook 与定时结算。默认监听 127.0.0.1:3000，健康检查为 GET /health。反向代理要保留原始 Origin 和请求头、关闭 SSE 缓冲，允许最多 21 MiB 的图片表单。PUBLIC_URL 与 ORIGIN 请填站点根地址，不带路径。配置可信代理层数 PROXY_HOPS，生产使用 HTTPS。
 
 可用 Compose 的 web 服务构建和运行。保留 site 卷，默认映射到容器 /data。直接运行 Node 时通过启动环境或 Node 的 --env-file 参数载入配置，npm start 本身不会解析 .env。生产使用 NODE_ENV=production，禁止在公网开启 DEMO。配置样例见 [.env.example](.env.example)。
 
@@ -16,13 +16,16 @@
 
 ## 配置
 
-- R2_ENDPOINT 为账户级 HTTPS 根地址，另配 R2_BUCKET、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY。桶须私有。对象键使用 owq/ 前缀及随机值。服务端转 WebP 并校验摘要，生产未配 R2 时拒绝新图片。开发测试未配置外部存储时使用 SQLite 图片数据。保留原有 S3 兼容读取路径，切换存储前须核对历史对象。S3_CLEANUP=yes 时定期清理超过一天、未被文件引用的待提交对象。
-- GitHub 使用 GH_CLIENT、GH_SECRET、GH_TOKEN_KEY（32 字节密钥的十六进制）、GH_INSTALL、GH_WEBHOOK_SECRET。保持既有加密密钥，回调路径为 /api/github/callback，签名事件入口为 /hooks/github。SMTP_URL 与 SMTP_FROM 用于可选邮件通知。
+- R2_ENDPOINT 填 https://<account-id>.r2.cloudflarestorage.com，不含桶名。另配 R2_BUCKET、R2_ACCESS_KEY_ID、R2_SECRET_ACCESS_KEY。私有桶凭据只授权该桶读取、写入和删除对象。OwQ 校验访问权限后签名读取 owq/ 下的随机对象并校验摘要。生产未配置 R2 时拒绝新图片。开发可用 SQLite。R2 默认启动时和每小时检查 pending_objects，每轮最多清理 20 个超过 24 小时且没有 files 引用的对象。S3_CLEANUP=no 关闭，兼容 S3 需设 yes 开启。切换桶前同步历史对象与待清理记录。
+- 三方登录按 .env.example 成对配置 CLIENT_ID 和 CLIENT_SECRET，回调域名必须对应 ORIGIN。GitHub 使用 GITHUB_CLIENT_ID 和 GITHUB_CLIENT_SECRET，兼容 GH_CLIENT 和 GH_SECRET，回调 /api/github/callback。保留既有 GH_TOKEN_KEY（32 字节密钥的十六进制）、GH_INSTALL、GH_WEBHOOK_SECRET 和 /hooks/github。Google 使用 GOOGLE_CLIENT_ID 和 GOOGLE_CLIENT_SECRET，回调 /api/oauth/google/callback。Linux DO 使用 LINUXDO_CLIENT_ID 和 LINUXDO_CLIENT_SECRET，回调 /api/oauth/linuxdo/callback。SMTP_URL 与 SMTP_FROM 用于可选邮件通知。
+- 升级前备份 SQLite 和对象，先在副本上检查启动迁移。新增 link_cards、translations、oauth_accounts、oauth_flows，按 GitHub ID 回填，不按邮箱合并。meta 中的 images-original-v1 记录升级前附件边界。保留此记录，避免改变历史文件可见范围。
+- GITHUB_TOKEN 仅用于公开卡片，建议留空或配置无私库访问权的只读令牌。公开网页链接会触发服务端 HTTPS 访问，浏览器可能访问外部图片、推文服务以及点播的 B 站播放器。避免在链接中携带秘密。
+- 翻译优先浏览器端。云端默认关闭。仅在接受内容发送给 Google 和可能的计费时设置 GOOGLE_TRANSLATE_ENABLED=1 和 GOOGLE_TRANSLATE_API_KEY。启用 Cloud Translation Basic v2，并在 Google Cloud 限制密钥、配额与预算。私帖获授权读者主动翻译也可能触发云请求。缓存按正文哈希和语言隔离，保护数据库备份。
 - 信用、声誉、窗口和认领参数见 server/rules.js 与 .env.example。所有时间参数用毫秒。变更配置需重启。已开启公示使用入库的截止时间，已投票保留资格快照。结算费率、冷却、兜底超时和净票门槛按处理时配置生效。
 - 定时器每秒检查到期赏池，启动也执行一次，单轮最多 100 个求助。每条求助使用独立事务。故障日志中的 Settlement deferred 带求助 ID，修复后下轮重试。GitHub 后台同步独立运行。所有投票及积分判断均在本地完成。若没有满足条件的成果，赏池保持冻结，不会自动退款。
-- 新账户赠分及同对冷却不能阻止全部多账号串通。生产需关注异常注册和集中重复合作。日志、分析系统和反向代理应隐藏 Authorization、Cookie和敏感请求体。
+- 声誉即信任分，只来自不同可信者的背书，小号互相结算不会产生声誉。新库没有可信者，上线前用 `node server/moderate.js seed 用户ID` 把几位创始成员设为可信者（声誉补到 REVIEW_REPUTATION）。可信者串通仍可为小号背书，受 VOUCH_LIMIT、VOUCH_WINDOW_MS 限速，并在恶意终判时连带扣分，生产仍需关注异常注册和集中重复合作。日志、分析系统和反向代理应隐藏 Authorization、Cookie和敏感请求体。
 
-默认 REVIEW_DAILY_CAP=0。旧部署若显式配置了正数，升级时需改成 0 才会关闭奖励。密码注册每 IP 每小时最多 8 次尝试，限流器驻留在单个服务进程，反向代理必须正确设置 PROXY_HOPS。共享出口可能受限，分布式注册和多账号共谋仍需运营观察。
+默认 REVIEW_DAILY_CAP=3：可信者的有效票与最终结果一致时得 1 信用分，每人每 UTC 日最多 3 分，求助者采纳后才投的票不得分。设为 0 关闭。密码注册每 IP 每小时最多 8 次尝试，限流器驻留在单个服务进程，反向代理必须正确设置 PROXY_HOPS。共享出口可能受限，分布式注册和多账号共谋仍需运营观察。
 
 ## 人工复核
 

@@ -1,0 +1,58 @@
+{
+  "en": [
+    "New accounts receive {starter} points. Posting or increasing a reward immediately reserves at least {minimum} points. Earn more by helping others.",
+    "Acceptance is announced for {notice} h. After rejection or {timeout} h without action, {threshold} net reviewer votes trigger settlement. After the {fee}% fee, the direct source gets {parentShare}% of the remainder, rounded.",
+    "Review at {reputation} trust points. On settlement, trusted requesters and valid trusted upvoters endorse the winner once per person for life, up to {vouchLimit} new people per {vouchWindow} days. Requesters, contributors and recent settlement partners cannot cast qualifying votes.",
+    "At {threshold} net downvotes, content is collapsed for review. No penalty for quality alone. Appeal in settings. Malicious requests lose frozen points plus {postPenalty} and are removed. Abusive submissions are hidden and lose {workPenalty}. Trust resets to zero for offenders. Backers and reviewers whose valid votes are overturned lose at most 1 per case, minimum 0.",
+    "Claims last {claim} h, up to {maxClaims} per person. Others may still contribute. Cancel for a refund if there are no claims, submissions or pending reports.",
+    "A valid vote matching the outcome earns 1 point, up to {daily} per UTC day. Votes after acceptance earn nothing."
+  ],
+  "zh-TW": [
+    "新帳戶獲得 {starter} 分。發布或追加至少 {minimum} 分，立即凍結。可用分不足時可先幫助他人。",
+    "採納公示 {notice} 小時。拒收或提交後 {timeout} 小時未處理，評審淨讚達到 {threshold} 自動結算。扣除 {fee}% 銷毀費後，直接上游作者獲得餘額的 {parentShare}%，四捨五入。",
+    "信任分達 {reputation} 即可評審。結算時，可信求助者和有效正評者為獲勝者背書。同一人終身只能為你背書一次，每人每 {vouchWindow} 天最多為 {vouchLimit} 位新人背書。求助者、交付者和近期結算夥伴的票不計入評審。",
+    "淨負評達 {threshold} 時摺疊並人工複核。低品質不罰分，可在帳戶設定申訴。惡意求助下架、銷毀凍結分並扣 {postPenalty} 分，惡意交付摺疊並扣 {workPenalty} 分。當事人信任歸零，背書者和有效票被推翻者每案最多減 1，最低 0。",
+    "認領有效 {claim} 小時，每人最多 {maxClaims} 項，其他人仍可提交。無人認領、無交付及待處理檢舉時，求助者可取消並退回信用分。",
+    "有效票與最終結果一致得 1 信用分，採納後投票不得分。每個 UTC 日最多 {daily} 分。"
+  ],
+  "ja": [
+    "新規登録で{starter}ポイント獲得。依頼と追加報酬には最低{minimum}ポイントが必要で、即時凍結されます。不足時は他の人を手伝えます。",
+    "採用の確認期間は{notice}時間。拒否または提出後{timeout}時間未対応の場合、審査の正味賛成数が{threshold}で自動精算。{fee}%消却後、残額の{parentShare}%を四捨五入して直前の作者に配分します。",
+    "信頼度{reputation}で審査可能。精算時、信頼された依頼者と有効な賛成票を投じた信頼者が採用者を推薦します。同一相手に生涯1回、{vouchWindow}日間で新規{vouchLimit}人まで。依頼者、提出者、最近の精算相手の票は対象外。",
+    "正味反対{threshold}票で非表示にして再審査。低品質のみでは減点なし。設定から異議申立可能。悪質な依頼は削除し凍結分消却と{postPenalty}点減点、悪質な提出は非表示と{workPenalty}点減点。違反者の信頼度は0、推薦者と判定を覆された投票者は案件ごとに最大1減点、下限0。",
+    "参加は{claim}時間、一人{maxClaims}件まで。他の人も提出可能。参加・提出・未処理の通報がなければ取消と返還が可能です。",
+    "結果と一致する有効票は1点、UTC日ごとに最大{daily}点。採用後の投票は対象外。"
+  ],
+  "ko": [
+    "새 계정에 {starter}포인트를 지급합니다. 게시 및 추가 보상은 최소 {minimum}포인트이며 즉시 동결됩니다. 다른 사람을 도와 포인트를 모으세요.",
+    "채택 공시는 {notice}시간입니다. 거절되거나 제출 후 {timeout}시간 동안 미처리 시 검토 순추천 {threshold}표로 자동 정산됩니다. {fee}% 소각 후 잔액의 {parentShare}%를 반올림해 직전 작성자에게 지급합니다.",
+    "신뢰도 {reputation}부터 검토할 수 있습니다. 정산 시 신뢰받는 요청자와 유효 추천자가 채택된 사람을 보증합니다. 같은 상대는 평생 한 번, {vouchWindow}일마다 신규 {vouchLimit}명까지 가능합니다. 요청자, 제출자, 최근 정산 상대의 투표는 제외됩니다.",
+    "순반대 {threshold}표면 숨기고 검토합니다. 품질만으로 감점하지 않으며 설정에서 이의 신청이 가능합니다. 악성 요청은 삭제하고 동결분 소각 및 {postPenalty}점 차감, 악성 제출은 숨기고 {workPenalty}점 차감합니다. 위반자 신뢰도는 0, 보증인과 판정이 뒤집힌 투표자는 건당 최대 1 차감, 최저 0입니다.",
+    "참여 유효 기간은 {claim}시간, 1인당 최대 {maxClaims}건입니다. 다른 사람도 제출할 수 있습니다. 참여, 제출 및 대기 신고가 없으면 취소하고 환급받을 수 있습니다.",
+    "결과와 일치한 유효표당 1점, UTC 하루 최대 {daily}점입니다. 채택 후 투표는 제외됩니다."
+  ],
+  "es": [
+    "Cada cuenta recibe {starter} puntos. Publicar o ampliar una recompensa retiene al menos {minimum} puntos al instante. Ayuda para ganar más.",
+    "La aceptación se anuncia durante {notice} h. Tras un rechazo o {timeout} h sin respuesta, {threshold} votos netos a favor activan el pago. Se elimina el {fee}% y el autor anterior recibe el {parentShare}% del resto, redondeado.",
+    "Se puede revisar con {reputation} puntos de confianza. Al liquidar, el solicitante y los votantes favorables válidos de confianza avalan al ganador una vez por persona de por vida, hasta {vouchLimit} personas nuevas cada {vouchWindow} días. No cuentan votos de solicitantes, participantes ni socios de pagos recientes.",
+    "Con {threshold} votos negativos netos se oculta para revisión. La baja calidad no se penaliza. Apela en ajustes. Se retiran las solicitudes abusivas y pierden lo retenido más {postPenalty} puntos. Las entregas abusivas se ocultan y pierden {workPenalty}. El infractor pierde toda la confianza. Avalistas y votantes desautorizados pierden hasta 1 por caso, mínimo 0.",
+    "La reserva dura {claim} h, hasta {maxClaims} por persona. Otros pueden participar. Cancela con reembolso si no hay reservas, entregas ni reportes pendientes.",
+    "Cada voto válido acorde al resultado suma 1 punto, hasta {daily} por día UTC. No se premian votos tras la aceptación."
+  ],
+  "fr": [
+    "Chaque compte reçoit {starter} points. Publier ou augmenter une récompense bloque immédiatement au moins {minimum} points. Aidez pour en gagner davantage.",
+    "La validation dure {notice} h. Après refus ou {timeout} h sans réponse, {threshold} votes nets favorables déclenchent le règlement. Après destruction de {fee} %, l’auteur précédent reçoit {parentShare} % du reste, arrondi.",
+    "L’évaluation exige {reputation} points de confiance. Au règlement, le demandeur et les votants favorables valides de confiance parrainent le gagnant une seule fois à vie, jusqu’à {vouchLimit} nouvelles personnes par période de {vouchWindow} jours. Les votes du demandeur, des participants et partenaires récents sont exclus.",
+    "À {threshold} votes nets négatifs, le contenu est masqué pour examen. La qualité seule ne justifie pas de sanction. Recours dans les paramètres. Les demandes abusives sont retirées et perdent les points bloqués plus {postPenalty} points. Les travaux abusifs sont masqués et perdent {workPenalty} points. La confiance du fautif tombe à zéro. Parrains et votants désavoués perdent au plus 1 par dossier, minimum 0.",
+    "Une réservation dure {claim} h, maximum {maxClaims} par personne. Les autres peuvent participer. Annulation avec remboursement sans réservation, travail ni signalement en attente.",
+    "Chaque vote valide conforme au résultat rapporte 1 point, maximum {daily} par jour UTC. Les votes après acceptation ne rapportent rien."
+  ],
+  "zh-CN": [
+    "新账户获得 {starter} 分。发布或追加至少 {minimum} 分，立即冻结。可用分不足时可先帮助他人。",
+    "采纳公示 {notice} 小时。拒收或提交后 {timeout} 小时未处理，评审净赞达到 {threshold} 自动结算。扣除 {fee}% 销毁费，接力按剩余分数的 {parentShare}% 分给直接父作者，四舍五入。",
+    "信任分达到 {reputation} 即可评审。结算时，可信求助者和投有效赞的可信者为获胜者背书。同一人终身只能为你背书一次，每人每 {vouchWindow} 天最多为 {vouchLimit} 位新人背书。求助者、交付者和近期结算伙伴的票不计入评审。",
+    "净踩达到 {threshold} 时折叠并人工复核。低质量不罚分，可在账户设置申诉。恶意求助下架、销毁冻结分并扣 {postPenalty} 分，恶意交付折叠并扣 {workPenalty} 分。当事人信任清零，背书者和有效票被复核推翻者每案最多减 1，最低 0。",
+    "点击「我来帮忙」后，认领有效 {claim} 小时，每人最多 {maxClaims} 项，其他人仍可提交。无人认领、无交付和待处理举报时，求助者可取消开放赏池并退回信用分。",
+    "有效票与最终结果一致得 1 信用分，采纳后投票不得分。每个 UTC 日最多 {daily} 分。"
+  ]
+}

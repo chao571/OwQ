@@ -1,3 +1,6 @@
+import { useLanguage } from './locale'
+import { languages } from '../shared/locales.js'
+import { Translation } from './translation'
 import { Cushion } from './cushion'
 import { savedLook } from './face'
 import { Assistant } from './assistant'
@@ -14,7 +17,6 @@ import {
   Bookmark,
   Search,
   Plus,
-  Globe,
   ChevronDown,
   ArrowDownWideNarrow,
   SlidersHorizontal,
@@ -47,12 +49,13 @@ import './style.css'
 import './round.css'
 import { Composer } from './composer'
 import './home.css'
-import { returnedAction, GithubLogin } from './session'
+import { returnedAction, ProviderLogin, oauthMessage } from './session'
 import { Pause, Play, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './stage.css'
 import './showcase.css'
 import './mochi.css'
 import './pillow.css'
+import './upgrades.css'
 import './dark.css'
 const nav = [
   ['explore', '探索', 'Explore'],
@@ -173,9 +176,8 @@ function App({ returned }) {
   const [paused, pause] = useState(preferences['owq-motion'] === 'paused')
   const [themePref, setThemePref] = useState(savedThemePref)
   const [theme, setTheme] = useState(() => resolveTheme(savedThemePref()))
-  const [en, setEn] = useState(initial ? initial[1] === 'en' : preferences.lang === 'en'),
-    [faceIndex, setFaceIndex] = useState(savedLook),
-    t = (zh, eng) => (en ? eng : zh)
+  const { lang, t, picker } = useLanguage(preferences, initial?.[1])
+  const [faceIndex, setFaceIndex] = useState(savedLook)
   useEffect(() => {
     const sync = () => {
       const next = resolveTheme(themePref)
@@ -225,6 +227,9 @@ function App({ returned }) {
     show(message)
     timer.current = setTimeout(() => show(''), 3400)
   }
+  useEffect(() => {
+    if (returned?.cancelled) notify(oauthMessage(returned.oauthResult, t))
+  }, [])
   const [prompt, ask] = useState(null)
   function auth(resume, action) {
     if (home.me) return true
@@ -290,10 +295,9 @@ function App({ returned }) {
     }
   }, [scope])
   useEffect(() => {
-    document.documentElement.lang = en ? 'en' : 'zh-CN'
-    preferences.lang = en ? 'en' : 'zh'
+    document.documentElement.lang = languages[lang].tag
     if (!initial) document.title = t('OwQ · 开放协作社区', 'OwQ · Open collaboration')
-  }, [en])
+  }, [lang])
   useEffect(() => {
     let valid = true
     async function load() {
@@ -351,7 +355,7 @@ function App({ returned }) {
     resume,
     consume: () => setResume(null),
     paused: paused || reduced,
-    en,
+    lang,
     t,
     home,
     revision,
@@ -533,7 +537,7 @@ function App({ returned }) {
               </Drop>
             ) : (
               <>
-                <GithubLogin>GitHub</GithubLogin>
+                <ProviderLogin>GitHub</ProviderLogin>
                 <Fluid className="primary small" onClick={() => auth()}>
                   {t('登录', 'Sign in')}
                 </Fluid>
@@ -599,22 +603,16 @@ function App({ returned }) {
           <a href="/help">{t('协作指南', 'How it works')}</a>
           <a href="/transparency">{t('透明度中心', 'Transparency')}</a>
           <button
+            type="button"
             className="theme-switch"
             aria-pressed={theme === 'dark'}
-            title={
-              theme === 'dark'
-                ? t('切换浅色模式', 'Switch to light mode')
-                : t('切换深色模式', 'Switch to dark mode')
-            }
+            title={theme === 'dark' ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode')}
             onClick={toggleTheme}
           >
             {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-            {theme === 'dark' ? t('浅色模式', 'Light') : t('深色模式', 'Dark')}
+            {theme === 'dark' ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode')}
           </button>
-          <button title={t('切换到 English', '切换到中文')} onClick={() => setEn(!en)}>
-            <Globe size={15} />
-            {t('简体中文', 'English')}
-          </button>
+          {picker}
           <button
             className="motion"
             aria-pressed={paused}
@@ -873,7 +871,9 @@ function Card({ p }) {
         <a href={'/post/' + p.id}>{p.title}</a>
       </h3>
       {p.cover && <img className="cover" loading="lazy" src={'/api/preview/' + p.cover} alt="" />}
-      <RequestBody p={p} />
+      <Translation body={p.body} target={'post:' + p.id}>
+        {(body) => <RequestBody p={{ ...p, body }} />}
+      </Translation>
       <footer className="wrap">
         <Reactions post={p} />
         <a className="work-count" href={'/post/' + p.id}>

@@ -92,11 +92,12 @@ test('启动赠分、发布并发去重、冲突和余额不足回滚，旧协�
   assert.throws(() => db.exec('update journal set delta=10'), /Immutable/)
   assert.equal((await b('users/1')).balance, undefined)
 })
-test('公示后仅结算一次，余额与评审资格分离，双向重复结算不涨声誉', async (t) => {
+test('公示后仅结算一次，余额与评审资格分离，同一背书人重复结算不涨信任', async (t) => {
   const {
     users: [a, b, c],
     db,
   } = await fixture(t, 4702, { REVIEW_REPUTATION: 1 })
+  reviewers(db, [1])
   const p = await create(a),
     first = await submit(b, p),
     second = await submit(c, p)
@@ -112,7 +113,7 @@ test('公示后仅结算一次，余额与评审资格分离，双向重复结�
   assert.equal((await me(b)).reviewer, true)
   await b(q + '/accept', await submit(a, q))
   await settled(b, q)
-  assert.equal((await me(a)).reputation, 0)
+  assert.equal((await me(a)).reputation, 4)
   const z = await create(a)
   await a(z + '/accept', await submit(b, z))
   await settled(b, z)
@@ -177,7 +178,7 @@ test('真实净赞兜底、展示票、每日奖励上限、拒收立即争议',
   await a(q + '/reject', v)
   assert.equal((await a(q)).pools[0].state, 'settled')
   assert.equal((await me(d)).balance, 21)
-  assert.equal((await me(b)).reputation, 1)
+  assert.equal((await me(b)).reputation, 3)
 })
 test('净踩拦截公示，取消资格、声誉扣减，求助销毁全部冻结分并可扣负', async (t) => {
   const {
@@ -201,9 +202,10 @@ test('净踩拦截公示，取消资格、声誉扣减，求助销毁全部冻�
   await penalize(app, b)
   await a(p + '/accept', w, 404)
   assert.equal((await a(p)).pools[0].state, 'open')
-  assert.deepEqual([(await me(b)).balance, (await me(b)).reputation], [15, 2])
+  assert.deepEqual([(await me(b)).balance, (await me(b)).reputation], [15, 0])
+  assert.deepEqual([(await me(g)).reputation, (await me(d)).reputation], [2, 3])
   assert.equal((await me(g)).balance, 20)
-  assert.equal((await me(d)).balance, 20)
+  assert.equal((await me(d)).balance, 21)
   const next = await submit(c, p)
   await a(p + '/relay', { parent: next.id, bounty: 10 })
   await a(p + '/vote', { direction: -1 }, 403)
@@ -252,7 +254,10 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   await b(p + '/submit', { body: 'test', file: bad }, 400)
   await submit(b, p, { links, file })
   const detail = await a(p)
-  assert.deepEqual(detail.links.map(v=>v.kind),['github','drive','web'])
+  assert.deepEqual(
+    detail.links.map((v) => v.kind),
+    ['github', 'drive', 'web'],
+  )
   assert.equal(detail.events.at(-1).links[1].access_code, 'A3')
   for (const f of detail.files) {
     const buf = Buffer.from(await (await b.request('preview/' + f.id)).arrayBuffer())
@@ -264,19 +269,36 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   )
   assert.equal(db.prepare('select count(*) n from pending_objects').get().n, 0)
 })
-test('仅网页会话可写，旧任务分发、配对与代交路径关闭',async t=>{
- const {app,users:[a,b],db}=await fixture(t,4707)
- const p=await create(a)
- for(const path of ['/agent.md','/agent.mjs','/api/tasks','/api/tasks.md','/api/me/tasks','/api/tokens','/api/drafts/test']){
-   assert.equal((await fetch(app.url+path)).status,404,path)
- }
- for(const path of ['tokens','device/start','device/poll',p+'/draft',p+'/confirm']){
-   assert.equal((await b.request(path,{body:'旧入口'},key)).status,404,path)
- }
- await b(p+'/submit',{body:'旧凭据'},401,{authorization:'Bearer invalid'})
- assert.equal((await a(p)).events.filter(e=>e.kind==='submit'||e.kind==='comment').length,0)
- assert.equal(db.prepare("select count(*) n from sqlite_master where name in ('devices','agent_tokens','drafts')").get().n,0)
- await submit(b,p)
+test('仅网页会话可写，旧任务分发、配对与代交路径关闭', async (t) => {
+  const {
+    app,
+    users: [a, b],
+    db,
+  } = await fixture(t, 4707)
+  const p = await create(a)
+  for (const path of [
+    '/agent.md',
+    '/agent.mjs',
+    '/api/tasks',
+    '/api/tasks.md',
+    '/api/me/tasks',
+    '/api/tokens',
+    '/api/drafts/test',
+  ]) {
+    assert.equal((await fetch(app.url + path)).status, 404, path)
+  }
+  for (const path of ['tokens', 'device/start', 'device/poll', p + '/draft', p + '/confirm']) {
+    assert.equal((await b.request(path, { body: '旧入口' }, key)).status, 404, path)
+  }
+  await b(p + '/submit', { body: '旧凭据' }, 401, { authorization: 'Bearer invalid' })
+  assert.equal((await a(p)).events.filter((e) => e.kind === 'submit' || e.kind === 'comment').length, 0)
+  assert.equal(
+    db
+      .prepare("select count(*) n from sqlite_master where name in ('devices','agent_tokens','drafts')")
+      .get().n,
+    0,
+  )
+  await submit(b, p)
 })
 test('公示候选互斥，结算写入失败全部回滚并在重启后自动补结算', async (t) => {
   const {
@@ -324,8 +346,8 @@ test('追加后扣罚使提交者余额转负', async (t) => {
     app,
   } = await fixture(t, 4709, { CREDIT_START: 50 }, 6)
   reviewers(db, [3, 4, 5])
-  const p=await create(a,{bounty:25})
-  await create(b,{bounty:20})
+  const p = await create(a, { bounty: 25 })
+  await create(b, { bounty: 20 })
   const w = await submit(f, p)
   for (const v of [c, d, e]) await v(p + '/vote', { id: w.id, direction: 1 })
   await a(p + '/relay', { parent: w.id, bounty: 10 })
@@ -407,6 +429,7 @@ test('低质量不罚，利害关系票无效，申诉成功恢复公示并仅�
   assert.equal((await a(q)).pools[0].state, 'settled')
   assert.equal((await me(b)).balance, 29)
   assert.equal((await me(e)).balance, 20)
+  assert.equal((await me(e)).reputation, 2)
   moderate(app, 'penalize', 2, false)
 })
 
@@ -510,4 +533,54 @@ test('旧票表连续升级保留表情方向与快照', async (t) => {
   assert.deepEqual([votes.reaction, votes.up, votes.down, votes.net], ['👍', 1, 1, 1])
   assert.equal((await c(p)).votes.reaction, '👎')
   assert.equal((await c(p + '/vote', { emoji: '❤️' })).votes.up, 2)
+})
+
+test('信任只来自不同可信者，背书限额，恶意清零并连带背书人和赞同者', async (t) => {
+  const {
+    app,
+    db,
+    users: [a, b, c, d, e, f],
+  } = await fixture(t, 4718, { CREDIT_START: 100, VOUCH_LIMIT: 2, REVIEW_THRESHOLD: 1 }, 6)
+  const pay = async (payer, helper) => {
+    const p = await create(payer)
+    await payer(p + '/accept', await submit(helper, p))
+    await settled(payer, p)
+  }
+  for (let i = 0; i < 3; i++) await pay(a, b)
+  assert.deepEqual([(await me(b)).reputation, (await me(b)).reviewer], [0, false])
+  moderate(app, 'seed', 1)
+  moderate(app, 'seed', 1)
+  assert.deepEqual([(await me(a)).reputation, (await me(a)).reviewer], [3, true])
+  await pay(a, b)
+  await pay(a, b)
+  await pay(a, c)
+  await pay(a, d)
+  assert.deepEqual(await Promise.all([b, c, d].map(async (x) => (await me(x)).reputation)), [1, 1, 0])
+  reviewers(db, [2, 4, 6])
+  const q = await create(e),
+    w = await submit(c, q)
+  await f(q + '/vote', { id: w.id, direction: 1 })
+  await b(q + '/vote', { id: w.id, direction: -1 })
+  assert.equal((await d(q + '/vote', { id: w.id, direction: -1 })).pending, true)
+  await penalize(app, c)
+  assert.deepEqual(
+    await Promise.all([a, b, c, d, f].map(async (x) => (await me(x)).reputation)),
+    [2, 4, 0, 3, 2],
+  )
+})
+
+test('投票赚分：结果一致的有效赞得 1 分，采纳后才投的不得分', async (t) => {
+  const {
+    db,
+    users: [a, b, c, d, e],
+  } = await fixture(t, 4719, { NOTICE_MS: 1500 }, 5)
+  reviewers(db, [3, 4])
+  const p = await create(a),
+    w = await submit(b, p)
+  await c(p + '/vote', { id: w.id, direction: 1 })
+  await e(p + '/vote', { id: w.id, direction: 1 })
+  await a(p + '/accept', w)
+  await d(p + '/vote', { id: w.id, direction: 1 })
+  await settled(a, p)
+  assert.deepEqual(await Promise.all([c, d, e].map(async (x) => (await me(x)).balance)), [21, 20, 20])
 })

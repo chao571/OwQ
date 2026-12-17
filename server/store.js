@@ -45,7 +45,7 @@ export function filesByDMs(dmIds) {
   const map = new Map()
   if (!dmIds.length) return map
   for (const row of all(
-    "select id,dm,name,mime,bytes,1 preview from files where dm in (select value from json_each(?)) and mime='image/webp' order by id",
+    "select id,dm,name,mime,bytes,1 preview from files where dm in (select value from json_each(?)) and (mime in ('image/png','image/jpeg','image/webp','image/gif') and digest is not null) order by id",
     JSON.stringify(dmIds),
   )) {
     const { dm, ...item } = row
@@ -126,7 +126,7 @@ export function summaries(rows, uid) {
   for (const { post, saved, cover, ...owner } of all(
     `select p.id post,u.id,u.name,u.avatar,u.login,
     exists(select 1 from saves s where s.post=p.id and s.user=?) saved,
-    (select f.id from files f where f.post=p.id and f.event is null and (f.thumb is not null or f.mime='image/webp') order by f.id limit 1) cover
+    (select f.id from files f where f.post=p.id and f.event is null and (f.thumb is not null or (f.mime='image/webp' or (f.id>cast((select value from meta where key='images-original-v1') as integer) and f.mime in ('image/png','image/jpeg','image/gif') and f.digest is not null))) order by f.id limit 1) cover
     from posts p join users u on p.owner=u.id where p.id in (select value from json_each(?))`,
     uid,
     ids,
@@ -276,6 +276,16 @@ create table if not exists credit_flags(post integer references posts,event inte
  create index if not exists sessions_user on sessions(user);
  create index if not exists event_flags on flags(event);
  create table if not exists invitations(post integer primary key references posts, digest text unique not null);
+ insert or ignore into meta(key,value) select 'images-original-v1',coalesce(max(id),0) from files;
+ create table if not exists link_cards(url text primary key,kind text not null,provider text not null,data text not null,updated integer not null);
+ create index if not exists link_cards_updated on link_cards(updated);
+ create table if not exists translations(target_key text not null,lang text not null,text_hash text not null,translated text not null,updated integer not null,primary key(target_key,lang,text_hash));
+ create table if not exists oauth_accounts(provider text not null,provider_id text not null,user_id integer not null references users(id),login text,email text,avatar text,trust_level integer,created integer not null,primary key(provider,provider_id),unique(user_id,provider));
+ create table if not exists oauth_flows(digest text primary key,provider text not null,session text,verifier text not null,expires integer not null,return_to text not null,popup integer not null);
+ create index if not exists oauth_flows_expires on oauth_flows(expires);
+ insert into oauth_accounts(provider,provider_id,user_id,login,created)
+ select 'github',github,id,login,unixepoch()*1000 from users u where github is not null and github!=''
+ and not exists(select 1 from oauth_accounts a where a.provider='github' and a.provider_id=u.github and a.user_id=u.id);
  create table if not exists github_flow(digest text primary key,session text,expires integer,returnTo text,popup integer);
  create table if not exists mentions(event integer references events,user integer references users, primary key(user,event));
  create index if not exists mention_event on mentions(event);
