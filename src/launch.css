@@ -352,3 +352,24 @@
 .shell:has([data-mode='compose']) > .mast a {
   pointer-events: auto;
 }
+
+/* The newest round's state sits beside the asker's name. */
+.shell .Post-header .round-state {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #edf1fb;
+  color: #56618a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell .Post-header .round-state[data-state='open'] {
+  color: #2f6b4a;
+}
+:root[data-theme='dark'] .shell .Post-header .round-state {
+  background: #182035;
+  color: #b2bccd;
+}
+:root[data-theme='dark'] .shell .Post-header .round-state[data-state='open'] {
+  color: #8fd4ac;
+}

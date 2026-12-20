@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Clock3,
   HandHelping,
+  LockKeyhole,
 } from 'lucide-react'
 import { useApp, api, When } from './common'
 import { CopyText } from './text'
@@ -567,6 +568,23 @@ function HelpAction({ claims, owner, act, post }) {
 }
 
 // A short, friendly deadline: "7 天后截止", with the exact time in the title.
+// The newest round's state, shown beside the asker's name.
+function RoundState({ p }) {
+  const { t } = useApp()
+  if (p.state === 'cancelled' || !p.pools.length) return null
+  const x = p.pools.reduce((a, b) => (b.id > a.id ? b : a))
+  const names = { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }
+  if (!names[x.state]) return null
+  const label =
+    x.closed && x.state === 'settled' && !x.winner
+      ? t('到期平分', 'Split at deadline')
+      : t(names[x.state], x.state)
+  return (
+    <small className="round-state" data-state={x.state}>
+      {label}
+    </small>
+  )
+}
 function dueIn(due, t) {
   const left = due - Date.now()
   if (left <= 0) return t('已到期', 'Ended')
@@ -1005,9 +1023,14 @@ export function Thread({ p, selected, derived }) {
           <div className="wrap Post-header">
             <Person user={p.owner} />
             {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
+            <RoundState p={p} />
             {p.example && <small className="demo-tag">demo</small>}
             {!p.example && <MessageLink user={p.owner} post={p.id} />}
-            <State p={p} />
+            {p.state === 'cancelled' || !p.pools.length ? (
+              <State p={p} />
+            ) : (
+              !!p.private && <LockKeyhole size={15} />
+            )}
             <Reward p={p} iconOnly />
             <Save p={p} />
             {owner && p.state === 'open' && !works.length && editing !== 'post' && (
@@ -1094,30 +1117,19 @@ export function Thread({ p, selected, derived }) {
             </small>
           )}
           {p.pools
-            .filter((x) => owner || x.state !== 'open')
+            .filter(
+              (x) =>
+                (x.state === 'open' && x.due) ||
+                x.cancellable ||
+                (x.state === 'notice' && x.chosen === 'votes'),
+            )
             .map((x) => (
               <div key={x.id} className="round-line">
-                <span className="round-chips">
-                  <span>{x.parent ? t('新回合', 'New round') : t('第一回合', 'First round')}</span>
-                  <span>
-                    {x.amount} {t('分', 'credits')}
-                  </span>
-                  <span data-state={x.state}>
-                    {t(
-                      { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
-                      x.state,
-                    )}
-                    {x.winner && p.events.find((w) => w.id === x.winner)?.user?.name
-                      ? ' · ' + p.events.find((w) => w.id === x.winner).user.name
-                      : ''}
-                  </span>
-                  {x.state === 'open' && x.due && (
+                {x.state === 'open' && x.due && (
+                  <span className="round-chips">
                     <span title={new Date(x.due).toLocaleString(t.locale)}>{dueIn(x.due, t)}</span>
-                  )}
-                  {x.closed && x.state === 'settled' && !x.winner && (
-                    <span>{t('到期平分', 'Split at deadline')}</span>
-                  )}
-                </span>
+                  </span>
+                )}
                 {x.cancellable && (
                   <Confirm
                     className="round-cancel"
