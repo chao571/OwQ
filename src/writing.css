@@ -508,3 +508,70 @@ html:has([data-expanded-writer]) {
 .shell .writing .write-bottom:has([aria-label]) {
   flex-wrap: wrap;
 }
+
+/* Writing a request on a phone: one-row toolbar, a shorter empty editor so the publish row stays in reach,
+   a title field that matches the editor, and the wish-ticker hint on its own line. */
+@media (max-width: 560px) {
+  .shell .Composer .writing .format-bar {
+    flex-wrap: nowrap;
+    gap: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-inline-end: 24px;
+  }
+  .shell .Composer .writing .format-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .shell .Composer .writing .format-bar button {
+    flex: none;
+    width: 36px;
+  }
+  .shell .Composer .writing .format-bar .block-style {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .shell .Composer .writing :is(.rich-body, textarea),
+  .shell .Composer .writing .editor-pending {
+    min-height: clamp(120px, 22dvh, 200px);
+  }
+  .shell .Composer .write-sheet:has(.write-page:empty):not(:has(textarea)) {
+    min-height: 0;
+  }
+  .shell .Composer .ComposerBody-header h3 input {
+    font-size: 18px;
+  }
+  .shell .Composer .ComposerBody-header h3 input:focus-visible {
+    box-shadow:
+      var(--press),
+      0 0 0 1.5px color-mix(in srgb, var(--brand) 28%, transparent);
+  }
+  .shell .Composer .actions {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .shell .Composer .actions button.bounty .cushion {
+    display: inline-block;
+    width: 18px;
+  }
+  .shell .Composer .actions button.bounty {
+    gap: 5px;
+    padding-inline: 10px 12px;
+  }
+  .shell .Composer .actions .end {
+    margin-inline-start: auto;
+  }
+  .shell .composer .actions .wish-hint {
+    order: 9;
+    flex: 1 0 100%;
+    max-width: none;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
