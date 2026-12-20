@@ -441,7 +441,22 @@ export function Editor({
             </button>
           </>
         )}
-        {showcase && <ShowcaseButton />}
+        {showcase && (
+          <ShowcaseButton
+            onAdd={(url) => {
+              // The site goes after the text, where it is shown live.
+              if (ed && !ed.isDestroyed)
+                return ed
+                  .chain()
+                  .insertContentAt(ed.state.doc.content.size, {
+                    type: 'paragraph',
+                    content: [{ type: 'urlCard', attrs: { url } }],
+                  })
+                  .run()
+              change((value.trim() ? value.trimEnd() + '\n\n' : '') + url)
+            }}
+          />
+        )}
         {mentions && (
           <button
             type="button"

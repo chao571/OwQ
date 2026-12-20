@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { api, useApp } from './common'
 import { CopyText } from './text'
 import { drive, readShare } from '../shared/share.js'
 import { PlatformIcon, RemoteImage } from './platform-icon'
-import { ArrowUpRight, Play, Star, GitFork, CircleDot, LockKeyhole } from 'lucide-react'
+import { ArrowUpRight, Play, Star, GitFork, CircleDot, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 const tweets = new Map()
 // Previews already fetched in this tab (and for a while across reloads), so revisits draw at once.
 const cards = new Map()
@@ -50,73 +50,137 @@ export function identify(u) {
 }
 // Sites hosted on these free platforms can be previewed live inside the card.
 export const liveSite = (host) => /\.(edgeone\.app|vercel\.app|workers\.dev|pages\.dev|github\.io)$/i.test(host)
-// Only one live preview runs at a time, so several WebGL pages never fight over the GPU.
-let closeLive = null
-function LivePreview({ url, frame }) {
+// Width of a classic (non-overlay) scrollbar on this device, so an embedded site's own scrollbar can be
+// pushed just past the frame's edge. Overlay scrollbars (phones, most Macs) measure 0.
+let barWidth
+function scrollbarWidth() {
+  if (barWidth != null) return barWidth
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll'
+  document.body.append(probe)
+  barWidth = probe.offsetWidth - probe.clientWidth
+  probe.remove()
+  return barWidth
+}
+// At most a few sites run at once, so several WebGL pages never fight over the GPU. The oldest one
+// gives way when another loads.
+const running = new Set()
+const MAX_RUNNING = 3
+function SiteEmbed({ url, fallback }) {
   const { t } = useApp()
-  const [open, setOpen] = useState(false),
-    [failed, fail] = useState(false)
-  const timer = React.useRef(null)
-  // One stable function per card, so the shared "close the other preview" check can compare it.
-  const stopRef = React.useRef(null)
-  if (!stopRef.current)
-    stopRef.current = () => {
-      clearTimeout(timer.current)
-      setOpen(false)
-    }
+  const box = useRef(null)
+  const timer = useRef(null)
+  const [on, setOn] = useState(false),
+    [failed, fail] = useState(() => cachedCard(url)?.meta?.frame === false),
+    [big, setBig] = useState(false)
+  const stopRef = useRef(null)
+  if (!stopRef.current) stopRef.current = () => setOn(false)
   const stop = stopRef.current
-  useEffect(
-    () => () => {
+  // A site that refuses to be framed is known from its headers; show the plain card for it.
+  useEffect(() => {
+    if (failed || cachedCard(url)) return
+    const ctrl = new AbortController()
+    api('unfurl?url=' + encodeURIComponent(url), undefined, [], undefined, ctrl.signal).then(
+      (card) => {
+        keepCard(url, card)
+        if (card?.meta?.frame === false) fail(true)
+      },
+      () => {},
+    )
+    return () => ctrl.abort()
+  }, [url, failed])
+  // Load when it comes near the screen, unload when it is far away.
+  useEffect(() => {
+    const el = box.current
+    if (!el || failed) return
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && setOn(true), { rootMargin: '300px 0px' })
+    const far = new IntersectionObserver(([e]) => !e.isIntersecting && setOn(false), {
+      rootMargin: '1500px 0px',
+    })
+    near.observe(el)
+    far.observe(el)
+    return () => {
+      near.disconnect()
+      far.disconnect()
+    }
+  }, [failed])
+  useEffect(() => {
+    if (!on) return
+    running.delete(stop)
+    running.add(stop)
+    while (running.size > MAX_RUNNING) {
+      const oldest = running.values().next().value
+      running.delete(oldest)
+      oldest()
+    }
+    // A page that never finishes loading in a frame falls back to the plain card.
+    timer.current = setTimeout(() => fail(true), 15000)
+    return () => {
       clearTimeout(timer.current)
-      if (closeLive === stop) closeLive = null
-    },
-    [stop],
-  )
-  if (frame === false || failed) return null
+      running.delete(stop)
+    }
+  }, [on, stop])
+  useEffect(() => {
+    const sync = () => setBig(document.fullscreenElement === box.current)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+  useEffect(() => {
+    if (!big || document.fullscreenElement) return
+    const esc = (e) => e.key === 'Escape' && setBig(false)
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [big])
+  if (failed) return fallback
+  function toggle() {
+    const el = box.current
+    if (document.fullscreenElement) return document.exitFullscreen()
+    if (big) return setBig(false)
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => setBig(true))
+    else setBig(true)
+  }
   return (
-    <div className="live-preview">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          if (open) {
-            stop()
-            closeLive = null
-            return
-          }
-          if (closeLive && closeLive !== stop) closeLive()
-          closeLive = stop
-          setOpen(true)
-          // A page that refuses to load in a frame never finishes; fall back to the plain card.
-          timer.current = setTimeout(() => {
-            setOpen(false)
-            fail(true)
-          }, 15000)
-        }}
-      >
-        <Play size={14} />
-        {open ? t('收起预览', 'Close preview') : t('在线预览', 'Live preview')}
-      </button>
-      {open && (
+    <div
+      ref={box}
+      className="site-embed"
+      data-big={big || undefined}
+      style={{ '--bar': scrollbarWidth() + 'px' }}
+      onClick={() => !on && setOn(true)}
+    >
+      {on && (
         <iframe
           title={url}
           src={url}
-          loading="lazy"
           referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"
           allow="fullscreen; gamepad; autoplay"
           onLoad={() => clearTimeout(timer.current)}
         />
       )}
+      <button
+        type="button"
+        className="site-embed-size"
+        aria-label={big ? t('退出全屏', 'Exit full screen') : t('全屏', 'Full screen')}
+        onClick={(e) => {
+          e.stopPropagation()
+          toggle()
+        }}
+      >
+        {big ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+      </button>
     </div>
   )
 }
-export function LinkCard({ item, local = false, delay = 0 }) {
+export function LinkCard({ item, local = false, delay = 0, embed = false }) {
   const parsed = readShare(item.url)
   if (!parsed) return <span>{item.note || item.url}</span>
-  return (
+  const card = (
     <Resource delay={delay} key={parsed.url + ':' + local} item={item} parsed={parsed} local={local} />
   )
+  // Sites on free hosts are shown live, edge to edge; the card is only a fallback.
+  if (embed && !local && !item.access_code && liveSite(new URL(parsed.url).hostname))
+    return <SiteEmbed key={parsed.url} url={parsed.url} fallback={card} />
+  return card
 }
 function Resource({ item, parsed, local, delay }) {
   const { t, lang } = useApp()
@@ -179,7 +243,6 @@ function Resource({ item, parsed, local, delay }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, offline, delay])
   const pending = !offline && !result
-  const live = !local && liveSite(u.hostname)
   const displayName =
     basic.provider === '哔哩哔哩' && !lang.startsWith('zh') ? 'Bilibili' : t(basic.provider, basic.provider)
   // While loading, hold the card's final shape so nothing moves when the preview arrives.
@@ -249,7 +312,6 @@ function Resource({ item, parsed, local, delay }) {
           </span>
           <ArrowUpRight aria-hidden="true" size={16} />
         </a>
-        {live && <LivePreview url={url} frame={meta.frame} />}
       </div>
     )
   }
@@ -345,7 +407,6 @@ function Resource({ item, parsed, local, delay }) {
           </span>
         )}
       </a>
-      {live && <LivePreview url={result?.url || url} frame={meta.frame} />}
       {code && (
         <div className="resource-code">
           <CopyText text={code}>

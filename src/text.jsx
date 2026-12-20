@@ -154,6 +154,7 @@ function render(tokens, level = 0, local = false) {
               key={parts.length + ':' + y.href}
               item={{ url: y.href, note: y.text !== y.href ? y.text : '' }}
               local={local}
+              embed
             />,
           )
         } else group.push(y)

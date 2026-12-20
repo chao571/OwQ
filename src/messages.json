@@ -4675,13 +4675,6 @@
     "es": "Tras subirlo, pulsa Claim para conservar el sitio y pega aquí su dirección.",
     "fr": "Après l’envoi, cliquez sur Claim pour garder le site, puis collez son adresse ici."
   },
-  "在线预览": {
-    "zh-TW": "線上預覽",
-    "ja": "ライブプレビュー",
-    "ko": "실시간 미리보기",
-    "es": "Vista previa en vivo",
-    "fr": "Aperçu en direct"
-  },
   "全球访问快，免费": {
     "zh-TW": "全球訪問快，免費",
     "ja": "世界中で速い・無料",
@@ -4702,5 +4695,40 @@
     "ko": "중국 본토에서 더 빠름",
     "es": "Más rápido en China continental",
     "fr": "Plus rapide en Chine continentale"
+  },
+  "部署后的网址": {
+    "zh-TW": "部署後的網址",
+    "ja": "公開したサイトの URL",
+    "ko": "배포한 사이트 주소",
+    "es": "Dirección del sitio publicado",
+    "fr": "Adresse du site publié"
+  },
+  "粘贴部署后的网址": {
+    "zh-TW": "貼上部署後的網址",
+    "ja": "公開したサイトの URL を貼り付け",
+    "ko": "배포한 사이트 주소를 붙여 넣으세요",
+    "es": "Pega la dirección del sitio publicado",
+    "fr": "Collez l’adresse du site publié"
+  },
+  "请填写以 https:// 开头的网址": {
+    "zh-TW": "請填寫以 https:// 開頭的網址",
+    "ja": "https:// で始まる URL を入力してください",
+    "ko": "https://로 시작하는 주소를 입력하세요",
+    "es": "Escribe una dirección que empiece por https://",
+    "fr": "Saisissez une adresse qui commence par https://"
+  },
+  "全屏": {
+    "zh-TW": "全螢幕",
+    "ja": "全画面",
+    "ko": "전체 화면",
+    "es": "Pantalla completa",
+    "fr": "Plein écran"
+  },
+  "添加": {
+    "zh-TW": "新增",
+    "ja": "追加",
+    "ko": "추가",
+    "es": "Añadir",
+    "fr": "Ajouter"
   }
 }

@@ -505,7 +505,7 @@ function Attachments({ p, e, editing }) {
   return (
     <>
       {(e || p).links.map((item) => (
-        <LinkCard key={item.url} item={item} local={!!p.private} />
+        <LinkCard key={item.url} item={item} local={!!p.private} embed />
       ))}
       {(e || p).files
         .filter((f) => !editing && (e || !f.event) && !placed.has(imageKey(f.name)))

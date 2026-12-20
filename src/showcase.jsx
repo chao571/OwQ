@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Globe, ArrowUpRight, Info } from 'lucide-react'
+import { Globe, ArrowUpRight, ArrowLeft, Info } from 'lucide-react'
 import { useApp } from './common'
 
 // Free one-step hosting for a finished web page. Nothing is uploaded to OwQ: people upload there,
@@ -64,20 +64,45 @@ const hosts = (zh) => [
   },
 ]
 
-export function ShowcaseButton() {
+// A pasted address, made into a full https address, or null if it isn't one.
+function siteAddress(raw) {
+  let text = raw.trim()
+  if (!text) return null
+  if (!/^[a-z][a-z\d+.-]*:\/\//i.test(text)) text = 'https://' + text
+  try {
+    const u = new URL(text)
+    if (u.protocol !== 'https:' || !u.hostname.includes('.') || u.username || u.password) return null
+    return u.href
+  } catch {
+    return null
+  }
+}
+
+export function ShowcaseButton({ onAdd }) {
   const { t, lang } = useApp()
   const [open, setOpen] = useState(false)
+  // After someone opens a host, the panel asks for the address of the site they put there.
+  const [host, pick] = useState(null)
+  const [address, type] = useState('')
+  const [wrong, setWrong] = useState(false)
   const box = useRef(null)
   const panel = useRef(null)
+  const field = useRef(null)
   const [shift, setShift] = useState({ x: 0, below: false })
+  function close() {
+    setOpen(false)
+    pick(null)
+    type('')
+    setWrong(false)
+  }
   useEffect(() => {
     if (!open) return
-    const close = (e) => !box.current?.contains(e.target) && setOpen(false)
-    const esc = (e) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', close)
+    const away = (e) => !box.current?.contains(e.target) && close()
+    const esc = (e) => e.key === 'Escape' && close()
+    document.addEventListener('pointerdown', away)
     document.addEventListener('keydown', esc)
     return () => {
-      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('pointerdown', away)
       document.removeEventListener('keydown', esc)
     }
   }, [open])
@@ -90,14 +115,25 @@ export function ShowcaseButton() {
     const h = panel.current.offsetHeight
     const x = Math.min(0, window.innerWidth - 12 - (b.left + w)) + Math.max(0, 12 - b.left)
     setShift({ x, below: b.top - h - 10 < 8 })
-  }, [open])
+  }, [open, host])
+  useEffect(() => {
+    if (host) field.current?.focus({ preventScroll: true })
+  }, [host])
+  function add() {
+    const url = siteAddress(address)
+    if (!url) return setWrong(true)
+    onAdd?.(url)
+    close()
+  }
+  const list = hosts(lang?.startsWith('zh'))
+  const chosen = list.find((h) => h.key === host)
   return (
     <span className="site-drop" ref={box}>
       <button
         type="button"
         aria-expanded={open}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         <Globe size={17} />
         {t('网站在线展示', 'Show a website')}
@@ -107,24 +143,86 @@ export function ShowcaseButton() {
           ref={panel}
           className="site-drop-panel"
           data-below={shift.below || undefined}
+          data-step={chosen ? 'address' : undefined}
           style={{ '--shift': shift.x + 'px' }}
           role="dialog"
           aria-label={t('网站在线展示', 'Show a website')}
         >
-          {hosts(lang?.startsWith('zh')).map((h) => (
-            <a key={h.key} href={h.url} target="_blank" rel="noopener noreferrer" data-host={h.key}>
-              <span className="site-drop-mark">
-                <h.mark />
+          {chosen ? (
+            <>
+              <span className="site-drop-head">
+                <button
+                  type="button"
+                  className="site-drop-back"
+                  aria-label={t('返回', 'Back')}
+                  onClick={() => {
+                    pick(null)
+                    setWrong(false)
+                  }}
+                >
+                  <ArrowLeft size={15} />
+                </button>
+                <span className="site-drop-mark small">
+                  <chosen.mark />
+                </span>
+                <strong>{chosen.name}</strong>
+                <a className="site-drop-go" href={chosen.url} target="_blank" rel="noopener noreferrer">
+                  <ArrowUpRight size={14} />
+                </a>
               </span>
-              <span className="site-drop-text">
-                <strong>{h.name}</strong>
-                <span>{t(...h.note)}</span>
+              <span className="site-drop-field" data-wrong={wrong || undefined}>
+                <input
+                  ref={field}
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-label={t('部署后的网址', 'Address of the deployed site')}
+                  placeholder={t('粘贴部署后的网址', 'Paste the deployed site’s address')}
+                  value={address}
+                  onChange={(e) => {
+                    type(e.target.value)
+                    setWrong(false)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return
+                    e.preventDefault()
+                    add()
+                  }}
+                />
+                <button type="button" className="site-drop-add" disabled={!address.trim()} onClick={add}>
+                  {t('添加', 'Add')}
+                </button>
               </span>
-              <span className="site-drop-go">
-                <ArrowUpRight size={14} />
-              </span>
-            </a>
-          ))}
+              {wrong && (
+                <span className="site-drop-wrong" role="alert">
+                  {t('请填写以 https:// 开头的网址', 'Enter an address that starts with https://')}
+                </span>
+              )}
+            </>
+          ) : (
+            list.map((h) => (
+              <a
+                key={h.key}
+                href={h.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-host={h.key}
+                onClick={() => pick(h.key)}
+              >
+                <span className="site-drop-mark">
+                  <h.mark />
+                </span>
+                <span className="site-drop-text">
+                  <strong>{h.name}</strong>
+                  <span>{t(...h.note)}</span>
+                </span>
+                <span className="site-drop-go">
+                  <ArrowUpRight size={14} />
+                </span>
+              </a>
+            ))
+          )}
           <span className="site-drop-note">
             <Info size={14} />
             <span>
