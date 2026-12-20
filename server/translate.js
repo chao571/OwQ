@@ -25,7 +25,17 @@ async function google({ slots, restore, chinese }, lang) {
         target: languages[lang].tag,
       }),
     })
-    if (!res.ok) throw new Error('Google HTTP ' + res.status)
+    if (!res.ok) {
+      // Google says why in its body (API off, key restricted, billing); log that, never the key.
+      const why = await res
+        .json()
+        .then((b) =>
+          [b.error?.status, b.error?.errors?.[0]?.reason, b.error?.message].filter(Boolean).join(' '),
+        )
+        .catch(() => '')
+      console.warn('Google refused translation', res.status, why.slice(0, 300))
+      throw new Error('Google HTTP ' + res.status)
+    }
     const data = (await res.json()).data?.translations
     check(Array.isArray(data) && data.length === q.length, 'Translation incomplete', 502)
     result.push(...data.map((row) => row.translatedText))
