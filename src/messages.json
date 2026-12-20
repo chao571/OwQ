@@ -4625,5 +4625,61 @@
     "ko": "이 줄은 GitHub나 클라우드의 파일을 첨부하는 곳입니다(선택).",
     "es": "Esta fila sirve para adjuntar archivos de GitHub o de la nube. Opcional.",
     "fr": "Cette ligne sert à joindre des fichiers GitHub ou d’un cloud. Facultatif."
+  },
+  "删除这份成果？": {
+    "zh-TW": "刪除這份成果？",
+    "ja": "この成果を削除しますか？",
+    "ko": "이 결과를 삭제할까요?",
+    "es": "¿Eliminar este resultado?",
+    "fr": "Supprimer ce résultat ?"
+  },
+  "删除这条回复？": {
+    "zh-TW": "刪除這則回覆？",
+    "ja": "この返信を削除しますか？",
+    "ko": "이 답글을 삭제할까요?",
+    "es": "¿Eliminar esta respuesta?",
+    "fr": "Supprimer cette réponse ?"
+  },
+  "删除这个求助？悬赏会退回。": {
+    "zh-TW": "刪除這個求助？懸賞會退回。",
+    "ja": "この依頼を削除しますか？報酬は返金されます。",
+    "ko": "이 요청을 삭제할까요? 보상은 환불됩니다.",
+    "es": "¿Eliminar esta solicitud? Se devuelve la recompensa.",
+    "fr": "Supprimer cette demande ? La prime est remboursée."
+  },
+  "删除这条消息？": {
+    "zh-TW": "刪除這則訊息？",
+    "ja": "このメッセージを削除しますか？",
+    "ko": "이 메시지를 삭제할까요?",
+    "es": "¿Eliminar este mensaje?",
+    "fr": "Supprimer ce message ?"
+  },
+  "删除": {
+    "zh-TW": "刪除",
+    "ja": "削除",
+    "ko": "삭제",
+    "es": "Eliminar",
+    "fr": "Supprimer"
+  },
+  "网站在线展示": {
+    "zh-TW": "網站線上展示",
+    "ja": "サイトを公開して見せる",
+    "ko": "웹사이트 보여주기",
+    "es": "Mostrar un sitio web",
+    "fr": "Montrer un site web"
+  },
+  "上传后记得点 Claim（认领），网站才会长期保存，再把网址贴回来。": {
+    "zh-TW": "上傳後記得點 Claim（認領），網站才會長期保存，再把網址貼回來。",
+    "ja": "アップロード後は Claim を押すとサイトが残ります。そのあと URL をここに貼ってください。",
+    "ko": "업로드 후 Claim을 눌러야 사이트가 계속 유지됩니다. 그런 다음 주소를 여기에 붙여 넣으세요.",
+    "es": "Tras subirlo, pulsa Claim para conservar el sitio y pega aquí su dirección.",
+    "fr": "Après l’envoi, cliquez sur Claim pour garder le site, puis collez son adresse ici."
+  },
+  "在线预览": {
+    "zh-TW": "線上預覽",
+    "ja": "ライブプレビュー",
+    "ko": "실시간 미리보기",
+    "es": "Vista previa en vivo",
+    "fr": "Aperçu en direct"
   }
 }

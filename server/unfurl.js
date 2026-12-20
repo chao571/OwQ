@@ -157,6 +157,7 @@ async function resolve(input) {
         desc: clean(d.description),
         image: asset(d.image),
         icon: asset(d.favicon || u.origin + '/favicon.ico'),
+        meta: { ...card.meta, frame: result.framable },
       }
     } catch (err) {
       if (err.codeHTTP) throw err

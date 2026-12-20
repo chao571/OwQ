@@ -20,6 +20,7 @@ import { driveShare, readShare } from '../shared/share.js'
 import { createPortal } from 'react-dom'
 import { LinkCard } from './link-card'
 import { ExpandWriter } from './write-tools'
+import { ShowcaseButton } from './showcase'
 import './flarum.css'
 import './editor.css'
 import './writing.css'
@@ -163,6 +164,7 @@ export function Editor({
   files = [],
   existing = [],
   addImages,
+  showcase,
   pasteImages = addImages,
   autoFocus = false,
   send,
@@ -439,6 +441,7 @@ export function Editor({
             </button>
           </>
         )}
+        {showcase && <ShowcaseButton />}
         {mentions && (
           <button
             type="button"

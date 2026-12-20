@@ -167,6 +167,16 @@ export function messages(app, limit, attach) {
       else run('delete from blocks where blocker=? and blocked=?', u, v)
       personal(u, 'dm')
       personal(v, 'dm')
+    } else if (a === 'delete') {
+      // Senders can take back their own messages.
+      check(
+        run('update direct_messages set hidden=1 where id=? and sender=? and recipient=?', id.parse(req.body.id), u, v)
+          .changes,
+        'Not found',
+        404,
+      )
+      personal(u, 'dm')
+      personal(v, 'dm')
     } else if (a === 'report') {
       const m = id.parse(req.body.id)
       check(

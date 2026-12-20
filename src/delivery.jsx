@@ -17,6 +17,7 @@ import {
   HandHelping,
   LockKeyhole,
   MoreHorizontal,
+  Trash2,
 } from 'lucide-react'
 import { useApp, api, When, UploadProgress, Tip } from './common'
 import { CopyText } from './text'
@@ -257,6 +258,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
           expandable
           local={!!p.private}
           {...shots.props}
+          showcase
           mentions={sub ? undefined : participants(p, home.me?.id)}
           value={text}
           change={set}
@@ -368,6 +370,15 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
         </Fluid>
       </div>
     </Fluid>
+  )
+}
+// A small trash button that asks once before deleting.
+function DeleteButton({ question, onConfirm }) {
+  const { t } = useApp()
+  return (
+    <Confirm className="ico delete-action" question={question} onConfirm={onConfirm}>
+      <Trash2 size={16} aria-label={t('删除', 'Delete')} />
+    </Confirm>
   )
 }
 function Relay({ e, act }) {
@@ -579,7 +590,7 @@ function dueIn(due, t) {
   return t('{0} 小时后截止', 'Ends in {0} h').replace('{0}', hours)
 }
 export function Thread({ p, selected, derived }) {
-  const { home, run, t, refresh, paused, prepared } = useApp(),
+  const { home, run, t, refresh, paused, prepared, go } = useApp(),
     me = home.me?.id,
     owner = me === p.owner.id
   const [parent, base] = useState(null),
@@ -876,6 +887,18 @@ export function Thread({ p, selected, derived }) {
                         <Pencil size={16} />
                       </button>
                     )}
+                    {!p.example &&
+                      e.user.id === me &&
+                      editing !== e.id &&
+                      !e.recognized &&
+                      !e.helpful &&
+                      !e.split &&
+                      b?.winner !== e.id && (
+                        <DeleteButton
+                          question={t('删除这份成果？', 'Delete this result?')}
+                          onConfirm={() => run(() => act('delete', { id: e.id }))}
+                        />
+                      )}
                   </div>
                   {owner && !p.example && !p.demo && !p.paused && b?.state === 'open' && (
                     <div className="work-decide">
@@ -1015,6 +1038,12 @@ export function Thread({ p, selected, derived }) {
                   <Pencil size={16} />
                 </button>
               )}
+              {!sub && !p.example && (e.user.id === me || home.me?.admin) && editing !== e.id && (
+                <DeleteButton
+                  question={t('删除这条回复？', 'Delete this reply?')}
+                  onConfirm={() => run(() => act('delete', { id: e.id }))}
+                />
+              )}
             </div>
           </>
         )}
@@ -1094,6 +1123,17 @@ export function Thread({ p, selected, derived }) {
               >
                 <Pencil size={16} />
               </button>
+            )}
+            {owner && !p.example && !works.length && editing !== 'post' && (
+              <DeleteButton
+                question={t('删除这个求助？悬赏会退回。', 'Delete this request? The bounty is refunded.')}
+                onConfirm={() =>
+                  run(async () => {
+                    await api('posts/' + p.id + '/delete', {})
+                    go('')
+                  })
+                }
+              />
             )}
           </div>
           {editing === 'post' ? (

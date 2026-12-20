@@ -101,7 +101,7 @@ test('non-public mode, replies, mention inbox, SSE and revocation', async (t) =>
   await b('auth/logout', {})
   await wait('revoked')
   await personal('revoked')
-  await a(path + '/delete', {}, 404)
+  await a(path + '/delete', {})
 })
 test('opt-in destinations, safe webhook addresses, default subscriptions and acceptance locks', async () => {
   const a = await user('Editor'),

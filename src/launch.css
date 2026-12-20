@@ -742,3 +742,103 @@
   justify-self: center;
   margin-inline: 4px;
 }
+
+/* Delete: the same round icon button as edit, in a muted red. */
+.shell button.delete-action {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: #a8435e;
+}
+.shell button.delete-action:active {
+  transform: scale(0.92);
+}
+:root[data-theme='dark'] .shell button.delete-action {
+  color: #f09ab0;
+}
+.shell .bubble .bubble-delete {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* "Show a website": three free hosts in a small panel above the button. */
+.shell .writing .write-bottom {
+  flex-wrap: wrap;
+}
+.shell .showcase {
+  position: relative;
+  display: inline-flex;
+}
+.shell .showcase-panel {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 8px);
+  left: 0;
+  display: grid;
+  gap: 4px;
+  width: min(260px, 80vw);
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--pad, #f7f9ff);
+  box-shadow: 0 14px 32px -10px #1d2d5966;
+}
+.shell .showcase-panel a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  color: #3c4670;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.shell .showcase-panel a:hover {
+  background: #e8edfb;
+}
+.shell .showcase-panel small {
+  padding: 4px 12px 6px;
+  color: #6b7699;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+  margin: 0 !important;
+}
+:root[data-theme='dark'] .shell .showcase-panel {
+  background: #232a38;
+}
+:root[data-theme='dark'] .shell .showcase-panel a {
+  color: #d5dbea;
+}
+:root[data-theme='dark'] .shell .showcase-panel a:hover {
+  background: #2e3647;
+}
+
+/* Live site preview inside a link card. */
+.shell .live-preview {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shell .live-preview iframe {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+}

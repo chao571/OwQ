@@ -161,7 +161,17 @@ app.use(
         'upgrade-insecure-requests': secure ? [] : null,
         'default-src': ["'self'"],
         'img-src': ["'self'", 'data:', 'blob:', 'https:'],
-        'frame-src': ["'self'", 'https://player.bilibili.com', 'https://www.youtube-nocookie.com'],
+        'frame-src': [
+          "'self'",
+          'https://player.bilibili.com',
+          'https://www.youtube-nocookie.com',
+          // Live previews of sites people host for free and link in their results.
+          'https://*.edgeone.app',
+          'https://*.vercel.app',
+          'https://*.workers.dev',
+          'https://*.pages.dev',
+          'https://*.github.io',
+        ],
         'connect-src': ["'self'", 'https://react-tweet.vercel.app'],
         'media-src': ["'self'", 'https://video.twimg.com'],
         'object-src': ["'none'"],
@@ -1430,16 +1440,44 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             activity(p.id, u, 'invite')
           return { ok: true }
         }
+        // The asker deletes a whole request while nobody has submitted a result; open rounds are refunded.
+        if (a === 'delete' && !b.id) {
+          check(owner, '仅求助者可以操作', 403)
+          check(
+            !one("select 1 from events where post=? and kind='submit' and redacted=0", p.id),
+            '已有成果的求助不能删除',
+            409,
+          )
+          for (const x of all("select id from pools where post=? and state='open'", p.id)) cancel(fresh, x.id)
+          run("update posts set hidden=1,state='cancelled' where id=?", p.id)
+          return { ok: true }
+        }
         if ((a === 'delete' || a === 'edit') && b.id) {
           const e = one(
             'select * from events where post=? and id=? and redacted=0',
             p.id,
             positive.parse(b.id),
           )
-          check(e && e.user === u, 'Forbidden', 403)
-          check(e.kind === 'comment' || (a === 'edit' && e.kind === 'submit'), '操作不允许', 409)
-          if (a === 'delete') run('update events set redacted=2 where id=?', e.id)
-          else {
+          // Authors delete their own replies and results; admins can delete any reply.
+          check(
+            e && (e.user === u || (a === 'delete' && e.kind === 'comment' && isAdmin(u))),
+            'Forbidden',
+            403,
+          )
+          check(e.kind === 'comment' || e.kind === 'submit', '操作不允许', 409)
+          if (a === 'delete' && e.kind === 'submit')
+            check(
+              !one('select 1 from recognition where event=?', e.id) &&
+                !one("select 1 from pools where winner=? and state in ('notice','settled')", e.id) &&
+                !one("select 1 from journal where event=? and reason in ('helpful','split','earned')", e.id) &&
+                !one('select 1 from sources where source=?', e.id),
+              '已采纳、已得分或被接力的成果不能删除',
+              409,
+            )
+          if (a === 'delete') {
+            run('update events set redacted=2 where id=?', e.id)
+            run('update revisions set version=version+1 where post=?', p.id)
+          } else {
             run(
               'update events set body=?,updated=? where id=?',
               z.string().trim().min(1).max(12000).parse(b.body),

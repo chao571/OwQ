@@ -48,6 +48,69 @@ export function identify(u) {
     return { provider: '哔哩哔哩', title: path.match(/BV\w{10}/)?.[0] }
   return { provider: host }
 }
+// Sites hosted on these free platforms can be previewed live inside the card.
+export const liveSite = (host) => /\.(edgeone\.app|vercel\.app|workers\.dev|pages\.dev|github\.io)$/i.test(host)
+// Only one live preview runs at a time, so several WebGL pages never fight over the GPU.
+let closeLive = null
+function LivePreview({ url, frame }) {
+  const { t } = useApp()
+  const [open, setOpen] = useState(false),
+    [failed, fail] = useState(false)
+  const timer = React.useRef(null)
+  // One stable function per card, so the shared "close the other preview" check can compare it.
+  const stopRef = React.useRef(null)
+  if (!stopRef.current)
+    stopRef.current = () => {
+      clearTimeout(timer.current)
+      setOpen(false)
+    }
+  const stop = stopRef.current
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current)
+      if (closeLive === stop) closeLive = null
+    },
+    [stop],
+  )
+  if (frame === false || failed) return null
+  return (
+    <div className="live-preview">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          if (open) {
+            stop()
+            closeLive = null
+            return
+          }
+          if (closeLive && closeLive !== stop) closeLive()
+          closeLive = stop
+          setOpen(true)
+          // A page that refuses to load in a frame never finishes; fall back to the plain card.
+          timer.current = setTimeout(() => {
+            setOpen(false)
+            fail(true)
+          }, 15000)
+        }}
+      >
+        <Play size={14} />
+        {open ? t('收起预览', 'Close preview') : t('在线预览', 'Live preview')}
+      </button>
+      {open && (
+        <iframe
+          title={url}
+          src={url}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-popups"
+          allow="fullscreen; gamepad; autoplay"
+          onLoad={() => clearTimeout(timer.current)}
+        />
+      )}
+    </div>
+  )
+}
 export function LinkCard({ item, local = false, delay = 0 }) {
   const parsed = readShare(item.url)
   if (!parsed) return <span>{item.note || item.url}</span>
@@ -116,6 +179,7 @@ function Resource({ item, parsed, local, delay }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, offline, delay])
   const pending = !offline && !result
+  const live = !local && liveSite(u.hostname)
   const displayName =
     basic.provider === '哔哩哔哩' && !lang.startsWith('zh') ? 'Bilibili' : t(basic.provider, basic.provider)
   // While loading, hold the card's final shape so nothing moves when the preview arrives.
@@ -185,6 +249,7 @@ function Resource({ item, parsed, local, delay }) {
           </span>
           <ArrowUpRight aria-hidden="true" size={16} />
         </a>
+        {live && <LivePreview url={url} frame={meta.frame} />}
       </div>
     )
   }
@@ -280,6 +345,7 @@ function Resource({ item, parsed, local, delay }) {
           </span>
         )}
       </a>
+      {live && <LivePreview url={result?.url || url} frame={meta.frame} />}
       {code && (
         <div className="resource-code">
           <CopyText text={code}>

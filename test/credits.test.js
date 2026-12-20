@@ -258,6 +258,27 @@ test('demo：开放的 demo 一直在许愿栏，每人交一次成果得 10 分
   await a(second + '/submit', { body: '关闭后', links: [] }, 409)
   assert.equal((await a('wishes')).items.length, 3)
 })
+test('删除：作者删自己的回复和未得分的成果，求助者在没有成果时删帖并退款', async (t) => {
+  const {
+    users: [a, b, c],
+  } = await fixture(t, 4724, {}, 3)
+  const p = await create(a)
+  const { id: reply } = await b(p + '/comment', { body: '一条回复' })
+  await c(p + '/delete', { id: reply }, 403)
+  await b(p + '/delete', { id: reply })
+  assert.ok(!(await a(p)).events.some((e) => e.id === reply && !e.redacted))
+  const first = await submit(b, p),
+    second = await submit(c, p)
+  await b(p + '/delete', { id: first.id })
+  await a(p + '/accept', second)
+  await c(p + '/delete', { id: second.id }, 409)
+  await a(p + '/delete', {}, 409)
+  const q = await create(a)
+  const before = (await me(a)).balance
+  await b(q + '/delete', {}, 403)
+  await a(q + '/delete', {})
+  assert.equal((await me(a)).balance, before + 10)
+})
 test('到期平分给没被高声誉踩过的成果，没有成果就退回；有成果后不能取消', async (t) => {
   const {
     users: [a, b, c, d, e],

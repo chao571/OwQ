@@ -56,7 +56,10 @@ export function publicReader() {
         }
         chunks.push(value)
       }
-      return { text: decode(Buffer.concat(chunks), res.headers.get('content-type') || '') }
+      return {
+        text: decode(Buffer.concat(chunks), res.headers.get('content-type') || ''),
+        framable: framable(res.headers.get('x-frame-options'), res.headers.get('content-security-policy')),
+      }
     }
     return new Promise((resolve, reject) => {
       const req = https.request(
@@ -86,7 +89,10 @@ export function publicReader() {
               check(remaining >= 0, 'Card too large', 413)
               chunks.push(chunk)
             }
-            resolve({ text: decode(Buffer.concat(chunks), res.headers['content-type'] || '') })
+            resolve({
+              text: decode(Buffer.concat(chunks), res.headers['content-type'] || ''),
+              framable: framable(res.headers['x-frame-options'], res.headers['content-security-policy']),
+            })
           } catch (err) {
             reject(err)
           } finally {
@@ -98,4 +104,11 @@ export function publicReader() {
       req.end()
     })
   }
+}
+
+// Whether another site may show the page in a frame: no X-Frame-Options, and frame-ancestors (if any) allows any https site.
+function framable(xfo, csp) {
+  if (xfo) return false
+  const ancestors = /frame-ancestors([^;]*)/i.exec(csp || '')
+  return !ancestors || /(^|\s)(\*|https:)(\s|$)/.test(ancestors[1])
 }
