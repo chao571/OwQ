@@ -20,6 +20,8 @@ test('一次性清空：先备份数据库和图片，再只留管理员，并�
   const { id } = await a('posts', { title: '旧求助', body: '旧内容旧内容', bounty: 10, links: [] })
   const work = await b('posts/' + id + '/submit', { body: '旧成果', links: [] })
   await a('posts/' + id + '/accept', { id: work.id })
+  // A second round built on that result: rounds and results then point at each other.
+  await a('posts/' + id + '/relay', { parent: work.id, bounty: 10 })
   await b('posts/' + id + '/comment', { body: '旧讨论' })
   await app.stop()
   mkdirSync(join(bucket, 'owq'), { recursive: true })

@@ -153,9 +153,9 @@ export async function resetFromSecret() {
     atomic(() => {
       run('delete from sessions where user is null or user not in (select id from users where admin=1)')
       run('delete from oauth_accounts where user_id not in (select id from users where admin=1)')
-      // Rounds and results point at each other (winner, parent); cut those links first.
+      // Rounds and results point at each other; check foreign keys only once everything is gone.
       run('pragma defer_foreign_keys = on')
-      run('update pools set parent=null,winner=null')
+      run('update pools set winner=null')
       if (all("select name from pragma_table_info('users')").some((c) => c.name === 'photo_file'))
         run('update users set photo_file=null')
       const names = tables.map((t) => t.name).filter((n) => !keep.has(n))
