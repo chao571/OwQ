@@ -292,9 +292,11 @@ function Content() {
   )
 }
 
-function ContentActions({ post, event = 0, state, bounty }) {
-  const { t, run } = useApp()
-  const go = (action, message) => run(() => act('content/' + post, action, { event }), message)
+function ContentActions({ post, event = 0, state, bounty, work, omit }) {
+  const { t, run, busy } = useApp()
+  const [omitOnDelete, setOmit] = useState(false)
+  const go = (action, message, extra = {}) =>
+    run(() => act('content/' + post, action, { event, ...extra }), message)
   return (
     <div className="wrap">
       {state === 'visible' && (
@@ -309,15 +311,47 @@ function ContentActions({ post, event = 0, state, bounty }) {
           label={t('删除', 'Delete')}
           onClick={() =>
             confirm(
-              event
-                ? t('删除后这条内容会清空，不能恢复。确定？', 'Delete this reply for good?')
-                : t(
-                    '删除后帖子消失、内容清空，不能恢复；未结算的悬赏退回发帖人。确定？',
-                    'Delete this post for good? Open bounties go back to the owner.',
-                  ),
-            ) && go('delete', t('已删除', 'Deleted'))
+              work
+                ? t(
+                    '永久删除成果，同时撤销作者在本帖的表情、认领和进行中的 AI 任务。确定？',
+                    'Permanently delete this work and remove the author’s reaction, claim and active AI tasks on this post?',
+                  )
+                : event
+                  ? t('删除后这条内容会清空，不能恢复。确定？', 'Delete this reply for good?')
+                  : t(
+                      '删除后帖子消失、内容清空，不能恢复；未结算的悬赏退回发帖人。确定？',
+                      'Delete this post for good? Open bounties go back to the owner.',
+                    ),
+            ) && go('delete', t('已删除', 'Deleted'), work ? { omit: omitOnDelete } : {})
           }
         />
+      )}
+      {work && (
+        <label className="row">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={state === 'deleted' ? !!omit : omitOnDelete}
+            onChange={(e) => {
+              const checked = e.target.checked
+              if (state !== 'deleted') return setOmit(checked)
+              if (
+                checked &&
+                !confirm(
+                  t(
+                    '隐藏提示也会撤销作者在本帖的表情、认领和进行中的 AI 任务。确定？',
+                    'Also remove the author’s reaction, claim and active AI tasks on this post?',
+                  ),
+                )
+              )
+                return
+              go('placeholder', t('已更新', 'Updated'), { omit: checked })
+            }}
+          />
+          {state === 'deleted'
+            ? t('不显示删除提示', 'Hide deletion notice')
+            : t('删除后不显示此条成果', 'Hide this work after deletion')}
+        </label>
       )}
       {!event && !!bounty && (
         <Button
@@ -371,7 +405,13 @@ function PostDetail({ id, back }) {
                 <Badge state={e.state} />
               </p>
               {e.body && <blockquote>{e.body}</blockquote>}
-              <ContentActions post={p.id} event={e.id} state={e.state} />
+              <ContentActions
+                post={p.id}
+                event={e.id}
+                state={e.state}
+                work={e.kind === 'submit'}
+                omit={e.omit}
+              />
             </div>
           ))}
           {!!p.reports.length && (
@@ -792,6 +832,7 @@ const actions = {
   takedown: ['隐藏内容', 'Hid content'],
   restore: ['恢复内容', 'Restored'],
   delete: ['删除', 'Deleted'],
+  placeholder: ['修改删除提示可见性', 'Changed deletion notice visibility'],
   refund: ['退回悬赏', 'Refunded'],
   redact: ['举报后隐藏', 'Hid after report'],
   dismiss: ['驳回举报', 'Dismissed report'],

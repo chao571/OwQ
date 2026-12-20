@@ -4,9 +4,10 @@ import { z } from 'zod'
 import { one, all, run, atomic, person, people } from './store.js'
 import { check } from './common.js'
 import { rules } from './rules.js'
-import { account } from './credits.js'
+import { account, clearWorkParticipation } from './credits.js'
 import { adminOnly } from './mfa.js'
 import {
+  log,
   takedown,
   refundPost,
   restoreContent,
@@ -20,7 +21,7 @@ import {
 
 const id = z.coerce.number().int().positive()
 const offset = z.coerce.number().int().min(0).max(100000).default(0)
-const state = (hidden) => (hidden === 2 ? 'deleted' : hidden ? 'hidden' : 'visible')
+const state = (hidden) => (hidden >= 2 ? 'deleted' : hidden ? 'hidden' : 'visible')
 const original = (post, event) => {
   const saved = one('select value from meta where key=?', 'moderated-' + post + '-' + event)
   return saved ? JSON.parse(saved.value) : null
@@ -124,6 +125,7 @@ export function adminPanel(app, limit) {
         user: users.get(e.user),
         created: e.created,
         state: state(e.redacted),
+        omit: e.redacted === 3,
         body: ((e.redacted === 1 ? original(p.id, e.id)?.body : e.body) || '').slice(0, 1200),
       })),
     })
@@ -131,9 +133,10 @@ export function adminPanel(app, limit) {
 
   app.post('/api/admin/content/:id', limit(60), adminOnly, (req, res) => {
     const post = id.parse(req.params.id)
-    const { action, event } = z
+    const { action, event, omit } = z
       .object({
-        action: z.enum(['hide', 'restore', 'delete', 'refund']),
+        action: z.enum(['hide', 'restore', 'delete', 'refund', 'placeholder']),
+        omit: z.boolean().optional(),
         event: z.number().int().min(0).default(0),
       })
       .parse(req.body)
@@ -141,7 +144,25 @@ export function adminPanel(app, limit) {
       atomic(() => {
         if (action === 'hide') return takedown(post, event, req.uid)
         if (action === 'restore') return restoreContent(post, event, req.uid)
-        if (action === 'delete') return deleteContent(post, event, req.uid)
+        if (action === 'delete') return deleteContent(post, event, req.uid, omit)
+        if (action === 'placeholder') {
+          check(typeof omit === 'boolean', '请选择是否隐藏删除提示')
+          const work = one(
+            "select user,redacted from events where id=? and post=? and kind='submit' and redacted in (2,3)",
+            event,
+            post,
+          )
+          check(work, '仅可修改已删除成果的提示', 409)
+          if (omit && work.redacted === 2) clearWorkParticipation(post, work.user)
+          run(
+            "update events set redacted=? where id=? and post=? and kind='submit' and redacted in (2,3)",
+            omit ? 3 : 2,
+            event,
+            post,
+          )
+          log(req.uid, 'placeholder', post + '/' + event, { omit })
+          return { post, event, omit }
+        }
         return refundPost(post, req.uid)
       }),
     )

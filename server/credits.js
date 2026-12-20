@@ -523,22 +523,45 @@ export function vote(p, user, event, { direction, emoji }) {
       emoji ?? null,
       rep,
     )
-  if (change)
-    entry(
-      author,
-      'like',
-      [p.id, event, user, Date.now(), Math.random().toString(36).slice(2, 6)].join('-'),
-      p.id,
-      {
-        event: event || null,
-        rep: repChange(author, change),
-      },
-    )
+  recordLikeChange(p.id, event, user, author, change)
   run('insert into revisions values(?,1) on conflict(post) do update set version=version+1', p.id)
   const votes = votesFor(p.id, event, user)
   if (self) return { votes }
   const hidden = queueReview(p.id, event)
   return hidden ? { votes, hidden: true, pending: true } : { votes }
+}
+
+function recordLikeChange(post, event, user, author, change) {
+  if (change)
+    entry(
+      author,
+      'like',
+      [post, event, user, Date.now(), Math.random().toString(36).slice(2, 6)].join('-'),
+      post,
+      {
+        event: event || null,
+        rep: repChange(author, change),
+      },
+    )
+}
+
+// Called inside the deletion transaction. Do not trigger a fresh moderation review.
+export function clearWorkParticipation(post, user) {
+  const reaction = one('select rep from votes where post=? and event=0 and user=?', post, user)
+  if (reaction) {
+    run('delete from votes where post=? and event=0 and user=?', post, user)
+    if (reaction.rep) {
+      const { owner } = one('select owner from posts where id=?', post)
+      recordLikeChange(post, 0, user, owner, -reaction.rep)
+    }
+  }
+  run('delete from claims where post=? and user=?', post, user)
+  run(
+    "update agent_leases set state='released',ended=?,reason='work deleted' where post=? and user=? and state='active'",
+    Date.now(),
+    post,
+    user,
+  )
 }
 
 // Keep reactions visible, but recuse contributors even when they voted before submitting.

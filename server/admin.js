@@ -1,7 +1,7 @@
 // Operator actions shared by the website's admin page and server/moderate.js.
 // Every function expects to run inside atomic().
 import { scryptSync, randomBytes } from 'node:crypto'
-import { resolveCredit, seed, ban, refund, adjust } from './credits.js'
+import { clearWorkParticipation, resolveCredit, seed, ban, refund, adjust } from './credits.js'
 import { one, run, all, exec } from './store.js'
 import { check, env } from './common.js'
 
@@ -317,7 +317,7 @@ export function restoreContent(post, event = 0, by = null) {
   const hidden = event
     ? one('select redacted from events where id=? and post=?', event, post)?.redacted
     : p.hidden
-  check(hidden === 1, hidden === 2 ? '已删除的内容不能恢复' : '这条内容没有被隐藏', 409)
+  check(hidden === 1, hidden >= 2 ? '已删除的内容不能恢复' : '这条内容没有被隐藏', 409)
   if (saved) {
     const data = JSON.parse(saved.value)
     if (event)
@@ -357,20 +357,24 @@ export function restoreContent(post, event = 0, by = null) {
 
 // Deletes a post (and returns its open bounties to the owner) or one reply. The text is wiped
 // and cannot be restored; the credit records stay as they were.
-export function deleteContent(post, event = 0, by = null) {
+export function deleteContent(post, event = 0, by = null, omit = false) {
   const p = one('select * from posts where id=?', post)
   check(p, '找不到这个帖子', 404)
   if (event) {
     const e = one(
-      "select redacted from events where id=? and post=? and kind in ('submit','comment')",
+      "select user,kind,redacted from events where id=? and post=? and kind in ('submit','comment')",
       event,
       post,
     )
     check(e, '找不到这条成果或讨论', 404)
-    check(e.redacted !== 2, '已经删除', 409)
+    check(e.redacted < 2, '已经删除', 409)
+    check(!omit || e.kind === 'submit', '仅成果可隐藏删除提示')
+    if (e.kind === 'submit') clearWorkParticipation(post, e.user)
+    // 2 keeps the deletion notice, 3 omits the entire work from public detail.
     if (!e.redacted) hide(p, event)
     run(
-      "update events set body='[已删除 / Deleted]',link='',pr=null,links='[]',redacted=2 where id=?",
+      "update events set body='[已删除 / Deleted]',link='',pr=null,links='[]',redacted=? where id=?",
+      omit ? 3 : 2,
       event,
     )
   } else {
@@ -393,7 +397,7 @@ export function deleteContent(post, event = 0, by = null) {
     post,
     event,
   )
-  log(by, 'delete', post + '/' + event)
+  log(by, 'delete', post + '/' + event, { omit })
   return { post, event, deleted: true }
 }
 

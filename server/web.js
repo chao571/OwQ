@@ -39,6 +39,7 @@ import { resetFromSecret, createDemos, refreshDemos, setDemo, demoList } from '.
 import { rules } from './rules.js'
 import { startBackups } from './backup.js'
 import {
+  clearWorkParticipation,
   paused,
   dispute,
   notifyHelpers,
@@ -1159,7 +1160,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
  (select sum(delta) from journal j where j.event=e.id and j.reason='helpful') helpful,
  exists(select 1 from journal j where j.event=e.id and j.reason='demo') demoPaid,
  (select sum(delta) from journal j where j.event=e.id and j.reason='split') split
- from events e left join recognition r on r.event=e.id where e.post=? and not (e.kind='comment' and e.redacted=2)
+ from events e left join recognition r on r.event=e.id where e.post=? and e.redacted<>3 and not (e.kind='comment' and e.redacted=2)
  and kind in ('submit','comment','join','accept','notice','dispute','post','relay') order by e.id`,
       p.id,
     ),
@@ -1477,6 +1478,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
               409,
             )
           if (a === 'delete') {
+            if (e.kind === 'submit') clearWorkParticipation(p.id, e.user)
             run('update events set redacted=2 where id=?', e.id)
             run('update revisions set version=version+1 where post=?', p.id)
           } else {

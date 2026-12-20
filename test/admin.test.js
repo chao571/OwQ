@@ -265,6 +265,41 @@ test('举报只针对用户；后台可删帖、恢复、调整信用分、强�
   detail = await admin('admin/posts/' + keep.id)
   assert.equal(detail.events.find((e) => e.id === replyId).state, 'visible')
 
+  const work = await bob('posts/' + keep.id + '/submit', {
+    body: '这份成果将被删除',
+    links: [{ url: 'https://github.com/example/work' }],
+  })
+  const moderate = (action, omit, status = 200) =>
+    admin('admin/content/' + keep.id, { action, event: work.id, omit }, status)
+  const publicWork = async () => (await alice('posts/' + keep.id)).events.find((e) => e.id === work.id)
+  await moderate('placeholder', true, 409)
+  const path = 'posts/' + keep.id
+  await bob(path + '/vote', { emoji: '❤️' })
+  await alice(path + '/vote', { emoji: '👍' })
+  await bob(path + '/claim', {})
+  const link = await bob('agent/link', { post: keep.id })
+  assert.equal((await fetch(app.url + '/a/' + link.code)).status, 200)
+  const active = await bob(path)
+  assert.equal(active.claims.count, 1)
+  assert.equal(active.claims.ai, 1)
+  assert.equal(active.votes.up, 2)
+  await moderate('delete', true)
+  const cleared = await bob(path)
+  assert.equal(cleared.claims.count, 0)
+  assert.equal(cleared.claims.ai, 0)
+  assert.equal(cleared.votes.reaction, null)
+  assert.equal(cleared.votes.up, 1)
+  assert.equal(await publicWork(), undefined)
+  const deletedWork = (await admin('admin/posts/' + keep.id)).events.find((e) => e.id === work.id)
+  assert.equal(deletedWork.state, 'deleted')
+  assert.equal(deletedWork.omit, true)
+  await moderate('restore', undefined, 409)
+  await moderate('placeholder', false)
+  assert.equal((await publicWork()).redacted, 2)
+  assert.doesNotMatch((await publicWork()).body, /这份成果/)
+  await moderate('placeholder', true)
+  assert.equal(await publicWork(), undefined)
+
   const before = (await alice('home')).me.balance
   const removed = await admin('admin/content/' + post.id, { action: 'delete' })
   assert.equal(removed.refunded, 10)
