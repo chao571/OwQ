@@ -775,51 +775,164 @@
 .shell .site-drop-panel {
   position: absolute;
   z-index: 30;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   left: 0;
-  display: grid;
-  gap: 4px;
+  translate: var(--shift, 0px) 0;
   box-sizing: border-box;
-  width: min(280px, 80vw);
-  padding: 8px;
-  border-radius: 16px;
-  background: var(--pad, #f7f9ff);
-  box-shadow: 0 14px 32px -10px #1d2d5966;
+  display: grid;
+  gap: 6px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid #ffffffcc;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--pad, #f2f6ff) 94%, white);
+  box-shadow:
+    inset 1.5px 2px 5px #ffffffee,
+    inset -2px -3px 6px #6f89c326,
+    0 18px 40px -14px #2a3f7a59,
+    -4px -4px 12px #ffffffb0;
+  transform-origin: 24px 100%;
+  animation: site-drop-in 0.22s var(--spring, ease) both;
+}
+.shell .site-drop-panel[data-below] {
+  bottom: auto;
+  top: calc(100% + 10px);
+  transform-origin: 24px 0;
+}
+@keyframes site-drop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
 }
 .shell .site-drop-panel a {
   box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 26px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px;
-  border-radius: 11px;
-  color: #3c4670;
-  font-size: 13px;
-  font-weight: 650;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 10px 8px 8px;
+  border-radius: 14px;
+  color: #34406a;
   text-decoration: none;
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
-.shell .site-drop-panel a:hover {
-  background: #e8edfb;
+.shell .site-drop-panel a:hover,
+.shell .site-drop-panel a:focus-visible {
+  background: #ffffffa6;
+  box-shadow:
+    0 6px 14px -8px #2a3f7a40,
+    -2px -2px 6px #ffffffc0;
+  outline: none;
 }
-.shell .site-drop .site-drop-panel small {
-  padding: 4px 12px 6px;
+.shell .site-drop-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #f7f9ff;
+  color: #111;
+  box-shadow:
+    inset 1px 1px 3px #ffffff,
+    inset -1.5px -2px 4px #6f89c32e,
+    0 4px 10px -5px #2a3f7a4d;
+}
+.shell .site-drop-mark svg {
+  width: 28px;
+  height: 28px;
+}
+.shell .site-drop-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.shell .site-drop-text strong {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.shell .site-drop-text span {
+  overflow: hidden;
   color: #6b7699;
   font-size: 12px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell .site-drop-go {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #5b67a0;
+  background: #eef2fd;
+  transition:
+    transform 0.2s var(--spring, ease),
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.shell .site-drop-panel a:hover .site-drop-go {
+  transform: translate(1px, -1px);
+  background: var(--brand, #5b63e6);
+  color: #fff;
+}
+.shell .site-drop .site-drop-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 2px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #eaf0fc;
+  box-shadow: inset 1px 1px 3px #6f89c326, inset -1px -1px 3px #ffffffcc;
+  color: #5d6890;
+  font-size: 12px;
   line-height: 1.5;
-  white-space: normal !important;
-  margin: 0 !important;
+  white-space: normal;
+}
+.shell .site-drop-note svg {
+  flex: none;
+  margin-top: 2px;
+  opacity: 0.75;
 }
 :root[data-theme='dark'] .shell .site-drop-panel {
+  border-color: #ffffff14;
   background: #232a38;
+  box-shadow: 0 18px 40px -14px #000000a0, inset 1px 1px 2px #ffffff10;
 }
 :root[data-theme='dark'] .shell .site-drop-panel a {
   color: #d5dbea;
 }
 :root[data-theme='dark'] .shell .site-drop-panel a:hover {
   background: #2e3647;
+  box-shadow: none;
+}
+:root[data-theme='dark'] .shell .site-drop-mark {
+  background: #2c3444;
+  color: #fff;
+  box-shadow: inset 1px 1px 2px #ffffff14, 0 4px 10px -5px #0009;
+}
+:root[data-theme='dark'] .shell .site-drop-text span,
+:root[data-theme='dark'] .shell .site-drop .site-drop-note {
+  color: #aab3c9;
+}
+:root[data-theme='dark'] .shell .site-drop-go {
+  background: #2c3444;
+  color: #c4cbe0;
+}
+:root[data-theme='dark'] .shell .site-drop .site-drop-note {
+  background: #1c2230;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .site-drop-panel {
+    animation: none;
+  }
 }
 
 /* Live site preview inside a link card. */

@@ -4681,5 +4681,26 @@
     "ko": "실시간 미리보기",
     "es": "Vista previa en vivo",
     "fr": "Aperçu en direct"
+  },
+  "全球访问快，免费": {
+    "zh-TW": "全球訪問快，免費",
+    "ja": "世界中で速い・無料",
+    "ko": "전 세계에서 빠름, 무료",
+    "es": "Rápido en todo el mundo, gratis",
+    "fr": "Rapide partout, gratuit"
+  },
+  "拖入文件夹即可上线": {
+    "zh-TW": "拖入資料夾即可上線",
+    "ja": "フォルダをドロップするだけで公開",
+    "ko": "폴더를 끌어다 놓으면 바로 공개",
+    "es": "Suelta una carpeta y queda en línea",
+    "fr": "Déposez un dossier, c’est en ligne"
+  },
+  "国内访问更快": {
+    "zh-TW": "中國大陸訪問更快",
+    "ja": "中国本土からのアクセスが速い",
+    "ko": "중국 본토에서 더 빠름",
+    "es": "Más rápido en China continental",
+    "fr": "Plus rapide en Chine continentale"
   }
 }
