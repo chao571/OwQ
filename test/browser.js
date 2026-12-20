@@ -81,7 +81,7 @@ try {
     assert.equal(await control.locator('[data-goop=layer]').count(), 0)
   }
   await a.getByRole('heading', { name: '许愿' }).waitFor()
-  await a.getByRole('heading', { name: '最新', exact: true }).waitFor()
+  await a.getByRole('heading', { name: '最近', exact: true }).waitFor()
   await a.evaluate(() => scrollTo(0, 0))
   const initialLook = await look()
   const center = await face.boundingBox()

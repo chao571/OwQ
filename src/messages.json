@@ -4555,5 +4555,12 @@
     "ko": "이유",
     "es": "Motivo",
     "fr": "Raison"
+  },
+  "最近": {
+    "zh-TW": "最近",
+    "ja": "最近",
+    "ko": "최근",
+    "es": "Recientes",
+    "fr": "Récents"
   }
 }

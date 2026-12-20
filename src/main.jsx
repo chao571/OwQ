@@ -164,7 +164,7 @@ function Home({ input, navigate }) {
           <div className="shelf-heading">
             <h2>
               <Cushion name="latest" />
-              {t('最新', 'Latest')}
+              {t('最近', 'Recent')}
             </h2>
             <Fluid as="a" className="end row" href="/explore">
               {t('全部', 'All')} <ArrowUpRight size={15} />

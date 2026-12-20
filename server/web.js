@@ -848,7 +848,7 @@ app.get('/api/posts', (req, res) => {
     .parse(req.query)
   const args = [u, u],
     filters = [access]
-  if (scope === 'home') filters.push("p.state <> 'cancelled'")
+  if (scope === 'home') filters.push("p.state not in ('cancelled','done')")
   if (scope === 'mine') {
     filters.push(
       '(owner=? or exists(select 1 from events where post=p.id and user=?) or exists(select 1 from members where post=p.id and user=?) or exists(select 1 from helping where post=p.id and user=? and expires>?))',
