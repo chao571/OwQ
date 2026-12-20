@@ -338,3 +338,17 @@
   background: linear-gradient(150deg, #303642, #202530);
   color: #f09ab0;
 }
+
+/* The AI button shows only on home, explore and request pages, and not while writing a request. */
+.shell:not([data-ai]) .owq-helper,
+.shell:has([data-mode='compose']) .owq-helper {
+  display: none;
+}
+/* While writing a request the header is only a backdrop: let taps reach the back button. */
+.shell:has([data-mode='compose']) > .mast {
+  z-index: 4;
+  pointer-events: none;
+}
+.shell:has([data-mode='compose']) > .mast a {
+  pointer-events: auto;
+}

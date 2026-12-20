@@ -411,6 +411,8 @@ function App({ returned }) {
   const inMessages = view === 'messages'
   // Messages, notifications and profiles go without the footer and the floating AI button.
   const bare = ['messages', 'inbox', 'user'].includes(view)
+  // The AI button only belongs where there are requests to take: home, explore and a request.
+  const aiHere = ['', 'explore', 'post', 'work'].includes(view)
   const personal = home?.me?.id && !['post', 'work'].includes(view)
   useEffect(() => {
     if (!personal) return
@@ -551,6 +553,7 @@ function App({ returned }) {
         data-motion={paused ? 'paused' : 'play'}
         data-theme={theme}
         data-bare={bare || undefined}
+        data-ai={aiHere || undefined}
       >
         <header className="mast row">
           {scope !== 'home' && (
