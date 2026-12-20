@@ -48,39 +48,48 @@ test('翻译保护 Markdown，缓存隔离内容与权限', async (t) => {
     }
     assert.fail('publication did not populate translations')
   }
-  await waitFor(14)
-  assert.deepEqual(
-    new Set(requests().map((x) => x.target)),
-    new Set(['zh-CN', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'en']),
-  )
+  // Nothing is sent when content is published; a reader in a language queues that one language.
+  await sleep(300)
+  assert.throws(() => requests())
+  const read = async (key, lang = 'zh') =>
+    (await guest('translations?lang=' + lang + '&keys=' + key))[key]
+  const ready = async (key, lang = 'zh') => {
+    for (let i = 0; i < 100; i++) {
+      const row = await read(key, lang)
+      if (row?.translated != null) return row
+      await sleep(30)
+    }
+    assert.fail('translation did not arrive for ' + key)
+  }
   const query = { target_key: 'post:' + id, lang: 'zh' }
-  const [first, second] = await Promise.all([a('translate', query), b('translate', query)])
-  assert.deepEqual(first, second)
+  assert.deepEqual(await read(query.target_key), { pending: true })
+  const first = await ready(query.target_key)
   assert.equal(
     first.translated,
     '你好 **world** `Hello` https://example.org/Hello\n\n```js\n// Hello\n```\n- 你好',
   )
-  await a('translate', query)
+  assert.deepEqual(
+    requests().map((x) => x.target),
+    ['zh-CN'],
+  )
+  // Older clients read the same row and never start a request.
+  assert.equal((await a('translate', query)).translated, first.translated)
   const log = readFileSync(join(app.env.DATA_DIR, 'deliveries'), 'utf8')
-  assert.equal(requests().length, 14)
   assert.doesNotMatch(log, /example.org|\/\/ Hello/)
-  const read = async (key) => (await guest('translations?lang=zh&keys=' + key))[key]
-  assert.equal((await read(query.target_key)).translated, first.translated)
-  assert.equal((await read('title:' + id)).translated, 'Translate this')
-  assert.equal(requests().length, 14)
+  // An English title read in English is already in English: no request.
+  assert.equal((await read('title:' + id, 'en')).translated, 'Translate this')
+  assert.equal(requests().length, 1)
   await a('posts/' + id + '/edit', { body: 'Hello updated' })
-  await waitFor(21)
-  assert.equal((await read(query.target_key)).translated, '你好 updated')
+  assert.equal((await ready(query.target_key)).translated, '你好 updated')
   const work = await b('posts/' + id + '/submit', {
     links: [{ url: 'https://github.com/owq/test' }],
     body: 'Hello work',
   })
-  await waitFor(28)
-  assert.equal((await read('work:' + work.id)).translated, '你好 work')
+  assert.equal((await ready('work:' + work.id)).translated, '你好 work')
   await b('posts/' + id + '/comment', { body: 'Hello comment' })
-  await waitFor(35)
   const comment = (await guest('posts/' + id)).events.find((e) => e.kind === 'comment')
-  assert.equal((await read('comment:' + comment.id)).translated, '你好 comment')
+  assert.equal((await ready('comment:' + comment.id)).translated, '你好 comment')
+  await ready('title:' + id)
   const headers = { 'X-OwQ-Language': 'zh' }
   const detail = await guest('posts/' + id, undefined, 200, headers)
   for (const key of ['post:' + id, 'title:' + id, 'work:' + work.id, 'comment:' + comment.id])
@@ -88,14 +97,17 @@ test('翻译保护 Markdown，缓存隔离内容与权限', async (t) => {
   assert.equal((await guest('posts/' + id)).translations, undefined)
   await b('translate', { ...query, text: 'arbitrary' }, 400)
   await guest('translations?lang=invalid&keys=post:1', undefined, 400)
-  assert.equal(requests().length, 35)
+  // Each text went out once per language read: post twice (edited), work, comment, title.
+  assert.equal(requests().length, 5)
   const mixed = '请补充说明：Abyss ～昏冥の刻～和Sky And Earth的共通点有哪些？'
   const reply = await b('posts/' + id + '/comment', { body: mixed })
-  await waitFor(42)
   const key = 'comment:' + reply.id
-  const row = (await guest('translations?lang=en&keys=' + key))[key]
+  // A Chinese text read in Chinese is never sent.
+  assert.equal((await read(key, 'zh')).translated, mixed)
+  const row = await ready(key, 'en')
   assert.equal(row.translated, 'More details：Abyss ～昏冥の刻～和Sky And Earth的共通点有哪些？')
-  assert.doesNotMatch(JSON.stringify(requests().slice(35)), /Abyss|昏冥|Sky And Earth/)
+  assert.equal(requests().length, 6)
+  assert.doesNotMatch(JSON.stringify(requests().slice(5)), /Abyss|昏冥|Sky And Earth/)
 })
 test('中文正文保护完整英文、日文作品名及其间隔', () => {
   const source =

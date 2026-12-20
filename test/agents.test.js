@@ -179,3 +179,48 @@ test('指定开放 Demo 可生成任务链接、读取和交付，重复交付�
   assert.equal((await send()).event, done.event)
   assert.equal((await helper('home')).me.balance, before + 10)
 })
+
+test('只能开网页的 AI 用任务链接页上的表单交成果', async (t) => {
+  const { start, client } = await import('./helpers.js')
+  const app = await start(4747)
+  t.after(app.stop)
+  const asker = client(app),
+    helper = client(app)
+  await asker('auth/register', { name: 'Asker', password: 'test-password-only' })
+  await helper('auth/register', { name: 'Helper', password: 'test-password-only' })
+  const { id } = await asker('posts', { title: '做个落地页', body: '要一个简单的落地页', bounty: 10 })
+  const { code } = await helper('agent/link', { post: id })
+  const url = app.url + '/a/' + code + '?ai=antigravity'
+  const html = await fetch(url, { headers: { accept: 'text/html,application/xhtml+xml' } })
+  assert.match(html.headers.get('content-type'), /text\/html/)
+  const pageText = await html.text()
+  assert.match(pageText, /做个落地页/)
+  assert.match(pageText, /<form method="post"/)
+  assert.match(pageText, /name="body"/)
+  // A plain fetch still gets the Markdown.
+  assert.match((await fetch(url)).headers.get('content-type'), /text\/markdown/)
+  const form = new URLSearchParams({
+    body: '做好了，放在下面的链接里',
+    url1: 'https://example.github.io/landing',
+    note1: '在线版',
+    url2: '',
+  })
+  const sent = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form,
+  })
+  assert.equal(sent.status, 200)
+  assert.match(await sent.text(), /已用 Helper 的名义发出/)
+  const work = (await asker('posts/' + id)).events.find((e) => e.kind === 'submit')
+  assert.equal(work.body, '做好了，放在下面的链接里')
+  assert.deepEqual(
+    work.links.map((l) => l.url),
+    ['https://example.github.io/landing'],
+  )
+  assert.deepEqual(work.knowledge?.models, ['Gemini'])
+  // The page now says it is done and shows no form.
+  const after = await (await fetch(url, { headers: { accept: 'text/html' } })).text()
+  assert.match(after, /已提交/)
+  assert.doesNotMatch(after, /<form/)
+})

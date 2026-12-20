@@ -47,43 +47,22 @@ async function google({ slots, restore, chinese }, lang) {
   }
 }
 
-// These triggers share the publisher's transaction. A rollback cannot leave a paid job behind.
+// Translations are made on demand: a job is one text in one language, queued when someone reads
+// that text in that language. The old triggers queued every text in every language.
 function installQueue() {
   exec(`create table if not exists translation_jobs(
     id integer primary key autoincrement, target text unique, attempts integer default 0, due integer default 0);
     create index if not exists translation_due on translation_jobs(due,id);`)
-  for (const [kind, table, field, condition] of [
-    ['title', 'posts', 'title', 'new.private=0 and new.hidden=0'],
-    ['post', 'posts', 'body', 'new.private=0 and new.hidden=0'],
-    [
-      'work',
-      'events',
-      'body',
-      "new.kind='submit' and new.redacted=0 and exists(select 1 from posts where id=new.post and private=0 and hidden=0)",
-    ],
-    [
-      'comment',
-      'events',
-      'body',
-      "new.kind='comment' and new.redacted=0 and exists(select 1 from posts where id=new.post and private=0 and hidden=0)",
-    ],
-  ]) {
-    const fields = table === 'posts' ? [field, 'private', 'hidden'] : [field, 'redacted']
-    for (const op of ['insert', 'update']) {
-      if (!cloudTranslation) {
-        exec(`drop trigger if exists translate_${kind}_${op}`)
-        continue
-      }
-      const changed = op === 'insert' ? '1' : fields.map((f) => `old.${f} is not new.${f}`).join(' or ')
-      exec(`create trigger if not exists translate_${kind}_${op} after ${op} on ${table}
-        when (${changed}) and ${condition} and length(new.${field})>0 begin
-        delete from translation_jobs where target='${kind}:'||new.id;
-        insert into translation_jobs(target) values('${kind}:'||new.id);
-        end;`)
-    }
-  }
+  for (const kind of ['title', 'post', 'work', 'comment'])
+    for (const op of ['insert', 'update']) exec(`drop trigger if exists translate_${kind}_${op}`)
+  run("delete from translation_jobs where target not like '%|%'")
 }
-
+// The language a text is already written in, so it is never sent to Google for that language.
+function written(text) {
+  if (fragments(text).chinese) return 'zh'
+  if (/^[\x00-\x7F\s]*$/.test(text)) return 'en'
+  return null
+}
 function source(key, uid) {
   const [kind, id] = key.split(':')
   if (kind === 'title' || kind === 'post') {
@@ -105,27 +84,30 @@ function cached(key, lang, digest) {
     digest,
   )
 }
-async function processJob({ id, target, attempts }) {
+// Google refused for quota: wait an hour before asking again, so nothing is retried in a loop.
+let pausedUntil = 0
+async function processJob({ id, target: job, attempts }) {
+  const [target, lang] = job.split('|')
   const body = source(target, 0)
   let failed = false
-  if (body) {
+  if (body && Object.hasOwn(languages, lang) && written(body) !== lang) {
     const digest = hash(body)
     const parts = fragments(body)
-    for (const lang of Object.keys(languages)) {
-      const saved = cached(target, lang, digest)
-      if (saved && [...parts.names].every((name) => saved.translated.includes(name))) continue
-      if (source(target, 0) !== body) break
+    const saved = cached(target, lang, digest)
+    if (!saved || ![...parts.names].every((name) => saved.translated.includes(name)))
       try {
         const translated = await google(parts, lang)
-        if (source(target, 0) !== body) break
-        run(
-          'insert or replace into translations values(?,?,?,?,?)',
-          target,
-          lang,
-          digest,
-          translated,
-          Date.now(),
-        )
+        // One line per paid call, so the daily character count can be traced.
+        console.log('Translated', target, lang, parts.slots.join('').length, 'chars')
+        if (source(target, 0) === body)
+          run(
+            'insert or replace into translations values(?,?,?,?,?)',
+            target,
+            lang,
+            digest,
+            translated,
+            Date.now(),
+          )
       } catch (err) {
         failed = true
         console.warn(
@@ -133,14 +115,13 @@ async function processJob({ id, target, attempts }) {
           lang,
           /^Google HTTP \d+$/.test(err.message) ? err.message : err.name,
         )
-        if (/^Google HTTP (403|429)$/.test(err.message)) break
+        if (/^Google HTTP (403|429)$/.test(err.message)) pausedUntil = Date.now() + 3600000
       }
-    }
   }
   if (failed && attempts < 5)
     run(
       'update translation_jobs set attempts=attempts+1,due=? where id=?',
-      Date.now() + 60000 * 4 ** attempts,
+      Math.max(Date.now() + 60000 * 4 ** attempts, pausedUntil),
       id,
     )
   else run('delete from translation_jobs where id=?', id)
@@ -148,6 +129,7 @@ async function processJob({ id, target, attempts }) {
 let running
 async function drain() {
   for (let i = 0; i < 5; i++) {
+    if (Date.now() < pausedUntil) break
     const job = one('select * from translation_jobs where due<=? order by due,id limit 1', Date.now())
     if (!job) break
     await processJob(job)
@@ -181,8 +163,8 @@ export function translate(app, limit) {
         digest,
       )) {
         if ([...names].every((v) => translated.includes(v))) continue
-        run('insert or ignore into translation_jobs(target) values(?)', key)
-        break
+        // Drop it; the next reader in that language queues a fresh one.
+        run('delete from translations where target_key=? and translated=?', key, translated)
       }
     }
     run("insert or ignore into meta values('mixed-names-v1','1')")
@@ -211,9 +193,17 @@ export function translate(app, limit) {
           .join('\n'),
       }
     }
-    return row
-      ? { source: text, translated: row.translated }
-      : { pending: cloudTranslation && !!one('select 1 from translation_jobs where target=?', key) }
+    if (row) return { source: text, translated: row.translated }
+    // Already in this language: nothing to translate.
+    if (written(text) === lang) return { source: text, translated: text }
+    if (!cloudTranslation || !text.trim()) return { pending: false }
+    // Node starts it at once; on Cloudflare the worker starts it after this request.
+    if (
+      run('insert or ignore into translation_jobs(target) values(?)', key + '|' + lang).changes &&
+      !platform
+    )
+      setImmediate(kick)
+    return { pending: true }
   }
   app.get('/api/translations', (req, res) => {
     const lang = language.parse(req.query.lang)

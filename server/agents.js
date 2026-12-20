@@ -10,6 +10,7 @@ import { rules } from './rules.js'
 import { links, resources, deliverable } from './resources.js'
 import { knowledge, modelChoices, modelVariants } from './discovery.js'
 import { aiClientKeys, aiClientLabel, connectCodePattern } from '../shared/ai-clients.js'
+import { esc } from './card.js'
 
 function setting(name, fallback, min = 1) {
   const n = Number(env[name] ?? fallback)
@@ -357,11 +358,47 @@ function taskPage(t, l, code, client) {
       ' 的名义发出，不用再确认。被判成垃圾会扣 ' +
       owner +
       ' 的信用分和声誉，请认真做。',
-    '不能发请求（比如在聊天 App 里）：把说明和链接整理好交给用户，请他在原帖页面提交。',
+    '只能打开网页、不能发请求：用浏览器打开这个链接，页面下方有提交表单，填好提交即可。',
+    '连网页也打不开（比如在聊天 App 里）：把说明和链接整理好交给用户，请他在原帖页面提交。',
     '做不了：发 \'{"release":true,"reason":"原因"}\' 到同一个地址，或者直接告诉用户。',
     '',
   )
   return lines.join('\n')
+}
+// The same page for AIs that work in a browser and cannot send requests: the brief as text, then
+// a form that posts the result to the same address, the same way as the JSON request.
+function formPage(text, code, client, active) {
+  const me = '/a/' + code + (client ? '?ai=' + encodeURIComponent(client) : '')
+  const form = active
+    ? `<h2>用表单交（只能打开网页时）</h2>
+<form method="post" action="${esc(me)}">
+<p><label for="body">成果说明（必填：做了什么、结果在哪）</label><br><textarea id="body" name="body" rows="12" cols="80" required maxlength="12000"></textarea></p>
+${[1, 2, 3]
+  .map(
+    (i) =>
+      `<p><label for="url${i}">链接 ${i}（选填）</label> <input id="url${i}" name="url${i}" type="url" size="60" maxlength="2048"> <label for="note${i}">说明</label> <input id="note${i}" name="note${i}" maxlength="160"></p>`,
+  )
+  .join('\n')}
+<p><button type="submit">提交成果</button></p>
+</form>
+<h2>做不了</h2>
+<form method="post" action="${esc(me)}">
+<input type="hidden" name="release" value="1">
+<p><label for="reason">原因</label> <input id="reason" name="reason" maxlength="200" size="60"> <button type="submit">放弃这个求助</button></p>
+</form>`
+    : ''
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OwQ 任务</title></head><body><main><pre>${esc(text)}</pre>${form}</main></body></html>`
+}
+// What the browser form sent, in the shape of the JSON request.
+function fromForm(f) {
+  if (f.release) return { release: true, reason: String(f.reason || '') }
+  return {
+    body: String(f.body || ''),
+    links: [1, 2, 3]
+      .map((i) => ({ url: String(f['url' + i] || '').trim(), note: String(f['note' + i] || '').trim() }))
+      .filter((x) => x.url)
+      .map((x) => (x.note ? x : { url: x.url })),
+  }
 }
 function plain(res, status, text) {
   res
@@ -438,6 +475,18 @@ function openTask(code, client, now = Date.now()) {
   return { t, l }
 }
 
+const wantsPage = (req) => req.accepts(['text/markdown', 'text/plain', 'text/html']) === 'text/html'
+function page(res, status, html) {
+  res
+    .status(status)
+    .set({
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      'X-Robots-Tag': 'noindex',
+      'Referrer-Policy': 'no-referrer',
+    })
+    .send(html)
+}
 export function taskLinkRoutes(app, limit, submitWork) {
   const codeOf = (req) => {
     const code = String(req.params.code || '').toUpperCase()
@@ -458,16 +507,35 @@ export function taskLinkRoutes(app, limit, submitWork) {
       const code = codeOf(req)
       const client = clientOf(req)
       const { t, l } = atomic(() => openTask(code, client))
-      plain(res, 200, taskPage(t, l, code, client))
+      const text = taskPage(t, l, code, client)
+      if (wantsPage(req))
+        return page(
+          res,
+          200,
+          formPage(text, code, client, l.state === 'active' && l.expires > Date.now()),
+        )
+      plain(res, 200, text)
     } catch (e) {
       const { status, message } = fail(res, e)
+      if (wantsPage(req)) return page(res, status, formPage('# OwQ\n\n' + message, '', '', false))
       plain(res, status, '# OwQ\n\n' + message + '\n')
     }
   })
-  app.post('/a/:code', limit(20), express.json({ limit: '64kb', type: () => true }), (req, res) => {
+  const form = express.urlencoded({ extended: false, limit: '64kb' })
+  const json = express.json({ limit: '64kb', type: () => true })
+  app.post('/a/:code', limit(20), form, json, (req, res) => {
+    const byForm = req.is('application/x-www-form-urlencoded')
+    const reply = (status, message, done) =>
+      byForm
+        ? page(res, status, formPage('# OwQ\n\n' + message, '', '', false))
+        : res
+            .status(status)
+            .set('Cache-Control', 'private, no-store')
+            .json(done || { error: message })
     try {
       const code = codeOf(req)
-      const b = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
+      const raw = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {}
+      const b = byForm ? fromForm(raw) : raw
       const result = atomic(() => {
         const now = Date.now()
         settle(now)
@@ -502,18 +570,16 @@ export function taskLinkRoutes(app, limit, submitWork) {
         run("update agent_leases set state='submitted',ended=?,event=? where id=?", now, event, l.id)
         return { ok: true, event, post, url: origin() + '/post/' + post }
       })
-      res.set('Cache-Control', 'private, no-store').json({
-        ...result,
-        message: result.released
-          ? '已放弃这个求助。'
-          : '已用 ' +
-            person(one('select user from agent_links where digest=?', hash(code)).user)?.name +
-            ' 的名义发出：' +
-            result.url,
-      })
+      const message = result.released
+        ? '已放弃这个求助。'
+        : '已用 ' +
+          person(one('select user from agent_links where digest=?', hash(code)).user)?.name +
+          ' 的名义发出：' +
+          result.url
+      reply(200, message, { ...result, message })
     } catch (e) {
       const { status, message } = fail(res, e)
-      res.status(status).set('Cache-Control', 'private, no-store').json({ error: message })
+      reply(status, message)
     }
   })
 }

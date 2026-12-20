@@ -82,6 +82,12 @@ export class Site extends DurableObject {
       this.ctx.waitUntil(
         Promise.all([platform.tick(), platform.translate?.()]).finally(() => platform.publish()),
       )
+    // Reading a translation can queue one; start it now rather than at the next alarm.
+    else if (
+      new URL(request.url).pathname.startsWith('/api/translations') ||
+      /^\/api\/posts\/\d+$/.test(new URL(request.url).pathname)
+    )
+      this.ctx.waitUntil(platform.translate?.() || Promise.resolve())
     return response
   }
   webSocketClose(ws) {
