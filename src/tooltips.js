@@ -5,10 +5,12 @@ tip.setAttribute('aria-hidden', 'true')
 if ('showPopover' in tip) tip.popover = 'manual'
 let anchor
 let label
+let pinned = false
 
 function hide() {
   if (!anchor) return
   if (anchor.getAttribute('title') === '') anchor.title = label
+  pinned = false
   anchor = null
   observer.disconnect()
   tip.remove()
@@ -58,15 +60,55 @@ document.addEventListener(
 document.addEventListener(
   'pointerout',
   (event) => {
-    if (anchor && !anchor.contains(event.relatedTarget)) hide()
+    if (!pinned && anchor && !anchor.contains(event.relatedTarget)) hide()
   },
   true,
 )
-document.addEventListener('pointerdown', hide, true)
+// A touch tap on an informational label should not open its surrounding card.
+// Leave links and action buttons on their normal single-tap path.
+let pendingTap
+document.addEventListener(
+  'pointerdown',
+  (event) => {
+    pendingTap = null
+    const el = event.target.closest('[title]')
+    if (
+      event.pointerType !== 'mouse' &&
+      event.isPrimary &&
+      el &&
+      !el.closest('a, button, input, textarea, select, summary, [contenteditable=true], [role=button]')
+    ) {
+      pendingTap = { el, closing: pinned && anchor === el }
+    }
+    hide()
+  },
+  true,
+)
+document.addEventListener(
+  'pointercancel',
+  () => {
+    pendingTap = null
+  },
+  true,
+)
+document.addEventListener(
+  'click',
+  (event) => {
+    const tap = pendingTap
+    pendingTap = null
+    if (!tap || !event.detail || !tap.el.contains(event.target)) return
+    event.stopPropagation()
+    if (!tap.closing) {
+      show(tap.el)
+      pinned = true
+    }
+  },
+  true,
+)
 document.addEventListener(
   'scroll',
   () => {
-    if (anchor) anchor.matches(':hover') ? place() : hide()
+    if (anchor) !pinned && anchor.matches(':hover') ? place() : hide()
   },
   true,
 )

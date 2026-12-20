@@ -1408,3 +1408,10 @@ html:has(.site-embed[data-big]) {
   overflow-wrap: anywhere;
   text-align: center;
 }
+
+@media (pointer: coarse) {
+  .shell :is(.claim-total, .claim-time, time[title], small[title], span[title]) {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
