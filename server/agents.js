@@ -259,7 +259,7 @@ function taskPage(t, l, code, client) {
       origin() +
       '/post/' +
       l.post +
-      '。这个链接用完了；要做下一题，请用户在 OwQ 再点一次 AI 按钮。\n'
+      '。这个链接用完了；要做下一个求助，请用户在 OwQ 再点一次 AI 按钮。\n'
     )
   if (l.state !== 'active' || l.expires <= Date.now())
     return (

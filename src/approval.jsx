@@ -21,7 +21,7 @@ export function Decisions() {
       {data.decisions.map((r) => (
         <div key={r.id}>
           <p>
-            {t('求助', 'Task')} #{r.post} {r.event ? ' / #' + r.event : ''} ·{' '}
+            <a href={'/post/' + r.post}>{t('求助', 'Task')}</a> ·{' '}
             {t(labels[r.status], r.status)}{' '}
             {r.appeal &&
               t({ open: '申诉中', restored: '申诉通过', upheld: '维持原判' }[r.appeal], r.appeal)}

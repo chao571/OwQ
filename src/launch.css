@@ -267,3 +267,8 @@
 :root[data-theme='dark'] .shell .transparency :is(.site-headline > div + div, .site-group dl > div) {
   border-color: #ffffff14;
 }
+
+/* Header menus always open above the page's cards. */
+.shell > .mast {
+  z-index: 20;
+}

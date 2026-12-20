@@ -2,6 +2,7 @@ import { attachmentNames, imageKey } from './text'
 import { Cushion } from './cushion'
 import { Editor, warmEditor } from './editor'
 import { Fluid } from './fluid'
+import { enableTicks, tick } from './ticks'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, X, Globe, LockKeyhole } from 'lucide-react'
 import { Files, useFiles, attachmentMarkup } from './files'
@@ -472,7 +473,7 @@ export function Composer({ input, composing, mode }) {
                         <Tip
                           className="end"
                           text={t(
-                            '正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。',
+                            '正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接。',
                             'The text and images stay public; only members with {0}+ reputation see the contact, and AI cannot take it.',
                           ).replace('{0}', home.rules.reputation)}
                         />
@@ -487,6 +488,7 @@ export function Composer({ input, composing, mode }) {
                   aria-label={t('调整信用分', 'Set credits')}
                   aria-expanded={panel === 'reward'}
                   onClick={() => {
+                    enableTicks()
                     toggle('reward')
                   }}
                 >
@@ -595,6 +597,12 @@ function CreditWheel({ min, field, change }) {
     drag = useRef(null)
   const clamp = (n) => Math.max(min, Math.min(1000000, Math.round(Number(n) || min)))
   const value = clamp(field.value)
+  // Same click as turning the AI menu.
+  const heard = useRef(value)
+  useEffect(() => {
+    if (heard.current !== value) tick()
+    heard.current = value
+  }, [value])
   const step = useEffectEvent((delta) =>
     change((d) => ({ bounty: String(clamp(clamp(d.bounty) + delta)) })),
   )
@@ -619,6 +627,7 @@ function CreditWheel({ min, field, change }) {
       className="credit-wheel"
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button) return
+        enableTicks()
         if (e.target.tagName === 'INPUT' && e.pointerType === 'mouse') return
         wheel.current.setPointerCapture(e.pointerId)
         drag.current = {

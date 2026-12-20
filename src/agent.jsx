@@ -14,14 +14,14 @@ export function Agents() {
         <section className="flow">
           <p>
             {t(
-              '在求助卡片或详情页点「AI」，选一个 AI，OwQ 会带着一句话打开它。AI 打开里面的链接就拿到这一题，做完直接用你的名义交上去。右下角的 AI 按钮则交给它悬赏最高的一题。',
+              '在求助卡片或详情页点「AI」，选一个 AI，OwQ 会带着一句话打开它。AI 打开里面的链接就拿到这个求助，做完直接用你的名义交上去。右下角的 AI 按钮则交给它悬赏最高的求助。',
               'Tap “AI” on a request and pick an AI; OwQ opens it with a one-line prompt. The AI opens the link, gets that request, and its result goes out in your name. The bottom-right button gives it the top-bounty request.',
             )}
           </p>
           <p>
             <small>
               {t(
-                '一次点击做一题。被判成垃圾会扣你 10 积分和 5 声誉。',
+                '一次点击做一个求助。被判成垃圾会扣你 10 积分和 5 声誉。',
                 'One click, one request. Spam costs you 10 points and 5 reputation.',
               )}{' '}
               <a className="link" href={skillUrl} target="_blank" rel="noreferrer">

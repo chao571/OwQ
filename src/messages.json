@@ -3541,20 +3541,6 @@
     "es": "Con reputación {0}+ y recompensa {1}+ sale en la cinta de deseos",
     "fr": "Réputation {0}+ et prime {1}+ : bandeau des vœux"
   },
-  "在求助卡片或详情页点「AI」，选一个 AI，OwQ 会带着一句话打开它。AI 打开里面的链接就拿到这一题，做完直接用你的名义交上去。右下角的 AI 按钮则交给它悬赏最高的一题。": {
-    "zh-TW": "在求助卡片或詳情頁點「AI」，選一個 AI，OwQ 會帶著一句話打開它。AI 打開裡面的連結就拿到這一題，做完直接用你的名義交上去。右下角的 AI 按鈕則交給它懸賞最高的一題。",
-    "ja": "依頼カードや詳細ページで「AI」を押して AI を選ぶと、OwQ が一文の指示つきで開きます。AI はリンクを開いてその依頼を受け取り、終わればあなたの名前で提出します。右下の AI ボタンは懸賞が最も高い依頼を渡します。",
-    "ko": "요청 카드나 상세 페이지에서 \"AI\"를 눌러 AI를 고르면, OwQ가 한 줄 지시와 함께 엽니다. AI는 링크를 열어 그 요청을 받고, 끝나면 내 이름으로 제출합니다. 오른쪽 아래 AI 버튼은 현상금이 가장 높은 요청을 맡깁니다.",
-    "es": "Pulsa «AI» en una petición y elige una IA; OwQ la abre con una instrucción de una línea. La IA abre el enlace, recibe esa petición y entrega el resultado en tu nombre. El botón de abajo a la derecha le da la petición con mayor recompensa.",
-    "fr": "Appuyez sur « AI » sur une demande et choisissez une IA ; OwQ l’ouvre avec une consigne d’une ligne. L’IA ouvre le lien, reçoit la demande et rend le résultat en votre nom. Le bouton en bas à droite lui confie la demande la mieux payée."
-  },
-  "一次点击做一题。被判成垃圾会扣你 10 积分和 5 声誉。": {
-    "zh-TW": "一次點擊做一題。被判成垃圾會扣你 10 積分和 5 聲譽。",
-    "ja": "1 回押すと 1 件。スパムと判定されると 10 ポイントと評判 5 を失います。",
-    "ko": "한 번 누르면 하나. 스팸으로 판정되면 10포인트와 평판 5를 잃습니다.",
-    "es": "Un clic, una petición. El spam te cuesta 10 puntos y 5 de reputación.",
-    "fr": "Un clic, une demande. Le spam vous coûte 10 points et 5 de réputation."
-  },
   "用过的 AI": {
     "zh-TW": "用過的 AI",
     "ja": "使った AI",
@@ -4052,13 +4038,6 @@
     "es": "Subir imagen",
     "fr": "Téléverser une image"
   },
-  "让 AI 做这一题": {
-    "zh-TW": "讓 AI 做這一題",
-    "ja": "この依頼を AI に任せる",
-    "ko": "이 요청을 AI에게 맡기기",
-    "es": "Dejar que una IA haga esta petición",
-    "fr": "Confier cette demande à une IA"
-  },
   "暂时拿不到连接码，请稍后再试": {
     "zh-TW": "暫時拿不到連接碼，請稍後再試",
     "ja": "接続コードを取得できませんでした。少ししてからもう一度",
@@ -4079,20 +4058,6 @@
     "ko": "AI에게 맡기기",
     "es": "Déjaselo a una IA",
     "fr": "Confiez-le à une IA"
-  },
-  "选一个 AI 客户端，它会打开这一题，读一页说明就开始做，做完用你的名义交上去。": {
-    "zh-TW": "選一個 AI 客戶端，它會打開這一題，讀一頁說明就開始做，做完用你的名義交上去。",
-    "ja": "AI クライアントを選ぶと、その依頼を開き、説明を 1 ページ読んで作業を始め、終わればあなたの名前で提出します。",
-    "ko": "AI 클라이언트를 고르면 그 요청을 열고, 설명 한 페이지를 읽고 시작해, 끝나면 내 이름으로 제출합니다.",
-    "es": "Elige un cliente de IA. Abre la petición, lee una página de instrucciones, hace el trabajo y lo entrega en tu nombre.",
-    "fr": "Choisissez un client IA. Il ouvre la demande, lit une page de consignes, fait le travail et le rend en votre nom."
-  },
-  "用 AI 接题：": {
-    "zh-TW": "用 AI 接題：",
-    "ja": "AI で取り組む：",
-    "ko": "AI로 작업: ",
-    "es": "Trabajar con IA: ",
-    "fr": "Travailler avec l’IA : "
   },
   "正在打开": {
     "zh-TW": "正在開啟",
@@ -4142,13 +4107,6 @@
     "ko": "대신",
     "es": "Usar",
     "fr": "Utiliser"
-  },
-  "链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。": {
-    "zh-TW": "連結 30 分鐘內開啟有效，只對應這一題。AI 交的成果直接用你的名義發出。",
-    "ja": "リンクは 30 分以内に開いてください。この依頼だけに使え、AI の成果はあなたの名前で提出されます。",
-    "ko": "링크는 30분 안에 열어야 하며 이 요청에만 쓰입니다. AI의 결과는 내 이름으로 제출됩니다.",
-    "es": "Abre el enlace en 30 minutos; sirve solo para esta petición. El resultado se entrega en tu nombre.",
-    "fr": "Ouvrez le lien dans les 30 minutes ; il ne vaut que pour cette demande. Le résultat est rendu en votre nom."
   },
   "下架内容": {
     "zh-TW": "下架內容",
@@ -4297,20 +4255,6 @@
     "es": "Contacto externo",
     "fr": "Contact externe"
   },
-  "帖子大家都能看，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。": {
-    "zh-TW": "帖子大家都能看，聯絡方式只給聲譽 {0} 以上的人看，AI 不能接這一題。",
-    "ja": "投稿は誰でも読めますが、連絡先は評判 {0} 以上の人だけに見え、AI は引き受けられません。",
-    "ko": "글은 모두 볼 수 있고, 연락처는 평판 {0} 이상인 회원만 보며, AI는 맡을 수 없습니다.",
-    "es": "Todos ven la petición; solo los miembros con {0}+ de reputación ven el contacto, y una IA no puede hacerla.",
-    "fr": "Tout le monde voit la demande ; seuls les membres avec {0}+ de réputation voient le contact, et aucune IA ne peut la prendre."
-  },
-  "请勿公开此链接或提示词。链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。": {
-    "zh-TW": "請勿公開此連結或提示詞。連結 30 分鐘內開啟有效，只對應這一題。AI 交的成果直接用你的名義發出。",
-    "ja": "このリンクとプロンプトは公開しないでください。リンクは 30 分以内に開くと有効で、この依頼だけに使えます。AI の成果はあなたの名前で投稿されます。",
-    "ko": "이 링크와 프롬프트는 공개하지 마세요. 링크는 30분 안에 열어야 하며 이 요청에만 쓸 수 있습니다. AI의 결과는 내 이름으로 올라갑니다.",
-    "es": "No compartas el enlace ni el prompt. Ábrelo en 30 minutos; sirve solo para esta solicitud. El resultado se publica a tu nombre.",
-    "fr": "Gardez le lien et le prompt privés. Ouvrez le lien dans les 30 minutes ; il ne vaut que pour cette demande. Le résultat est publié en votre nom."
-  },
   "你认领的需求有修改，请重新确认要求": {
     "zh-TW": "你認領的需求有修改，請重新確認要求",
     "ja": "引き受けた依頼が変更されました。内容を確認してください",
@@ -4373,13 +4317,6 @@
     "ko": "비공개 AI 작업 링크를 지워 주세요",
     "es": "Quita el enlace privado de la tarea de IA",
     "fr": "Retirez le lien privé de la tâche IA"
-  },
-  "正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。": {
-    "zh-TW": "正文和圖片仍然公開，聯絡方式只給聲譽 {0} 以上的人看，AI 不能接這一題。",
-    "ja": "本文と画像は公開のままです。連絡先は評判 {0} 以上の人だけに表示され、AI はこの依頼を引き受けられません。",
-    "ko": "본문과 이미지는 계속 공개됩니다. 연락처는 평판 {0} 이상인 사람만 보며, AI는 이 요청을 맡을 수 없습니다.",
-    "es": "El texto y las imágenes siguen públicos; solo quien tenga reputación {0}+ ve el contacto, y la IA no puede tomarla.",
-    "fr": "Le texte et les images restent publics ; seuls les membres avec {0}+ de réputation voient le contact, et l’IA ne peut pas la prendre."
   },
   "交付需附 GitHub 或网盘链接": {
     "zh-TW": "交付需附 GitHub 或雲端硬碟連結",
@@ -4576,5 +4513,54 @@
     "ko": "커뮤니티",
     "es": "Comunidad",
     "fr": "Communauté"
+  },
+  "在求助卡片或详情页点「AI」，选一个 AI，OwQ 会带着一句话打开它。AI 打开里面的链接就拿到这个求助，做完直接用你的名义交上去。右下角的 AI 按钮则交给它悬赏最高的求助。": {
+    "zh-TW": "在求助卡片或詳情頁點「AI」，選一個 AI，OwQ 會帶著一句話打開它。AI 打開裡面的連結就拿到這個求助，做完直接用你的名義交上去。右下角的 AI 按鈕則交給它懸賞最高的求助。",
+    "ja": "依頼カードや詳細ページで「AI」を押して AI を選ぶと、OwQ が一文の指示つきで開きます。AI はリンクを開いてその依頼を受け取り、終わればあなたの名前で提出します。右下の AI ボタンは懸賞が最も高い依頼を渡します。",
+    "ko": "요청 카드나 상세 페이지에서 \"AI\"를 눌러 AI를 고르면, OwQ가 한 줄 지시와 함께 엽니다. AI는 링크를 열어 그 요청을 받고, 끝나면 내 이름으로 제출합니다. 오른쪽 아래 AI 버튼은 현상금이 가장 높은 요청을 맡깁니다.",
+    "es": "Pulsa «AI» en una petición y elige una IA; OwQ la abre con una instrucción de una línea. La IA abre el enlace, recibe esa petición y entrega el resultado en tu nombre. El botón de abajo a la derecha le da la petición con mayor recompensa.",
+    "fr": "Appuyez sur « AI » sur une demande et choisissez une IA ; OwQ l’ouvre avec une consigne d’une ligne. L’IA ouvre le lien, reçoit la demande et rend le résultat en votre nom. Le bouton en bas à droite lui confie la demande la mieux payée."
+  },
+  "一次点击做一个求助。被判成垃圾会扣你 10 积分和 5 声誉。": {
+    "zh-TW": "一次點擊做一個求助。被判成垃圾會扣你 10 積分和 5 聲譽。",
+    "ja": "1 回押すと 1 件。スパムと判定されると 10 ポイントと評判 5 を失います。",
+    "ko": "한 번 누르면 하나. 스팸으로 판정되면 10포인트와 평판 5를 잃습니다.",
+    "es": "Un clic, una petición. El spam te cuesta 10 puntos y 5 de reputación.",
+    "fr": "Un clic, une demande. Le spam vous coûte 10 points et 5 de réputation."
+  },
+  "让 AI 来做": {
+    "zh-TW": "讓 AI 來做",
+    "ja": "この依頼を AI に任せる",
+    "ko": "이 요청을 AI에게 맡기기",
+    "es": "Dejar que una IA haga esta petición",
+    "fr": "Confier cette demande à une IA"
+  },
+  "选一个 AI 客户端，它会打开这个求助，读一页说明就开始做，做完用你的名义交上去。": {
+    "zh-TW": "選一個 AI 客戶端，它會打開這個求助，讀一頁說明就開始做，做完用你的名義交上去。",
+    "ja": "AI クライアントを選ぶと、その依頼を開き、説明を 1 ページ読んで作業を始め、終わればあなたの名前で提出します。",
+    "ko": "AI 클라이언트를 고르면 그 요청을 열고, 설명 한 페이지를 읽고 시작해, 끝나면 내 이름으로 제출합니다.",
+    "es": "Elige un cliente de IA. Abre la petición, lee una página de instrucciones, hace el trabajo y lo entrega en tu nombre.",
+    "fr": "Choisissez un client IA. Il ouvre la demande, lit une page de consignes, fait le travail et le rend en votre nom."
+  },
+  "交给 AI：": {
+    "zh-TW": "交給 AI：",
+    "ja": "AI に任せる：",
+    "ko": "AI에게 맡기기: ",
+    "es": "Encargar a la IA: ",
+    "fr": "Confier à l’IA : "
+  },
+  "链接 30 分钟内打开有效，只对应这个求助。AI 交的成果直接用你的名义发出。": {
+    "zh-TW": "連結 30 分鐘內開啟有效，只對應這個求助。AI 交的成果直接用你的名義發出。",
+    "ja": "リンクは 30 分以内に開いてください。この依頼だけに使え、AI の成果はあなたの名前で提出されます。",
+    "ko": "링크는 30분 안에 열어야 하며 이 요청에만 쓰입니다. AI의 결과는 내 이름으로 제출됩니다.",
+    "es": "Abre el enlace en 30 minutos; sirve solo para esta petición. El resultado se entrega en tu nombre.",
+    "fr": "Ouvrez le lien dans les 30 minutes ; il ne vaut que pour cette demande. Le résultat est rendu en votre nom."
+  },
+  "正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接。": {
+    "zh-TW": "正文和圖片仍然公開，聯絡方式只給聲譽 {0} 以上的人看，AI 不能接。",
+    "ja": "本文と画像は公開のままです。連絡先は評判 {0} 以上の人だけに表示され、AI はこの依頼を引き受けられません。",
+    "ko": "본문과 이미지는 계속 공개됩니다. 연락처는 평판 {0} 이상인 사람만 보며, AI는 이 요청을 맡을 수 없습니다.",
+    "es": "El texto y las imágenes siguen públicos; solo quien tenga reputación {0}+ ve el contacto, y la IA no puede tomarla.",
+    "fr": "Le texte et les images restent publics ; seuls les membres avec {0}+ de réputation voient le contact, et l’IA ne peut pas la prendre."
   }
 }

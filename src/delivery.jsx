@@ -248,10 +248,8 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       {target && (
         <button type="button" className="link" onClick={() => select(null)}>
           {sub
-            ? t('接着完善', 'Improve') + ' #' + target
-            : t('回复', 'Reply') +
-              ' ' +
-              (quote ? quote.user.name + ' · ' + quote.body.slice(0, 90) : '#' + target)}{' '}
+            ? t('接着完善', 'Improve')
+            : t('回复', 'Reply') + (quote ? ' ' + quote.user.name + ' · ' + quote.body.slice(0, 90) : '')}{' '}
           ×
         </button>
       )}
@@ -737,7 +735,7 @@ export function Thread({ p, selected, derived }) {
           <>
             {e.parent && (
               <a className="link" href={'/post/' + p.id + '?event=' + e.parent}>
-                {t('接力自', 'Based on')} #{e.parent}
+                {t('接力自', 'Based on')} {p.events.find((x) => x.id === e.parent)?.user?.name ?? t('成果', 'Work')}
               </a>
             )}
             {e.reply && (
@@ -912,7 +910,7 @@ export function Thread({ p, selected, derived }) {
                           focusCard(false, event.currentTarget)
                         }}
                       >
-                        {t('接着完善', 'Improve')} #{e.id}
+                        {t('接着完善', 'Improve')}
                       </Fluid>
                     )}
                 </>
@@ -1098,7 +1096,7 @@ export function Thread({ p, selected, derived }) {
                   { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
                   x.state,
                 )}{' '}
-                {x.winner ? '#' + x.winner : ''}
+                {x.winner ? p.events.find((w) => w.id === x.winner)?.user?.name ?? '' : ''}
                 {x.state === 'notice' && x.chosen === 'votes' && (
                   <>
                     {' · '}
@@ -1165,7 +1163,7 @@ export function Thread({ p, selected, derived }) {
           {works.filter((e) => !selected || e.id === selected).map(render)}
           {derived?.map((e) => (
             <a key={e.id} href={'/work/' + e.id}>
-              ↳ #{e.id}
+              ↳ {e.user?.name ?? t('成果', 'Work')}
             </a>
           ))}
         </div>

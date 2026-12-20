@@ -89,9 +89,13 @@ export function Ledger({ compact = false }) {
         </summary>
         {data.items.map((v) => (
           <p key={v.id}>
-            #{v.id} · {new Date(v.created).toLocaleString(t.locale)} · {t(reasons[v.reason], v.reason)}{' '}
-            {v.post ? ' · ' + t('求助', 'Request') + ' #' + v.post : ''}{' '}
-            {v.event ? ' / #' + v.event : ''}
+            {new Date(v.created).toLocaleString(t.locale)} · {t(reasons[v.reason], v.reason)}
+            {v.post ? (
+              <>
+                {' · '}
+                <a href={'/post/' + v.post}>{t('求助', 'Request')}</a>
+              </>
+            ) : null}
             <br />
             {t('可用', 'Balance')} {signed(v.delta)} · {t('冻结', 'Frozen')} {signed(v.held)} ·{' '}
             {t('声誉', 'Reputation')} {signed(v.rep / 10)}

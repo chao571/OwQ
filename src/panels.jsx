@@ -656,7 +656,7 @@ export function Detail({ id, selected, derived }) {
   return (
     <Page
       title={
-        (selected ? t('贡献成果', 'Contribution') : t('需求详情', 'Request')) + ' #' + (selected || id)
+        selected ? t('贡献成果', 'Contribution') : t('需求详情', 'Request')
       }
       wide
     >

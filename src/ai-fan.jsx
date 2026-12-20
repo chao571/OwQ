@@ -104,7 +104,7 @@ export function AiButton({ post, label }) {
       type="button"
       className="ai-ask"
       aria-haspopup="dialog"
-      title={t('让 AI 做这一题', 'Let AI do this request')}
+      title={t('让 AI 来做', 'Let AI do this request')}
       onClick={(e) => {
         e.stopPropagation()
         if (!home.me) return auth()
@@ -367,7 +367,7 @@ export function AiLauncher() {
           <strong>{t('交给 AI 做', 'Hand it to an AI')}</strong>
           <span>
             {t(
-              '选一个 AI 客户端，它会打开这一题，读一页说明就开始做，做完用你的名义交上去。',
+              '选一个 AI 客户端，它会打开这个求助，读一页说明就开始做，做完用你的名义交上去。',
               'Pick an AI client. It opens the request, reads one page of instructions, does the work and submits it in your name.',
             )}
           </span>
@@ -414,7 +414,7 @@ export function AiLauncher() {
       <Fluid
         ref={button}
         className="ai-launch"
-        aria-label={t('用 AI 接题：', 'Work with AI: ') + byKey[current].label}
+        aria-label={t('交给 AI：', 'Work with AI: ') + byKey[current].label}
         aria-haspopup="dialog"
         aria-expanded={!!fan}
         title={byKey[current].label}
@@ -500,7 +500,7 @@ export function AiLauncher() {
             </div>
             <small>
               {t(
-                '链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。',
+                '链接 30 分钟内打开有效，只对应这个求助。AI 交的成果直接用你的名义发出。',
                 'Open the link within 30 minutes; it covers this one request. The result goes out in your name.',
               )}
             </small>

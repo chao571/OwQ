@@ -349,7 +349,6 @@ export function Stream({ rows, icon }) {
                   : e.kind === 'accept' && e.recipient === home.me?.id
                     ? t('采纳了你的成果', 'accepted your work')
                     : t(...(eventsText[e.kind] || ['更新了协作', 'updated collaboration']))}
-                {e.result ? ' #' + e.result : ''}
               </div>
               <a className="subject" href={eventPath(e)}>
                 {e.title}
