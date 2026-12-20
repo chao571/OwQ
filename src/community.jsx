@@ -42,7 +42,7 @@ function WorkCard({ e }) {
       {e.preview && <img className="work-preview" src={'/api/preview/' + e.preview} alt="" />}
       <h3>
         <a href={'/work/' + e.id}>
-          <TranslatedTitle post={e.post} title={e.title} />
+          <TranslatedTitle demo={e.demo} post={e.post} title={e.title} />
         </a>
       </h3>
       <ModelTags models={e.knowledge?.models} />
@@ -81,7 +81,7 @@ function WishCard({ wish: e, copy, tone }) {
         <ArrowUpRight className="end" size={15} />
       </div>
       <h3>
-        <TranslatedTitle post={e.id} title={e.title} />
+        <TranslatedTitle demo={e.demo} post={e.id} title={e.title} />
       </h3>
       <footer className="row">
         <Avatar user={e.user} size={19} />

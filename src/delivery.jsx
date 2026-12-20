@@ -818,7 +818,7 @@ export function Thread({ p, selected, derived }) {
             ) : (
               <div className="Post-body">
                 <Body p={p} e={e}>
-                  <Translation body={e.body} target={(sub ? 'work:' : 'comment:') + e.id}>
+                  <Translation preview={!!p.demo} body={e.body} target={(sub ? 'work:' : 'comment:') + e.id}>
                     {(body) => <Markdown local={!!p.private} body={body} />}
                   </Translation>
                 </Body>
@@ -1112,7 +1112,7 @@ export function Thread({ p, selected, derived }) {
       {selected ? (
         <Fluid as="a" effect="card" className="brief" href={'/post/' + p.id}>
           <h2>
-            <TranslatedTitle post={p.id} title={p.title} /> ↗
+            <TranslatedTitle demo={p.demo} post={p.id} title={p.title} /> ↗
           </h2>
         </Fluid>
       ) : (
@@ -1169,11 +1169,11 @@ export function Thread({ p, selected, derived }) {
           ) : (
             <>
               <h2>
-                <TranslatedTitle post={p.id} title={p.title} />
+                <TranslatedTitle demo={p.demo} post={p.id} title={p.title} />
               </h2>
               <div className="Post-body">
                 <Body p={p}>
-                  <Translation body={p.body} target={'post:' + p.id}>
+                  <Translation demo={p.demo} body={p.body} target={'post:' + p.id}>
                     {(body) => <Markdown local={!!p.private} body={body} />}
                   </Translation>
                 </Body>

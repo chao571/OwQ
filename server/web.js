@@ -674,7 +674,7 @@ app.get('/api/wishes', (req, res) => {
   const rail = req.query.rail === '1'
   const offset = z.coerce.number().int().min(0).max(100000).default(0).parse(req.query.offset)
   const rows = all(
-    `select p.id,p.owner user,p.title,p.created,max(b.amount) bounty
+    `select p.id,p.owner user,p.demo,p.title,p.created,max(b.amount) bounty
      from posts p join pools b on b.post=p.id
      join users o on o.id=p.owner
      where p.example=0 and p.private=0 and p.hidden=0 and p.state='open' and not exists(select 1 from post_contacts c where c.post=p.id) and b.state='open'

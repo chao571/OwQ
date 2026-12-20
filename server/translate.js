@@ -1,3 +1,4 @@
+import { demoCopy } from '../shared/demo-copy.js'
 import { languages } from '../shared/locales.js'
 import { z } from 'zod'
 import { check, hash, env } from './common.js'
@@ -233,7 +234,19 @@ export function translate(app, limit) {
       })
     if (!platform) every(30000, kick)
   }
-  function read(key, lang, uid, text = source(key, uid)) {
+  function read(key, lang, uid, text, demo = false) {
+    const [kind, id] = key.split(':')
+    if (text === undefined) {
+      if (kind === 'title' || kind === 'post') {
+        const post = visible(+id, uid)
+        demo = post?.demo
+        text = kind === 'title' ? post?.title : post?.body
+      } else text = source(key, uid)
+    }
+    if (demo && (kind === 'title' || kind === 'post')) {
+      const translated = demoCopy(kind === 'title' ? 'title' : 'body', text, lang)
+      if (translated) return { source: text, translated }
+    }
     if (text == null) return null
     const row = cached(key, lang, hash(text))
     // Older translations used to send empty paragraph markers to Google.
@@ -289,6 +302,6 @@ export function translate(app, limit) {
       if (!e.redacted && (e.kind === 'submit' || e.kind === 'comment'))
         entries.push([(e.kind === 'submit' ? 'work:' : 'comment:') + e.id, e.body])
     }
-    return Object.fromEntries(entries.map(([key, text]) => [key, read(key, lang, null, text)]))
+    return Object.fromEntries(entries.map(([key, text]) => [key, read(key, lang, null, text, post.demo)]))
   }
 }

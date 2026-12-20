@@ -1,3 +1,4 @@
+import { list } from '../shared/demo-copy.js'
 // Open demo requests posted by the admin. Anyone who submits a result to an open demo earns
 // DEMO_REWARD credits, once per demo. Demos never expire, are never settled, and always scroll
 // in the wish ticker until an admin closes them. posts.demo: 0 normal, 1 open demo, 2 closed.
@@ -11,29 +12,6 @@ if (!one("select 1 from pragma_table_info('posts') where name='demo'"))
   exec('alter table posts add column demo integer not null default 0')
 if (one("select 1 from sqlite_master where type='table' and name='pools'"))
   run("update pools set due=null where state='open' and post in (select id from posts where demo>0)")
-
-const list = [
-  {
-    title: '帮我做一张 Minecraft 建筑地图',
-    body: '想要一张能直接导入的 Minecraft 存档或结构文件，里面是一座有特色的建筑，比如城堡、小镇或者空岛基地，风格随你。\n\n交成果时附上存档或文件的下载链接，最好再配几张游戏内截图。',
-  },
-  {
-    was: '用 NovelAI 或 Midjourney 帮我生成一组图',
-    title: '用 NovelAI 或 Midjourney 给 OwQ 生成人形角色图',
-    body: '我的构想：把 OwQ 画成一个人形角色，紫色调，好奇又有点呆萌。OwQ 本身当装饰元素就好，比如发饰、衣服上的图案或者手里的小道具，画风随你。\n\n生成 2 到 4 张，交成果时把图片贴上来，顺便附上你用的提示词。',
-  },
-  {
-    was: '帮这个角色做一个 Live2D 模型',
-    title: '给 OwQ 做一个拟人化 Live2D 模型',
-    body: 'OwQ 的图在下面。想把它拟人化，做成一个简单的 Live2D 模型，能眨眼、张嘴、轻轻摇头，形象随你设计。\n\n![owq.png](attachment:owq.png)\n\n交成果时附上模型文件的下载链接，再录一小段动起来的效果。',
-    image: 'owq.png',
-  },
-  {
-    was: '帮我做一款 3D 塔防小游戏',
-    title: '给角斗士棋网页游戏创作新模式',
-    body: '角斗士棋是一款开源的网页棋类游戏，玩家从棋盘角落出发抢占地盘。想要一个全新的玩法模式，规则、棋盘和棋子都随你设计。\n\n交成果时附上能直接打开玩的网址，或者你改好的 GitHub 仓库。源码和在线版本在下面。\n\nhttps://github.com/chao571/Blokus\n\nhttps://www.blockturf.online',
-  },
-]
 
 async function demoPicture(owner, name) {
   const data = await asset('demo/' + name, 'bytes').catch(async () =>

@@ -1,3 +1,4 @@
+import { demoCopy } from '../shared/demo-copy.js'
 import React, { useState, useEffect } from 'react'
 import { Languages } from 'lucide-react'
 import { api, useApp } from './common'
@@ -45,8 +46,10 @@ function read(target, lang, uid, revision, body) {
   return promise
 }
 
-function useTranslation(target, body) {
+function useTranslation(target, body, demo) {
   const { lang, home, prepared, revision } = useApp()
+  const localized = demo && demoCopy(target.startsWith('title:') ? 'title' : 'body', body, lang)
+  if (localized) body = null
   const uid = home.me?.id
   const key = JSON.stringify([uid, lang, target, revision])
   const onHome = location.pathname === '/' && /^(post|title):/.test(target)
@@ -111,20 +114,21 @@ function useTranslation(target, body) {
       clearTimeout(timer)
     }
   }, [lang, body, target, uid])
+  if (localized) return localized
   return result?.lang === lang && result.target === target && result.body === body && result.uid === uid
     ? result.text
     : null
 }
 
-export function TranslatedTitle({ post, title }) {
-  return useTranslation('title:' + post, title) || title
+export function TranslatedTitle({ post, title, demo }) {
+  return useTranslation('title:' + post, title, demo) || title
 }
-export function Translation({ body, target, children, preview = false }) {
+export function Translation({ body, target, children, demo, preview = false }) {
   const { t } = useApp()
-  const text = useTranslation(target, body)
+  const text = useTranslation(target, body, demo)
   const [original, toggle] = useState(false)
   useEffect(() => toggle(false), [text, target, body])
-  if (preview) return children(text || body)
+  if (preview || demo) return children(text || body)
   return (
     <>
       {text && (
