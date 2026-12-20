@@ -189,7 +189,7 @@ function needOwner(req) {
 function linkPick(t, wanted, now) {
   const row = one(
     `select p.id from posts p where ${access} and p.example=0 and p.owner!=? and p.state='open'
- and exists(select 1 from pools b where b.post=p.id and b.state='open' and b.due>?)
+ and exists(select 1 from pools b where b.post=p.id and b.state='open' and (b.due>? or (? is not null and p.demo=1 and b.due is null)))
  and not exists(select 1 from post_contacts c where c.post=p.id)
  and not exists(select 1 from blocks k where k.blocker=p.owner and k.blocked=?)
  and not exists(select 1 from reports r where r.post=p.id and r.status in ('credit_review','proposed'))
@@ -200,6 +200,7 @@ function linkPick(t, wanted, now) {
     t.user,
     t.user,
     now,
+    wanted,
     t.user,
     wanted,
     wanted,
@@ -213,7 +214,7 @@ function linkPick(t, wanted, now) {
 function binding(post, now) {
   const row = one(
     `select b.id,coalesce(p.updated,0) version from pools b join posts p on p.id=b.post
-   where p.id=? and p.hidden=0 and p.state='open' and b.state='open' and b.due>? order by b.id desc limit 1`,
+   where p.id=? and p.hidden=0 and p.state='open' and b.state='open' and (b.due>? or (p.demo=1 and b.due is null)) order by b.id desc limit 1`,
     post,
     now,
   )

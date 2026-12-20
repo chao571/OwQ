@@ -309,6 +309,7 @@ function submitWork(u, postId, input) {
   if (parent) run('insert into sources values(?,?)', id, parent)
   run('delete from claims where post=? and user=?', fresh.id, u)
   joinedCompetition(fresh.id, u, pool)
+  if (fresh.demo === 1) awardDemo(u, fresh.id, id)
   alertParticipants(fresh, id, 'submit', u)
   return id
 }

@@ -148,3 +148,31 @@ test('AI 认领可见，旧回合未打开和进行中的任务均不能跨回�
     ),
   )
 })
+
+test('指定开放 Demo 可生成任务链接、读取和交付，重复交付不重复计分', async (t) => {
+  const { app, users } = await setup(t, 4986, {
+    ADMIN_NAME: 'root',
+    ADMIN_PASSWORD: 'admin-password-123',
+    DEMOS: '1',
+  })
+  const helper = users[1]
+  const [{ id }] = (await helper('wishes')).items
+  const detail = await helper('posts/' + id)
+  assert.equal(detail.pools[0].due, null)
+  const before = (await helper('home')).me.balance
+  const { code } = await helper('agent/link', { post: id })
+  const url = app.url + '/a/' + code
+  const task = await fetch(url + '?ai=codex')
+  assert.equal(task.status, 200)
+  assert.ok((await task.text()).includes(detail.title))
+  const send = () =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ body: '成果说明 https://github.com/someone/demo', stage: 'solution' }),
+    }).then((r) => r.json())
+  const done = await send()
+  assert.equal(done.post, id)
+  assert.equal((await send()).event, done.event)
+  assert.equal((await helper('home')).me.balance, before + 10)
+})
