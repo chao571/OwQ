@@ -629,3 +629,51 @@
 .landing:not([data-mode='compose']) .composer .composer-tray {
   display: none;
 }
+
+/* Link previews hold their final shape while loading, then fade in. */
+.shell .link-skeleton .skeleton-line,
+.shell .link-skeleton .skeleton-box {
+  display: block;
+  border-radius: 7px;
+  background: linear-gradient(90deg, #e4e9f7 0%, #f1f4fc 50%, #e4e9f7 100%) 0 0 / 200% 100%;
+  animation: owq-skeleton 1.3s ease-in-out infinite;
+}
+.shell .link-skeleton .skeleton-line {
+  height: 0.95em;
+  margin: 0.25em 0;
+  color: transparent;
+}
+.shell .link-skeleton .resource-heading .skeleton-line {
+  height: 1.1em;
+}
+.shell .link-skeleton .skeleton-lines {
+  display: grid;
+  gap: 2px;
+}
+.shell .link-skeleton .repo-stats .skeleton-line {
+  flex: none;
+}
+.shell .resource-card[data-fresh] > a {
+  animation: owq-fade-in 0.22s ease-out;
+}
+@keyframes owq-skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes owq-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .link-skeleton .skeleton-line,
+  .shell .link-skeleton .skeleton-box,
+  .shell .resource-card[data-fresh] > a {
+    animation: none;
+  }
+}
+:root[data-theme='dark'] .shell .link-skeleton .skeleton-line,
+:root[data-theme='dark'] .shell .link-skeleton .skeleton-box {
+  background-image: linear-gradient(90deg, #262e42 0%, #313a52 50%, #262e42 100%);
+}

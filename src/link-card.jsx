@@ -5,6 +5,34 @@ import { drive, readShare } from '../shared/share.js'
 import { PlatformIcon, RemoteImage } from './platform-icon'
 import { ArrowUpRight, Play, Star, GitFork, CircleDot, LockKeyhole } from 'lucide-react'
 const tweets = new Map()
+// Previews already fetched in this tab (and for a while across reloads), so revisits draw at once.
+const cards = new Map()
+const CARD_MS = 30 * 60 * 1000
+function cachedCard(url) {
+  const hit = cards.get(url)
+  if (hit && hit.until > Date.now()) return hit.card
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('owq:card:' + url) || 'null')
+    if (saved?.until > Date.now()) {
+      cards.set(url, saved)
+      return saved.card
+    }
+  } catch {
+    /* Storage may be off. */
+  }
+  return null
+}
+function keepCard(url, card) {
+  if (card.failed) return
+  const hit = { card, until: Date.now() + CARD_MS }
+  if (cards.size >= 200) cards.delete(cards.keys().next().value)
+  cards.set(url, hit)
+  try {
+    sessionStorage.setItem('owq:card:' + url, JSON.stringify(hit))
+  } catch {
+    /* Storage may be full or off. */
+  }
+}
 export function identify(u) {
   const host = u.hostname.replace(/^www\./, ''),
     path = u.pathname
@@ -32,11 +60,12 @@ function Resource({ item, parsed, local, delay }) {
   const url = parsed.url,
     u = new URL(url),
     basic = identify(u)
-  const [result, set] = useState(null),
-    [play, toggle] = useState(false)
   const offline = local || basic.kind === 'drive'
+  const [result, set] = useState(() => (offline ? null : cachedCard(url))),
+    [fresh, arrive] = useState(false),
+    [play, toggle] = useState(false)
   useEffect(() => {
-    if (offline) return
+    if (offline || result) return
     const ctrl = new AbortController()
     let timeout
     async function load() {
@@ -62,9 +91,16 @@ function Resource({ item, parsed, local, delay }) {
           tweets.set(card.meta.id, { until: Date.now() + 60000, data })
           card = { ...card, tweet: data }
         }
-        if (active) set(card)
+        if (active) {
+          keepCard(url, card)
+          arrive(true)
+          set(card)
+        }
       } catch {
-        if (active) set({ ...card, failed: true })
+        if (active) {
+          arrive(true)
+          set({ ...card, failed: true })
+        }
       } finally {
         clearTimeout(timeout)
       }
@@ -77,8 +113,46 @@ function Resource({ item, parsed, local, delay }) {
       clearTimeout(timeout)
       ctrl.abort()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, offline, delay])
   const pending = !offline && !result
+  const displayName =
+    basic.provider === '哔哩哔哩' && !lang.startsWith('zh') ? 'Bilibili' : t(basic.provider, basic.provider)
+  // While loading, hold the card's final shape so nothing moves when the preview arrives.
+  if (pending) {
+    const repoLike = ['GitHub', 'Gitee'].includes(basic.provider) && /^\/[^/]+\/[^/]+\/?$/.test(u.pathname)
+    return (
+      <div className="resource-card link-skeleton" data-kind={repoLike ? 'repo' : 'web'} aria-busy="true">
+        <a href={url} title={url} target="_blank" rel="noopener noreferrer nofollow ugc">
+          <span className="resource-byline">
+            <b>{displayName}</b>
+            {repoLike && <span>{u.hostname + u.pathname.replace(/\/$/, '')}</span>}
+            <ArrowUpRight size={16} />
+          </span>
+          <span className="media-thumb skeleton-box" aria-hidden="true" />
+          <span className="resource-heading">
+            <strong className="skeleton-line" style={{ width: '58%' }} aria-hidden="true">
+              &nbsp;
+            </strong>
+          </span>
+          {repoLike ? (
+            <span className="repo-stats">
+              <span className="skeleton-line" style={{ width: '46%' }} aria-hidden="true">
+                &nbsp;
+              </span>
+            </span>
+          ) : (
+            <span className="resource-description skeleton-lines" aria-hidden="true">
+              <span className="skeleton-line">&nbsp;</span>
+              <span className="skeleton-line" style={{ width: '72%' }}>
+                &nbsp;
+              </span>
+            </span>
+          )}
+        </a>
+      </div>
+    )
+  }
   const { provider, kind, title, image, desc, icon, meta } = {
     kind: 'web',
     meta: {},
@@ -99,7 +173,7 @@ function Resource({ item, parsed, local, delay }) {
   if (kind !== 'drive' && !code && (failed || pending || addressOnly)) {
     const path = (u.pathname === '/' ? '' : u.pathname) + u.search + u.hash
     return (
-      <div className="resource-card address-card" aria-busy={pending}>
+      <div className="resource-card address-card" data-fresh={fresh || undefined}>
         <a href={url} title={url} target="_blank" rel="noopener noreferrer nofollow ugc" dir="ltr">
           <span className="address-icon" aria-hidden="true">
             <PlatformIcon host={u.hostname} name={basic.provider} icon={icon} kind={kind} />
@@ -119,14 +193,19 @@ function Resource({ item, parsed, local, delay }) {
   const duration = Number.isFinite(meta.duration)
     ? Math.floor(meta.duration / 60) + ':' + String(meta.duration % 60).padStart(2, '0')
     : ''
-  const displayName =
+  const shownName =
     provider === '哔哩哔哩' && !lang.startsWith('zh') ? 'Bilibili' : t(provider, provider)
   const counts = new Intl.NumberFormat(t.locale, { notation: 'compact' })
   return (
-    <div className="resource-card" data-kind={kind} data-plain={failed || undefined} aria-busy={pending}>
+    <div
+      className="resource-card"
+      data-kind={kind}
+      data-plain={failed || undefined}
+      data-fresh={fresh || undefined}
+    >
       <a href={result?.url || url} target="_blank" rel="noopener noreferrer nofollow ugc">
         <span className="resource-byline">
-          <b>{displayName}</b>
+          <b>{shownName}</b>
           {repository && meta.repo && !failed && (
             <span>{new URL(result.url).hostname + '/' + meta.repo}</span>
           )}
