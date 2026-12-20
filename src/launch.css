@@ -54,7 +54,6 @@
   .shell .landing[data-mode='compose'] .studio .Composer {
     padding-block:10px;
   }
-  .shell .Composer .actions .wish-hint {display:none}
   .shell .Composer .writing .rich-body {padding-block:8px}
   .shell .Composer .actions {margin-top:4px}
   .shell .Composer .ComposerBody-header h3 input {padding-block:6px}
@@ -64,4 +63,100 @@
 .shell[data-bare] > .foot,
 .shell[data-bare] .owq-helper {
   display: none;
+}
+
+/* A small "?" that shows a short note on hover, focus or tap. */
+.shell .tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.shell .tip .tip-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow:
+    1px 2px 4px #2c3c7a24,
+    -1px -1px 3px #ffffffd9;
+  color: #7a84a6;
+  font: 700 11px/1 inherit;
+  cursor: help;
+}
+.shell .tip[data-ok] .tip-mark {
+  color: #8a5a12;
+  background: linear-gradient(155deg, #fff3cc, #ffe5a3);
+}
+.shell .tip .tip-text {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  max-width: min(260px, 70vw);
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--pad, #f7f9ff);
+  box-shadow:
+    0 8px 22px -6px #344c8a40,
+    inset 1px 1px 2px #ffffffcc;
+  color: #4a5578;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(3px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0.15s;
+  pointer-events: none;
+}
+.shell .tip.end .tip-text {
+  left: auto;
+  right: 0;
+}
+.shell .tip:hover .tip-text,
+.shell .tip[data-open] .tip-text,
+.shell .tip .tip-mark:focus-visible + .tip-text {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+:root[data-theme='dark'] .shell .tip .tip-mark {
+  background: linear-gradient(150deg, #303642, #202530);
+  box-shadow: 1px 2px 4px #00000066;
+  color: #9aa6c8;
+}
+:root[data-theme='dark'] .shell .tip .tip-text {
+  background: #222c45;
+  color: #c8d0e6;
+  box-shadow: 0 8px 22px -6px #00000099;
+}
+.shell .composer .actions .wish-hint {
+  align-self: center;
+}
+/* The contact field keeps its note in a "?" inside its right edge. */
+.shell .composer .private-contact .contact-field {
+  position: relative;
+  display: block;
+}
+.shell .composer .private-contact input {
+  padding-right: 40px;
+}
+.shell .composer .private-contact .tip {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
 }

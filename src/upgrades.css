@@ -1961,17 +1961,6 @@
 .shell .composer .credit-wheel {
   margin: -4px 0;
 }
-.shell .composer .wish-hint {
-  align-self: center;
-  max-width: 34ch;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #7a84a6;
-}
-.shell .composer .wish-hint[data-ok] {
-  color: #8a5a12;
-  font-weight: 650;
-}
 @media (max-width: 560px) {
   .shell .composer .composer-tray {
     padding: 4px 12px;
@@ -1992,11 +1981,6 @@
   }
   .shell .composer .contact-field {
     width: 100%;
-  }
-  .shell .composer .wish-hint {
-    flex: 1 1 0;
-    min-width: 0;
-    font-size: 11px;
   }
 }
 :root[data-theme='dark'] .shell .composer .composer-tray {
@@ -2019,7 +2003,7 @@
   background: linear-gradient(155deg, #3a3322, #2c2618);
   box-shadow: inset 2px 2px 4px #00000066;
 }
-:root[data-theme='dark'] .shell .composer :is(.wish-hint, .contact-field small, .reward-panel small) {
+:root[data-theme='dark'] .shell .composer .reward-panel small {
   color: #9aa6c8;
 }
 

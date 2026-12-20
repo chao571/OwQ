@@ -1,11 +1,11 @@
 export const languages = {
-  zh: { name: '简体中文', tag: 'zh-CN', editor: 'zh_CN' },
-  'zh-TW': { name: '繁體中文', tag: 'zh-TW', editor: 'zh_TW' },
   en: { name: 'English', tag: 'en', editor: 'en_US' },
   ja: { name: '日本語', tag: 'ja', editor: 'ja_JP' },
   ko: { name: '한국어', tag: 'ko', editor: 'ko_KR' },
   es: { name: 'Español', tag: 'es', editor: 'es_ES' },
   fr: { name: 'Français', tag: 'fr', editor: 'fr_FR' },
+  zh: { name: '简体中文', tag: 'zh-CN', editor: 'zh_CN' },
+  'zh-TW': { name: '繁體中文', tag: 'zh-TW', editor: 'zh_TW' },
 }
 export function matchLanguage(value) {
   try {

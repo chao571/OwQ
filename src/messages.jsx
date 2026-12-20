@@ -121,8 +121,7 @@ function Chat({ peer }) {
   }, [key, body])
   const [older, prepend] = useState([]),
     [more, setMore] = useState(),
-    [loadingOlder, setLoadingOlder] = useState(false),
-    [report, select] = useState(null)
+    [loadingOlder, setLoadingOlder] = useState(false)
   const f = useScreenshots()
   const flow = useRef(),
     atEnd = useRef(true)
@@ -195,11 +194,13 @@ function Chat({ peer }) {
           <ArrowLeft size={18} />
         </a>
         <Person user={user} />
-        <div className="push">
-          <Confirm onConfirm={() => act(() => api(path + (blocked ? '/unblock' : '/block'), {}))}>
-            {blocked ? t('取消屏蔽私聊', 'Allow DMs') : t('屏蔽私聊', 'Block DMs')}
-          </Confirm>
-        </div>
+        {blocked && (
+          <div className="push">
+            <Confirm onConfirm={() => act(() => api(path + '/unblock', {}))}>
+              {t('取消屏蔽私聊', 'Allow DMs')}
+            </Confirm>
+          </div>
+        )}
       </div>
       <div
         className="chat-scroll"
@@ -248,30 +249,7 @@ function Chat({ peer }) {
                   }).format(m.created)}
                 </time>
               </small>
-              {m.sender !== me.id && <button onClick={() => select(m.id)}>{t('举报', 'Report')}</button>}
             </div>
-            {report === m.id && (
-              <form
-                className="fields"
-                onSubmit={(ev) => {
-                  ev.preventDefault()
-                  const reason = ev.currentTarget.reason.value
-                  act(async () => {
-                    await api(path + '/report', { id: m.id, reason })
-                    select(null)
-                    toast(t('举报已提交', 'Report sent'))
-                  })
-                }}
-              >
-                <input name="reason" required maxLength={500} placeholder={t('举报原因', 'Reason')} />
-                <div className="row">
-                  <button>{t('提交举报', 'Send report')}</button>
-                  <button type="button" onClick={() => select(null)}>
-                    {t('取消', 'Cancel')}
-                  </button>
-                </div>
-              </form>
-            )}
           </article>
         ))}
       </div>

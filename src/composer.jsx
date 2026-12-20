@@ -460,23 +460,24 @@ export function Composer({ input, composing, mode }) {
                     </div>
                   )}
                   {draft.private && (
-                    <label className="tray-row private-contact">
-                      <span className="tray-label">{t('联系方式', 'Contact')}</span>
+                    <div className="tray-row private-contact">
                       <span className="contact-field">
                         <input
                           value={draft.contact || ''}
                           maxLength={300}
                           onChange={(e) => change({ contact: e.target.value })}
+                          aria-label={t('外部联系方式', 'Outside contact')}
                           placeholder={t('外部联系方式', 'Outside contact')}
                         />
-                        <small>
-                          {t(
+                        <Tip
+                          className="end"
+                          text={t(
                             '正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。',
                             'The text and images stay public; only members with {0}+ reputation see the contact, and AI cannot take it.',
                           ).replace('{0}', home.rules.reputation)}
-                        </small>
+                        />
                       </span>
-                    </label>
+                    </div>
                   )}
                 </div>
               )}
@@ -542,19 +543,49 @@ export function Composer({ input, composing, mode }) {
   )
 }
 
+// A small "?" that shows its text on hover, focus or tap.
+function Tip({ text, className = '', ok }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className={'tip ' + className} data-open={open || undefined} data-ok={ok || undefined}>
+      <button
+        type="button"
+        className="tip-mark"
+        aria-label={text}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setOpen((o) => !o)
+        }}
+        onBlur={() => setOpen(false)}
+      >
+        ?
+      </button>
+      <span className="tip-text" role="tooltip" aria-hidden="true">
+        {text}
+      </span>
+    </span>
+  )
+}
+
 // Next to the bounty: when a request shows in the home page's wish ticker.
 function WishHint({ bounty }) {
   const { t, home } = useApp()
   const { reputation, wish } = home.rules
   const ok = (home.me?.reputation ?? 0) >= reputation && bounty >= wish
   return (
-    <small className="wish-hint" data-ok={ok || undefined}>
-      {ok
-        ? t('会上首页许愿栏', 'Will show in the wish ticker')
-        : t('声誉 {0}+ 且悬赏 {1}+ 会上许愿栏', 'Reputation {0}+ and bounty {1}+ joins the wish ticker')
-            .replace('{0}', reputation)
-            .replace('{1}', wish)}
-    </small>
+    <Tip
+      className="wish-hint"
+      ok={ok}
+      text={
+        ok
+          ? t('会上首页许愿栏', 'Will show in the wish ticker')
+          : t('声誉 {0}+ 且悬赏 {1}+ 会上许愿栏', 'Reputation {0}+ and bounty {1}+ joins the wish ticker')
+              .replace('{0}', reputation)
+              .replace('{1}', wish)
+      }
+    />
   )
 }
 

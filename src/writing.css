@@ -565,13 +565,4 @@ html:has([data-expanded-writer]) {
   .shell .Composer .actions .end {
     margin-inline-start: auto;
   }
-  .shell .composer .actions .wish-hint {
-    order: 9;
-    flex: 1 0 100%;
-    max-width: none;
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
 }
