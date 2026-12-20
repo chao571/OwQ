@@ -2,7 +2,7 @@ import { directionFor, canReactToWork } from './reactions.js'
 import { one, all, run, atomic, activity, voteCounts, votesFor } from './store.js'
 import { check } from './common.js'
 import { rules as r } from './rules.js'
-import { alertParticipants } from './updates.js'
+import { alertParticipants, personal } from './updates.js'
 
 // All mutations run inside the caller's BEGIN IMMEDIATE. A journal insert is
 // also the balance update (journal_apply), including the initial grant.
@@ -36,7 +36,7 @@ export function account(user) {
   )
   return {
     ...a,
-    reputation: Math.floor(a.reputation / 10),
+    reputation: a.reputation / 10,
     pending,
     reviewer: a.reputation >= HIGH,
   }
@@ -117,8 +117,25 @@ export function seed(user) {
   if (a.reputation < HIGH) entry(user, 'seed', Date.now(), null, { rep: HIGH - a.reputation })
   return account(user)
 }
+export function notifyHelpers(post, kind, actor = 0) {
+  for (const { user } of all(
+    'select distinct user from helping where post=? and expires>? and user<>?',
+    post,
+    Date.now(),
+    actor,
+  )) {
+    notify(user, post, null, kind)
+    setImmediate(() => personal(user, 'notice'))
+  }
+}
 function refresh(post) {
   if (!one("select 1 from pools where post=? and state in ('open','notice')", post)) {
+    notifyHelpers(post, 'closed')
+    run(
+      "update agent_leases set state='released',ended=?,reason='closed' where post=? and state='active'",
+      Date.now(),
+      post,
+    )
     run("update posts set state='done' where id=?", post)
     run('delete from claims where post=?', post)
   }
@@ -159,6 +176,8 @@ function settle(p, b, e, now, helpful = []) {
   entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount, rep: r.accepted })
   // Extra points for other results the asker found helpful, paid by the site.
   const extra = Math.min(r.helpfulMax, Math.round((b.amount * r.helpfulPercent) / 100))
+  const rewarded = new Set([e.user])
+  let budget = b.amount
   for (const id of new Set(helpful)) {
     if (id === e.id || !extra) continue
     const h = one(
@@ -168,23 +187,36 @@ function settle(p, b, e, now, helpful = []) {
       b.id,
     )
     check(h && h.user !== p.owner, '只能勾选这一回合里别人的成果', 409)
+    if (rewarded.has(h.user)) continue
+    check(budget >= extra, '额外奖励总额不能超过本轮悬赏', 409)
+    budget -= extra
+    rewarded.add(h.user)
     entry(h.user, 'helpful', b.id + '-' + h.id, p.id, { pool: b.id, event: h.id, delta: extra })
     notify(h.user, p.id, h.id, 'helpful', extra)
   }
+  run('insert into accepted_copy(event,body,links,at) values(?,?,?,?)', e.id, e.body, e.links, now)
   run('insert into recognition(event,at) values(?,?)', e.id, now)
   if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
   refresh(p.id)
   const id = activity(p.id, p.owner, 'accept', String(e.id))
   alertParticipants(p, id, 'accept', p.owner, e.user)
 }
-// At the deadline the bounty is split evenly among results no high-reputation member
-// downvoted, earliest first for the remainder. With no such result it goes back to the asker.
+// Each eligible author receives one share. Independent high-reputation votes count.
 function expire(p, b, now) {
-  const works = all(
-    `select e.* from events e where e.pool=? and e.kind='submit' and e.redacted=0 and not exists
- (select 1 from votes v where v.post=e.post and v.event=e.id and v.direction=-1 and v.valid) order by e.created,e.id`,
+  // One share per author, represented by the first eligible entry.
+  const eligible = all(
+    `select e.id,e.user from events e where e.pool=? and e.kind='submit' and e.redacted=0 and not exists
+ (select 1 from votes v where v.post=e.post and v.event=e.id and v.direction=-1 and v.valid and v.user<>? and not exists
+  (select 1 from events participant where participant.pool=e.pool and participant.user=v.user and participant.kind='submit')) order by e.created,e.id`,
     b.id,
+    p.owner,
   )
+  const authors = new Set()
+  const works = eligible.filter((w) => {
+    if (authors.has(w.user)) return false
+    authors.add(w.user)
+    return true
+  })
   check(
     run(
       "update pools set state=?,closed=? where id=? and state='open'",
@@ -267,6 +299,36 @@ export function sweep() {
   releaseHolds(now)
   run('delete from claims where expires<=?', now)
 }
+export function dispute(p, id, reason) {
+  const e = work(p.id, id)
+  check(
+    !paused(p.id) && one("select 1 from pools where id=? and state='open'", e.pool),
+    '当前无法发起争议',
+    409,
+  )
+  check(
+    !one(
+      "select 1 from reports where post=? and event=? and (reporter=? or status in ('cleared','quality'))",
+      p.id,
+      id,
+      p.owner,
+    ),
+    '已提交或已复核',
+    409,
+  )
+  run(
+    "insert into reports(post,event,reporter,reason,created,status) values(?,?,?,?,?,'credit_review')",
+    p.id,
+    id,
+    p.owner,
+    reason,
+    Date.now(),
+  )
+  run('update revisions set version=version+1 where post=?', p.id)
+  notify(e.user, p.id, id, 'reviewing')
+  setImmediate(() => personal(e.user, 'notice'))
+  return { ok: true }
+}
 export function review(p, id, accept, helpful = []) {
   const e = work(p.id, id)
   const b = one('select * from pools where id=?', e.pool)
@@ -276,8 +338,9 @@ export function review(p, id, accept, helpful = []) {
     settle(p, b, e, Date.now(), helpful)
     return { ok: true }
   }
-  run('update events set disputed=? where id=?', Date.now(), id)
-  activity(p.id, p.owner, 'dispute', String(id))
+  run('update events set disputed=? where id=?', e.disputed ? null : Date.now(), id)
+  notify(e.user, p.id, id, e.disputed ? 'reconsider' : 'declined')
+  setImmediate(() => personal(e.user, 'notice'))
   return { ok: true }
 }
 function spamPost(p) {
@@ -344,7 +407,11 @@ export function vote(p, user, event, { direction, emoji }) {
   check(p.state !== 'cancelled', '已取消', 409)
   const highVoter = high(user)
   // Only a high-reputation member's downvote counts. Likes from anyone count, for reputation.
-  const valid = +(!self && (direction === 1 || highVoter))
+  const independent =
+    !e ||
+    (user !== p.owner &&
+      !one("select 1 from events where pool=? and user=? and kind='submit'", e.pool, user))
+  const valid = +(!self && (direction === 1 || (highVoter && independent)))
   check(
     direction !== -1 || !e || !one("select 1 from pools where winner=? and state='settled'", event),
     '已采纳的成果不能再踩',
@@ -388,8 +455,15 @@ export function vote(p, user, event, { direction, emoji }) {
   return hidden ? { votes, hidden: true, pending: true } : { votes }
 }
 
-// Kept for callers: joining a request no longer changes anyone's votes.
-export function joinedCompetition() {}
+// Keep reactions visible, but recuse contributors even when they voted before submitting.
+export function joinedCompetition(post, user, pool) {
+  run(
+    'update votes set valid=0 where post=? and user=? and direction=-1 and valid=1 and event in(select id from events where pool=?)',
+    post,
+    user,
+    pool,
+  )
+}
 
 // Two counting downvotes on content nobody else liked hide it until an admin decides.
 // Liked and downvoted content stays up as a dispute for the admin.
@@ -452,9 +526,17 @@ export function resolveCredit(report, action) {
       now,
       id,
     )
+  if (action === 'clear') {
+    run('update votes set valid=0 where post=? and event=? and direction=-1', post, event)
+    run('update revisions set version=version+1 where post=?', post)
+  }
   if (event) {
     const e = one("select * from events where id=? and post=? and kind='submit'", event, post)
     check(e)
+    for (const user of [e.user, p.owner]) {
+      notify(user, post, event, 'reviewed')
+      setImmediate(() => personal(user, 'notice'))
+    }
     if (action === 'clear') run('update events set redacted=0 where id=?', event)
     else foldWork(p, e, malicious)
   } else if (malicious) spamPost(p)

@@ -20,7 +20,7 @@ export const rules = Object.freeze({
   // at most helpfulMax points, paid by the site on top of the bounty.
   helpfulPercent: 20,
   helpfulMax: 10,
-  // A round stays open this long; then the bounty is split among results nobody downvoted.
+  // A round stays open this long; then the bounty is split among eligible authors.
   round: setting('ROUND_MS', 7 * day, 1),
   // The wish ticker shows requests from high-reputation members with at least this bounty.
   wish: setting('WISH_MIN', 20, 1),

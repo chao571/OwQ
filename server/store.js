@@ -30,7 +30,7 @@ when coalesce(u.avatar,0)=0 then
 (select a.avatar from oauth_accounts a where a.user_id=u.id and a.avatar like 'https://%'
 order by a.created desc,a.provider limit 1) end as photo`
 export const person = (id) =>
-  one(`select id,name,avatar,login,reputation/10 reputation,${photoSQL} from users u where id=?`, id)
+  one(`select id,name,avatar,login,reputation/10.0 reputation,${photoSQL} from users u where id=?`, id)
 export function linksOf(row) {
   return [...new Set([row.link, ...JSON.parse(row.links || '[]')].filter(Boolean))]
 }
@@ -41,7 +41,7 @@ export function people(ids) {
   if (!unique.length) return map
 
   for (const row of all(
-    `select id,name,avatar,login,reputation/10 reputation,${photoSQL} from users u where id in (select value from json_each(?))`,
+    `select id,name,avatar,login,reputation/10.0 reputation,${photoSQL} from users u where id in (select value from json_each(?))`,
     JSON.stringify(unique),
   ))
     map.set(row.id, row)
@@ -349,6 +349,11 @@ create table if not exists credit_flags(post integer references posts,event inte
     }
     exec(`create table if not exists notices(id integer primary key,user integer references users,post integer references posts,event integer references events,kind text,created integer);
           create index if not exists inbox on notices(user,id);`)
+    exec(`create table if not exists accepted_copy(event integer primary key references events,body text not null,links text,at integer not null);
+    create index if not exists entries_by_round on events(pool,user,kind);
+    create index if not exists notices_by_post on notices(post,user);
+    create index if not exists current_claims on claims(post,expires);
+    `)
     // Points and amounts for notices about rounds, e.g. a share of a split bounty.
     if (!all('pragma table_info(notices)').some((c) => c.name === 'detail'))
       exec('alter table notices add column detail text')
@@ -403,6 +408,7 @@ create table if not exists credit_flags(post integer references posts,event inte
     // A transaction rolls back its invalidation too. Covers background jobs and moderation.
     for (const [table, key, changes] of [
       ['events', 'post', ['insert', 'update']],
+      ['claims', 'post', ['insert', 'delete']],
       ['posts', 'id', ['update']],
       ['insights', 'post', ['insert', 'delete']],
     ]) {
@@ -492,7 +498,7 @@ export function votesFor(post, event, user) {
 }
 export function claimStatus(post, user) {
   return one(
-    'select count(*) count,min(expires) expires,max(expires) filter(where user=?) mine from claims where post=? and expires>?',
+    'select count(distinct user) count,min(expires) expires,max(expires) filter(where user=? and ai=0) mine, count(*) filter(where ai=1) ai from helping where post=? and expires>?',
     user,
     post,
     Date.now(),

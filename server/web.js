@@ -1,5 +1,6 @@
 import { postImageLimit } from '../shared/image-limits.js'
 import { enabled as oauthProviders } from './oauth-providers.js'
+import { hasTaskCode, maskTasks } from '../shared/task-privacy.js'
 import { cards } from './unfurl.js'
 import { translate, cloudTranslation } from './translate.js'
 import { thumbnail, canResize } from './images.js'
@@ -16,7 +17,7 @@ import {
   sourcesFor,
 } from './discovery.js'
 import { migrate, indexContent, activeSession } from './store.js'
-import { agentRoutes, taskLinkRoutes } from './agents.js'
+import { agentSchema, agentRoutes, taskLinkRoutes } from './agents.js'
 import { transparencyRoutes } from './transparency.js'
 import { webhook, drain } from './automation.js'
 import { imageQuota, checkImages, screenshots, download, multipart } from './storage.js'
@@ -37,6 +38,8 @@ import { examples } from './examples.js'
 import { rules } from './rules.js'
 import {
   paused,
+  dispute,
+  notifyHelpers,
   joinedCompetition,
   cancel,
   account,
@@ -78,6 +81,28 @@ if (
   one("select value from meta where key='schema-deploy'")?.value !== platform.deploy
 ) {
   migrate()
+  atomic(() => {
+    agentSchema()
+    if (!one("select 1 from meta where key='task-privacy-v1'")) {
+      for (const [table, fields] of [
+        ['posts', ['title', 'body', 'links', 'link', 'tags']],
+        ['events', ['body', 'links', 'link', 'knowledge', 'method']],
+      ]) {
+        for (const field of fields) {
+          for (const row of all(`select id,${field} value from ${table} where ${field} like '%OWQ-%'`)) {
+            const clean = maskTasks(row.value, (code) =>
+              run('delete from agent_links where digest=?', hash(code)),
+            )
+            if (clean !== row.value) run(`update ${table} set ${field}=? where id=?`, clean, row.id)
+          }
+        }
+      }
+      run(
+        'insert or ignore into accepted_copy(event,body,links,at) select e.id,e.body,e.links,r.at from events e join recognition r on e.id=r.event where e.updated is null or e.updated<=r.at',
+      )
+      run("insert into meta values('task-privacy-v1','1')")
+    }
+  })
   if (platform?.deploy)
     run("insert or replace into meta(key,value) values('schema-deploy',?)", platform.deploy)
 }
@@ -217,6 +242,11 @@ app.use(
   (req, res, next) => {
     if (req.method === 'POST') {
       check(req.body && !Array.isArray(req.body))
+      if (/^\/posts(?:\/|$)/i.test(req.path))
+        check(
+          !hasTaskCode(JSON.stringify(req.body)),
+          '请移除私密 AI 任务链接，持有者能以你的身份提交成果',
+        )
       if (req.uid) check(activeSession(req), 'Session expired', 401)
     }
     next()
@@ -229,6 +259,7 @@ transparencyRoutes(app)
 // An AI's task link posts its result straight in its user's name, like the web form would.
 // Runs inside the caller's transaction; text and links only, no files or PRs.
 function submitWork(u, postId, input) {
+  check(!hasTaskCode(JSON.stringify(input)), '请移除私密 AI 任务链接')
   const fresh = visible(postId, u)
   check(fresh && fresh.state !== 'cancelled', '这个求助已不在了', 404)
   check(!paused(fresh.id), '人工复核中，请稍后再试', 409)
@@ -265,6 +296,7 @@ function submitWork(u, postId, input) {
   )
   if (parent) run('insert into sources values(?,?)', id, parent)
   run('delete from claims where post=? and user=?', fresh.id, u)
+  joinedCompetition(fresh.id, u, pool)
   alertParticipants(fresh, id, 'submit', u)
   return id
 }
@@ -613,7 +645,7 @@ const hydrate = (rows) => {
 const systemNotices = (u) =>
   all(
     `select n.id,n.kind,n.created,n.post,n.event,n.detail,p.title,p.private from notices n
- join posts p on p.id=n.post where n.user=? and n.kind in ('helpful','hidden','split','expired','returned')
+ join posts p on p.id=n.post where n.user=? and n.kind in ('helpful','hidden','split','expired','returned','closed','changed','discussion','declined','reconsider','reviewing','reviewed')
  order by n.id desc limit 30`,
     u,
   ).map((n) => ({
@@ -819,9 +851,9 @@ app.get('/api/posts', (req, res) => {
   if (scope === 'home') filters.push("p.state <> 'cancelled'")
   if (scope === 'mine') {
     filters.push(
-      '(owner=? or exists(select 1 from events where post=p.id and user=?) or exists(select 1 from members where post=p.id and user=?))',
+      '(owner=? or exists(select 1 from events where post=p.id and user=?) or exists(select 1 from members where post=p.id and user=?) or exists(select 1 from helping where post=p.id and user=? and expires>?))',
     )
-    args.push(u, u, u)
+    args.push(u, u, u, u, Date.now())
   } else if (scope === 'saved') {
     filters.push('exists(select 1 from saves where post=p.id and user=?)')
     args.push(u)
@@ -835,7 +867,12 @@ app.get('/api/posts', (req, res) => {
     filters.push('state=?')
     args.push(status)
   }
-  if (tab === 'active') filters.push("exists(select 1 from pools where post=p.id and state='open')")
+  if (tab === 'active') {
+    filters.push(
+      "p.example=0 and p.owner<>? and p.state='open' and exists(select 1 from pools where post=p.id and state='open' and due>?) and not exists(select 1 from reports where post=p.id and status in ('credit_review','proposed'))",
+    )
+    args.push(u, Date.now())
+  }
   if (tab === 'answered')
     filters.push("exists(select 1 from events where post=p.id and kind='submit' and redacted=0)")
   const order = rank(sort, u, terms, args)
@@ -1128,6 +1165,8 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
     delete e.link
     e.files = attachments.get(e.id) || []
     e.knowledge = JSON.parse(e.knowledge)
+    if (!e.redacted && e.recognized && e.updated)
+      e.acceptedCopy = one('select body,at from accepted_copy where event=?', e.id)
     if (e.method && e.knowledge) delete e.knowledge.method
     if (!Object.keys(e.knowledge || {}).length) e.knowledge = null
     e.pr = pullSnapshot(e.pr)
@@ -1219,7 +1258,16 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
     await syncPull(e, p, req)
     return res.json({ ok: true })
   }
-  const creditAction = ['vote', 'accept', 'reject', 'relay', 'submit', 'claim', 'cancel'].includes(a)
+  const creditAction = [
+    'vote',
+    'accept',
+    'reject',
+    'dispute',
+    'relay',
+    'submit',
+    'claim',
+    'cancel',
+  ].includes(a)
   if (creditAction) atomic(() => advance(p.id))
   return execute(
     req,
@@ -1349,9 +1397,10 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           if (parent) run('insert into sources values(?,?)', id, parent)
           if (sub) {
             run('delete from claims where post=? and user=?', p.id, u)
-            joinedCompetition(p.id, u)
+            joinedCompetition(p.id, u, pool)
           }
           attach(req.uid, p.id, id, pics)
+          if (!sub) notifyHelpers(p.id, 'discussion', u)
           alertParticipants(fresh, id, kind, u, reply?.user)
           return { id }
         }
@@ -1430,8 +1479,14 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
               .id,
           }
         }
-        check(['accept', 'reject', 'relay', 'remove', 'edit', 'cancel'].includes(a), 'Not found', 404)
+        check(
+          ['accept', 'reject', 'dispute', 'relay', 'remove', 'edit', 'cancel'].includes(a),
+          'Not found',
+          404,
+        )
         check(owner, '仅求助者可以操作', 403)
+        if (a === 'dispute')
+          return dispute(fresh, positive.parse(b.id), z.string().trim().min(5).max(300).parse(b.reason))
         if (a === 'cancel') return cancel(fresh, positive.parse(b.pool))
         if (a === 'relay') {
           const pool = freeze(fresh, bounty.parse(b.bounty), positive.parse(b.parent))
@@ -1481,6 +1536,12 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             data.links ? JSON.stringify(data.links) : fresh.links,
             data.repo ?? fresh.repo,
             data.repo === undefined ? fresh.project : JSON.stringify(repo),
+            Date.now(),
+            p.id,
+          )
+          notifyHelpers(p.id, 'changed', u)
+          run(
+            "update agent_leases set state='released',ended=?,reason='changed' where post=? and state='active'",
             Date.now(),
             p.id,
           )

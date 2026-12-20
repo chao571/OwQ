@@ -61,6 +61,7 @@ try {
   db.close()
   await a.reload()
   const face = a.locator('.face-switch')
+  await face.waitFor()
   const look = () => face.locator('svg').getAttribute('data-look')
   assert.equal(await face.locator(':scope > svg').count(), 1)
   assert.equal(await face.locator(':scope > span').count(), 0)
@@ -265,6 +266,7 @@ try {
   )
   await a.reload()
   await a.locator('.work-card').first().waitFor()
+  await a.locator('.recent-controls button[aria-pressed="false"]').click()
   await a.locator('.recent-track a[href^="/post/"]').first().click()
   await a.locator('.credit-thread').waitFor()
   const listReads = []

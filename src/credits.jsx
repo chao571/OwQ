@@ -69,8 +69,8 @@ export function Ledger({ compact = false }) {
           <small>
             {data.reviewer
               ? t(
-                  '高声誉：你的踩算数，你的赞值 +1',
-                  'High reputation: your downvotes count, your likes give +1',
+                  '高声誉：独立评审时踩才算数，赞值 +1',
+                  'High reputation: only independent downvotes count, your likes give +1',
                 )
               : t('声誉到 ', 'Reach ') +
                 home.rules.reputation +

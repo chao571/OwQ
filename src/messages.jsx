@@ -197,7 +197,7 @@ function Chat({ peer }) {
         <Person user={user} />
         <div className="push">
           <Confirm onConfirm={() => act(() => api(path + (blocked ? '/unblock' : '/block'), {}))}>
-            {blocked ? t('取消拉黑', 'Unblock') : t('拉黑', 'Block')}
+            {blocked ? t('取消屏蔽私聊', 'Allow DMs') : t('屏蔽私聊', 'Block DMs')}
           </Confirm>
         </div>
       </div>

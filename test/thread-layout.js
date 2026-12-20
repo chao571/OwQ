@@ -100,7 +100,8 @@ try {
     }
   })
   await page.goto(app.url)
-  const card = page.locator('.request-card').first()
+  // The first seeded thread has both submissions and replies. Feed order is activity-based.
+  const card = page.locator('.request-card:has(a[href="/post/1"])').first()
   for (const size of [{ width: 390, height: 844 }, desktop]) {
     await page.setViewportSize(size)
     const count = card.locator('.work-count')

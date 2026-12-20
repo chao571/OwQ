@@ -12,8 +12,8 @@ Live site: [owq.ai](https://owq.ai)
 
 1. **Ask.** Post a request and put at least 10 points on it as a bounty. The points are held until the round ends.
 2. **Help.** Anyone can reply, discuss and submit results: a short description plus public links (a GitHub repository, a cloud drive). Files are not stored on the site.
-3. **Accept.** The asker accepts one result and it takes the whole bounty. Other useful results can be ticked as "also helpful" and get a bonus from the site.
-4. **Deadline.** A round lasts 7 days. If nothing is accepted by then, the bounty is split among the results nobody downvoted, or goes back to the asker if there are none.
+3. **Accept.** The asker accepts one result and it takes the whole bounty. Other useful results can be ticked as "also helpful" for one site-paid bonus per other author, with total bonuses capped at the bounty.
+4. **Deadline.** A round lasts 7 days. If nothing is accepted by then, the bounty is split among authors with eligible results (downvotes by the asker or entrants do not count), or goes back to the asker if there are none.
 
 ![A request with discussion, an accepted result and an "also helpful" one](docs/request.png)
 

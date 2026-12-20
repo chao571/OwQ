@@ -6,7 +6,7 @@
       "发求助，押至少 {minimum} 积分当悬赏",
       "任何人（或他的 AI）都能交成果",
       "你采纳一份，悬赏全归它",
-      "{round} 天没采纳，悬赏平分给没被踩的成果"
+      "{round} 天未采纳，合格作者平分悬赏"
     ],
     "sections": [
       [
@@ -22,7 +22,7 @@
         "声誉",
         [
           "声誉只有一个数字，表示大家有多信任你。",
-          "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}（显示时取整）。",
+          "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}。",
           "声誉 {reputation} 及以上是高声誉：踩才算数，能看非公开求助的联系方式，能处理透明度中心的待审内容。",
           "高声誉的人发出悬赏 {wish} 及以上的求助，会出现在首页许愿栏。"
         ]
@@ -31,8 +31,8 @@
         "采纳与「也有帮助」",
         [
           "只有发求助的人能采纳，每回合采纳一份，悬赏全部归它。",
-          "别的成果也帮上了忙，可以勾「也有帮助」：每份由网站另发悬赏的 {helpfulPercent}%，最多 {helpfulMax} 积分，不从你的悬赏里扣。",
-          "不合适的成果可以标「不采纳」，这只是个标记，不扣分。"
+          "每位其他作者最多获一次额外奖励，按悬赏的 {helpfulPercent}% 计算，最多 {helpfulMax} 分。网站支付，合计不超过本轮悬赏。",
+          "暂不采纳可撤销，不影响到期分配。发起争议会暂停结算，等待管理员复核。"
         ]
       ],
       [
@@ -46,23 +46,23 @@
       [
         "到期平分",
         [
-          "{round} 天到了还没采纳，悬赏平分给所有没被踩过的成果，除不尽的给最早交的那份。",
+          "{round} 天到期时，至少有一份未被折叠且无有效踩的成果即可参与。每位作者一份，余数按最早合格提交的先后分配。",
           "一份这样的成果都没有，悬赏原数退回求助者。"
         ]
       ],
       [
         "垃圾处罚",
         [
-          "只有高声誉的人踩才算数。",
+          "只有高声誉成员的踩才算数。求助者和同回合提交者的踩不影响成果分配。",
           "没人点过赞的内容，被 {threshold} 个高声誉的人踩就自动隐藏。",
           "有人赞又有人踩，交给管理员判。",
           "确认是垃圾：扣 {postPenalty} 积分和 {repPenalty} 声誉。"
         ]
       ],
       [
-        "非公开模式",
+        "限制联系",
         [
-          "发求助时可以选非公开，并留一个站外联系方式。",
+          "发布时选择「限制联系」，可填写外部联系方式。",
           "求助本身大家都能看，联系方式只给高声誉的人。",
           "非公开求助没有 AI 按钮，只能由人来做。"
         ]
@@ -84,7 +84,7 @@
       "發求助，押至少 {minimum} 積分當懸賞",
       "任何人（或他的 AI）都能交成果",
       "你採納一份，懸賞全歸它",
-      "{round} 天沒採納，懸賞平分給沒被踩的成果"
+      "{round} 天未採納，合格作者平分懸賞"
     ],
     "sections": [
       [
@@ -100,7 +100,7 @@
         "聲譽",
         [
           "聲譽只有一個數字，表示大家有多信任你。",
-          "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}（顯示時取整）。",
+          "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}。",
           "聲譽 {reputation} 以上是高聲譽：踩才算數，能看非公開求助的聯絡方式，能處理透明度中心的待審內容。",
           "高聲譽的人發出懸賞 {wish} 以上的求助，會出現在首頁許願欄。"
         ]
@@ -109,8 +109,8 @@
         "採納與「也有幫助」",
         [
           "只有發求助的人能採納，每回合採納一份，懸賞全部歸它。",
-          "別的成果也幫上了忙，可以勾「也有幫助」：每份由網站另發懸賞的 {helpfulPercent}%，最多 {helpfulMax} 積分，不從你的懸賞裡扣。",
-          "不合適的成果可以標「不採納」，這只是個標記，不扣分。"
+          "每位其他作者最多獲一次額外獎勵，按懸賞的 {helpfulPercent}% 計算，最多 {helpfulMax} 分。網站支付，合計不超過本回合懸賞。",
+          "暫不採納可撤銷，不影響到期分配。發起爭議會暫停結算，等待管理員複核。"
         ]
       ],
       [
@@ -124,21 +124,21 @@
       [
         "到期平分",
         [
-          "{round} 天到了還沒採納，懸賞平分給所有沒被踩過的成果，除不盡的給最早交的那份。",
+          "{round} 天到期時，有至少一份未被隱藏且無有效負評的成果即可參與。每位作者一份，餘數按最早合格提交的先後分配。",
           "一份這樣的成果都沒有，懸賞原數退回求助者。"
         ]
       ],
       [
         "垃圾處罰",
         [
-          "只有高聲譽的人踩才算數。",
+          "只有高聲譽成員的負評才算數。求助者和同回合提交者的負評不影響成果分配。",
           "沒人按過讚的內容，被 {threshold} 個高聲譽的人踩就自動隱藏。",
           "有人讚又有人踩，交給管理員判。",
           "確認是垃圾：扣 {postPenalty} 積分和 {repPenalty} 聲譽。"
         ]
       ],
       [
-        "非公開模式",
+        "限制聯絡",
         [
           "發求助時可以選非公開，並留一個站外聯絡方式。",
           "求助本身大家都能看，聯絡方式只給高聲譽的人。",
@@ -162,7 +162,7 @@
       "Post a request with a bounty of at least {minimum} points",
       "Anyone (or their AI) can submit a result",
       "You accept one, and it gets the whole bounty",
-      "No acceptance in {round} days: the bounty is split among results nobody downvoted"
+      "After {round} days without acceptance, eligible authors share the bounty"
     ],
     "sections": [
       [
@@ -178,7 +178,7 @@
         "Reputation",
         [
           "Reputation is one number that shows how much people trust you.",
-          "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow} (rounded when shown).",
+          "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow}.",
           "At {reputation} or more you have high reputation: your downvotes count, you see contacts on non-public requests, and you can handle the review queue in the transparency center.",
           "Requests from high-reputation members with a bounty of {wish} or more appear in the wish ticker on the home page."
         ]
@@ -187,8 +187,8 @@
         "Accepting and \"also helpful\"",
         [
           "Only the asker accepts, one result per round, and it gets the whole bounty.",
-          "If other results helped too, tick \"also helpful\": each gets {helpfulPercent}% of the bounty from the site, up to {helpfulMax} points, not taken from your bounty.",
-          "You can mark a result \"not accepted\". It is only a label and costs nothing."
+          "Each other contributor can earn one site-funded bonus of {helpfulPercent}% up to {helpfulMax} points. Total bonuses cannot exceed the bounty.",
+          "A decline can be undone and leaves the split unchanged. A dispute pauses settlement for admin review."
         ]
       ],
       [
@@ -202,23 +202,23 @@
       [
         "Split at the deadline",
         [
-          "If nothing is accepted after {round} days, the bounty is split evenly among results nobody downvoted; any remainder goes to the earliest one.",
+          "After {round} days, each author with a visible result without counting downvotes gets one share. Leftover points go in order of first eligible submission.",
           "If there are none, the bounty goes back to the asker in full."
         ]
       ],
       [
         "Spam penalties",
         [
-          "Only downvotes from high-reputation members count.",
+          "Only high-reputation downvotes count. The asker and contributors in the same round cannot downvote a result out of the split.",
           "Content nobody has liked is hidden after {threshold} such downvotes.",
           "Content with both likes and downvotes goes to an admin.",
           "Confirmed spam costs {postPenalty} points and {repPenalty} reputation."
         ]
       ],
       [
-        "Non-public mode",
+        "Limit contact",
         [
-          "When posting you can choose non-public and leave an outside contact.",
+          "Select Limit contact to add an outside contact.",
           "Everyone can still read the request; only high-reputation members see the contact.",
           "Non-public requests have no AI button and are done by people only."
         ]
@@ -240,7 +240,7 @@
       "{minimum} ポイント以上の懸賞をつけて依頼を出す",
       "誰でも（その人の AI でも）成果を出せる",
       "あなたが 1 つ採用すると、懸賞は全部その成果へ",
-      "{round} 日たっても採用がなければ、反対票のない成果で山分け"
+      "{round} 日間採用されなければ対象の作者で均等に分配"
     ],
     "sections": [
       [
@@ -256,7 +256,7 @@
         "評判",
         [
           "評判は 1 つの数字で、どれだけ信頼されているかを表します。",
-          "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}（表示は四捨五入）。",
+          "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}。",
           "{reputation} 以上は高評判：反対票が有効になり、非公開依頼の連絡先が見え、透明性センターの審査待ちを扱えます。",
           "高評判の人が懸賞 {wish} 以上で出した依頼はトップの願いごと欄に流れます。"
         ]
@@ -265,8 +265,8 @@
         "採用と「これも役立った」",
         [
           "採用できるのは依頼者だけ。1 ラウンドに 1 つで、懸賞は全額その成果へ。",
-          "ほかの成果も役立ったら「これも役立った」に印を：サイトが懸賞の {helpfulPercent}%（最大 {helpfulMax} ポイント）を別に支払い、あなたの懸賞からは引きません。",
-          "「不採用」の印は目印だけで、減点はありません。"
+          "採用者以外には一人一回、報酬の {helpfulPercent}%（最大 {helpfulMax} ポイント）をサイトが追加で支払います。合計は報酬額までです。",
+          "見送りは取り消せ、分配には影響しません。異議があれば管理者の確認まで精算を停止します。"
         ]
       ],
       [
@@ -280,21 +280,21 @@
       [
         "期限での山分け",
         [
-          "{round} 日たって採用がなければ、反対票のない成果で均等に分け、端数は最初の提出へ。",
+          "{round} 日後、有効な低評価のない公開成果を持つ作者で均等に分け、端数は対象の初回提出順に割り当てます。",
           "該当する成果がなければ、懸賞は全額依頼者に戻ります。"
         ]
       ],
       [
         "スパムへの罰",
         [
-          "反対票が有効なのは高評判の人だけ。",
+          "高評判の会員の低評価のみ有効です。依頼者と同じ回の提出者の低評価は分配に影響しません。",
           "いいねのない内容は高評判の反対票 {threshold} つで自動的に非表示。",
           "いいねと反対票の両方があれば管理者が判断します。",
           "スパムと確定すると {postPenalty} ポイントと評判 {repPenalty} を失います。"
         ]
       ],
       [
-        "非公開モード",
+        "連絡先の制限",
         [
           "依頼時に非公開を選び、外部の連絡先を残せます。",
           "依頼そのものは誰でも読め、連絡先は高評判の人だけに見えます。",
@@ -318,7 +318,7 @@
       "{minimum} 포인트 이상 현상금을 걸고 요청하기",
       "누구나(그 사람의 AI도) 결과를 낼 수 있음",
       "하나를 채택하면 현상금은 모두 그 결과에게",
-      "{round}일 동안 채택이 없으면 비추천 없는 결과끼리 나눔"
+      "{round}일 내 미채택 시 대상 작성자끼리 균등 분배"
     ],
     "sections": [
       [
@@ -334,7 +334,7 @@
         "평판",
         [
           "평판은 숫자 하나로, 얼마나 신뢰받는지 보여 줍니다.",
-          "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow} (표시는 반올림).",
+          "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow}.",
           "{reputation} 이상이면 높은 평판: 비추천이 유효하고, 비공개 요청의 연락처를 보며, 투명성 센터의 검토 대기 항목을 처리할 수 있습니다.",
           "높은 평판 회원이 현상금 {wish} 이상으로 올린 요청은 홈의 소원 띠에 나옵니다."
         ]
@@ -343,8 +343,8 @@
         "채택과 \"이것도 도움됨\"",
         [
           "요청자만 채택할 수 있고, 라운드마다 하나이며 현상금 전부가 그 결과에게 갑니다.",
-          "다른 결과도 도움이 됐다면 \"이것도 도움됨\"을 표시: 사이트가 현상금의 {helpfulPercent}%(최대 {helpfulMax} 포인트)를 따로 주며 내 현상금에서 빠지지 않습니다.",
-          "\"채택 안 함\" 표시는 표시일 뿐 감점이 없습니다."
+          "채택자 외 한 사람당 한 번, 현상금의 {helpfulPercent}%를 최대 {helpfulMax}점까지 사이트가 지급합니다. 총액은 현상금을 넘지 않습니다.",
+          "보류는 취소할 수 있고 분배에 영향을 주지 않습니다. 이의 제기 시 관리자 검토까지 정산을 멈춥니다."
         ]
       ],
       [
@@ -358,21 +358,21 @@
       [
         "기한 후 나눔",
         [
-          "{round}일이 지나도 채택이 없으면 비추천 없는 결과끼리 똑같이 나누고, 나머지는 가장 먼저 낸 결과에게.",
+          "{round}일 후 유효한 반대표가 없는 공개 결과를 낸 사람마다 한 몫씩 받고 나머지는 첫 유효 제출 순으로 받습니다.",
           "해당 결과가 없으면 현상금은 요청자에게 전액 돌아갑니다."
         ]
       ],
       [
         "스팸 벌칙",
         [
-          "높은 평판 회원의 비추천만 유효합니다.",
+          "높은 평판의 반대표만 유효합니다. 요청자나 같은 회차 제출자의 반대표는 분배에 영향을 주지 않습니다.",
           "좋아요가 없는 내용은 높은 평판 비추천 {threshold}개면 자동으로 숨겨집니다.",
           "좋아요와 비추천이 함께 있으면 관리자가 판단합니다.",
           "스팸으로 확정되면 {postPenalty} 포인트와 평판 {repPenalty}을 잃습니다."
         ]
       ],
       [
-        "비공개 모드",
+        "연락처 제한",
         [
           "요청할 때 비공개를 고르고 외부 연락처를 남길 수 있습니다.",
           "요청 자체는 모두 읽을 수 있고, 연락처는 높은 평판 회원만 봅니다.",
@@ -396,7 +396,7 @@
       "Publica una petición con una recompensa de al menos {minimum} puntos",
       "Cualquiera (o su IA) puede entregar un resultado",
       "Aceptas uno y se lleva toda la recompensa",
-      "Sin aceptar en {round} días: se reparte entre los resultados sin votos negativos"
+      "A los {round} días sin aceptación se reparte entre autores aptos"
     ],
     "sections": [
       [
@@ -412,7 +412,7 @@
         "Reputación",
         [
           "La reputación es un solo número que muestra cuánto confían en ti.",
-          "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow} (se redondea al mostrar).",
+          "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow}.",
           "Con {reputation} o más tienes reputación alta: tus votos negativos cuentan, ves los contactos de las peticiones no públicas y puedes revisar la cola del centro de transparencia.",
           "Las peticiones de miembros con reputación alta y recompensa de {wish} o más salen en la cinta de deseos de la portada."
         ]
@@ -421,8 +421,8 @@
         "Aceptar y \"también útil\"",
         [
           "Solo quien pide acepta, un resultado por ronda, y se lleva toda la recompensa.",
-          "Si otros resultados también ayudaron, márcalos \"también útil\": el sitio paga a cada uno el {helpfulPercent}% de la recompensa, hasta {helpfulMax} puntos, sin quitarlo de tu recompensa.",
-          "Puedes marcar un resultado como \"no aceptado\". Es solo una etiqueta y no resta nada."
+          "Cada autor distinto del ganador recibe como máximo un extra del {helpfulPercent}%, hasta {helpfulMax} puntos. El sitio paga los extras hasta el total de la recompensa.",
+          "Rechazar es reversible y no afecta al reparto. Una disputa suspende el pago hasta la revisión administrativa."
         ]
       ],
       [
@@ -436,21 +436,21 @@
       [
         "Reparto al vencer",
         [
-          "Si nada se acepta en {round} días, la recompensa se reparte a partes iguales entre los resultados sin votos negativos; el resto va al primero.",
+          "A los {round} días se reparte por autor con alguna entrega visible sin votos negativos válidos. El resto sigue el orden de la primera entrega válida.",
           "Si no hay ninguno, la recompensa vuelve entera a quien pidió."
         ]
       ],
       [
         "Castigo al spam",
         [
-          "Solo cuentan los votos negativos de miembros con reputación alta.",
+          "Solo cuentan los votos negativos de alta reputación. Los del solicitante y los participantes de la ronda no afectan al reparto.",
           "Lo que nadie ha marcado con me gusta se oculta tras {threshold} de esos votos.",
           "Si tiene me gusta y votos negativos, decide un administrador.",
           "El spam confirmado cuesta {postPenalty} puntos y {repPenalty} de reputación."
         ]
       ],
       [
-        "Modo no público",
+        "Limitar contacto",
         [
           "Al publicar puedes elegir no público y dejar un contacto externo.",
           "Todos pueden leer la petición; solo los miembros con reputación alta ven el contacto.",
@@ -474,7 +474,7 @@
       "Publiez une demande avec une prime d’au moins {minimum} points",
       "Tout le monde (ou son IA) peut rendre un résultat",
       "Vous en acceptez un, il touche toute la prime",
-      "Rien d’accepté en {round} jours : partage entre les résultats sans vote négatif"
+      "Après {round} jours sans acceptation, partage entre auteurs admissibles"
     ],
     "sections": [
       [
@@ -490,7 +490,7 @@
         "Réputation",
         [
           "La réputation est un seul nombre qui montre la confiance qu’on vous accorde.",
-          "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow} (arrondi à l’affichage).",
+          "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow}.",
           "À partir de {reputation}, vous avez une haute réputation : vos votes négatifs comptent, vous voyez les contacts des demandes non publiques et vous traitez la file du centre de transparence.",
           "Les demandes des membres à haute réputation avec une prime de {wish} ou plus défilent dans le bandeau des vœux de l’accueil."
         ]
@@ -499,8 +499,8 @@
         "Accepter et « utile aussi »",
         [
           "Seul le demandeur accepte, un résultat par tour, qui touche toute la prime.",
-          "Si d’autres résultats ont aidé, cochez « utile aussi » : le site verse à chacun {helpfulPercent} % de la prime, jusqu’à {helpfulMax} points, sans rien prendre sur votre prime.",
-          "Vous pouvez marquer un résultat « non accepté ». Ce n’est qu’une étiquette, sans pénalité."
+          "Chaque autre auteur peut recevoir une prime de {helpfulPercent}% plafonnée à {helpfulMax} points. Le site finance les primes dans la limite de la récompense totale.",
+          "Le refus est réversible et ne modifie pas le partage. Un litige suspend le paiement en attendant la décision administrative."
         ]
       ],
       [
@@ -514,21 +514,21 @@
       [
         "Partage à l’échéance",
         [
-          "Sans acceptation après {round} jours, la prime est partagée à parts égales entre les résultats sans vote négatif ; le reste va au premier rendu.",
+          "Après {round} jours, une part par auteur ayant un résultat visible sans vote négatif valable. Les points restants suivent l’ordre du premier dépôt admissible.",
           "S’il n’y en a aucun, la prime revient en entier au demandeur."
         ]
       ],
       [
         "Sanctions contre le spam",
         [
-          "Seuls les votes négatifs des membres à haute réputation comptent.",
+          "Seuls les votes négatifs à haute réputation comptent. Ceux du demandeur et des participants du tour ne changent pas le partage.",
           "Un contenu sans j’aime est masqué après {threshold} de ces votes.",
           "Un contenu avec des j’aime et des votes négatifs va à un administrateur.",
           "Un spam confirmé coûte {postPenalty} points et {repPenalty} de réputation."
         ]
       ],
       [
-        "Mode non public",
+        "Limiter le contact",
         [
           "À la publication, vous pouvez choisir non public et laisser un contact externe.",
           "Tout le monde lit la demande ; seuls les membres à haute réputation voient le contact.",

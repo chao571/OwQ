@@ -53,6 +53,7 @@ import './pillow.css'
 import './upgrades.css'
 import './dark.css'
 import './ai-fan.css'
+import './launch.css'
 const nav = [
   ['explore', '探索', 'Explore'],
   ['mine', '我的协作', 'Workspace'],
@@ -751,6 +752,7 @@ function App({ returned }) {
               </a>
             </div>
           </div>
+          <Assistant />
         </footer>
         {prompt && prompt.route === route && !me && (
           <Login
@@ -763,7 +765,6 @@ function App({ returned }) {
           />
         )}
         {me?.needsName && <Username first key={me.id} />}
-        <Assistant />
         {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>
@@ -806,7 +807,11 @@ function Drop({ name, label, children, className = '' }) {
 }
 function Feed({ scope, q, navigate, onClear }) {
   const { t } = useApp()
-  const [tab, setTab] = useState(''),
+  const [tab, setTab] = useState(() =>
+      scope === 'explore' && new URLSearchParams(location.search).get('tab') === 'active'
+        ? 'active'
+        : '',
+    ),
     [sort, order] = useState(''),
     [status, state] = useState(''),
     [offset, page] = useState(0)
@@ -1003,10 +1008,20 @@ function Card({ p, home: onHome }) {
       <div className="wrap request-meta">
         <Reward p={p} />
         <State p={p} />
-        {p.example && <small className="demo-tag">demo</small>}
+        {p.example && <small className="demo-tag">{t('示例 · 仅供浏览', 'Read-only example')}</small>}
         {!p.example && p.state === 'open' && (
           <small className={'end claim-pill' + (p.claims.count ? ' active' : '')}>
-            {p.claims.count ? p.claims.count + t(' 人正在帮忙', ' helping') : t('未认领', 'Unclaimed')}
+            {p.claims.mine
+              ? t('我正在帮忙', 'My claim') +
+                ' · ' +
+                new Date(p.claims.mine).toLocaleTimeString(t.locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : p.claims.count
+                ? p.claims.count + t(' 人正在帮忙', ' helping')
+                : t('未认领', 'Unclaimed')}
+            {!!p.claims.ai && ' · AI × ' + p.claims.ai}
           </small>
         )}
       </div>
@@ -1023,14 +1038,13 @@ function Card({ p, home: onHome }) {
       </Translation>
       <footer className="wrap">
         {!p.example && <Reactions post={p} />}
-        {!p.example && p.state === 'open' && !p.restricted && home?.me?.id !== p.owner?.id ? (
+        {!p.example && p.state === 'open' && !p.restricted && home?.me?.id !== p.owner?.id && (
           <AiButton post={p} />
-        ) : (
-          <a className="work-count" href={'/post/' + p.id}>
-            {p.works}
-            {t(' 份成果', p.works === 1 ? ' work' : ' works')}
-          </a>
         )}
+        <a className="work-count" href={'/post/' + p.id}>
+          {p.works}
+          {t(' 份成果', p.works === 1 ? ' work' : ' works')}
+        </a>
       </footer>
     </Fluid>
   )

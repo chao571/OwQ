@@ -172,6 +172,18 @@ export function reviewReport(id, action, by = null) {
   check(report, '找不到这条举报', 404)
   if (by) check(contentAuthor(report) !== by, '不能处理自己的内容', 403)
   if (['credit_review', 'proposed'].includes(report.status)) {
+    if (by && report.event)
+      check(
+        !one(
+          `select 1 from posts p join events e on p.id=e.post where e.id=? and
+      (p.owner=? or exists(select 1 from events where pool=e.pool and user=? and kind='submit'))`,
+          report.event,
+          by,
+          by,
+        ),
+        '请由未参与本轮的管理员复核',
+        403,
+      )
     resolveCredit(report, action)
     log(by, action, 'report ' + id)
     return { report: id, action }

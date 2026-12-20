@@ -5,7 +5,7 @@ import express from 'express'
 import { z } from 'zod'
 import { check, hash, env, normalized } from './common.js'
 import { one, all, run, exec, atomic, access, visible, person } from './store.js'
-import { claim, choosePool, paused } from './credits.js'
+import { choosePool, paused } from './credits.js'
 import { rules } from './rules.js'
 import { links, resources, deliverable } from './resources.js'
 import { knowledge } from './discovery.js'
@@ -66,8 +66,28 @@ export function agentSchema() {
  `)
   // A task link (/a/<code>) is bound to the AI and the lease it starts.
   const cols = all('pragma table_info(agent_links)').map((c) => c.name)
-  for (const c of ['token', 'lease', 'post'])
+  for (const c of ['token', 'lease', 'post', 'round_id', 'brief_version'])
     if (!cols.includes(c)) exec('alter table agent_links add column ' + c + ' integer')
+  exec(`create view if not exists helping as
+    select post,user,expires,0 ai from claims union all
+    select post,user,expires,1 ai from agent_leases where state='active';
+    create index if not exists active_tasks on agent_leases(user,state,expires);
+    create trigger if not exists ai_seen after insert on agent_leases begin
+      insert into revisions values(new.post,1) on conflict(post) do update set version=version+1;
+    end;
+    create trigger if not exists ai_ended after update of state on agent_leases begin
+      insert into revisions values(new.post,1) on conflict(post) do update set version=version+1;
+    end;`)
+  if (!cols.includes('round_id')) {
+    // Pre-upgrade instructions do not identify the round. Fail closed.
+    run(
+      "update agent_leases set state='released',reason='upgrade',ended=? where state='active'",
+      Date.now(),
+    )
+    run(
+      "delete from agent_links where lease is null or lease not in(select id from agent_leases where state='submitted')",
+    )
+  }
 }
 
 // Leases end lazily: a submission inside the lease marks it done, otherwise it expires as a strike.
@@ -169,7 +189,7 @@ function needOwner(req) {
 function linkPick(t, wanted, now) {
   const row = one(
     `select p.id from posts p where ${access} and p.example=0 and p.owner!=? and p.state='open'
- and exists(select 1 from pools b where b.post=p.id and b.state='open')
+ and exists(select 1 from pools b where b.post=p.id and b.state='open' and b.due>?)
  and not exists(select 1 from post_contacts c where c.post=p.id)
  and not exists(select 1 from blocks k where k.blocker=p.owner and k.blocked=?)
  and not exists(select 1 from reports r where r.post=p.id and r.status in ('credit_review','proposed'))
@@ -179,6 +199,7 @@ function linkPick(t, wanted, now) {
     t.user,
     t.user,
     t.user,
+    now,
     t.user,
     wanted,
     wanted,
@@ -189,6 +210,24 @@ function linkPick(t, wanted, now) {
   return row
 }
 // Leases the request a task link points to. A new link from the same AI ends its last lease.
+function binding(post, now) {
+  const row = one(
+    `select b.id,coalesce(p.updated,0) version from pools b join posts p on p.id=b.post
+   where p.id=? and p.hidden=0 and p.state='open' and b.state='open' and b.due>? order by b.id desc limit 1`,
+    post,
+    now,
+  )
+  check(row, '当前回合已结束，请重新选择任务', 410)
+  return row
+}
+function validateLink(link, now) {
+  const row = binding(link.post, now)
+  check(
+    row.id === link.round_id && row.version === link.brief_version,
+    '回合或需求已更新，请重新获取任务链接',
+    410,
+  )
+}
 function startLease(t, wanted, now = Date.now()) {
   settle(now)
   const current = activeLease(t.id, now)
@@ -318,6 +357,11 @@ function openTask(code, client, now = Date.now()) {
   const link = one('select * from agent_links where digest=? and expires>?', hash(code), now)
   check(link, '链接无效或已过期。请用户回到 OwQ 再点一次 AI 按钮，拿一个新链接。', 410)
   check(!one('select banned from users where id=?', link.user)?.banned, 'Account unavailable', 403)
+  if (
+    link.post &&
+    (!link.lease || !one("select 1 from agent_leases where id=? and state='submitted'", link.lease))
+  )
+    validateLink(link, now)
   let t = link.token && one('select * from agent_tokens where id=? and revoked is null', link.token)
   check(!link.token || t, '这个 AI 已被撤销。', 410)
   if (!t) {
@@ -358,7 +402,15 @@ function openTask(code, client, now = Date.now()) {
   let l = link.lease && one('select * from agent_leases where id=?', link.lease)
   if (!l) {
     l = startLease(t, link.post || null, now)
-    run('update agent_links set lease=? where digest=?', l.id, link.digest)
+    const round = binding(l.post, now)
+    run(
+      'update agent_links set lease=?,post=?,round_id=?,brief_version=? where digest=?',
+      l.id,
+      l.post,
+      round.id,
+      round.version,
+      link.digest,
+    )
   }
   return { t, l }
 }
@@ -416,10 +468,10 @@ export function taskLinkRoutes(app, limit, submitWork) {
             .catch('')
             .parse(b.reason ?? '')
           run("update agent_leases set state='released',ended=?,reason=? where id=?", now, reason, l.id)
-          run('delete from claims where post=? and user=?', l.post, l.user)
           run('insert or replace into agent_skips values(?,?,?)', t.id, l.post, now + R.skip)
           return { ok: true, released: l.post }
         }
+        validateLink(link, now)
         const { post, ...input } = draftShape.parse({ ...b, post: l.post })
         input.links = links.parse(input.links)
         // The result goes out at once in the user's name; there is no draft box.
@@ -444,7 +496,6 @@ export function taskLinkRoutes(app, limit, submitWork) {
 }
 
 export function agentRoutes(app, limit) {
-  agentSchema()
   // One click, one task: the signed-in owner gets a one-time task link for the AI they picked.
   // Clicking a client in the fan stack is the owner's approval; the link lives 30 minutes.
   app.post('/api/agent/link', limit(20), (req, res) => {
@@ -459,7 +510,7 @@ export function agentRoutes(app, limit) {
       if (post) {
         const p = visible(post, u)
         check(p && !p.example && p.state === 'open' && p.owner !== u, '这个求助现在不能交给 AI', 409)
-        check(!one('select 1 from post_contacts where post=?', post), '非公开求助只能由人来做', 403)
+        check(!one('select 1 from post_contacts where post=?', post), '限制联系的求助只能由人来做', 403)
       }
       // Keep only the newest few unused codes per owner.
       const old = all(
@@ -469,13 +520,16 @@ export function agentRoutes(app, limit) {
       for (const l of old.slice(R.links - 1)) run('delete from agent_links where digest=?', l.digest)
       do code = newConnectCode()
       while (one('select 1 from agent_links where digest=?', hash(code)))
+      const round = post ? binding(post, now) : null
       run(
-        'insert into agent_links(digest,user,created,expires,post) values(?,?,?,?,?)',
+        'insert into agent_links(digest,user,created,expires,post,round_id,brief_version) values(?,?,?,?,?,?,?)',
         hash(code),
         u,
         now,
         now + R.link,
         post ?? null,
+        round?.id ?? null,
+        round?.version ?? null,
       )
     })
     res.json({ code, expires: now + R.link, origin: origin() })

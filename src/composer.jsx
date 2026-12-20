@@ -5,6 +5,7 @@ import { Fluid } from './fluid'
 import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, X, Globe, LockKeyhole } from 'lucide-react'
 import { Files, useFiles, attachmentMarkup } from './files'
+import { hasTaskCode } from '../shared/task-privacy.js'
 import { api, useApp, Git, Confirm } from './common'
 import { FaceSwitch } from './face'
 import { read, store, freshKey } from './session'
@@ -237,6 +238,8 @@ export function Composer({ input, composing, mode }) {
     if (body.length < 2) return invalid(t('请至少写两个字', 'Write at least two characters'))
     if (draft.attached && !files.length)
       return invalid(t('请重选附件或移除附件提示', 'Reattach files or dismiss the reminder'))
+    if (hasTaskCode(JSON.stringify(draft)))
+      return invalid(t('请移除私密 AI 任务链接', 'Remove the private AI task link'))
     const amount = Number(draft.bounty || home.rules.minimum)
     if (!Number.isInteger(amount) || amount < home.rules.minimum || amount > 1000000) {
       show('reward')
@@ -286,6 +289,8 @@ export function Composer({ input, composing, mode }) {
     onChange: (e) => change({ [name]: e.target.value }),
   })
   const toggle = (k) => show(panel === k ? '' : k)
+  const cost = Number(draft.bounty || home.rules.minimum)
+  const shortage = home.me ? Math.max(0, cost - home.me.balance) : 0
   const state = !composing
     ? 'idle'
     : shake
@@ -466,12 +471,34 @@ export function Composer({ input, composing, mode }) {
                         />
                         <small>
                           {t(
-                            '帖子大家都能看，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。',
+                            '正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。',
                             'Everyone sees the post; only members with {0}+ reputation see the contact, and AI cannot take it.',
                           ).replace('{0}', home.rules.reputation)}
                         </small>
                       </span>
                     </label>
+                  )}
+                </div>
+              )}
+              {composing && (
+                <div className="publish-info">
+                  <span>
+                    {t('交付需附 GitHub 或网盘链接', 'Delivery requires a GitHub or drive link')}
+                  </span>
+                  {home.me && (
+                    <span>
+                      {t('可用 ', 'Available ')}
+                      {home.me.balance} · {t('已冻结 ', 'Frozen ')}
+                      {home.me.frozen} · {t('本次冻结 ', 'To freeze ')}
+                      {cost}
+                    </span>
+                  )}
+                  {!!shortage && (
+                    <strong role="status">
+                      {t('还差 ', 'Short by ')}
+                      {shortage} ·{' '}
+                      <a href="/explore?tab=active">{t('帮助他人赚积分', 'Earn credits by helping')}</a>
+                    </strong>
                   )}
                 </div>
               )}
@@ -495,10 +522,11 @@ export function Composer({ input, composing, mode }) {
                   onClick={() => change({ private: !draft.private })}
                 >
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
-                  {draft.private ? t('非公开', 'Non-public') : t('公开', 'Public')}
+                  {draft.private ? t('限制联系', 'Limit contact') : t('公开', 'Public')}
                 </button>
                 <Fluid
                   className="send"
+                  disabled={!!shortage}
                   aria-label={t('发布需求', 'Publish request')}
                   title={t('发布需求', 'Post request')}
                   onClick={() => publish()}

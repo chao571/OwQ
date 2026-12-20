@@ -118,3 +118,35 @@ test('没有配对和令牌：旧接口关闭，Skill 只有一页说明，可�
   assert.match(await (await fetch(app.url + '/a/' + code)).text(), /撤销/)
   assert.equal((await helper('agent/manage')).tokens.length, 0)
 })
+test('AI 认领可见，旧回合未打开和进行中的任务均不能跨回合', async (t) => {
+  const {
+    app,
+    users: [a, b, c],
+  } = await setup(t, 4961)
+  const id = (await a('posts', { title: '修复布局', body: '手机布局', bounty: 10 })).id
+  const path = 'posts/' + id
+  const issue = async () => app.url + '/a/' + (await b('agent/link', { post: id })).code
+  const opened = await issue(),
+    unopened = await issue()
+  assert.equal((await fetch(opened)).status, 200)
+  assert.equal((await a(path)).claims.ai, 1)
+  const x = await c(path + '/submit', {
+    body: '已完成',
+    links: [{ url: 'https://github.com/example/demo' }],
+  })
+  await a(path + '/accept', x)
+  await a(path + '/relay', { parent: x.id, bounty: 10 })
+  assert.equal((await a(path)).claims.count, 0)
+  for (const url of [opened, unopened]) assert.equal((await fetch(url)).status, 410)
+  assert.ok(
+    [409, 410].includes(
+      (
+        await fetch(opened, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ body: '提交 https://github.com/example/demo' }),
+        })
+      ).status,
+    ),
+  )
+})

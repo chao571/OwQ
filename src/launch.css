@@ -1,0 +1,130 @@
+/* Keep the launcher in flow on narrow screens, away from send and submit. */
+@media (max-width: 1180px) {
+  .shell > .foot {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-inline: 8px;
+  }
+  .shell > .foot .footer-tools {
+    flex: 0 1 auto;
+    width: auto;
+    margin: 0;
+    gap: 10px;
+    padding: 0;
+  }
+  .shell > .foot .owq-helper {
+    position: static;
+    flex: none;
+  }
+}
+.shell:has(.chat) .foot .owq-helper {
+  position: static;
+}
+.shell .publish-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 8px 0;
+  color: var(--muted);
+}
+.publish-info strong {
+  color: var(--brand);
+}
+.publish-info a {
+  text-decoration: underline;
+}
+.shell .claim-info {
+  display: block;
+  line-height: 1.5;
+}
+.shell .delivery-rule strong {
+  display: block;
+  color: var(--brand);
+}
+.shell .review-request[open] {
+  flex-basis: 100%;
+}
+.review-request textarea {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  min-height: 80px;
+}
+.accepted-copy p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.shell .credit-thread .brief .Post-header .person {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.shell .credit-thread .brief .Post-header .person b {
+  min-width: 0;
+  max-width: min(46vw, 22ch);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  .shell .Composer .writing .format-bar button {
+    width: 44px;
+    min-height: 44px;
+  }
+  .shell .Composer .writing .format-bar:after {
+    content: '↔';
+    position: sticky;
+    right: 0;
+    pointer-events: none;
+    color: var(--brand);
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .shell .Composer .writing .format-bar {
+    mask-image: none;
+    padding-inline-end: 0;
+  }
+  .shell .Composer .actions {
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .shell .credit-thread .brief .Post-header .person b {
+    max-width: calc(100vw - 218px);
+  }
+}
+@media (max-height: 550px) and (max-width: 700px) {
+  .shell .Composer .writing :is(.rich-body, textarea) {
+    min-height: 86px;
+  }
+  .shell .landing[data-mode='compose'] .studio .intro {
+    position:absolute;
+    right:0;
+    top:-48px;
+    margin:0;
+  }
+  .shell .landing[data-mode='compose'] .studio .Composer {
+    padding-block:10px;
+  }
+  .shell .Composer .actions .wish-hint {display:none}
+  .shell .Composer .publish-info {font-size:12px;margin-block:4px}
+  .shell .Composer .writing .rich-body {padding-block:8px}
+  .shell .Composer .actions {margin-top:4px}
+  .shell .Composer .ComposerBody-header h3 input {padding-block:6px}
+
+}
+.shell .request-card footer .work-count {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.shell .request-card footer .ai-ask {
+  margin-inline-start: 0;
+}
+.shell .award-info {
+  flex-basis: 100%;
+  line-height: 1.5;
+}

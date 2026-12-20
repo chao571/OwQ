@@ -274,6 +274,19 @@ export const eventsText = {
   hold: ['暂停了结算', 'paused settlement'],
 }
 const systemText = {
+  changed: [
+    '你认领的需求有修改，请重新确认要求',
+    'Your claimed request has changed. Check the new brief.',
+  ],
+  closed: ['你认领的回合已结束', 'Your claimed round has closed'],
+  discussion: ['你认领的需求有新讨论', 'New discussion on your claimed request'],
+  declined: [
+    '求助者暂不采纳，仍可参与到期分配',
+    'Declined for now. Still eligible for the deadline split.',
+  ],
+  reconsider: ['求助者已撤销暂不采纳', 'The asker withdrew the decline'],
+  reviewing: ['求助者已发起争议，结算暂停', 'The asker requested review. Settlement paused.'],
+  reviewed: ['成果争议已复核，请查看处理结果', 'Review complete. Check the outcome.'],
   helpful: [
     '你的成果被勾为「也有帮助」，多拿 {0} 积分',
     'Your result was marked "also helpful": +{0} points',
@@ -284,8 +297,8 @@ const systemText = {
   ],
   split: ['回合到期没人采纳，你分到 {0} 积分', 'The round ended with no acceptance: you got {0} points'],
   expired: [
-    '回合到期没有采纳，悬赏已平分给 {0} 份成果',
-    'Your round ended with no acceptance: the bounty was split among {0} results',
+    '回合到期没有采纳，悬赏已平分给 {0} 位作者',
+    'Your round ended with no acceptance: the bounty was split among {0} contributors',
   ],
   returned: [
     '回合到期没有合格成果，{0} 积分悬赏已退回给你',

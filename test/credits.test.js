@@ -211,9 +211,9 @@ test('新人送分、发帖冻结，采纳拿全部悬赏、声誉 +5，也有�
   await a(p + '/accept', second, 409)
   const [mb, mc] = [await me(b), await me(c)]
   assert.deepEqual([mb.balance, mb.reputation], [20, 5])
-  // 20% of 10 for each of c's two results, paid by the site on top of the bounty.
-  assert.deepEqual([mc.balance, mc.reputation], [14, 0])
-  assert.deepEqual(await notices(c), ['helpful:2', 'helpful:2'])
+  // 20% of 10 once for c's two results, paid by the site on top of the bounty.
+  assert.deepEqual([mc.balance, mc.reputation], [12, 0])
+  assert.deepEqual(await notices(c), ['helpful:2'])
   assert.ok((await b('home')).inbox.some((n) => n.kind === 'accept'))
   assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [0, 0])
   assert.equal(db.prepare("select count(*) n from journal where reason='fee'").get().n, 0)
@@ -259,7 +259,7 @@ test('点赞加声誉：高声誉 +1、普通 +0.2，取消赞收回，自己赞
   assert.equal(tenths(2), 4)
   await vote(c, p, w.id, '👍')
   assert.equal(tenths(2), 14)
-  assert.equal((await me(b)).reputation, 1)
+  assert.equal((await me(b)).reputation, 1.4)
   await vote(c, p, w.id, null)
   assert.equal(tenths(2), 4)
   await vote(b, p, w.id, '👍')
@@ -338,4 +338,65 @@ test('新回合：只有求助者在成果上开，至少 10 分，上一回合�
   await a(p + '/accept', next)
   // The new helper gets the whole new bounty; the original author gets nothing more.
   assert.deepEqual([await balance(b), await balance(c)], [50, 52])
+})
+test('同场先踩后交、求助者踩、多次提交均不改变按作者平分', async (t) => {
+  const {
+    users: [a, b, c],
+    db,
+  } = await fixture(t, 4911)
+  high(db, [1, 2])
+  const p = await create(a),
+    x = await submit(c, p)
+  await vote(a, p, x.id, '👎')
+  await vote(b, p, x.id, '👎')
+  await submit(b, p)
+  await submit(b, p, { body: '补充方案' })
+  db.exec('update pools set due=1')
+  await waitFor(a, p, (v) => v.pools[0].state === 'settled')
+  assert.equal(await balance(b), await balance(c))
+  assert.equal((await me(a)).frozen, 0)
+  assert.deepEqual(await notices(c), ['split:5'])
+})
+test('认领收通知，撤销未采纳，争议暂停，复核后恢复分配', async (t) => {
+  const {
+    app,
+    users: [a, b, c],
+    db,
+  } = await fixture(t, 4912)
+  const p = await create(a)
+  await b(p + '/claim', {})
+  assert.ok((await b('posts?scope=mine')).items.some((v) => 'posts/' + v.id === p))
+  await a(p + '/edit', { title: '更改要求', body: '新的目标' })
+  assert.ok((await notices(b)).includes('changed:'))
+  const x = await submit(b, p)
+  await a(p + '/reject', x)
+  assert.ok(!(await b(p)).paused)
+  await a(p + '/reject', x)
+  assert.equal((await a(p)).events.find((v) => v.id === x.id).disputed, null)
+  const request = { ...x, reason: '需要管理员核对交付内容' }
+  await c(p + '/dispute', request, 403)
+  await a(p + '/dispute', request)
+  assert.ok((await b(p)).paused)
+  await a(p + '/accept', x, 409)
+  db.exec('update pools set due=1')
+  moderate(app, 'clear', db.prepare('select id from reports where event=?').get(x.id).id)
+  assert.deepEqual((await notices(b)).slice(0, 2), ['split:10', 'reviewed:'])
+})
+test('采纳时保存原文，主奖作者不重复拿奖励，任务链接禁止发帖和评论', async (t) => {
+  const {
+    users: [a, b],
+  } = await fixture(t, 4913)
+  const code = 'https://owq.ai/a/OWQ-AAAA-AAAA-AAAA'
+  await a('posts', { ...draft, body: code }, 400)
+  const p = await create(a)
+  await a(p + '/edit', { ...draft, body: code.toLowerCase() }, 400)
+  await b(p + '/comment', { body: code }, 400)
+  const x = await submit(b, p),
+    y = await submit(b, p, { body: '第二个成果' })
+  await a(p + '/accept', { ...x, helpful: [y.id] })
+  await b(p + '/edit', { id: x.id, body: '更改后的说明' })
+  const result = (await a(p)).events.find((e) => e.id === x.id)
+  assert.equal(result.acceptedCopy.body, '验证结果')
+  assert.equal(result.body, '更改后的说明')
+  assert.deepEqual(await notices(b), [])
 })

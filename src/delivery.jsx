@@ -328,11 +328,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
                 }}
                 required={!j}
                 type={j ? 'text' : 'url'}
-                placeholder={
-                  ['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][
-                    j
-                  ]
-                }
+                placeholder={['https://…', t('说明', 'Note'), t('提取码', 'Access code')][j]}
                 maxLength={[2048, 160, 80][j]}
                 value={row[field] || ''}
                 onChange={(e) =>
@@ -352,6 +348,12 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       ))}
       {sub ? (
         <small className="delivery-rule">
+          <strong>
+            {t(
+              '提取码对所有读者公开，请勿填写私人密码。',
+              'All readers can see access codes. Never include private passwords.',
+            )}
+          </strong>{' '}
           {t(
             '成果只收说明 + 文件链接：文件放在 GitHub 公开仓库或网盘，这里不上传文件。',
             'Submit a description plus links: put the files in a public GitHub repository or a cloud drive. No uploads here.',
@@ -559,13 +561,14 @@ function HelpAction({ claims, owner, act, post }) {
           title={mine ? undefined : hint}
           onClick={() =>
             auth() &&
-            run(() => act(mine ? 'release' : 'claim'), mine ? t('已取消认领', 'Claim cancelled') : hint)
+            run(() => act(mine ? 'release' : 'claim'), mine ? t('已取消认领', 'Claim cancelled') : null)
           }
         >
           {!mine && <HandHelping size={17} />}
           {mine ? t('取消认领', 'Cancel claim') : t('我来帮忙', 'I can help')}
         </button>
       )}
+      {!!claims.ai && <small>AI × {claims.ai}</small>}
       {!owner && post && !post.restricted && post.state === 'open' && <AiButton post={post} />}
     </div>
   )
@@ -699,9 +702,14 @@ export function Thread({ p, selected, derived }) {
     </button>
   )
   const floors = new Map(comments.map((e, i) => [e.id, i + 1]))
+  const picks = p.events.filter((x) => !x.redacted && helpful.has(x.id))
   function render(e) {
     const sub = e.kind === 'submit',
       b = p.pools.find((x) => x.id === e.pool),
+      extras = picks.filter((x) => x.pool === e.pool && x.user.id !== e.user.id),
+      bonus = b
+        ? Math.min(home.rules.helpfulMax, Math.round((b.amount * home.rules.helpfulPercent) / 100))
+        : 0,
       relay = p.pools.find((x) => x.parent === e.id && x.state === 'open')
     return (
       <Fluid
@@ -764,6 +772,12 @@ export function Thread({ p, selected, derived }) {
                 </Body>
               </div>
             )}
+            {e.acceptedCopy && (
+              <details className="accepted-copy">
+                <summary>{t('查看采纳时的原文', 'View accepted version')}</summary>
+                <p>{e.acceptedCopy.body}</p>
+              </details>
+            )}
             {e.method && (
               <p>
                 {t('做法与思路', 'Approach')} · {e.method}
@@ -810,13 +824,17 @@ export function Thread({ p, selected, derived }) {
                       {t('到期平分', 'Split at deadline')} +{e.split}
                     </strong>
                   ) : e.disputed ? (
-                    <b>{t('争议处理中', 'Disputed')}</b>
+                    <b>
+                      {b?.state === 'open'
+                        ? t('暂不采纳，仍参与到期分配', 'Declined for now, still eligible for the split')
+                        : t('未采纳', 'Not accepted')}
+                    </b>
                   ) : null}
                   <div className="wrap work-feedback">
                     {!p.example && <Reactions post={p} work={e} />}
                     <ModelTags linked models={e.knowledge?.models} />
                   </div>
-                  {owner && !p.example && !p.paused && b?.state === 'open' && !e.disputed && (
+                  {owner && !p.example && !p.paused && b?.state === 'open' && (
                     <div className="wrap">
                       <Fluid
                         className="primary small"
@@ -824,30 +842,61 @@ export function Thread({ p, selected, derived }) {
                           run(() =>
                             act('accept', {
                               id: e.id,
-                              helpful: [...helpful].filter((id) => id !== e.id),
+                              helpful: extras.map((x) => x.id),
                             }),
                           )
                         }
                       >
                         {t('采纳', 'Accept')} · {b.amount}
+                        {extras.length > 0 && t(' · 另奖 ', ' · Bonus ') + extras.length * bonus}
                       </Fluid>
                       <label className="helpful-pick">
                         <input
                           type="checkbox"
                           checked={helpful.has(e.id)}
+                          disabled={!helpful.has(e.id) && (extras.length + 1) * bonus > b.amount}
                           onChange={(x) =>
                             mark((old) => {
                               const next = new Set(old)
+                              for (const work of picks)
+                                if (work.user.id === e.user.id) next.delete(work.id)
                               x.target.checked ? next.add(e.id) : next.delete(e.id)
                               return next
                             })
                           }
                         />
-                        {t('也有帮助', 'Also helpful')}
+                        {t('也有帮助', 'Also helpful')} +{bonus}
                       </label>
                       <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
-                        {t('不采纳', 'Decline')}
+                        {e.disputed
+                          ? t('撤销暂不采纳', 'Undo decline')
+                          : t('暂不采纳', 'Decline for now')}
                       </button>
+                      <small className="award-info">
+                        {t(
+                          '主奖作者不另领奖。其他作者每人最多一次，网站另奖合计不超过悬赏。',
+                          'One site bonus per other author, capped in total at the bounty.',
+                        )}
+                      </small>
+                      <details className="review-request">
+                        <summary>{t('发起争议', 'Request review')}</summary>
+                        <form
+                          onSubmit={(ev) => {
+                            ev.preventDefault()
+                            const reason = ev.currentTarget.elements.reason.value.trim()
+                            run(() => act('dispute', { id: e.id, reason }))
+                          }}
+                        >
+                          <label>
+                            {t(
+                              '管理员复核期间暂停整帖结算。请说明原因（5–300 字）',
+                              'Review pauses settlement for this request. Give a reason (5–300 characters).',
+                            )}
+                            <textarea name="reason" required minLength={5} maxLength={300} />
+                          </label>
+                          <button type="submit">{t('提交复核', 'Submit for review')}</button>
+                        </form>
+                      </details>
                     </div>
                   )}
                   {relay && (
@@ -1044,9 +1093,9 @@ export function Thread({ p, selected, derived }) {
               {p.contact
                 ? t('联系方式：', 'Contact: ') + p.contact
                 : t(
-                    '非公开求助：联系方式只给声誉 10 以上的人看，只能由人来做。',
-                    'Non-public: only members with 10+ reputation see the contact; people only, no AI.',
-                  )}
+                    '正文公开，联系方式仅声誉 {0} 以上可见，限人工协作。',
+                    'Public post. Contact requires {0}+ reputation. People only.',
+                  ).replace('{0}', home.rules.reputation)}
             </small>
           )}
           {p.pools
@@ -1073,7 +1122,14 @@ export function Thread({ p, selected, derived }) {
                 )}
                 {x.cancellable && (
                   <Confirm
-                    question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
+                    question={
+                      (p.claims.count
+                        ? t('有人正在帮忙，取消将结束认领。', 'Active claims will end. ')
+                        : '') +
+                      t('取消并退回 ', 'Cancel and refund ') +
+                      x.amount +
+                      '?'
+                    }
                     onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
                   >
                     {t('取消并退款', 'Cancel and refund')}
@@ -1083,7 +1139,7 @@ export function Thread({ p, selected, derived }) {
                   ? t(' · 截止 ', ' · Ends ') + new Date(x.due).toLocaleString(t.locale)
                   : ''}
                 {x.closed && x.state === 'settled' && !x.winner
-                  ? t(' · 到期平分给没被踩的成果', ' · Split among results nobody downvoted')
+                  ? t(' · 到期按合格作者平分', ' · Split among eligible authors')
                   : ''}
               </small>
             ))}
@@ -1096,6 +1152,14 @@ export function Thread({ p, selected, derived }) {
               <HelpAction claims={p.claims} owner={owner} act={act} post={p} />
             )}
           </div>
+          {!owner && !p.example && !p.paused && !!p.bounty && (
+            <small className="claim-info">
+              {t(
+                '认领不独占，成果须附 GitHub 或网盘链接。',
+                'Claims are nonexclusive. Include a GitHub or drive link.',
+              )}
+            </small>
+          )}
         </Fluid>
       )}
       {!showDiscussion && (

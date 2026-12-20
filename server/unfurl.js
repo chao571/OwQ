@@ -1,3 +1,4 @@
+import { hasTaskCode } from '../shared/task-privacy.js'
 import { parseHTML } from 'linkpeek'
 import { z } from 'zod'
 import { describe } from './resources.js'
@@ -165,6 +166,7 @@ async function resolve(input) {
 }
 export function cards(app, limit) {
   app.get('/api/unfurl', limit(60), async (req, res) => {
+    check(!hasTaskCode(req.query.url), '私密任务链接不能预览')
     const url = describe(z.string().max(2048).parse(req.query.url)).url
     const cached = one(
       'select data from link_cards where url=? and updated>?',
