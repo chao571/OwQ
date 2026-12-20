@@ -631,6 +631,7 @@
 .shell .foot .site-contact {
   display: flex;
   justify-content: center;
+  gap: 12px;
 }
 .shell .foot .site-contact a {
   display: inline-flex;

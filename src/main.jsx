@@ -36,7 +36,7 @@ import {
 } from 'lucide-react'
 import { OwQ } from './face'
 import { Agents } from './agent'
-import { Context, api, useData, useApp, Status, Avatar, Reward, State, Page, Stream } from './common'
+import { Context, api, useData, useApp, Status, Avatar, Reward, State, Page, Stream, Git } from './common'
 import { Detail, Account, Profile, Login, Help, Username } from './panels'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/noto-sans-sc/index.css'
@@ -752,6 +752,16 @@ function App({ returned }) {
                 title="owner@owq.ai"
               >
                 <Mail size={18} aria-hidden="true" />
+              </a>
+              <a
+                href="https://github.com/chao571/owq"
+                className="mail-button"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                title="GitHub"
+              >
+                <Git size={17} />
               </a>
             </div>
           </div>
