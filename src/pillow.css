@@ -523,6 +523,11 @@ dialog {
     inset 1px 1.5px 3px #728ab930,
     inset -1px -1.5px 3px #ffffffd4;
 }
+.shell .request-card .claim-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
 .shell .request-card .claim-pill.active {
   background: linear-gradient(155deg, #dff8ec, #cbf0df);
   color: #146a54;

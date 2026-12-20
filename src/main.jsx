@@ -30,6 +30,8 @@ import {
   Check,
   LogOut,
   UserRound,
+  UsersRound,
+  Bot,
   CircleHelp,
   Sun,
   Moon,
@@ -1034,9 +1036,17 @@ function Card({ p, home: onHome }) {
                   minute: '2-digit',
                 })
               : p.claims.count
-                ? p.claims.count + t(' 人正在帮忙', ' helping')
+                ? homeView ? (
+                    <span className="claim-total" role="img" aria-label={p.claims.count + t(' 人正在帮忙', ' helping')}>
+                      <UsersRound size={15} />{p.claims.count}
+                    </span>
+                  ) : p.claims.count + t(' 人正在帮忙', ' helping')
                 : t('未认领', 'Unclaimed')}
-            {!!p.claims.ai && ' · AI × ' + p.claims.ai}
+            {!!p.claims.ai && (homeView ? (
+              <span className="claim-total" role="img" aria-label={'AI × ' + p.claims.ai}>
+                <Bot size={16} />{p.claims.ai}
+              </span>
+            ) : ' · AI × ' + p.claims.ai)}
           </small>
         )}
       </div>

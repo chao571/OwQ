@@ -1280,15 +1280,16 @@
   .shell .brief .help-buttons {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 1.6fr 1fr;
+    grid-template-columns: auto auto;
+    justify-content: center;
     gap: 12px;
   }
   .shell .brief .help-buttons button {
     justify-content: center;
     min-height: 44px;
-    width: 100%;
+    width: auto;
     margin: 0;
-    padding-inline: 8px;
+    padding-inline: 18px;
     border-radius: 16px;
     font-size: 15px;
   }
