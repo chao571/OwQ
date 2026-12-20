@@ -756,7 +756,6 @@ export function Thread({ p, selected, derived }) {
           <Person user={e.user} />
           <When at={e.created} />
           {!!e.updated && <small>{t('已修改', 'Edited')}</small>}
-          {!sub && <b className="forum-floor">#{floors.get(e.id)}</b>}
           {!sub && !e.redacted && (
             <CopyText compact text={location.origin + '/post/' + p.id + '?event=' + e.id}>
               {t('复制链接', 'Copy link')}
@@ -780,9 +779,8 @@ export function Thread({ p, selected, derived }) {
             )}
             {e.reply && (
               <button className="forum-quote" onClick={() => jump(e.reply.id)}>
-                ↳ {e.reply.name}{' '}
-                {floors.has(e.reply.id) ? '#' + floors.get(e.reply.id) : t('成果', 'Work')} ·{' '}
-                {e.reply.body}
+                ↳ {e.reply.name}
+                {floors.has(e.reply.id) ? '' : ' ' + t('成果', 'Work')} · {e.reply.body}
               </button>
             )}
             {editing === e.id ? (
