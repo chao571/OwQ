@@ -494,3 +494,30 @@ test('采纳时保存原文，主奖作者不重复拿奖励，任务链接禁�
   assert.equal(result.body, '更改后的说明')
   assert.deepEqual(await notices(b), [])
 })
+
+test('帖子与成果从八种表情中任选三种，可跟点、换位、撤回', async (t) => {
+  const {
+    users: [a, b, c, d],
+  } = await fixture(t, 4978, {}, 4)
+  const path = await create(a)
+  const work = await submit(b, path)
+  for (const id of [0, work.id]) {
+    const react = (actor, emoji, status = 200) => actor(path + '/vote', { id, emoji }, status)
+    for (const symbol of ['❤️', '👍', '🔥', '💯', '👎', '😞', '😡', '💔']) {
+      assert.equal((await react(a, symbol)).votes.reaction, symbol)
+    }
+    await react(a, '🔥')
+    await react(b, '💯')
+    await react(c, '❤️', 409)
+    await react(c, '👎')
+    await react(d, '😞', 409)
+    await react(d, '🔥')
+    await react(a, '😞', 409)
+    assert.equal((await react(b, '😡')).votes.counts.length, 3)
+    await react(a, null)
+    await react(d, '💔', 409)
+    await react(c, null)
+    await react(a, '🔥')
+    assert.equal((await react(d, '💔')).votes.counts.length, 3)
+  }
+})

@@ -164,6 +164,8 @@
   --code-color: #523598;
   --shadow-color: #26136510;
 }
+/* Hide editor controls in the same frame as the compact input returns. */
+.shell .landing[data-mode='browse'] .drawer,
 .shell .landing[data-mode='compose'] :is(.shelf, .headline, .pencil) {
   display: none;
 }

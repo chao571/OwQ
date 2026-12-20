@@ -1,4 +1,4 @@
-import { directionFor, canReactToWork } from './reactions.js'
+import { directionFor, canReact } from './reactions.js'
 import { one, all, run, atomic, activity, voteCounts, votesFor } from './store.js'
 import { check } from './common.js'
 import { rules as r } from './rules.js'
@@ -427,12 +427,12 @@ export function vote(p, user, event, { direction, emoji }) {
   const self = author === user
   check(!self || !legacy, '不能给自己投票', 403)
   const previous = one('select * from votes where post=? and event=? and user=?', p.id, event, user)
-  if (event && emoji !== null) {
+  if (emoji !== null) {
     const counts = voteCounts(p.id, event)
     const prior = previous && (previous.emoji ?? (previous.direction === 1 ? '👍' : '👎'))
     check(
-      canReactToWork(counts, prior, legacy ? (direction === 1 ? '👍' : '👎') : emoji),
-      '该组已有两种表情，请选择已有表情',
+      canReact(counts, prior, legacy ? (direction === 1 ? '👍' : '👎') : emoji),
+      '最多三种表情，赞同和不赞同各最多两种',
       409,
     )
   }

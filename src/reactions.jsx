@@ -1,7 +1,7 @@
 import { Fluid } from './fluid'
 import React, { useId, useRef } from 'react'
 import { SmilePlus } from 'lucide-react'
-import { positive, negative, canReactToWork } from '../server/reactions'
+import { positive, negative, canReact, visibleReactions } from '../server/reactions'
 import { api, useApp } from './common'
 
 export function Reactions({ post, work }) {
@@ -16,15 +16,7 @@ export function Reactions({ post, work }) {
     if (preview && !current) setPreview(null)
   }, [preview, current])
   const { reaction, counts = [] } = current ? preview : snapshot
-  // Preserve old reactions, including the viewer's ability to withdraw theirs.
-  const visible = work
-    ? [positive, negative].flatMap((group) =>
-        counts
-          .filter(({ symbol }) => group.includes(symbol))
-          .sort((a, b) => Number(b.symbol === reaction) - Number(a.symbol === reaction))
-          .slice(0, 2),
-      )
-    : counts
+  const visible = visibleReactions(counts, reaction)
   const id = useId(),
     picker = useRef(),
     trigger = useRef(),
@@ -109,7 +101,7 @@ export function Reactions({ post, work }) {
                 {row.map((symbol) => (
                   <button
                     key={symbol}
-                    disabled={!!work && !canReactToWork(counts, reaction, symbol)}
+                    disabled={!canReact(counts, reaction, symbol)}
                     type="button"
                     aria-pressed={reaction === symbol}
                     onClick={() => choose(symbol)}
