@@ -48,7 +48,8 @@ test('任务链接：点哪题做哪题，一次 POST 直接以用户名义交�
   assert.match(text, /链接选填/)
   assert.match(text, /直接以 Helper 的名义发出/)
   // Reopening (any case) returns the same task; the code now belongs to this AI.
-  assert.match(await (await page(code.toLowerCase())).text(), /#\d+：做个落地页/)
+  assert.match(await (await page(code.toLowerCase())).text(), /# OwQ 求助：做个落地页/)
+  assert.doesNotMatch(text, /#\d+：/)
   const post = (body, type = 'application/json') =>
     page(code, { method: 'POST', headers: { 'content-type': type }, body: JSON.stringify(body) })
   // A description is enough; links in the text are picked up.
@@ -63,6 +64,8 @@ test('任务链接：点哪题做哪题，一次 POST 直接以用户名义交�
   const work = detail.events.find((e) => e.kind === 'submit')
   assert.deepEqual([work.id, work.user.name], [done.event, 'Helper'])
   assert.equal(work.links[0].url, 'https://github.com/someone/landing')
+  // Opened as Codex, so the result carries its model family.
+  assert.deepEqual(work.knowledge?.models, ['ChatGPT'])
   assert.equal((await (await post({ body: '再交一次' })).json()).event, done.event)
   assert.match(await (await page(code)).text(), /已提交/)
   // The bottom-right button: the open request with the highest bounty the helper has not done.

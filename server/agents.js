@@ -8,7 +8,7 @@ import { one, all, run, exec, atomic, access, visible, person } from './store.js
 import { choosePool, paused } from './credits.js'
 import { rules } from './rules.js'
 import { links, resources, deliverable } from './resources.js'
-import { knowledge } from './discovery.js'
+import { knowledge, modelChoices, modelVariants } from './discovery.js'
 import { aiClientKeys, aiClientLabel, connectCodePattern } from '../shared/ai-clients.js'
 
 function setting(name, fallback, min = 1) {
@@ -154,6 +154,27 @@ export function brief(postId, uid) {
   }
 }
 
+// The model tag on an AI's result: names it sent that the site knows, else the family behind the
+// AI client it was opened in. An unknown name is dropped rather than refusing the result.
+const clientFamily = {
+  Codex: 'ChatGPT',
+  'Claude Code': 'Claude',
+  Claude: 'Claude',
+  Antigravity: 'Gemini',
+  Gemini: 'Gemini',
+}
+function aiKnowledge(b, t) {
+  const given =
+    b.knowledge && typeof b.knowledge === 'object' && !Array.isArray(b.knowledge) ? b.knowledge : {}
+  const known = (name) =>
+    typeof name === 'string' &&
+    modelChoices.some((family) => family === name || modelVariants[family].includes(name))
+  const sent = Array.isArray(given.models) ? given.models.filter(known) : []
+  const models = sent.length ? sent : clientFamily[t.name] ? [clientFamily[t.name]] : []
+  const rest = { ...given }
+  delete rest.models
+  return models.length ? { ...rest, models } : Object.keys(rest).length ? rest : undefined
+}
 const draftShape = z.object({
   post: z.number().int().positive(),
   body: z.string().trim().min(1).max(12000),
@@ -271,7 +292,7 @@ function taskPage(t, l, code, client) {
   const b = brief(l.post, t.user)
   const one_ = (s) => s.replace(/\s+/g, ' ').trim()
   const lines = [
-    '# OwQ 求助 #' + b.id + '：' + one_(b.title),
+    '# OwQ 求助：' + one_(b.title),
     '',
     '你在替 OwQ 用户 ' +
       owner +
@@ -322,7 +343,8 @@ function taskPage(t, l, code, client) {
     '',
     '## 怎么交',
     '',
-    '成果就是一段说明，链接选填，任何公开链接都行（GitHub、网盘、网页）。OwQ 不收上传的文件。',
+    '成果就是一段说明，写清楚你做了什么、结果在哪，链接选填，任何公开链接都行（GitHub、网盘、网页）。这个地址只收文字和链接，图片和文件请放到公开链接里。',
+    '正文只写成果本身，不要写求助编号、链接有效期、「流程测试」这类过程信息。求助写得太简单、看不出要做什么，就不要交，按文末的办法放弃并写明原因。',
     '',
     '能发 HTTP 请求的话，发一次就好：',
     '',
@@ -473,7 +495,7 @@ export function taskLinkRoutes(app, limit, submitWork) {
           return { ok: true, released: l.post }
         }
         validateLink(link, now)
-        const { post, ...input } = draftShape.parse({ ...b, post: l.post })
+        const { post, ...input } = draftShape.parse({ ...b, post: l.post, knowledge: aiKnowledge(b, t) })
         input.links = links.parse(input.links)
         // The result goes out at once in the user's name; there is no draft box.
         const event = submitWork(t.user, post, input)
