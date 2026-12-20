@@ -61,7 +61,8 @@ function repChange(user, rep) {
 export const demoReward = r.demoReward
 // An open demo pays every author once, whatever happens to the result.
 export function awardDemo(user, post, event) {
-  if (one("select 1 from journal where user=? and reason='demo' and ref=?", user, 'demo-' + post)) return 0
+  if (one("select 1 from journal where user=? and reason='demo' and ref=?", user, 'demo-' + post))
+    return 0
   // Only a result with a link or a picture earns it.
   const links = JSON.parse(one('select links from events where id=?', event)?.links || '[]')
   if (!links.length && !one('select 1 from files where event=?', event)) return 0
@@ -324,8 +325,37 @@ export function advance(post) {
     for (const b of all("select id from pools where post=? and state in ('open','notice')", post))
       decide(p, b.id)
 }
+// A dispute the asker raised and no admin handled in time counts as no problem, so the round settles.
+function lapseDisputes(now) {
+  for (const x of all(
+    `select x.id,x.post,x.event,p.owner,e.user from reports x join posts p on p.id=x.post join events e on e.id=x.event
+ where x.status='credit_review' and x.event>0 and x.reporter=p.owner and x.created<=? limit 100`,
+    now - r.disputeWait,
+  ))
+    try {
+      atomic(() => {
+        if (
+          !run(
+            "update reports set status='cleared',reviewed=? where id=? and status='credit_review'",
+            now,
+            x.id,
+          ).changes
+        )
+          return
+        run('update revisions set version=version+1 where post=?', x.post)
+        for (const user of [x.user, x.owner]) {
+          notify(user, x.post, x.event, 'reviewed')
+          setImmediate(() => personal(user, 'notice'))
+        }
+        advance(x.post)
+      })
+    } catch (e) {
+      console.warn('Dispute lapse deferred', x.id, e.message)
+    }
+}
 export function sweep() {
   const now = Date.now()
+  lapseDisputes(now)
   const rows = all(
     `select distinct post from pools b where state in ('open','notice') and due<=? and not exists(select 1 from posts p where p.id=b.post and p.example=1) and not exists
  (select 1 from reports where post=b.post and status in ('credit_review','proposed')) limit 100`,

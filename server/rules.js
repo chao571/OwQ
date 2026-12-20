@@ -27,6 +27,8 @@ export const rules = Object.freeze({
   // The wish ticker shows requests from high-reputation members with at least this bounty.
   wish: setting('WISH_MIN', 20, 1),
   appeal: 3 * day,
+  // An asker's dispute an admin leaves alone this long is treated as no problem.
+  disputeWait: setting('DISPUTE_MS', 3 * day, 1),
   notice: setting('NOTICE_MS', day, 1),
   timeout: setting('UNHANDLED_MS', 2 * day, 1),
   cooldown: setting('PAIR_COOLDOWN_MS', 7 * day, 1),

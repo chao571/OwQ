@@ -556,3 +556,18 @@ test('帖子与成果从八种表情中任选三种，可跟点、换位、撤�
     assert.equal((await react(d, '💔')).votes.counts.length, 3)
   }
 })
+
+test('争议 3 天没人处理，自动按没问题继续结算', async (t) => {
+  const {
+    users: [a, b],
+    db,
+  } = await fixture(t, 4734, { DISPUTE_MS: '400' })
+  const p = await create(a)
+  const x = await submit(b, p)
+  await a(p + '/dispute', { ...x, reason: '需要管理员核对交付内容' })
+  assert.ok((await b(p)).paused)
+  db.exec('update pools set due=1')
+  await waitFor(a, p, (v) => !v.paused && v.pools[0].state === 'settled')
+  assert.equal(db.prepare('select status from reports where event=?').get(x.id).status, 'cleared')
+  assert.deepEqual((await notices(b)).slice(0, 2), ['split:10', 'reviewed:'])
+})

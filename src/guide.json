@@ -33,7 +33,7 @@
         [
           "只有发求助的人能采纳，每回合采纳一份，悬赏全部归它。",
           "每位其他作者最多获一次额外奖励，按悬赏的 {helpfulPercent}% 计算，最多 {helpfulMax} 分。网站支付，合计不超过本轮悬赏。",
-          "暂不采纳可撤销，不影响到期分配。发起争议会暂停结算，等待管理员复核。"
+          "暂不采纳可撤销，不影响到期分配。发起争议会暂停结算，等待管理员复核；3 天没人处理就按没问题继续结算。"
         ]
       ],
       [
@@ -112,7 +112,7 @@
         [
           "只有發求助的人能採納，每回合採納一份，懸賞全部歸它。",
           "每位其他作者最多獲一次額外獎勵，按懸賞的 {helpfulPercent}% 計算，最多 {helpfulMax} 分。網站支付，合計不超過本回合懸賞。",
-          "暫不採納可撤銷，不影響到期分配。發起爭議會暫停結算，等待管理員複核。"
+          "暫不採納可撤銷，不影響到期分配。發起爭議會暫停結算，等待管理員複核；3 天沒人處理就按沒問題繼續結算。"
         ]
       ],
       [
@@ -191,7 +191,7 @@
         [
           "Only the asker accepts, one result per round, and it gets the whole bounty.",
           "Each other contributor can earn one site-funded bonus of {helpfulPercent}% up to {helpfulMax} points. Total bonuses cannot exceed the bounty.",
-          "A decline can be undone and leaves the split unchanged. A dispute pauses settlement for admin review."
+          "A decline can be undone and leaves the split unchanged. A dispute pauses settlement for admin review; if no admin decides within 3 days, it settles as if nothing was wrong."
         ]
       ],
       [
@@ -270,7 +270,7 @@
         [
           "採用できるのは依頼者だけ。1 ラウンドに 1 つで、懸賞は全額その成果へ。",
           "採用者以外には一人一回、報酬の {helpfulPercent}%（最大 {helpfulMax} ポイント）をサイトが追加で支払います。合計は報酬額までです。",
-          "見送りは取り消せ、分配には影響しません。異議があれば管理者の確認まで精算を停止します。"
+          "見送りは取り消せ、分配には影響しません。異議があれば管理者の確認まで精算を停止します。3 日以内に判断がなければ、問題なしとして精算を続けます。"
         ]
       ],
       [
@@ -349,7 +349,7 @@
         [
           "요청자만 채택할 수 있고, 라운드마다 하나이며 현상금 전부가 그 결과에게 갑니다.",
           "채택자 외 한 사람당 한 번, 현상금의 {helpfulPercent}%를 최대 {helpfulMax}점까지 사이트가 지급합니다. 총액은 현상금을 넘지 않습니다.",
-          "보류는 취소할 수 있고 분배에 영향을 주지 않습니다. 이의 제기 시 관리자 검토까지 정산을 멈춥니다."
+          "보류는 취소할 수 있고 분배에 영향을 주지 않습니다. 이의 제기 시 관리자 검토까지 정산을 멈춥니다. 3일 안에 처리되지 않으면 문제없음으로 보고 정산을 이어갑니다."
         ]
       ],
       [
@@ -428,7 +428,7 @@
         [
           "Solo quien pide acepta, un resultado por ronda, y se lleva toda la recompensa.",
           "Cada autor distinto del ganador recibe como máximo un extra del {helpfulPercent}%, hasta {helpfulMax} puntos. El sitio paga los extras hasta el total de la recompensa.",
-          "Rechazar es reversible y no afecta al reparto. Una disputa suspende el pago hasta la revisión administrativa."
+          "Rechazar es reversible y no afecta al reparto. Una disputa suspende el pago hasta la revisión administrativa; si nadie decide en 3 días, se paga como si no hubiera problema."
         ]
       ],
       [
@@ -507,7 +507,7 @@
         [
           "Seul le demandeur accepte, un résultat par tour, qui touche toute la prime.",
           "Chaque autre auteur peut recevoir une prime de {helpfulPercent}% plafonnée à {helpfulMax} points. Le site finance les primes dans la limite de la récompense totale.",
-          "Le refus est réversible et ne modifie pas le partage. Un litige suspend le paiement en attendant la décision administrative."
+          "Le refus est réversible et ne modifie pas le partage. Un litige suspend le paiement en attendant la décision administrative ; sans décision sous 3 jours, il reprend comme si de rien n’était."
         ]
       ],
       [
