@@ -1,3 +1,4 @@
+import './tooltips'
 import { visibleStream } from './visible-stream'
 import { listPreview } from './list-preview'
 import { resolveTheme } from '../shared/theme.js'

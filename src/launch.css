@@ -1392,3 +1392,19 @@ html:has(.site-embed[data-big]) {
     font-size: 13px;
   }
 }
+
+.owq-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  inset: auto;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  box-sizing: border-box;
+  margin: 0;
+  border: none;
+  pointer-events: none;
+  color: white;
+  font: 600 12.5px/1.5 'Noto Sans SC Variable', sans-serif;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

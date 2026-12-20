@@ -881,6 +881,7 @@ dialog {
   color: var(--brand);
   box-shadow: var(--press);
 }
+.owq-tooltip,
 .shell .brief .reward-icon::after {
   top: auto;
   bottom: calc(100% + 9px);
