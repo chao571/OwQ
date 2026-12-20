@@ -584,8 +584,8 @@ function PersonDetail({ id, back }) {
                     onClick={() =>
                       confirm(
                         t(
-                          '封禁后对方立即退出，认领取消，所有表情回应将永久清除。确定？',
-                          'Ban this account, sign it out, cancel claims and permanently remove all its reactions?',
+                          '封禁后对方立即退出，认领取消，所有表情回应将永久清除。封禁期间该账号的已记录 IP 也无法注册新账号。确定？',
+                          'Ban this account, sign it out, cancel claims permanently remove its reactions and block new signups from its recorded IPs during the ban?',
                         ),
                       ) && user('ban', t('已封禁', 'Banned'))
                     }
@@ -735,8 +735,8 @@ function Reports({ data, openPerson }) {
                 onClick={() =>
                   confirm(
                     t(
-                      '封禁 ' + r.user.name + ' 并永久清除其所有表情回应？',
-                      'Ban ' + r.user.name + ' and permanently remove all their reactions?',
+                      '封禁 ' + r.user.name + ' 并永久清除其所有表情回应？封禁期间其已记录 IP 将无法注册新账号。',
+                      'Ban ' + r.user.name + ', permanently remove their reactions and block signups from their recorded IPs during the ban?',
                     ),
                   ) &&
                   run(() => act('user-reports/' + r.id, 'ban'), t('已封禁', 'Banned'))

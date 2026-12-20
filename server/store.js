@@ -326,6 +326,9 @@ create table if not exists credit_flags(post integer references posts,event inte
  create table if not exists github_flow(digest text primary key,session text,expires integer,returnTo text,popup integer);
  create table if not exists mentions(event integer references events,user integer references users, primary key(user,event));
  create index if not exists mention_event on mentions(event);
+ create table if not exists signup_ips(user integer primary key references users on delete cascade,initial text not null,recent text not null);
+ create index if not exists signup_initial on signup_ips(initial);
+ create index if not exists signup_recent on signup_ips(recent);
  create table if not exists revisions(post integer primary key references posts,version integer not null);
  create table if not exists post_requests(user integer references users,key text,digest text,post integer references posts,created integer,primary key(user,key));
  create index if not exists requests_age on post_requests(created);

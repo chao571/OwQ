@@ -1,3 +1,4 @@
+import { allowSignup, rememberIP } from './signup-ip.js'
 import { postImageLimit } from '../shared/image-limits.js'
 import { enabled as oauthProviders } from './oauth-providers.js'
 import { hasTaskCode, maskTasks } from '../shared/task-privacy.js'
@@ -89,6 +90,7 @@ if (
   migrate()
   atomic(() => {
     agentSchema()
+    run("insert or ignore into meta values('signup-ip-key',?)", token())
     if (!one("select 1 from meta where key='ban-reactions-v1'")) {
       for (const { id } of all('select id from users where banned=1')) removeBannedReactions(id)
       run("insert into meta values('ban-reactions-v1','1')")
@@ -559,6 +561,7 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   }
   if (a === 'demo' && demo) {
     check(!req.uid)
+    allowSignup(req)
     uid = run(
       'insert into users(name,avatar) values(?,-2)',
       'Mika_' + token().slice(0, 7),
@@ -578,6 +581,7 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
     if (a === 'register') {
       const salt = token(),
         encoded = salt + ':' + (await derive(password, salt))
+      allowSignup(req)
       check(!one('select id from users where name=?', name), 'Name taken / 用户名已使用', 409)
       uid = run('insert into users(name,password) values(?,?)', name, encoded).lastInsertRowid
     } else {
@@ -607,8 +611,10 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   res.json({ id: uid })
 })
 function signIn(req, res, uid, provider = null, mfa = false) {
+  const suspended = !!one('select banned from users where id=?', uid)?.banned
+  rememberIP(req, uid, suspended)
   check(
-    !one('select banned from users where id=?', uid)?.banned,
+    !suspended,
     'Account suspended / 账号已被封禁',
     403,
   )
@@ -694,6 +700,7 @@ app.get('/api/wishes', (req, res) => {
   res.json({ items: hydrate(rail ? rows : rows.slice(0, 10)), more: !rail && rows.length > 10 })
 })
 app.get(['/api/home', '/api/notifications'], (req, res) => {
+  if (req.uid && req.path === '/api/home') rememberIP(req, req.uid)
   const u = req.uid
   if (req.path === '/api/notifications') {
     check(u, 'Sign in', 401)

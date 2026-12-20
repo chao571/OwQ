@@ -1,3 +1,4 @@
+import { allowSignup, rememberIP } from './signup-ip.js'
 import { externalOnly, env, check, hash, token } from './common.js'
 import { activeSession, one, run, atomic } from './store.js'
 import { providers, enabled, exchange } from './oauth-providers.js'
@@ -81,13 +82,17 @@ export function registerOAuth(app, signIn, options, limit, saveGithub) {
         return finish(req.query.error === 'access_denied' ? 'cancel' : 'error')
       try {
         const profile = await exchange(k, code, redirect, flow.verifier)
-        atomic(() => {
+        const blocked = atomic(() => {
           const { id, login, email, avatar, trust } = profile
           const linked = one(
-            'select user_id from oauth_accounts where provider=? and provider_id=?',
+            'select a.user_id,u.banned from oauth_accounts a join users u on u.id=a.user_id where a.provider=? and a.provider_id=?',
             k,
             id,
           )
+          if (!req.uid && linked?.banned) {
+            rememberIP(req, linked.user_id, true)
+            return true
+          }
           let uid = req.uid || linked?.user_id
           if (req.uid) {
             check(activeSession(req), 'Session expired', 401)
@@ -103,6 +108,7 @@ export function registerOAuth(app, signIn, options, limit, saveGithub) {
               409,
             )
           } else if (!uid) {
+            allowSignup(req)
             const stem =
               Array.from(login.replace(/[^\p{L}\p{N}_-]/gu, ''))
                 .slice(0, 30)
@@ -126,6 +132,7 @@ export function registerOAuth(app, signIn, options, limit, saveGithub) {
           if (k === 'github') saveGithub(uid, profile)
           if (!req.uid) signIn(req, res, uid, k)
         })
+        if (blocked) return finish('error')
       } catch (e) {
         if (!flow.popup && e.codeHTTP === 409 && !req.get('accept')?.includes('text/html')) throw e
         return finish(e.codeHTTP === 409 ? 'conflict' : 'error')

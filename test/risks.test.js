@@ -87,3 +87,49 @@ test('注册按网段限流，代理层数决定访客 IP', async (t) => {
   await register('203.0.113.7', 'Alt3', 429)
   await register('198.51.100.9', 'Other')
 })
+
+test('封禁精确限制注册和最近地址，保留同网登录及邻近地址注册，解封解除限制', async (t) => {
+  const { app, db } = await setup(
+    t,
+    4787,
+    {
+      PROXY_HOPS: '1',
+      GOOGLE_CLIENT_ID: 'o',
+      GOOGLE_CLIENT_SECRET: 'g',
+    },
+    0,
+  )
+  const ip = (address) => ({ 'X-Forwarded-For': address })
+  const first = ip('203.0.113.5')
+  const next = ip('2001:db8::1')
+  const credentials = (name) => ({ name, password: 'test-password-only' })
+  const a = client(app)
+  const u = await a('auth/register', credentials('First'), 200, first)
+  await client(app)('auth/register', credentials('Friend'), 200, first)
+  await a('home', undefined, 200, next)
+  moderate(app, 'ban', u.id)
+  const register = (headers, status) =>
+    client(app)('auth/register', credentials('Another'), status, headers)
+  await register(ip('::ffff:203.0.113.5'), 403)
+  await register(ip('2001:db8:0:0::1'), 403)
+  await client(app)('auth/login', credentials('Friend'), 200, first)
+  await client(app)('auth/register', credentials('Neighbor'), 200, ip('203.0.113.6'))
+  const guest = client(app)
+  const { url } = await guest('oauth/google', { returnTo: '/account' }, 200, first)
+  const state = new URL(url).searchParams.get('state')
+  const result = await guest.request(
+    'oauth/google/callback?state=' + state + '&code=ok',
+    undefined,
+    first,
+  )
+  assert.match(result.headers.get('location'), /google-error=/)
+  assert.equal(db.prepare('select count(*) n from users').get().n, 3)
+  // A legacy ban has no address until a verified sign-in attempt.
+  db.prepare('delete from signup_ips where user=?').run(u.id)
+  await client(app)('auth/login', { ...credentials('First'), password: 'wrong-password' }, 401, first)
+  assert.equal(db.prepare('select 1 from signup_ips where user=?').get(u.id), undefined)
+  await client(app)('auth/login', credentials('First'), 403, first)
+  await register(first, 403)
+  moderate(app, 'unban', u.id)
+  await register(first, 200)
+})
