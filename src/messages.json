@@ -1,0 +1,4307 @@
+{
+  "人工复核中": {
+    "zh-TW": "人工複核中",
+    "ja": "審査中",
+    "ko": "검토 중",
+    "es": "En revisión",
+    "fr": "En cours d’examen"
+  },
+  "拟处罚，可申诉": {
+    "zh-TW": "擬處罰，可申訴",
+    "ja": "処分予定・異議申立可",
+    "ko": "제재 예정, 이의 신청 가능",
+    "es": "Sanción propuesta, apelable",
+    "fr": "Sanction proposée, recours possible"
+  },
+  "已确认恶意": {
+    "zh-TW": "已確認惡意",
+    "ja": "悪意を確認",
+    "ko": "악의적 행위 확인",
+    "es": "Abuso confirmado",
+    "fr": "Abus confirmé"
+  },
+  "低质量，不扣罚": {
+    "zh-TW": "低品質，不扣罰",
+    "ja": "低品質・罰則なし",
+    "ko": "품질 미달, 제재 없음",
+    "es": "Baja calidad, sin sanción",
+    "fr": "Qualité faible, sans sanction"
+  },
+  "已恢复": {
+    "zh-TW": "已恢復",
+    "ja": "復元済み",
+    "ko": "복구됨",
+    "es": "Restaurado",
+    "fr": "Rétabli"
+  },
+  "已隐藏": {
+    "zh-TW": "已隱藏",
+    "ja": "非表示",
+    "ko": "숨김",
+    "es": "Oculto",
+    "fr": "Masqué"
+  },
+  "复核与申诉": {
+    "zh-TW": "複核與申訴",
+    "ja": "審査と異議申立",
+    "ko": "검토 및 이의 신청",
+    "es": "Revisión y apelaciones",
+    "fr": "Examen et recours"
+  },
+  "求助": {
+    "zh-TW": "求助",
+    "ja": "依頼",
+    "ko": "요청",
+    "es": "Solicitud",
+    "fr": "Demande"
+  },
+  "申诉中": {
+    "zh-TW": "申訴中",
+    "ja": "異議申立中",
+    "ko": "이의 심사 중",
+    "es": "En apelación",
+    "fr": "Recours en cours"
+  },
+  "申诉通过": {
+    "zh-TW": "申訴通過",
+    "ja": "異議を承認",
+    "ko": "이의 승인",
+    "es": "Apelación aceptada",
+    "fr": "Recours accepté"
+  },
+  "维持原判": {
+    "zh-TW": "維持原判",
+    "ja": "判定を維持",
+    "ko": "원심 유지",
+    "es": "Decisión ratificada",
+    "fr": "Décision maintenue"
+  },
+  "拟扣交付分及声誉": {
+    "zh-TW": "擬扣交付分及聲譽",
+    "ja": "成果のポイントと評価を減算予定",
+    "ko": "제출 점수와 평판 차감 예정",
+    "es": "Se descontarán puntos y reputación",
+    "fr": "Retrait de points et de réputation prévu"
+  },
+  "拟销毁剩余冻结分并扣分": {
+    "zh-TW": "擬銷毀剩餘凍結分並扣分",
+    "ja": "凍結残高の消滅と減点を予定",
+    "ko": "동결 잔액 소각 및 감점 예정",
+    "es": "Se anulará el saldo retenido y se restarán puntos",
+    "fr": "Annulation du solde bloqué et retrait de points prévus"
+  },
+  "请在此时间前申诉": {
+    "zh-TW": "請在此時間前申訴",
+    "ja": "異議申立期限",
+    "ko": "이의 신청 기한",
+    "es": "Apelar antes de",
+    "fr": "Recours avant le"
+  },
+  "申诉理由": {
+    "zh-TW": "申訴理由",
+    "ja": "異議の理由",
+    "ko": "이의 사유",
+    "es": "Motivo de apelación",
+    "fr": "Motif du recours"
+  },
+  "提交申诉": {
+    "zh-TW": "提交申訴",
+    "ja": "異議を申し立てる",
+    "ko": "이의 신청",
+    "es": "Apelar",
+    "fr": "Faire appel"
+  },
+  "许愿": {
+    "zh-TW": "許願",
+    "ja": "お願い",
+    "ko": "소원",
+    "es": "Deseos",
+    "fr": "Souhaits"
+  },
+  "探索": {
+    "zh-TW": "探索",
+    "ja": "探す",
+    "ko": "둘러보기",
+    "es": "Explorar",
+    "fr": "Explorer"
+  },
+  "成果展厅": {
+    "zh-TW": "成果展廳",
+    "ja": "成果ギャラリー",
+    "ko": "결과물 전시관",
+    "es": "Galería",
+    "fr": "Galerie"
+  },
+  "我的协作": {
+    "zh-TW": "我的協作",
+    "ja": "マイ活動",
+    "ko": "내 협업",
+    "es": "Mis proyectos",
+    "fr": "Mes projets"
+  },
+  "快捷导航": {
+    "zh-TW": "快捷導航",
+    "ja": "クイックメニュー",
+    "ko": "바로가기",
+    "es": "Accesos rápidos",
+    "fr": "Accès rapide"
+  },
+  "Unavailable / 服务暂不可用": {
+    "zh-TW": "Unavailable / 服務暫不可用",
+    "ja": "一時的に利用できません",
+    "ko": "일시적으로 이용할 수 없습니다",
+    "es": "Servicio no disponible",
+    "fr": "Service indisponible"
+  },
+  "正在加载…": {
+    "zh-TW": "正在載入…",
+    "ja": "読み込み中…",
+    "ko": "불러오는 중…",
+    "es": "Cargando…",
+    "fr": "Chargement…"
+  },
+  "刚刚": {
+    "zh-TW": "剛剛",
+    "ja": "たった今",
+    "ko": "방금",
+    "es": "Ahora",
+    "fr": "À l’instant"
+  },
+  "分钟前": {
+    "zh-TW": "分鐘前",
+    "ja": "分前",
+    "ko": "분 전",
+    "es": "min",
+    "fr": "min"
+  },
+  "小时前": {
+    "zh-TW": "小時前",
+    "ja": "時間前",
+    "ko": "시간 전",
+    "es": "h",
+    "fr": "h"
+  },
+  "天前": {
+    "zh-TW": "天前",
+    "ja": "日前",
+    "ko": "일 전",
+    "es": "d",
+    "fr": "j"
+  },
+  "信用分": {
+    "zh-TW": "信用分",
+    "ja": "ポイント",
+    "ko": "포인트",
+    "es": "puntos",
+    "fr": "points"
+  },
+  "· 公示中": {
+    "zh-TW": "· 公示中",
+    "ja": "· 確認期間中",
+    "ko": "· 공시 중",
+    "es": "· Pendiente",
+    "fr": "· En attente"
+  },
+  "已结束": {
+    "zh-TW": "已結束",
+    "ja": "終了",
+    "ko": "종료됨",
+    "es": "Finalizado",
+    "fr": "Terminé"
+  },
+  "已取消": {
+    "zh-TW": "已取消",
+    "ja": "キャンセル済み",
+    "ko": "취소됨",
+    "es": "Cancelado",
+    "fr": "Annulé"
+  },
+  "取消收藏": {
+    "zh-TW": "取消收藏",
+    "ja": "保存を解除",
+    "ko": "저장 취소",
+    "es": "Quitar de favoritos",
+    "fr": "Retirer des favoris"
+  },
+  "收藏": {
+    "zh-TW": "收藏",
+    "ja": "保存",
+    "ko": "저장",
+    "es": "Guardar",
+    "fr": "Enregistrer"
+  },
+  "已取消收藏": {
+    "zh-TW": "已取消收藏",
+    "ja": "保存を解除しました",
+    "ko": "저장 취소됨",
+    "es": "Quitado de favoritos",
+    "fr": "Retiré des favoris"
+  },
+  "已收藏": {
+    "zh-TW": "已收藏",
+    "ja": "保存済み",
+    "ko": "저장됨",
+    "es": "Guardado",
+    "fr": "Enregistré"
+  },
+  "确认": {
+    "zh-TW": "確認",
+    "ja": "確認",
+    "ko": "확인",
+    "es": "Confirmar",
+    "fr": "Confirmer"
+  },
+  "返回": {
+    "zh-TW": "返回",
+    "ja": "戻る",
+    "ko": "뒤로",
+    "es": "Volver",
+    "fr": "Retour"
+  },
+  "关闭": {
+    "zh-TW": "關閉",
+    "ja": "閉じる",
+    "ko": "닫기",
+    "es": "Cerrar",
+    "fr": "Fermer"
+  },
+  "开始采纳公示": {
+    "zh-TW": "開始採納公示",
+    "ja": "採用の確認期間を開始",
+    "ko": "채택 공시 시작",
+    "es": "Iniciar revisión de aceptación",
+    "fr": "Ouvrir la période de validation"
+  },
+  "拒收并进入争议": {
+    "zh-TW": "拒收並進入爭議",
+    "ja": "拒否して異議手続きへ",
+    "ko": "거절하고 분쟁 시작",
+    "es": "Rechazar y abrir disputa",
+    "fr": "Refuser et ouvrir un litige"
+  },
+  "追加了接力悬赏": {
+    "zh-TW": "追加了接力懸賞",
+    "ja": "追加報酬を設定しました",
+    "ko": "후속 보상을 추가했습니다",
+    "es": "añadió una recompensa",
+    "fr": "a ajouté une récompense"
+  },
+  "移除了成员": {
+    "zh-TW": "移除了成員",
+    "ja": "メンバーを削除しました",
+    "ko": "멤버를 제외했습니다",
+    "es": "eliminó a un miembro",
+    "fr": "a retiré un membre"
+  },
+  "发布了需求": {
+    "zh-TW": "發佈了需求",
+    "ja": "依頼を公開しました",
+    "ko": "요청을 게시했습니다",
+    "es": "publicó una solicitud",
+    "fr": "a publié une demande"
+  },
+  "参与了协作": {
+    "zh-TW": "參與了協作",
+    "ja": "共同作業に参加しました",
+    "ko": "협업에 참여했습니다",
+    "es": "se unió",
+    "fr": "a rejoint le projet"
+  },
+  "提交了成果": {
+    "zh-TW": "提交了成果",
+    "ja": "成果を提出しました",
+    "ko": "결과물을 제출했습니다",
+    "es": "envió un trabajo",
+    "fr": "a soumis un travail"
+  },
+  "发表了讨论": {
+    "zh-TW": "發表了討論",
+    "ja": "コメントしました",
+    "ko": "의견을 남겼습니다",
+    "es": "comentó",
+    "fr": "a commenté"
+  },
+  "采纳了成果": {
+    "zh-TW": "採納了成果",
+    "ja": "成果を採用しました",
+    "ko": "결과물을 채택했습니다",
+    "es": "aceptó un trabajo",
+    "fr": "a accepté un travail"
+  },
+  "取消了需求": {
+    "zh-TW": "取消了需求",
+    "ja": "依頼を取り消しました",
+    "ko": "요청을 취소했습니다",
+    "es": "canceló la solicitud",
+    "fr": "a annulé la demande"
+  },
+  "邀请了成员": {
+    "zh-TW": "邀請了成員",
+    "ja": "メンバーを招待しました",
+    "ko": "멤버를 초대했습니다",
+    "es": "invitó a un miembro",
+    "fr": "a invité un membre"
+  },
+  "暂停了结算": {
+    "zh-TW": "暫停了結算",
+    "ja": "精算を停止しました",
+    "ko": "정산을 중지했습니다",
+    "es": "pausó el pago",
+    "fr": "a suspendu le règlement"
+  },
+  "暂无动态": {
+    "zh-TW": "暫無動態",
+    "ja": "まだ動きはありません",
+    "ko": "아직 활동이 없습니다",
+    "es": "Sin actividad",
+    "fr": "Aucune activité"
+  },
+  "提到了你": {
+    "zh-TW": "提到了你",
+    "ja": "あなたに言及しました",
+    "ko": "회원님을 언급했습니다",
+    "es": "te mencionó",
+    "fr": "vous a mentionné"
+  },
+  "采纳了你的成果": {
+    "zh-TW": "採納了你的成果",
+    "ja": "あなたの成果を採用しました",
+    "ko": "회원님의 결과물을 채택했습니다",
+    "es": "aceptó tu trabajo",
+    "fr": "a accepté votre travail"
+  },
+  "更新了协作": {
+    "zh-TW": "更新了協作",
+    "ja": "共同作業を更新しました",
+    "ko": "협업을 업데이트했습니다",
+    "es": "actualizó la colaboración",
+    "fr": "a mis à jour la collaboration"
+  },
+  "私聊": {
+    "zh-TW": "私聊",
+    "ja": "メッセージ",
+    "ko": "쪽지",
+    "es": "Mensaje",
+    "fr": "Message"
+  },
+  "已采纳": {
+    "zh-TW": "已採納",
+    "ja": "採用済み",
+    "ko": "채택됨",
+    "es": "Aceptado",
+    "fr": "Accepté"
+  },
+  "暂时没有待解决的许愿": {
+    "zh-TW": "暫時沒有待解決的許願",
+    "ja": "未解決のお願いはありません",
+    "ko": "진행 중인 소원이 없습니다",
+    "es": "No hay deseos pendientes",
+    "fr": "Aucun souhait en attente"
+  },
+  "上一页": {
+    "zh-TW": "上一頁",
+    "ja": "前へ",
+    "ko": "이전",
+    "es": "Anterior",
+    "fr": "Précédent"
+  },
+  "下一页": {
+    "zh-TW": "下一頁",
+    "ja": "次へ",
+    "ko": "다음",
+    "es": "Siguiente",
+    "fr": "Suivant"
+  },
+  "继续滚动": {
+    "zh-TW": "繼續滾動",
+    "ja": "スクロール再開",
+    "ko": "스크롤 재개",
+    "es": "Reanudar",
+    "fr": "Reprendre"
+  },
+  "暂停滚动": {
+    "zh-TW": "暫停滾動",
+    "ja": "スクロール停止",
+    "ko": "스크롤 일시 중지",
+    "es": "Pausar",
+    "fr": "Suspendre"
+  },
+  "全部": {
+    "zh-TW": "全部",
+    "ja": "すべて",
+    "ko": "전체",
+    "es": "Todo",
+    "fr": "Tout"
+  },
+  "搜索成果、模型或方法": {
+    "zh-TW": "搜尋成果、模型或方法",
+    "ja": "成果・モデル・手法を検索",
+    "ko": "결과물, 모델, 방법 검색",
+    "es": "Buscar trabajos, modelos o métodos",
+    "fr": "Rechercher un travail, modèle ou procédé"
+  },
+  "没有匹配的成果": {
+    "zh-TW": "沒有匹配的成果",
+    "ja": "該当する成果はありません",
+    "ko": "일치하는 결과물이 없습니다",
+    "es": "Sin resultados",
+    "fr": "Aucun résultat"
+  },
+  "这里将展示公开贡献": {
+    "zh-TW": "這裡將展示公開貢獻",
+    "ja": "公開された成果がここに表示されます",
+    "ko": "공개 결과물이 여기에 표시됩니다",
+    "es": "Aquí aparecerán los trabajos públicos",
+    "fr": "Les travaux publics apparaîtront ici"
+  },
+  "已收到举报": {
+    "zh-TW": "已收到舉報",
+    "ja": "通報を受け付けました",
+    "ko": "신고 접수 완료",
+    "es": "Reporte recibido",
+    "fr": "Signalement reçu"
+  },
+  "举报理由，仅供复核": {
+    "zh-TW": "舉報理由，僅供複核",
+    "ja": "通報の理由（審査用）",
+    "ko": "신고 사유 (검토용)",
+    "es": "Motivo, solo para revisión",
+    "fr": "Motif réservé à la modération"
+  },
+  "举报": {
+    "zh-TW": "舉報",
+    "ja": "通報",
+    "ko": "신고",
+    "es": "Reportar",
+    "fr": "Signaler"
+  },
+  "请粘贴有效的 HTTPS 链接": {
+    "zh-TW": "請貼上有效的 HTTPS 連結",
+    "ja": "有効な HTTPS リンクを貼り付けてください",
+    "ko": "유효한 HTTPS 링크를 붙여넣으세요",
+    "es": "Pega un enlace HTTPS válido",
+    "fr": "Collez un lien HTTPS valide"
+  },
+  "最多添加 8 个链接": {
+    "zh-TW": "最多新增 8 個連結",
+    "ja": "リンクは8件まで",
+    "ko": "링크는 최대 8개입니다",
+    "es": "Hasta 8 enlaces",
+    "fr": "8 liens maximum"
+  },
+  "内容过长，请精简后再粘贴": {
+    "zh-TW": "內容過長，請精簡後再貼上",
+    "ja": "短くして貼り直してください",
+    "ko": "내용을 줄여 다시 붙여넣으세요",
+    "es": "Acorta el texto y vuelve a pegarlo",
+    "fr": "Raccourcissez le texte puis recollez-le"
+  },
+  "请检查链接地址": {
+    "zh-TW": "請檢查連結地址",
+    "ja": "リンクを確認してください",
+    "ko": "링크를 확인하세요",
+    "es": "Comprueba el enlace",
+    "fr": "Vérifiez le lien"
+  },
+  "请填写需求标题": {
+    "zh-TW": "請填寫需求標題",
+    "ja": "タイトルを入力してください",
+    "ko": "제목을 입력하세요",
+    "es": "Escribe un título",
+    "fr": "Saisissez un titre"
+  },
+  "正文最多 8000 字": {
+    "zh-TW": "正文最多 8000 字",
+    "ja": "本文は8000文字まで",
+    "ko": "본문 최대 8000자",
+    "es": "Máximo 8000 caracteres",
+    "fr": "8000 caractères maximum"
+  },
+  "请至少写两个字": {
+    "zh-TW": "請至少寫兩個字",
+    "ja": "2文字以上入力してください",
+    "ko": "2자 이상 입력하세요",
+    "es": "Escribe al menos 2 caracteres",
+    "fr": "Saisissez au moins 2 caractères"
+  },
+  "请重选附件或移除附件提示": {
+    "zh-TW": "請重選附件或移除附件提示",
+    "ja": "添付を選び直すか削除してください",
+    "ko": "첨부를 다시 선택하거나 삭제하세요",
+    "es": "Vuelve a seleccionar o quita los adjuntos",
+    "fr": "Sélectionnez à nouveau ou retirez les pièces jointes"
+  },
+  "请填写有效的整数信用分": {
+    "zh-TW": "請填寫有效的整數信用分",
+    "ja": "ポイントは整数で入力してください",
+    "ko": "포인트는 정수로 입력하세요",
+    "es": "Introduce puntos enteros",
+    "fr": "Indiquez un nombre entier de points"
+  },
+  "信用分不足": {
+    "zh-TW": "信用分不足",
+    "ja": "ポイント不足",
+    "ko": "포인트 부족",
+    "es": "Puntos insuficientes",
+    "fr": "Points insuffisants"
+  },
+  "返回社区": {
+    "zh-TW": "返回社區",
+    "ja": "コミュニティに戻る",
+    "ko": "커뮤니티로 돌아가기",
+    "es": "Volver a la comunidad",
+    "fr": "Retour à la communauté"
+  },
+  "今天想一起做什么？": {
+    "zh-TW": "今天想一起做什麼？",
+    "ja": "今日は一緒に何をしよう？",
+    "ko": "오늘은 함께 무엇을 할까요?",
+    "es": "¿Qué hacemos juntos hoy?",
+    "fr": "Que fait-on ensemble aujourd’hui ?"
+  },
+  "松开添加图片": {
+    "zh-TW": "放開新增圖片",
+    "ja": "ドロップして画像を追加",
+    "ko": "놓아서 이미지 추가",
+    "es": "Suelta para añadir imágenes",
+    "fr": "Déposez les images ici"
+  },
+  "需求描述": {
+    "zh-TW": "需求描述",
+    "ja": "依頼内容",
+    "ko": "요청 설명",
+    "es": "Descripción",
+    "fr": "Description"
+  },
+  "编辑": {
+    "zh-TW": "編輯",
+    "ja": "編集",
+    "ko": "수정",
+    "es": "Editar",
+    "fr": "Modifier"
+  },
+  "继续编辑私有需求…": {
+    "zh-TW": "繼續編輯私有需求…",
+    "ja": "非公開の依頼を編集…",
+    "ko": "비공개 요청 이어 쓰기…",
+    "es": "Continuar solicitud privada…",
+    "fr": "Reprendre la demande privée…"
+  },
+  "写下你需要的帮助…": {
+    "zh-TW": "寫下你需要的幫助…",
+    "ja": "手伝ってほしいことを書いてください…",
+    "ko": "필요한 도움을 적어 보세요…",
+    "es": "¿En qué necesitas ayuda?",
+    "fr": "De quoi avez-vous besoin ?"
+  },
+  "需求标题": {
+    "zh-TW": "需求標題",
+    "ja": "依頼のタイトル",
+    "ko": "요청 제목",
+    "es": "Título de la solicitud",
+    "fr": "Titre de la demande"
+  },
+  "给你的需求起个标题": {
+    "zh-TW": "給你的需求起個標題",
+    "ja": "タイトルをつけてください",
+    "ko": "요청 제목을 입력하세요",
+    "es": "Pon un título a tu solicitud",
+    "fr": "Donnez un titre à votre demande"
+  },
+  "描述背景、目标和预期结果，支持 Markdown…": {
+    "zh-TW": "描述背景、目標和預期結果，支援 Markdown…",
+    "ja": "背景・目的・期待する結果を入力（Markdown 対応）…",
+    "ko": "배경, 목표, 기대 결과를 적으세요 (Markdown 지원)…",
+    "es": "Contexto, objetivos y resultado esperado (Markdown)…",
+    "fr": "Contexte, objectifs et résultat attendu (Markdown)…"
+  },
+  "开始创作": {
+    "zh-TW": "開始創作",
+    "ja": "書き始める",
+    "ko": "작성 시작",
+    "es": "Empezar",
+    "fr": "Commencer"
+  },
+  "附件需重选": {
+    "zh-TW": "附件需重選",
+    "ja": "添付を再選択",
+    "ko": "첨부 재선택",
+    "es": "Volver a adjuntar",
+    "fr": "Joindre à nouveau"
+  },
+  "移除链接": {
+    "zh-TW": "移除連結",
+    "ja": "リンクを削除",
+    "ko": "링크 삭제",
+    "es": "Quitar enlace",
+    "fr": "Retirer le lien"
+  },
+  "粘贴链接": {
+    "zh-TW": "貼上連結",
+    "ja": "リンクを貼り付け",
+    "ko": "링크 붙여넣기",
+    "es": "Pegar enlace",
+    "fr": "Coller un lien"
+  },
+  "悬赏信用分": {
+    "zh-TW": "懸賞信用分",
+    "ja": "報酬ポイント",
+    "ko": "보상 포인트",
+    "es": "Recompensa",
+    "fr": "Récompense"
+  },
+  "发布时冻结，最低": {
+    "zh-TW": "發佈時凍結，最低",
+    "ja": "公開時に凍結、最低",
+    "ko": "게시 시 동결, 최소",
+    "es": "Se retienen al publicar. Mínimo",
+    "fr": "Bloqués à la publication. Minimum"
+  },
+  "可用": {
+    "zh-TW": "可用",
+    "ja": "利用可能",
+    "ko": "사용 가능",
+    "es": "Disponible",
+    "fr": "Disponible"
+  },
+  "添加图片": {
+    "zh-TW": "新增圖片",
+    "ja": "画像を追加",
+    "ko": "이미지 추가",
+    "es": "Añadir imagen",
+    "fr": "Ajouter une image"
+  },
+  "链接": {
+    "zh-TW": "連結",
+    "ja": "リンク",
+    "ko": "링크",
+    "es": "Enlace",
+    "fr": "Lien"
+  },
+  "调整信用分": {
+    "zh-TW": "調整信用分",
+    "ja": "ポイントを調整",
+    "ko": "포인트 조정",
+    "es": "Ajustar puntos",
+    "fr": "Ajuster les points"
+  },
+  "私有": {
+    "zh-TW": "私有",
+    "ja": "非公開",
+    "ko": "비공개",
+    "es": "Privado",
+    "fr": "Privé"
+  },
+  "公开": {
+    "zh-TW": "公開",
+    "ja": "公開",
+    "ko": "공개",
+    "es": "Público",
+    "fr": "Public"
+  },
+  "发布需求": {
+    "zh-TW": "發佈需求",
+    "ja": "依頼を公開",
+    "ko": "요청 게시",
+    "es": "Publicar solicitud",
+    "fr": "Publier la demande"
+  },
+  "仅你和受邀成员可见，外部资源需单独设权限。": {
+    "zh-TW": "僅你和受邀成員可見，外部資源需單獨設權限。",
+    "ja": "自分と招待者のみ閲覧可能です。外部資料の権限は別途設定してください。",
+    "ko": "나와 초대한 멤버만 볼 수 있습니다. 외부 자료 권한은 따로 설정하세요.",
+    "es": "Solo tú y tus invitados. Configura aparte los permisos externos.",
+    "fr": "Visible par vous et vos invités. Réglez séparément les accès externes."
+  },
+  "继续未完成的草稿": {
+    "zh-TW": "繼續未完成的草稿",
+    "ja": "下書きを再開",
+    "ko": "초안 이어 쓰기",
+    "es": "Continuar borrador",
+    "fr": "Reprendre le brouillon"
+  },
+  "删除这份草稿？": {
+    "zh-TW": "刪除這份草稿？",
+    "ja": "下書きを削除しますか？",
+    "ko": "초안을 삭제할까요?",
+    "es": "¿Eliminar el borrador?",
+    "fr": "Supprimer le brouillon ?"
+  },
+  "清空": {
+    "zh-TW": "清空",
+    "ja": "クリア",
+    "ko": "비우기",
+    "es": "Vaciar",
+    "fr": "Effacer"
+  },
+  "提取码": {
+    "zh-TW": "提取碼",
+    "ja": "アクセスコード",
+    "ko": "접근 코드",
+    "es": "Código",
+    "fr": "Code"
+  },
+  "历史采纳": {
+    "zh-TW": "歷史採納",
+    "ja": "過去の採用",
+    "ko": "이전 채택",
+    "es": "Aceptación anterior",
+    "fr": "Acceptation passée"
+  },
+  "初始赠分": {
+    "zh-TW": "初始贈分",
+    "ja": "初回ポイント",
+    "ko": "가입 포인트",
+    "es": "Puntos iniciales",
+    "fr": "Points initiaux"
+  },
+  "发布冻结": {
+    "zh-TW": "發佈凍結",
+    "ja": "公開時の凍結",
+    "ko": "게시 동결",
+    "es": "Retención inicial",
+    "fr": "Blocage initial"
+  },
+  "追加冻结": {
+    "zh-TW": "追加凍結",
+    "ja": "追加凍結",
+    "ko": "추가 동결",
+    "es": "Retención adicional",
+    "fr": "Blocage supplémentaire"
+  },
+  "帮助结算": {
+    "zh-TW": "幫助結算",
+    "ja": "協力報酬の精算",
+    "ko": "도움 정산",
+    "es": "Pago por ayuda",
+    "fr": "Règlement de l’aide"
+  },
+  "溯源分成": {
+    "zh-TW": "溯源分成",
+    "ja": "原作者への配分",
+    "ko": "원작자 배분",
+    "es": "Parte del autor original",
+    "fr": "Part de l’auteur initial"
+  },
+  "评审奖励": {
+    "zh-TW": "評審獎勵",
+    "ja": "審査報酬",
+    "ko": "검토 보상",
+    "es": "Premio de revisión",
+    "fr": "Prime d’évaluation"
+  },
+  "释放悬赏": {
+    "zh-TW": "釋放懸賞",
+    "ja": "報酬の解放",
+    "ko": "보상 해제",
+    "es": "Liberación de recompensa",
+    "fr": "Déblocage de la récompense"
+  },
+  "系统销毁费": {
+    "zh-TW": "系統銷毀費",
+    "ja": "システム消却料",
+    "ko": "시스템 소각 수수료",
+    "es": "Comisión eliminada",
+    "fr": "Frais détruits"
+  },
+  "违规销毁": {
+    "zh-TW": "違規銷毀",
+    "ja": "違反による消却",
+    "ko": "위반 소각",
+    "es": "Anulación por infracción",
+    "fr": "Annulation pour infraction"
+  },
+  "失效追加退回": {
+    "zh-TW": "失效追加退回",
+    "ja": "無効な追加分の返還",
+    "ko": "무효 추가분 반환",
+    "es": "Devolución de ampliación inválida",
+    "fr": "Retour de complément invalide"
+  },
+  "取消退款": {
+    "zh-TW": "取消退款",
+    "ja": "キャンセル返還",
+    "ko": "취소 환급",
+    "es": "Reembolso por cancelación",
+    "fr": "Remboursement après annulation"
+  },
+  "求助处罚": {
+    "zh-TW": "求助處罰",
+    "ja": "依頼への罰則",
+    "ko": "요청 제재",
+    "es": "Sanción por solicitud",
+    "fr": "Sanction sur demande"
+  },
+  "交付处罚": {
+    "zh-TW": "交付處罰",
+    "ja": "提出への罰則",
+    "ko": "제출 제재",
+    "es": "Sanción por entrega",
+    "fr": "Sanction sur travail"
+  },
+  "可用信用分": {
+    "zh-TW": "可用信用分",
+    "ja": "利用可能ポイント",
+    "ko": "사용 가능 포인트",
+    "es": "Saldo disponible",
+    "fr": "Solde disponible"
+  },
+  "冻结": {
+    "zh-TW": "凍結",
+    "ja": "凍結中",
+    "ko": "동결",
+    "es": "Retenido",
+    "fr": "Bloqué"
+  },
+  "声誉": {
+    "zh-TW": "聲譽",
+    "ja": "評価",
+    "ko": "평판",
+    "es": "Reputación",
+    "fr": "Réputation"
+  },
+  "社区评审者": {
+    "zh-TW": "社區評審者",
+    "ja": "コミュニティ審査員",
+    "ko": "커뮤니티 검토자",
+    "es": "Revisor de la comunidad",
+    "fr": "Évaluateur communautaire"
+  },
+  "评审所需声誉": {
+    "zh-TW": "評審所需聲譽",
+    "ja": "審査に必要な評価",
+    "ko": "검토에 필요한 평판",
+    "es": "Reputación necesaria",
+    "fr": "Réputation requise"
+  },
+  "信用分流水": {
+    "zh-TW": "信用分流水",
+    "ja": "ポイント履歴",
+    "ko": "포인트 내역",
+    "es": "Historial de puntos",
+    "fr": "Historique des points"
+  },
+  "初始赠分与冻结": {
+    "zh-TW": "初始贈分與凍結",
+    "ja": "初回ポイントと凍結",
+    "ko": "가입 포인트와 동결",
+    "es": "Puntos iniciales y retención",
+    "fr": "Points initiaux et blocage"
+  },
+  "采纳公示与结算": {
+    "zh-TW": "採納公示與結算",
+    "ja": "採用の確認と精算",
+    "ko": "채택 공시와 정산",
+    "es": "Aceptación y pago",
+    "fr": "Validation et règlement"
+  },
+  "声誉与社区评审": {
+    "zh-TW": "聲譽與社區評審",
+    "ja": "評価とコミュニティ審査",
+    "ko": "평판과 커뮤니티 검토",
+    "es": "Reputación y revisión",
+    "fr": "Réputation et évaluation"
+  },
+  "评审奖励每日最多": {
+    "zh-TW": "評審獎勵每日最多",
+    "ja": "1日の審査報酬上限",
+    "ko": "일일 검토 보상 한도",
+    "es": "Máximo diario de revisión",
+    "fr": "Maximum quotidien d’évaluation"
+  },
+  "分。": {
+    "zh-TW": "分。",
+    "ja": "ポイント。",
+    "ko": "포인트.",
+    "es": "puntos.",
+    "fr": "points."
+  },
+  "评审奖励已关闭。": {
+    "zh-TW": "評審獎勵已關閉。",
+    "ja": "審査報酬は無効です。",
+    "ko": "검토 보상이 꺼져 있습니다.",
+    "es": "Premios desactivados.",
+    "fr": "Primes désactivées."
+  },
+  "净踩复核与申诉": {
+    "zh-TW": "淨踩複核與申訴",
+    "ja": "再審査と異議申立",
+    "ko": "재검토 및 이의 신청",
+    "es": "Moderación y apelaciones",
+    "fr": "Modération et recours"
+  },
+  "软认领与退款": {
+    "zh-TW": "軟認領與退款",
+    "ja": "参加と返還",
+    "ko": "참여 및 환급",
+    "es": "Participación y reembolso",
+    "fr": "Participation et remboursement"
+  },
+  "协作与信用规则": {
+    "zh-TW": "協作與信用規則",
+    "ja": "共同作業とポイントの規則",
+    "ko": "협업 및 포인트 규칙",
+    "es": "Normas de colaboración y puntos",
+    "fr": "Règles de collaboration et points"
+  },
+  "个文件": {
+    "zh-TW": "個檔案",
+    "ja": "ファイル",
+    "ko": "개 파일",
+    "es": "archivos",
+    "fr": "fichiers"
+  },
+  "同步": {
+    "zh-TW": "同步",
+    "ja": "同期",
+    "ko": "동기화",
+    "es": "Sincronizar",
+    "fr": "Synchroniser"
+  },
+  "演示快照": {
+    "zh-TW": "演示快照",
+    "ja": "デモ画像",
+    "ko": "데모 화면",
+    "es": "Captura de demo",
+    "fr": "Aperçu de démo"
+  },
+  "变更历史": {
+    "zh-TW": "變更歷史",
+    "ja": "変更履歴",
+    "ko": "변경 내역",
+    "es": "Historial",
+    "fr": "Historique"
+  },
+  "已提交成果": {
+    "zh-TW": "已提交成果",
+    "ja": "成果を提出しました",
+    "ko": "결과물 제출 완료",
+    "es": "Trabajo enviado",
+    "fr": "Travail envoyé"
+  },
+  "已发送": {
+    "zh-TW": "已發送",
+    "ja": "送信済み",
+    "ko": "전송됨",
+    "es": "Enviado",
+    "fr": "Envoyé"
+  },
+  "接着完善": {
+    "zh-TW": "接著完善",
+    "ja": "続きを改善",
+    "ko": "이어서 개선",
+    "es": "Continuar",
+    "fr": "Améliorer"
+  },
+  "回复": {
+    "zh-TW": "回覆",
+    "ja": "返信",
+    "ko": "답글",
+    "es": "Responder",
+    "fr": "Répondre"
+  },
+  "写下做法和结果…": {
+    "zh-TW": "寫下做法和結果…",
+    "ja": "方法と結果を書いてください…",
+    "ko": "방법과 결과를 적으세요…",
+    "es": "Describe tu método y resultado…",
+    "fr": "Décrivez la méthode et le résultat…"
+  },
+  "提问、追问或回复": {
+    "zh-TW": "提問、追問或回覆",
+    "ja": "質問や返信を入力",
+    "ko": "질문 또는 답글 작성",
+    "es": "Pregunta o responde",
+    "fr": "Posez une question ou répondez"
+  },
+  "使用的 AI 模型": {
+    "zh-TW": "使用的 AI 模型",
+    "ja": "使用した AI モデル",
+    "ko": "사용한 AI 모델",
+    "es": "Modelos de IA usados",
+    "fr": "Modèles d’IA utilisés"
+  },
+  "选填，可多选": {
+    "zh-TW": "選填，可多選",
+    "ja": "任意・複数選択可",
+    "ko": "선택 사항, 복수 선택 가능",
+    "es": "Opcional, selección múltiple",
+    "fr": "Facultatif, choix multiples"
+  },
+  "我的 PR": {
+    "zh-TW": "我的 PR",
+    "ja": "自分の PR",
+    "ko": "내 PR",
+    "es": "Mis PR",
+    "fr": "Mes PR"
+  },
+  "说明": {
+    "zh-TW": "說明",
+    "ja": "説明",
+    "ko": "설명",
+    "es": "Descripción",
+    "fr": "Description"
+  },
+  "提取码（公开给读者）": {
+    "zh-TW": "提取碼（公開給讀者）",
+    "ja": "アクセスコード（読者に公開）",
+    "ko": "접근 코드 (독자에게 공개)",
+    "es": "Código visible para lectores",
+    "fr": "Code visible par les lecteurs"
+  },
+  "移除外链": {
+    "zh-TW": "移除外部連結",
+    "ja": "外部リンクを削除",
+    "ko": "외부 링크 제거",
+    "es": "Quitar enlace externo",
+    "fr": "Retirer le lien externe"
+  },
+  "正文限 12000 字，思路限 4000 字": {
+    "zh-TW": "正文限 12000 字，思路限 4000 字",
+    "ja": "本文12000文字、手法4000文字まで",
+    "ko": "본문 12000자, 방법 4000자 이내",
+    "es": "Texto hasta 12 000 caracteres, método 4000",
+    "fr": "Texte de 12 000 caractères, méthode de 4000 maximum"
+  },
+  "添加外链": {
+    "zh-TW": "新增外部連結",
+    "ja": "外部リンクを追加",
+    "ko": "외부 링크 추가",
+    "es": "Añadir enlace externo",
+    "fr": "Ajouter un lien externe"
+  },
+  "成果类型": {
+    "zh-TW": "成果類型",
+    "ja": "成果の種類",
+    "ko": "결과물 유형",
+    "es": "Tipo de trabajo",
+    "fr": "Type de travail"
+  },
+  "完整方案": {
+    "zh-TW": "完整方案",
+    "ja": "完全な解決策",
+    "ko": "전체 해결책",
+    "es": "Solución completa",
+    "fr": "Solution complète"
+  },
+  "阶段成果": {
+    "zh-TW": "階段成果",
+    "ja": "途中成果",
+    "ko": "중간 결과물",
+    "es": "Avance",
+    "fr": "Étape"
+  },
+  "分": {
+    "zh-TW": "分",
+    "ja": "ポイント",
+    "ko": "포인트",
+    "es": "puntos",
+    "fr": "points"
+  },
+  "请选择接力成果": {
+    "zh-TW": "請選擇接力成果",
+    "ja": "元の成果を選択",
+    "ko": "기반 결과물 선택",
+    "es": "Elige el trabajo de origen",
+    "fr": "Choisissez le travail source"
+  },
+  "原作者分成": {
+    "zh-TW": "原作者分成",
+    "ja": "原作者の取り分",
+    "ko": "원작자 몫",
+    "es": "Parte del autor",
+    "fr": "Part de l’auteur"
+  },
+  "确认提交": {
+    "zh-TW": "確認提交",
+    "ja": "提出を確認",
+    "ko": "제출 확인",
+    "es": "Confirmar entrega",
+    "fr": "Confirmer l’envoi"
+  },
+  "发送": {
+    "zh-TW": "發送",
+    "ja": "送信",
+    "ko": "보내기",
+    "es": "Enviar",
+    "fr": "Envoyer"
+  },
+  "接着完善（追加信用分）": {
+    "zh-TW": "接著完善（追加信用分）",
+    "ja": "続きを改善（追加ポイント）",
+    "ko": "이어서 개선 (추가 포인트)",
+    "es": "Continuar con más puntos",
+    "fr": "Améliorer avec plus de points"
+  },
+  "追加信用分": {
+    "zh-TW": "追加信用分",
+    "ja": "ポイントを追加",
+    "ko": "포인트 추가",
+    "es": "Añadir puntos",
+    "fr": "Ajouter des points"
+  },
+  "确认冻结": {
+    "zh-TW": "確認凍結",
+    "ja": "凍結を確認",
+    "ko": "동결 확인",
+    "es": "Confirmar retención",
+    "fr": "Confirmer le blocage"
+  },
+  "认领有效期": {
+    "zh-TW": "認領有效期",
+    "ja": "参加の有効期間",
+    "ko": "참여 유효 시간",
+    "es": "Reserva válida durante",
+    "fr": "Participation valable"
+  },
+  "小时，其他人仍可提交成果。": {
+    "zh-TW": "小時，其他人仍可提交成果。",
+    "ja": "時間。他の人も提出できます。",
+    "ko": "시간, 다른 사람도 제출할 수 있습니다.",
+    "es": "h. Otros también pueden enviar trabajos.",
+    "fr": "h. D’autres peuvent aussi participer."
+  },
+  "剩余": {
+    "zh-TW": "剩餘",
+    "ja": "残り",
+    "ko": "남은 시간",
+    "es": "Quedan",
+    "fr": "Reste"
+  },
+  "分钟": {
+    "zh-TW": "分鐘",
+    "ja": "分",
+    "ko": "분",
+    "es": "min",
+    "fr": "min"
+  },
+  "人正在帮忙": {
+    "zh-TW": "人正在幫忙",
+    "ja": "人が協力中",
+    "ko": "명 참여 중",
+    "es": "colaborando",
+    "fr": "en cours"
+  },
+  "已取消认领": {
+    "zh-TW": "已取消認領",
+    "ja": "参加を取り消しました",
+    "ko": "참여 취소됨",
+    "es": "Participación cancelada",
+    "fr": "Participation annulée"
+  },
+  "取消认领": {
+    "zh-TW": "取消認領",
+    "ja": "参加を取り消す",
+    "ko": "참여 취소",
+    "es": "Retirarme",
+    "fr": "Me retirer"
+  },
+  "我来帮忙": {
+    "zh-TW": "我來幫忙",
+    "ja": "手伝う",
+    "ko": "도와줄게요",
+    "es": "Quiero ayudar",
+    "fr": "Je participe"
+  },
+  "复制链接": {
+    "zh-TW": "複製連結",
+    "ja": "リンクをコピー",
+    "ko": "링크 복사",
+    "es": "Copiar enlace",
+    "fr": "Copier le lien"
+  },
+  "成果": {
+    "zh-TW": "成果",
+    "ja": "成果",
+    "ko": "결과물",
+    "es": "Trabajo",
+    "fr": "Travail"
+  },
+  "内容已折叠": {
+    "zh-TW": "內容已折疊",
+    "ja": "非表示の内容",
+    "ko": "접힌 내용",
+    "es": "Contenido oculto",
+    "fr": "Contenu masqué"
+  },
+  "接力自": {
+    "zh-TW": "接力自",
+    "ja": "元の成果",
+    "ko": "기반 작업",
+    "es": "A partir de",
+    "fr": "À partir de"
+  },
+  "做法与思路": {
+    "zh-TW": "做法與思路",
+    "ja": "手法と考え方",
+    "ko": "방법과 아이디어",
+    "es": "Método e ideas",
+    "fr": "Méthode et idées"
+  },
+  "做法": {
+    "zh-TW": "做法",
+    "ja": "手法",
+    "ko": "방법",
+    "es": "Método",
+    "fr": "Méthode"
+  },
+  "工具": {
+    "zh-TW": "工具",
+    "ja": "ツール",
+    "ko": "도구",
+    "es": "Herramientas",
+    "fr": "Outils"
+  },
+  "经验": {
+    "zh-TW": "經驗",
+    "ja": "経験",
+    "ko": "경험",
+    "es": "Experiencia",
+    "fr": "Expérience"
+  },
+  "提示词": {
+    "zh-TW": "提示詞",
+    "ja": "プロンプト",
+    "ko": "프롬프트",
+    "es": "Prompt",
+    "fr": "Invite"
+  },
+  "公示中，截止": {
+    "zh-TW": "公示中，截止",
+    "ja": "確認期限",
+    "ko": "공시 종료",
+    "es": "Pendiente hasta",
+    "fr": "En attente jusqu’au"
+  },
+  "争议处理中": {
+    "zh-TW": "爭議處理中",
+    "ja": "異議対応中",
+    "ko": "분쟁 처리 중",
+    "es": "En disputa",
+    "fr": "En litige"
+  },
+  "采纳": {
+    "zh-TW": "採納",
+    "ja": "採用",
+    "ko": "채택",
+    "es": "Aceptar",
+    "fr": "Accepter"
+  },
+  "接力追加": {
+    "zh-TW": "接力追加",
+    "ja": "追加報酬",
+    "ko": "후속 보상",
+    "es": "Ampliación",
+    "fr": "Complément"
+  },
+  "生成新邀请链接": {
+    "zh-TW": "產生新邀請連結",
+    "ja": "招待リンクを再発行",
+    "ko": "새 초대 링크 생성",
+    "es": "Nuevo enlace de invitación",
+    "fr": "Nouveau lien d’invitation"
+  },
+  "复制邀请链接": {
+    "zh-TW": "複製邀請連結",
+    "ja": "招待リンクをコピー",
+    "ko": "초대 링크 복사",
+    "es": "Copiar invitación",
+    "fr": "Copier l’invitation"
+  },
+  "人工复核中，暂缓提交与结算": {
+    "zh-TW": "人工複核中，暫緩提交與結算",
+    "ja": "審査中のため提出と精算を停止",
+    "ko": "검토 중으로 제출과 정산 중지",
+    "es": "En revisión. Envíos y pagos pausados.",
+    "fr": "Examen en cours. Envois et règlements suspendus."
+  },
+  "接着完善 #": {
+    "zh-TW": "接著完善 #",
+    "ja": "続きを改善 #",
+    "ko": "이어서 개선 #",
+    "es": "Continuar #",
+    "fr": "Améliorer #"
+  },
+  "原悬赏": {
+    "zh-TW": "原懸賞",
+    "ja": "元の報酬",
+    "ko": "기존 보상",
+    "es": "Recompensa inicial",
+    "fr": "Récompense initiale"
+  },
+  "开放": {
+    "zh-TW": "開放",
+    "ja": "募集中",
+    "ko": "모집 중",
+    "es": "Abierta",
+    "fr": "Ouverte"
+  },
+  "采纳公示": {
+    "zh-TW": "採納公示",
+    "ja": "採用確認中",
+    "ko": "채택 공시",
+    "es": "Aceptación pendiente",
+    "fr": "Validation en cours"
+  },
+  "已结算": {
+    "zh-TW": "已結算",
+    "ja": "精算済み",
+    "ko": "정산 완료",
+    "es": "Pagado",
+    "fr": "Réglé"
+  },
+  "已退回": {
+    "zh-TW": "已退回",
+    "ja": "返還済み",
+    "ko": "환급됨",
+    "es": "Reembolsado",
+    "fr": "Remboursé"
+  },
+  "取消并退回": {
+    "zh-TW": "取消並退回",
+    "ja": "取消と返還",
+    "ko": "취소 및 반환",
+    "es": "Cancelar y devolver",
+    "fr": "Annuler et restituer"
+  },
+  "取消并退款": {
+    "zh-TW": "取消並退款",
+    "ja": "取消と返金",
+    "ko": "취소 및 환급",
+    "es": "Cancelar y reembolsar",
+    "fr": "Annuler et rembourser"
+  },
+  "· 帮助者": {
+    "zh-TW": "· 幫助者",
+    "ja": "· 協力者",
+    "ko": "· 참여자",
+    "es": "· Ayudante",
+    "fr": "· Aide"
+  },
+  "· 溯源": {
+    "zh-TW": "· 溯源",
+    "ja": "· 原作者",
+    "ko": "· 원작자",
+    "es": "· Origen",
+    "fr": "· Source"
+  },
+  "· 销毁": {
+    "zh-TW": "· 銷毀",
+    "ja": "· 消却",
+    "ko": "· 소각",
+    "es": "· Eliminados",
+    "fr": "· Détruits"
+  },
+  "讨论": {
+    "zh-TW": "討論",
+    "ja": "ディスカッション",
+    "ko": "토론",
+    "es": "Debate",
+    "fr": "Discussion"
+  },
+  "写回复": {
+    "zh-TW": "寫回覆",
+    "ja": "返信を書く",
+    "ko": "답글 작성",
+    "es": "Escribir respuesta",
+    "fr": "Répondre"
+  },
+  "提交成果": {
+    "zh-TW": "提交成果",
+    "ja": "成果を提出",
+    "ko": "결과물 제출",
+    "es": "Enviar trabajo",
+    "fr": "Envoyer un travail"
+  },
+  "暂时还没有成果": {
+    "zh-TW": "暫時還沒有成果",
+    "ja": "まだ成果はありません",
+    "ko": "아직 결과물이 없습니다",
+    "es": "Aún no hay trabajos",
+    "fr": "Aucun travail pour le moment"
+  },
+  "收起": {
+    "zh-TW": "收起",
+    "ja": "折りたたむ",
+    "ko": "접기",
+    "es": "Minimizar",
+    "fr": "Réduire"
+  },
+  "正文": {
+    "zh-TW": "正文",
+    "ja": "本文",
+    "ko": "본문",
+    "es": "Texto",
+    "fr": "Texte"
+  },
+  "实时预览": {
+    "zh-TW": "即時預覽",
+    "ja": "ライブプレビュー",
+    "ko": "실시간 미리보기",
+    "es": "Vista en directo",
+    "fr": "Aperçu en direct"
+  },
+  "显示预览": {
+    "zh-TW": "顯示預覽",
+    "ja": "プレビューを表示",
+    "ko": "미리보기 표시",
+    "es": "Mostrar vista previa",
+    "fr": "Afficher l’aperçu"
+  },
+  "收起预览": {
+    "zh-TW": "收起預覽",
+    "ja": "プレビューを閉じる",
+    "ko": "미리보기 닫기",
+    "es": "Ocultar vista previa",
+    "fr": "Masquer l’aperçu"
+  },
+  "返回编辑": {
+    "zh-TW": "返回編輯",
+    "ja": "編集に戻る",
+    "ko": "편집으로 돌아가기",
+    "es": "Volver a editar",
+    "fr": "Revenir à l’édition"
+  },
+  "预览回复": {
+    "zh-TW": "預覽回覆",
+    "ja": "返信をプレビュー",
+    "ko": "답글 미리보기",
+    "es": "Vista previa de respuesta",
+    "fr": "Aperçu de la réponse"
+  },
+  "预览": {
+    "zh-TW": "預覽",
+    "ja": "プレビュー",
+    "ko": "미리보기",
+    "es": "Vista previa",
+    "fr": "Aperçu"
+  },
+  "输入正文后，排版效果会显示在这里": {
+    "zh-TW": "輸入正文後，排版效果會顯示在這裡",
+    "ja": "入力するとここに表示されます",
+    "ko": "본문을 입력하면 여기에 표시됩니다",
+    "es": "Escribe para ver el formato aquí",
+    "fr": "Saisissez du texte pour voir le rendu"
+  },
+  "圈圈": {
+    "zh-TW": "圈圈",
+    "ja": "まんまる",
+    "ko": "동그라미",
+    "es": "Redondo",
+    "fr": "Rond"
+  },
+  "好奇": {
+    "zh-TW": "好奇",
+    "ja": "好奇心",
+    "ko": "호기심",
+    "es": "Curioso",
+    "fr": "Curieux"
+  },
+  "笑弯": {
+    "zh-TW": "笑彎",
+    "ja": "笑顔",
+    "ko": "미소",
+    "es": "Sonrisa",
+    "fr": "Sourire"
+  },
+  "眨眼": {
+    "zh-TW": "眨眼",
+    "ja": "ウィンク",
+    "ko": "윙크",
+    "es": "Guiño",
+    "fr": "Clin d’œil"
+  },
+  "OwQ 助理": {
+    "zh-TW": "OwQ 助理",
+    "ja": "OwQ アシスタント",
+    "ko": "OwQ 도우미",
+    "es": "Asistente OwQ",
+    "fr": "Assistant OwQ"
+  },
+  "切换表情与快捷导航": {
+    "zh-TW": "切換表情與快捷導航",
+    "ja": "表情とクイックメニューを切替",
+    "ko": "표정 및 바로가기 전환",
+    "es": "Cambiar expresión y navegación",
+    "fr": "Changer l’expression et les raccourcis"
+  },
+  "仅支持最多 10 张图片，合计 20 MiB，每张 10 MiB。其他文件请添加外链。": {
+    "zh-TW": "僅支援最多 10 張圖片，合計 20 MiB，每張 10 MiB。其他檔案請新增外部連結。",
+    "ja": "画像は10枚まで、各10 MiB、合計20 MiB。その他は外部リンクで。",
+    "ko": "이미지 최대 10장, 장당 10 MiB, 총 20 MiB. 기타 파일은 링크로 첨부하세요.",
+    "es": "Hasta 10 imágenes de 10 MiB, 20 MiB en total. Enlaza los demás archivos.",
+    "fr": "10 images de 10 MiB maximum, 20 MiB au total. Utilisez des liens pour le reste."
+  },
+  "移除附件": {
+    "zh-TW": "移除附件",
+    "ja": "添付を削除",
+    "ko": "첨부 삭제",
+    "es": "Quitar adjunto",
+    "fr": "Retirer la pièce jointe"
+  },
+  "查看成果": {
+    "zh-TW": "查看成果",
+    "ja": "成果を見る",
+    "ko": "결과물 보기",
+    "es": "Ver trabajo",
+    "fr": "Voir le travail"
+  },
+  "对比原图": {
+    "zh-TW": "對比原圖",
+    "ja": "原画像と比較",
+    "ko": "원본 비교",
+    "es": "Comparar original",
+    "fr": "Comparer à l’original"
+  },
+  "关闭大图": {
+    "zh-TW": "關閉大圖",
+    "ja": "拡大表示を閉じる",
+    "ko": "확대 닫기",
+    "es": "Cerrar imagen",
+    "fr": "Fermer l’image"
+  },
+  "搜索讨论": {
+    "zh-TW": "搜尋討論",
+    "ja": "議論を検索",
+    "ko": "토론 검색",
+    "es": "Buscar en el debate",
+    "fr": "Rechercher dans la discussion"
+  },
+  "搜索正文或作者": {
+    "zh-TW": "搜尋正文或作者",
+    "ja": "本文または投稿者を検索",
+    "ko": "본문 또는 작성자 검색",
+    "es": "Buscar texto o autor",
+    "fr": "Rechercher un texte ou un auteur"
+  },
+  "只看楼主": {
+    "zh-TW": "只看樓主",
+    "ja": "投稿者のみ",
+    "ko": "작성자만",
+    "es": "Solo autor",
+    "fr": "Auteur uniquement"
+  },
+  "最新在前": {
+    "zh-TW": "最新在前",
+    "ja": "新しい順",
+    "ko": "최신순",
+    "es": "Más recientes",
+    "fr": "Plus récents"
+  },
+  "最早在前": {
+    "zh-TW": "最早在前",
+    "ja": "古い順",
+    "ko": "오래된 순",
+    "es": "Más antiguos",
+    "fr": "Plus anciens"
+  },
+  "条回复": {
+    "zh-TW": "條回覆",
+    "ja": "件の返信",
+    "ko": "개 답글",
+    "es": "respuestas",
+    "fr": "réponses"
+  },
+  "清除筛选": {
+    "zh-TW": "清除篩選",
+    "ja": "絞り込みを解除",
+    "ko": "필터 초기화",
+    "es": "Limpiar filtros",
+    "fr": "Effacer les filtres"
+  },
+  "继续阅读": {
+    "zh-TW": "繼續閱讀",
+    "ja": "続きを読む",
+    "ko": "계속 읽기",
+    "es": "Seguir leyendo",
+    "fr": "Lire la suite"
+  },
+  "楼层": {
+    "zh-TW": "樓層",
+    "ja": "投稿番号",
+    "ko": "글 번호",
+    "es": "Número",
+    "fr": "Numéro"
+  },
+  "跳转": {
+    "zh-TW": "跳轉",
+    "ja": "移動",
+    "ko": "이동",
+    "es": "Ir",
+    "fr": "Aller"
+  },
+  "末楼": {
+    "zh-TW": "末樓",
+    "ja": "最後へ",
+    "ko": "마지막",
+    "es": "Última",
+    "fr": "Dernière"
+  },
+  "未找到匹配的回复，试试其他关键词或清除筛选。": {
+    "zh-TW": "未找到匹配的回覆，試試其他關鍵詞或清除篩選。",
+    "ja": "返信がありません。検索語や条件を変えてください。",
+    "ko": "일치하는 답글이 없습니다. 검색어나 필터를 변경하세요.",
+    "es": "Sin respuestas. Cambia la búsqueda o los filtros.",
+    "fr": "Aucune réponse. Modifiez la recherche ou les filtres."
+  },
+  "还没有回复，来聊聊你的想法吧。": {
+    "zh-TW": "還沒有回覆，來聊聊你的想法吧。",
+    "ja": "最初の返信を書きませんか？",
+    "ko": "첫 답글을 남겨 보세요.",
+    "es": "Sé el primero en responder.",
+    "fr": "Soyez le premier à répondre."
+  },
+  "次播放": {
+    "zh-TW": "次播放",
+    "ja": "回再生",
+    "ko": "회 재생",
+    "es": "vistas",
+    "fr": "vues"
+  },
+  "播放视频": {
+    "zh-TW": "播放影片",
+    "ja": "動画を再生",
+    "ko": "동영상 재생",
+    "es": "Ver vídeo",
+    "fr": "Lire la vidéo"
+  },
+  "最多 4 张 PNG、JPEG、GIF 或 WebP，合计 20 MiB，每张不超过 10 MiB。代码请附 GitHub，大文件或源稿请附网盘链接。": {
+    "zh-TW": "最多 4 張 PNG、JPEG、GIF 或 WebP，合計 20 MiB，每張不超過 10 MiB。程式碼請附 GitHub，大檔案或源稿請附網盤連結。",
+    "ja": "PNG、JPEG、GIF、WebP を4枚まで（各10 MiB、計20 MiB）。コードは GitHub、大容量ファイルはクラウドのリンクで。",
+    "ko": "PNG, JPEG, GIF, WebP 최대 4장, 장당 10 MiB, 총 20 MiB. 코드는 GitHub, 대용량 파일은 클라우드 링크로 첨부하세요.",
+    "es": "Hasta 4 PNG, JPEG, GIF o WebP de 10 MiB, 20 MiB en total. Usa GitHub para código y la nube para archivos grandes.",
+    "fr": "4 PNG, JPEG, GIF ou WebP de 10 MiB maximum, 20 MiB au total. GitHub pour le code, lien cloud pour les gros fichiers."
+  },
+  "粘贴或上传截图，最多 4 张，合计 20 MiB，每张 10 MiB": {
+    "zh-TW": "貼上或上傳螢幕截圖，最多 4 張，合計 20 MiB，每張 10 MiB",
+    "ja": "スクリーンショットを貼付・追加（最大4枚、各10 MiB、計20 MiB）",
+    "ko": "스크린샷 붙여넣기 또는 업로드 (4장, 장당 10 MiB, 총 20 MiB)",
+    "es": "Pega o sube hasta 4 capturas de 10 MiB, 20 MiB en total",
+    "fr": "Collez ou ajoutez 4 captures de 10 MiB maximum, 20 MiB au total"
+  },
+  "百度网盘": {
+    "zh-TW": "百度網盤",
+    "ja": "Baidu Netdisk",
+    "ko": "Baidu Netdisk",
+    "es": "Baidu Netdisk",
+    "fr": "Baidu Netdisk"
+  },
+  "夸克网盘": {
+    "zh-TW": "夸克網盤",
+    "ja": "Quark Drive",
+    "ko": "Quark Drive",
+    "es": "Quark Drive",
+    "fr": "Quark Drive"
+  },
+  "阿里云盘": {
+    "zh-TW": "阿里雲盤",
+    "ja": "Aliyun Drive",
+    "ko": "Aliyun Drive",
+    "es": "Aliyun Drive",
+    "fr": "Aliyun Drive"
+  },
+  "附加链接": {
+    "zh-TW": "附加連結",
+    "ja": "リンクを添付",
+    "ko": "링크 첨부",
+    "es": "Adjuntar enlace",
+    "fr": "Joindre un lien"
+  },
+  "代码请附 GitHub，大文件或源稿请附网盘链接。最多 8 条。": {
+    "zh-TW": "程式碼請附 GitHub，大檔案或源稿請附網盤連結。最多 8 條。",
+    "ja": "コードは GitHub、大容量ファイルはクラウドへ。リンクは8件まで。",
+    "ko": "코드는 GitHub, 대용량 파일은 클라우드 링크로 최대 8개까지 첨부하세요.",
+    "es": "Hasta 8 enlaces. GitHub para código y nube para archivos grandes.",
+    "fr": "8 liens maximum. GitHub pour le code, cloud pour les gros fichiers."
+  },
+  "请填写以 https:// 开头的有效链接，不能包含账号或密码。": {
+    "zh-TW": "請填寫以 https:// 開頭的有效連結，不能包含帳號或密碼。",
+    "ja": "認証情報を含まない https:// リンクを入力してください。",
+    "ko": "계정 정보가 없는 https:// 링크를 입력하세요.",
+    "es": "Introduce un enlace https:// sin credenciales.",
+    "fr": "Saisissez un lien https:// sans identifiants."
+  },
+  "我的收藏": {
+    "zh-TW": "我的收藏",
+    "ja": "お気に入り",
+    "ko": "내 북마크",
+    "es": "Favoritos",
+    "fr": "Favoris"
+  },
+  "全部需求": {
+    "zh-TW": "全部需求",
+    "ja": "すべての依頼",
+    "ko": "전체 요청",
+    "es": "Todas",
+    "fr": "Toutes"
+  },
+  "可认领": {
+    "zh-TW": "可認領",
+    "ja": "参加可能",
+    "ko": "참여 가능",
+    "es": "Disponibles",
+    "fr": "Disponibles"
+  },
+  "已有成果": {
+    "zh-TW": "已有成果",
+    "ja": "成果あり",
+    "ko": "결과물 있음",
+    "es": "Con trabajos",
+    "fr": "Avec travaux"
+  },
+  "最新发布": {
+    "zh-TW": "最新發佈",
+    "ja": "新着順",
+    "ko": "최신순",
+    "es": "Recientes",
+    "fr": "Récentes"
+  },
+  "最多互动": {
+    "zh-TW": "最多互動",
+    "ja": "反応が多い順",
+    "ko": "활동순",
+    "es": "Más actividad",
+    "fr": "Plus actives"
+  },
+  "最高悬赏": {
+    "zh-TW": "最高懸賞",
+    "ja": "報酬の高い順",
+    "ko": "보상순",
+    "es": "Mayor recompensa",
+    "fr": "Meilleure récompense"
+  },
+  "为我匹配": {
+    "zh-TW": "為我匹配",
+    "ja": "おすすめ",
+    "ko": "맞춤 추천",
+    "es": "Para mí",
+    "fr": "Pour moi"
+  },
+  "全部状态": {
+    "zh-TW": "全部狀態",
+    "ja": "すべての状態",
+    "ko": "전체 상태",
+    "es": "Todos los estados",
+    "fr": "Tous les états"
+  },
+  "开放中": {
+    "zh-TW": "開放中",
+    "ja": "募集中",
+    "ko": "모집 중",
+    "es": "Abiertas",
+    "fr": "Ouvertes"
+  },
+  "私有邀请": {
+    "zh-TW": "私有邀請",
+    "ja": "非公開の招待",
+    "ko": "비공개 초대",
+    "es": "Invitación privada",
+    "fr": "Invitation privée"
+  },
+  "邀请已失效": {
+    "zh-TW": "邀請已失效",
+    "ja": "招待が失効しました",
+    "ko": "초대 만료",
+    "es": "Invitación caducada",
+    "fr": "Invitation expirée"
+  },
+  "登录并加入": {
+    "zh-TW": "登入並加入",
+    "ja": "ログインして参加",
+    "ko": "로그인 후 참여",
+    "es": "Entrar y unirme",
+    "fr": "Connexion et participation"
+  },
+  "最新": {
+    "zh-TW": "最新",
+    "ja": "新着",
+    "ko": "최신",
+    "es": "Novedades",
+    "fr": "Nouveautés"
+  },
+  "OwQ · 开放协作社区": {
+    "zh-TW": "OwQ · 開放協作社區",
+    "ja": "OwQ · オープンな共同作業",
+    "ko": "OwQ · 열린 협업 커뮤니티",
+    "es": "OwQ · Colaboración abierta",
+    "fr": "OwQ · Collaboration ouverte"
+  },
+  "通知": {
+    "zh-TW": "通知",
+    "ja": "通知",
+    "ko": "알림",
+    "es": "Avisos",
+    "fr": "Notifications"
+  },
+  "OwQ 首页": {
+    "zh-TW": "OwQ 首頁",
+    "ja": "OwQ ホーム",
+    "ko": "OwQ 홈",
+    "es": "Inicio de OwQ",
+    "fr": "Accueil OwQ"
+  },
+  "主要导航": {
+    "zh-TW": "主要導航",
+    "ja": "メインメニュー",
+    "ko": "기본 메뉴",
+    "es": "Navegación principal",
+    "fr": "Navigation principale"
+  },
+  "临时体验账户": {
+    "zh-TW": "臨時體驗帳戶",
+    "ja": "体験アカウント",
+    "ko": "체험 계정",
+    "es": "Cuenta de prueba",
+    "fr": "Compte d’essai"
+  },
+  "贡献记录": {
+    "zh-TW": "貢獻記錄",
+    "ja": "貢献履歴",
+    "ko": "기여 내역",
+    "es": "Contribuciones",
+    "fr": "Contributions"
+  },
+  "账户设置": {
+    "zh-TW": "帳戶設定",
+    "ja": "アカウント設定",
+    "ko": "계정 설정",
+    "es": "Mi cuenta",
+    "fr": "Mon compte"
+  },
+  "透明度中心": {
+    "zh-TW": "透明度中心",
+    "ja": "透明性センター",
+    "ko": "투명성 센터",
+    "es": "Transparencia",
+    "fr": "Transparence"
+  },
+  "协作指南": {
+    "zh-TW": "協作指南",
+    "ja": "使い方",
+    "ko": "협업 안내",
+    "es": "Guía",
+    "fr": "Guide"
+  },
+  "退出登录": {
+    "zh-TW": "登出",
+    "ja": "ログアウト",
+    "ko": "로그아웃",
+    "es": "Salir",
+    "fr": "Déconnexion"
+  },
+  "登录": {
+    "zh-TW": "登入",
+    "ja": "ログイン",
+    "ko": "로그인",
+    "es": "Entrar",
+    "fr": "Connexion"
+  },
+  "搜索需求…": {
+    "zh-TW": "搜尋需求…",
+    "ja": "依頼を検索…",
+    "ko": "요청 검색…",
+    "es": "Buscar solicitudes…",
+    "fr": "Rechercher…"
+  },
+  "浅色模式": {
+    "zh-TW": "淺色模式",
+    "ja": "ライトモード",
+    "ko": "라이트 모드",
+    "es": "Modo claro",
+    "fr": "Mode clair"
+  },
+  "深色模式": {
+    "zh-TW": "深色模式",
+    "ja": "ダークモード",
+    "ko": "다크 모드",
+    "es": "Modo oscuro",
+    "fr": "Mode sombre"
+  },
+  "继续动效": {
+    "zh-TW": "繼續動效",
+    "ja": "動きを再開",
+    "ko": "애니메이션 재개",
+    "es": "Reanudar animaciones",
+    "fr": "Reprendre les animations"
+  },
+  "暂停动效": {
+    "zh-TW": "暫停動效",
+    "ja": "動きを停止",
+    "ko": "애니메이션 중지",
+    "es": "Pausar animaciones",
+    "fr": "Suspendre les animations"
+  },
+  "账户菜单": {
+    "zh-TW": "帳戶選單",
+    "ja": "アカウントメニュー",
+    "ko": "계정 메뉴",
+    "es": "Menú de cuenta",
+    "fr": "Menu du compte"
+  },
+  "排序": {
+    "zh-TW": "排序",
+    "ja": "並べ替え",
+    "ko": "정렬",
+    "es": "Ordenar",
+    "fr": "Trier"
+  },
+  "筛选": {
+    "zh-TW": "篩選",
+    "ja": "絞り込み",
+    "ko": "필터",
+    "es": "Filtrar",
+    "fr": "Filtrer"
+  },
+  "根据你最近参与的需求匹配，暂无记录时按时间排序。": {
+    "zh-TW": "根據你最近參與的需求匹配，暫無記錄時按時間排序。",
+    "ja": "最近の参加履歴に基づきます。履歴がなければ新着順です。",
+    "ko": "최근 참여 기록을 바탕으로 추천합니다. 기록이 없으면 최신순입니다.",
+    "es": "Según tu actividad reciente o por fecha si no hay historial.",
+    "fr": "Selon votre activité récente ou par date sans historique."
+  },
+  "没找到符合条件的需求": {
+    "zh-TW": "沒找到符合條件的需求",
+    "ja": "該当する依頼はありません",
+    "ko": "일치하는 요청이 없습니다",
+    "es": "Sin solicitudes coincidentes",
+    "fr": "Aucune demande correspondante"
+  },
+  "发布社区的第一条需求吧": {
+    "zh-TW": "發佈社區的第一條需求吧",
+    "ja": "最初の依頼を投稿しよう",
+    "ko": "첫 요청을 올려 보세요",
+    "es": "Publica la primera solicitud",
+    "fr": "Publiez la première demande"
+  },
+  "你还没有参与协作": {
+    "zh-TW": "你還沒有參與協作",
+    "ja": "まだ参加していません",
+    "ko": "아직 참여한 협업이 없습니다",
+    "es": "Aún no has colaborado",
+    "fr": "Aucune participation pour le moment"
+  },
+  "你还没有收藏需求": {
+    "zh-TW": "你還沒有收藏需求",
+    "ja": "保存した依頼はありません",
+    "ko": "저장된 요청이 없습니다",
+    "es": "No tienes favoritos",
+    "fr": "Aucun favori"
+  },
+  "去探索": {
+    "zh-TW": "去探索",
+    "ja": "探す",
+    "ko": "둘러보기",
+    "es": "Explorar",
+    "fr": "Explorer"
+  },
+  "未认领": {
+    "zh-TW": "未認領",
+    "ja": "未参加",
+    "ko": "참여자 없음",
+    "es": "Sin asignar",
+    "fr": "Libre"
+  },
+  "份成果": {
+    "zh-TW": "份成果",
+    "ja": "件の成果",
+    "ko": "개 결과물",
+    "es": "trabajos",
+    "fr": "travaux"
+  },
+  "还没有会话。打开一条求助，点「私聊」就能联系作者。": {
+    "zh-TW": "還沒有對話。打開一條求助，點「私聊」就能聯絡作者。",
+    "ja": "会話はありません。依頼の「メッセージ」から連絡できます。",
+    "ko": "대화가 없습니다. 요청에서 쪽지를 눌러 작성자에게 연락하세요.",
+    "es": "Sin conversaciones. Pulsa Mensaje en una solicitud para contactar al autor.",
+    "fr": "Aucune conversation. Cliquez sur Message dans une demande pour joindre l’auteur."
+  },
+  "从需求或个人主页发起私聊。": {
+    "zh-TW": "從需求或個人主頁發起私聊。",
+    "ja": "依頼やプロフィールから会話を始めましょう。",
+    "ko": "요청 또는 프로필에서 대화를 시작하세요.",
+    "es": "Inicia un chat desde una solicitud o perfil.",
+    "fr": "Écrivez depuis une demande ou un profil."
+  },
+  "附件": {
+    "zh-TW": "附件",
+    "ja": "添付",
+    "ko": "첨부",
+    "es": "Adjunto",
+    "fr": "Pièce jointe"
+  },
+  "选择会话，继续交流": {
+    "zh-TW": "選擇對話，繼續交流",
+    "ja": "会話を選択",
+    "ko": "대화를 선택하세요",
+    "es": "Elige una conversación",
+    "fr": "Choisissez une conversation"
+  },
+  "来自需求": {
+    "zh-TW": "來自需求",
+    "ja": "関連する依頼",
+    "ko": "관련 요청",
+    "es": "Solicitud de origen",
+    "fr": "Demande liée"
+  },
+  "返回会话": {
+    "zh-TW": "返回對話",
+    "ja": "会話に戻る",
+    "ko": "대화로 돌아가기",
+    "es": "Volver al chat",
+    "fr": "Retour aux messages"
+  },
+  "取消拉黑": {
+    "zh-TW": "取消封鎖",
+    "ja": "ブロック解除",
+    "ko": "차단 해제",
+    "es": "Desbloquear",
+    "fr": "Débloquer"
+  },
+  "拉黑": {
+    "zh-TW": "封鎖",
+    "ja": "ブロック",
+    "ko": "차단",
+    "es": "Bloquear",
+    "fr": "Bloquer"
+  },
+  "更早的消息": {
+    "zh-TW": "更早的訊息",
+    "ja": "以前のメッセージ",
+    "ko": "이전 메시지",
+    "es": "Mensajes anteriores",
+    "fr": "Messages précédents"
+  },
+  "发一条消息开始交流，支持粘贴截图和网盘链接。": {
+    "zh-TW": "發一條訊息開始交流，支援貼上螢幕截圖和網盤連結。",
+    "ja": "メッセージを送信。画像やクラウドリンクも貼り付けられます。",
+    "ko": "메시지를 보내세요. 스크린샷과 클라우드 링크도 붙여넣을 수 있습니다.",
+    "es": "Envía un mensaje, captura o enlace a la nube.",
+    "fr": "Envoyez un message, une capture ou un lien cloud."
+  },
+  "举报已提交": {
+    "zh-TW": "舉報已提交",
+    "ja": "通報しました",
+    "ko": "신고 완료",
+    "es": "Reporte enviado",
+    "fr": "Signalement envoyé"
+  },
+  "举报原因": {
+    "zh-TW": "舉報原因",
+    "ja": "通報理由",
+    "ko": "신고 사유",
+    "es": "Motivo del reporte",
+    "fr": "Motif du signalement"
+  },
+  "提交举报": {
+    "zh-TW": "提交舉報",
+    "ja": "通報を送信",
+    "ko": "신고 제출",
+    "es": "Enviar reporte",
+    "fr": "Envoyer le signalement"
+  },
+  "取消": {
+    "zh-TW": "取消",
+    "ja": "キャンセル",
+    "ko": "취소",
+    "es": "Cancelar",
+    "fr": "Annuler"
+  },
+  "当前无法发送消息": {
+    "zh-TW": "目前無法發送訊息",
+    "ja": "現在送信できません",
+    "ko": "현재 전송할 수 없습니다",
+    "es": "No se puede enviar ahora",
+    "fr": "Envoi impossible actuellement"
+  },
+  "写私聊消息…": {
+    "zh-TW": "寫私聊訊息…",
+    "ja": "メッセージを書く…",
+    "ko": "쪽지 작성…",
+    "es": "Escribe un mensaje…",
+    "fr": "Votre message…"
+  },
+  "找回账户": {
+    "zh-TW": "找回帳戶",
+    "ja": "アカウント復旧",
+    "ko": "계정 복구",
+    "es": "Recuperar cuenta",
+    "fr": "Récupérer le compte"
+  },
+  "已重设密码，请重新登录": {
+    "zh-TW": "已重設密碼，請重新登入",
+    "ja": "パスワードを再設定しました。再ログインしてください",
+    "ko": "비밀번호가 재설정되었습니다. 다시 로그인하세요.",
+    "es": "Contraseña restablecida. Vuelve a entrar.",
+    "fr": "Mot de passe réinitialisé. Reconnectez-vous."
+  },
+  "需要此前保存的恢复码。重设后所有设备将退出，所有第三方账号需重新绑定。": {
+    "zh-TW": "需要此前儲存的恢復碼。重設後所有裝置將登出，所有第三方帳號需重新綁定。",
+    "ja": "保存した復旧コードが必要です。全端末からログアウトし、外部アカウントの再連携が必要です。",
+    "ko": "저장한 복구 코드가 필요합니다. 모든 기기에서 로그아웃되며 외부 계정을 다시 연결해야 합니다.",
+    "es": "Usa el código guardado. Se cerrarán todas las sesiones y tendrás que vincular tus cuentas de nuevo.",
+    "fr": "Utilisez le code enregistré. Toutes les sessions seront fermées et les comptes externes devront être associés à nouveau."
+  },
+  "用户名": {
+    "zh-TW": "使用者名稱",
+    "ja": "ユーザー名",
+    "ko": "사용자 이름",
+    "es": "Usuario",
+    "fr": "Identifiant"
+  },
+  "恢复码": {
+    "zh-TW": "恢復碼",
+    "ja": "復旧コード",
+    "ko": "복구 코드",
+    "es": "Código de recuperación",
+    "fr": "Code de récupération"
+  },
+  "新密码（至少 10 个字符）": {
+    "zh-TW": "新密碼（至少 10 個字元）",
+    "ja": "新しいパスワード（10文字以上）",
+    "ko": "새 비밀번호 (10자 이상)",
+    "es": "Contraseña nueva (10 caracteres mínimo)",
+    "fr": "Nouveau mot de passe (10 caractères minimum)"
+  },
+  "重设密码": {
+    "zh-TW": "重設密碼",
+    "ja": "パスワードを再設定",
+    "ko": "비밀번호 재설정",
+    "es": "Restablecer contraseña",
+    "fr": "Réinitialiser le mot de passe"
+  },
+  "返回登录": {
+    "zh-TW": "返回登入",
+    "ja": "ログインに戻る",
+    "ko": "로그인으로 돌아가기",
+    "es": "Volver al acceso",
+    "fr": "Retour à la connexion"
+  },
+  "创建账户": {
+    "zh-TW": "建立帳戶",
+    "ja": "アカウント作成",
+    "ko": "계정 만들기",
+    "es": "Crear cuenta",
+    "fr": "Créer un compte"
+  },
+  "登录 OwQ": {
+    "zh-TW": "登入 OwQ",
+    "ja": "OwQ にログイン",
+    "ko": "OwQ 로그인",
+    "es": "Entrar en OwQ",
+    "fr": "Connexion à OwQ"
+  },
+  "字母、数字、中文、下划线或短横线": {
+    "zh-TW": "字母、數字、中文、下劃線或短橫線",
+    "ja": "英数字、漢字、_ または -",
+    "ko": "영문, 숫자, 한자, _ 또는 -",
+    "es": "Letras, números, caracteres chinos, _ o -",
+    "fr": "Lettres, chiffres, caractères chinois, _ ou -"
+  },
+  "密码": {
+    "zh-TW": "密碼",
+    "ja": "パスワード",
+    "ko": "비밀번호",
+    "es": "Contraseña",
+    "fr": "Mot de passe"
+  },
+  "至少 10 个字符": {
+    "zh-TW": "至少 10 個字元",
+    "ja": "10文字以上",
+    "ko": "10자 이상",
+    "es": "10 caracteres mínimo",
+    "fr": "10 caractères minimum"
+  },
+  "注册": {
+    "zh-TW": "註冊",
+    "ja": "登録",
+    "ko": "가입",
+    "es": "Registrarme",
+    "fr": "Inscription"
+  },
+  "已有账户？登录": {
+    "zh-TW": "已有帳戶？登入",
+    "ja": "登録済み？ログイン",
+    "ko": "계정이 있나요? 로그인",
+    "es": "¿Ya tienes cuenta? Entra",
+    "fr": "Déjà inscrit ? Connexion"
+  },
+  "没有账户？注册": {
+    "zh-TW": "沒有帳戶？註冊",
+    "ja": "新規登録はこちら",
+    "ko": "계정이 없나요? 가입",
+    "es": "¿Sin cuenta? Regístrate",
+    "fr": "Pas de compte ? Inscription"
+  },
+  "使用恢复码找回账户": {
+    "zh-TW": "使用恢復碼找回帳戶",
+    "ja": "復旧コードで復元",
+    "ko": "복구 코드로 계정 찾기",
+    "es": "Usar código de recuperación",
+    "fr": "Utiliser un code de récupération"
+  },
+  "使用临时体验账户": {
+    "zh-TW": "使用臨時體驗帳戶",
+    "ja": "体験アカウントで試す",
+    "ko": "체험 계정 사용",
+    "es": "Probar como invitado",
+    "fr": "Essayer en tant qu’invité"
+  },
+  "账户恢复码": {
+    "zh-TW": "帳戶恢復碼",
+    "ja": "アカウント復旧コード",
+    "ko": "계정 복구 코드",
+    "es": "Código de recuperación de cuenta",
+    "fr": "Code de récupération du compte"
+  },
+  "仅显示一次，请离线保存。重新生成或改密会使旧码失效。": {
+    "zh-TW": "僅顯示一次，請離線儲存。重新產生或改密會使舊碼失效。",
+    "ja": "一度だけ表示されます。オフラインで保管してください。再発行やパスワード変更で無効になります。",
+    "ko": "한 번만 표시됩니다. 오프라인으로 보관하세요. 재발급 또는 비밀번호 변경 시 무효화됩니다.",
+    "es": "Guárdalo sin conexión. Solo se muestra una vez y caduca al regenerarlo o cambiar la contraseña.",
+    "fr": "Gardez-le hors ligne. Affiché une fois, il expire après renouvellement ou changement de mot de passe."
+  },
+  "当前密码": {
+    "zh-TW": "目前密碼",
+    "ja": "現在のパスワード",
+    "ko": "현재 비밀번호",
+    "es": "Contraseña actual",
+    "fr": "Mot de passe actuel"
+  },
+  "生成新的恢复码": {
+    "zh-TW": "產生新的恢復碼",
+    "ja": "復旧コードを再発行",
+    "ko": "새 복구 코드 생성",
+    "es": "Generar nuevo código",
+    "fr": "Générer un nouveau code"
+  },
+  "我的求助与帮助记录": {
+    "zh-TW": "我的求助與幫助記錄",
+    "ja": "依頼と協力の履歴",
+    "ko": "요청 및 도움 내역",
+    "es": "Mis solicitudes y aportes",
+    "fr": "Mes demandes et contributions"
+  },
+  "修改密码": {
+    "zh-TW": "修改密碼",
+    "ja": "パスワード変更",
+    "ko": "비밀번호 변경",
+    "es": "Cambiar contraseña",
+    "fr": "Modifier le mot de passe"
+  },
+  "密码已更新，其他设备已退出": {
+    "zh-TW": "密碼已更新，其他裝置已登出",
+    "ja": "変更しました。他の端末からログアウトしました",
+    "ko": "비밀번호 변경 완료. 다른 기기에서 로그아웃했습니다.",
+    "es": "Contraseña actualizada. Otras sesiones cerradas.",
+    "fr": "Mot de passe modifié. Autres sessions fermées."
+  },
+  "原密码": {
+    "zh-TW": "原密碼",
+    "ja": "元のパスワード",
+    "ko": "기존 비밀번호",
+    "es": "Contraseña anterior",
+    "fr": "Ancien mot de passe"
+  },
+  "保存": {
+    "zh-TW": "儲存",
+    "ja": "保存",
+    "ko": "저장",
+    "es": "Guardar",
+    "fr": "Enregistrer"
+  },
+  "其他设备已退出": {
+    "zh-TW": "其他裝置已登出",
+    "ja": "他の端末からログアウトしました",
+    "ko": "다른 기기에서 로그아웃했습니다",
+    "es": "Otras sesiones cerradas",
+    "fr": "Autres sessions fermées"
+  },
+  "退出其他设备": {
+    "zh-TW": "登出其他裝置",
+    "ja": "他の端末からログアウト",
+    "ko": "다른 기기 로그아웃",
+    "es": "Cerrar otras sesiones",
+    "fr": "Fermer les autres sessions"
+  },
+  "这是临时体验账户。退出后无法找回，退出后可注册独立账号。": {
+    "zh-TW": "這是臨時體驗帳戶。登出後無法找回，登出後可註冊獨立帳號。",
+    "ja": "体験用です。ログアウト後は復元できません。新規登録できます。",
+    "ko": "체험 계정은 로그아웃 후 복구할 수 없습니다. 별도 계정을 등록할 수 있습니다.",
+    "es": "Cuenta temporal irrecuperable al salir. Después podrás registrarte.",
+    "fr": "Compte temporaire perdu à la déconnexion. Vous pourrez ensuite vous inscrire."
+  },
+  "设置备用登录密码": {
+    "zh-TW": "設定備用登入密碼",
+    "ja": "予備のパスワードを設定",
+    "ko": "예비 비밀번호 설정",
+    "es": "Contraseña alternativa",
+    "fr": "Mot de passe de secours"
+  },
+  "保存密码": {
+    "zh-TW": "儲存密碼",
+    "ja": "パスワードを保存",
+    "ko": "비밀번호 저장",
+    "es": "Guardar contraseña",
+    "fr": "Enregistrer le mot de passe"
+  },
+  "选择 GitHub 仓库": {
+    "zh-TW": "選擇 GitHub 倉庫",
+    "ja": "GitHub リポジトリを選択",
+    "ko": "GitHub 저장소 선택",
+    "es": "Elegir repositorio GitHub",
+    "fr": "Choisir un dépôt GitHub"
+  },
+  "评审者": {
+    "zh-TW": "評審者",
+    "ja": "審査員",
+    "ko": "검토자",
+    "es": "Revisor",
+    "fr": "Évaluateur"
+  },
+  "普通用户": {
+    "zh-TW": "普通使用者",
+    "ja": "一般ユーザー",
+    "ko": "일반 사용자",
+    "es": "Usuario",
+    "fr": "Membre"
+  },
+  "声誉值": {
+    "zh-TW": "聲譽值",
+    "ja": "評価スコア",
+    "ko": "평판 점수",
+    "es": "Reputación",
+    "fr": "Réputation"
+  },
+  "次采纳": {
+    "zh-TW": "次採納",
+    "ja": "件採用",
+    "ko": "회 채택",
+    "es": "aceptaciones",
+    "fr": "acceptations"
+  },
+  "发布的求助": {
+    "zh-TW": "發佈的求助",
+    "ja": "公開した依頼",
+    "ko": "게시한 요청",
+    "es": "Solicitudes publicadas",
+    "fr": "Demandes publiées"
+  },
+  "暂未发布求助": {
+    "zh-TW": "暫未發佈求助",
+    "ja": "まだ依頼はありません",
+    "ko": "아직 요청이 없습니다",
+    "es": "Sin solicitudes",
+    "fr": "Aucune demande"
+  },
+  "帮助记录": {
+    "zh-TW": "幫助記錄",
+    "ja": "協力履歴",
+    "ko": "도움 내역",
+    "es": "Ayudas",
+    "fr": "Aides apportées"
+  },
+  "暂无帮助记录": {
+    "zh-TW": "暫無幫助記錄",
+    "ja": "協力履歴なし",
+    "ko": "도움 내역 없음",
+    "es": "Sin ayudas",
+    "fr": "Aucune aide"
+  },
+  "贡献成果": {
+    "zh-TW": "貢獻成果",
+    "ja": "提出した成果",
+    "ko": "기여한 결과물",
+    "es": "Trabajos aportados",
+    "fr": "Contributions"
+  },
+  "需求详情": {
+    "zh-TW": "需求詳情",
+    "ja": "依頼の詳細",
+    "ko": "요청 상세",
+    "es": "Detalles de solicitud",
+    "fr": "Détails de la demande"
+  },
+  "123云盘": {
+    "zh-TW": "123雲盤",
+    "ja": "123 Drive",
+    "ko": "123 Drive",
+    "es": "123 Drive",
+    "fr": "123 Drive"
+  },
+  "表情回应": {
+    "zh-TW": "表情回應",
+    "ja": "絵文字で反応",
+    "ko": "이모지 반응",
+    "es": "Reacciones",
+    "fr": "Réactions"
+  },
+  "回应": {
+    "zh-TW": "回應",
+    "ja": "反応",
+    "ko": "반응",
+    "es": "Reaccionar",
+    "fr": "Réagir"
+  },
+  "不赞同": {
+    "zh-TW": "不贊同",
+    "ja": "反対",
+    "ko": "반대",
+    "es": "En desacuerdo",
+    "fr": "Pas d’accord"
+  },
+  "赞同": {
+    "zh-TW": "贊同",
+    "ja": "賛成",
+    "ko": "동의",
+    "es": "De acuerdo",
+    "fr": "D’accord"
+  },
+  "撤回回应": {
+    "zh-TW": "撤回回應",
+    "ja": "反応を取り消す",
+    "ko": "반응 취소",
+    "es": "Retirar reacción",
+    "fr": "Retirer la réaction"
+  },
+  "第三方账号绑定": {
+    "zh-TW": "第三方帳號綁定",
+    "ja": "外部アカウント連携",
+    "ko": "외부 계정 연결",
+    "es": "Cuentas vinculadas",
+    "fr": "Comptes associés"
+  },
+  "重新授权": {
+    "zh-TW": "重新授權",
+    "ja": "再認証",
+    "ko": "재인증",
+    "es": "Reconectar",
+    "fr": "Reconnecter"
+  },
+  "绑定": {
+    "zh-TW": "綁定",
+    "ja": "連携",
+    "ko": "연결",
+    "es": "Vincular",
+    "fr": "Associer"
+  },
+  "使用": {
+    "zh-TW": "使用",
+    "ja": "使用",
+    "ko": "사용",
+    "es": "Usar",
+    "fr": "Utiliser"
+  },
+  "请先设置密码或绑定其他账号": {
+    "zh-TW": "請先設定密碼或綁定其他帳號",
+    "ja": "先にパスワードを設定するか別のアカウントを連携してください",
+    "ko": "비밀번호를 설정하거나 다른 계정을 먼저 연결하세요",
+    "es": "Establece una contraseña o vincula otra cuenta",
+    "fr": "Définissez un mot de passe ou associez un autre compte"
+  },
+  "已解绑": {
+    "zh-TW": "已解綁",
+    "ja": "連携を解除しました",
+    "ko": "연결 해제됨",
+    "es": "Cuenta desvinculada",
+    "fr": "Compte dissocié"
+  },
+  "解绑": {
+    "zh-TW": "解綁",
+    "ja": "連携解除",
+    "ko": "연결 해제",
+    "es": "Desvincular",
+    "fr": "Dissocier"
+  },
+  "使用 GitHub 登录": {
+    "zh-TW": "使用 GitHub 登入",
+    "ja": "GitHub でログイン",
+    "ko": "GitHub로 로그인",
+    "es": "Entrar con GitHub",
+    "fr": "Connexion avec GitHub"
+  },
+  "等待授权…": {
+    "zh-TW": "等待授權…",
+    "ja": "認証待ち…",
+    "ko": "인증 대기 중…",
+    "es": "Esperando autorización…",
+    "fr": "Autorisation en attente…"
+  },
+  "此身份已绑定其他账号": {
+    "zh-TW": "此身份已綁定其他帳號",
+    "ja": "別のアカウントに連携済みです",
+    "ko": "다른 계정에 연결되어 있습니다",
+    "es": "Identidad vinculada a otra cuenta",
+    "fr": "Identité déjà associée à un autre compte"
+  },
+  "已取消授权": {
+    "zh-TW": "已取消授權",
+    "ja": "認証を取り消しました",
+    "ko": "인증 취소됨",
+    "es": "Autorización cancelada",
+    "fr": "Autorisation annulée"
+  },
+  "授权失败，请重试": {
+    "zh-TW": "授權失敗，請重試",
+    "ja": "認証に失敗しました。再試行してください",
+    "ko": "인증 실패. 다시 시도하세요",
+    "es": "Error de autorización. Inténtalo de nuevo.",
+    "fr": "Échec de l’autorisation. Réessayez."
+  },
+  "设置已保存": {
+    "zh-TW": "設定已儲存",
+    "ja": "設定を保存しました",
+    "ko": "설정 저장됨",
+    "es": "Ajustes guardados",
+    "fr": "Paramètres enregistrés"
+  },
+  "个人资料": {
+    "zh-TW": "個人資料",
+    "ja": "プロフィール",
+    "ko": "프로필",
+    "es": "Perfil",
+    "fr": "Profil"
+  },
+  "简介": {
+    "zh-TW": "簡介",
+    "ja": "自己紹介",
+    "ko": "소개",
+    "es": "Biografía",
+    "fr": "Présentation"
+  },
+  "常用工具，用逗号分隔": {
+    "zh-TW": "常用工具，用逗號分隔",
+    "ja": "よく使うツール（カンマ区切り）",
+    "ko": "자주 쓰는 도구 (쉼표로 구분)",
+    "es": "Herramientas separadas por comas",
+    "fr": "Outils séparés par des virgules"
+  },
+  "头像、公开链接与联系方式": {
+    "zh-TW": "頭像、公開連結與聯絡方式",
+    "ja": "アイコン・公開リンク・連絡先",
+    "ko": "사진, 공개 링크 및 연락처",
+    "es": "Avatar, enlaces y contacto",
+    "fr": "Avatar, liens et coordonnées"
+  },
+  "头像": {
+    "zh-TW": "頭像",
+    "ja": "アイコン",
+    "ko": "사진",
+    "es": "Avatar",
+    "fr": "Avatar"
+  },
+  "公开链接，每行一条，最多三条": {
+    "zh-TW": "公開連結，每行一條，最多三條",
+    "ja": "公開リンク（1行に1件、3件まで）",
+    "ko": "공개 링크 (한 줄에 하나, 최대 3개)",
+    "es": "Enlaces públicos, uno por línea, hasta 3",
+    "fr": "Liens publics, un par ligne, 3 maximum"
+  },
+  "联系方式，仅向采纳你成果的发布者展示": {
+    "zh-TW": "聯絡方式，僅向採納你成果的發佈者展示",
+    "ja": "連絡先（採用した依頼者のみに表示）",
+    "ko": "연락처 (채택한 요청자에게만 공개)",
+    "es": "Contacto visible solo para quien acepte tu trabajo",
+    "fr": "Coordonnées visibles uniquement par qui accepte votre travail"
+  },
+  "站外提醒": {
+    "zh-TW": "站外提醒",
+    "ja": "外部通知",
+    "ko": "외부 알림",
+    "es": "Avisos externos",
+    "fr": "Notifications externes"
+  },
+  "邮箱": {
+    "zh-TW": "電子信箱",
+    "ja": "メール",
+    "ko": "이메일",
+    "es": "Correo",
+    "fr": "E-mail"
+  },
+  "此站未配置邮件服务，可用 Webhook。": {
+    "zh-TW": "此站未配置郵件服務，可用 Webhook。",
+    "ja": "メール未設定。Webhook が使えます。",
+    "ko": "이메일 미설정. Webhook을 사용할 수 있습니다.",
+    "es": "Correo no configurado. Usa Webhook.",
+    "fr": "E-mail non configuré. Webhook disponible."
+  },
+  "新成果": {
+    "zh-TW": "新成果",
+    "ja": "新しい成果",
+    "ko": "새 결과물",
+    "es": "Trabajo nuevo",
+    "fr": "Nouveau travail"
+  },
+  "新回复": {
+    "zh-TW": "新回覆",
+    "ja": "新しい返信",
+    "ko": "새 답글",
+    "es": "Nueva respuesta",
+    "fr": "Nouvelle réponse"
+  },
+  "被采纳": {
+    "zh-TW": "被採納",
+    "ja": "採用通知",
+    "ko": "채택 알림",
+    "es": "Aceptación",
+    "fr": "Acceptation"
+  },
+  "@ 提及": {
+    "zh-TW": "@ 提及",
+    "ja": "@ メンション",
+    "ko": "@ 언급",
+    "es": "@ Menciones",
+    "fr": "@ Mentions"
+  },
+  "保存设置": {
+    "zh-TW": "儲存設定",
+    "ja": "設定を保存",
+    "ko": "설정 저장",
+    "es": "Guardar ajustes",
+    "fr": "Enregistrer"
+  },
+  "已复制": {
+    "zh-TW": "已複製",
+    "ja": "コピーしました",
+    "ko": "복사됨",
+    "es": "Copiado",
+    "fr": "Copié"
+  },
+  "复制代码": {
+    "zh-TW": "複製程式碼",
+    "ja": "コードをコピー",
+    "ko": "코드 복사",
+    "es": "Copiar código",
+    "fr": "Copier le code"
+  },
+  "浏览器暂不支持该语言，站点未启用云翻译": {
+    "zh-TW": "瀏覽器暫不支援該語言，站點未啟用雲翻譯",
+    "ja": "この言語はブラウザ未対応で、クラウド翻訳も無効です",
+    "ko": "브라우저에서 이 언어를 지원하지 않으며 클라우드 번역이 꺼져 있습니다",
+    "es": "Idioma no compatible y traducción en la nube desactivada",
+    "fr": "Langue non prise en charge et traduction cloud désactivée"
+  },
+  "请先登录再使用云翻译": {
+    "zh-TW": "請先登入再使用雲翻譯",
+    "ja": "クラウド翻訳にはログインしてください",
+    "ko": "클라우드 번역을 사용하려면 로그인하세요",
+    "es": "Inicia sesión para traducir en la nube",
+    "fr": "Connectez-vous pour traduire via le cloud"
+  },
+  "翻译中…": {
+    "zh-TW": "翻譯中…",
+    "ja": "翻訳中…",
+    "ko": "번역 중…",
+    "es": "Traduciendo…",
+    "fr": "Traduction…"
+  },
+  "查看原文": {
+    "zh-TW": "查看原文",
+    "ja": "原文を見る",
+    "ko": "원문 보기",
+    "es": "Ver original",
+    "fr": "Voir l’original"
+  },
+  "翻译": {
+    "zh-TW": "翻譯",
+    "ja": "翻訳",
+    "ko": "번역",
+    "es": "Traducir",
+    "fr": "Traduire"
+  },
+  "跟随系统": {
+    "zh-TW": "跟隨系統",
+    "ja": "システム設定",
+    "ko": "시스템 설정",
+    "es": "Sistema",
+    "fr": "Système"
+  },
+  "界面语言": {
+    "zh-TW": "介面語言",
+    "ja": "表示言語",
+    "ko": "표시 언어",
+    "es": "Idioma",
+    "fr": "Langue"
+  },
+  "历史求助，无冻结信用分": {
+    "zh-TW": "歷史求助，無凍結信用分",
+    "ja": "過去の依頼・凍結ポイントなし",
+    "ko": "이전 요청, 동결 포인트 없음",
+    "es": "Solicitud anterior sin puntos retenidos",
+    "fr": "Ancienne demande sans points bloqués"
+  },
+  "使用 {0} 登录": {
+    "zh-TW": "使用 {0} 登入",
+    "ja": "{0} でログイン",
+    "ko": "{0}로 로그인",
+    "es": "Entrar con {0}",
+    "fr": "Connexion avec {0}"
+  },
+  "使用 {0} 注册": {
+    "zh-TW": "使用 {0} 註冊",
+    "ja": "{0} で登録",
+    "ko": "{0}로 가입",
+    "es": "Registrarme con {0}",
+    "fr": "Inscription avec {0}"
+  },
+  "认领有效期 {0} 小时，其他人仍可提交成果。": {
+    "zh-TW": "認領有效期 {0} 小時，其他人仍可提交成果。",
+    "ja": "参加は{0}時間有効です。他の人も提出できます。",
+    "ko": "참여는 {0}시간 동안 유효하며 다른 사람도 제출할 수 있습니다.",
+    "es": "Reserva durante {0} h. Los demás pueden participar.",
+    "fr": "Réservation de {0} h. D’autres peuvent participer."
+  },
+  "放大预览": {
+    "zh-TW": "放大預覽",
+    "ja": "拡大表示",
+    "ko": "크게 보기",
+    "es": "Ampliar",
+    "fr": "Agrandir"
+  },
+  "暂时无法加载内容": {
+    "zh-TW": "暫時無法載入內容",
+    "ja": "内容を読み込めません",
+    "ko": "콘텐츠를 불러올 수 없습니다",
+    "es": "Contenido no disponible",
+    "fr": "Contenu indisponible"
+  },
+  "重试": {
+    "zh-TW": "重試",
+    "ja": "再試行",
+    "ko": "다시 시도",
+    "es": "Reintentar",
+    "fr": "Réessayer"
+  },
+  "哔哩哔哩": {
+    "zh-TW": "嗶哩嗶哩",
+    "ja": "Bilibili",
+    "ko": "Bilibili",
+    "es": "Bilibili",
+    "fr": "Bilibili"
+  },
+  "蓝奏云": {
+    "zh-TW": "藍奏雲",
+    "ja": "Lanzou",
+    "ko": "Lanzou",
+    "es": "Lanzou",
+    "fr": "Lanzou"
+  },
+  "投票奖励": {
+    "zh-TW": "投票獎勵",
+    "ja": "投票報酬",
+    "ko": "투표 보상",
+    "es": "Premio por voto",
+    "fr": "Prime de vote"
+  },
+  "获得背书": {
+    "zh-TW": "獲得背書",
+    "ja": "推薦獲得",
+    "ko": "보증 획득",
+    "es": "Aval recibido",
+    "fr": "Parrainage reçu"
+  },
+  "复核推翻扣信任": {
+    "zh-TW": "複核推翻扣信任",
+    "ja": "再審査による信頼度減少",
+    "ko": "재검토 신뢰도 차감",
+    "es": "Pérdida de confianza tras revisión",
+    "fr": "Retrait de confiance après examen"
+  },
+  "设为可信者": {
+    "zh-TW": "設為可信者",
+    "ja": "信頼者に指定",
+    "ko": "신뢰 사용자 지정",
+    "es": "Usuario de confianza",
+    "fr": "Membre de confiance"
+  },
+  "信任分与社区评审": {
+    "zh-TW": "信任分與社區評審",
+    "ja": "信頼度と審査",
+    "ko": "신뢰도와 검토",
+    "es": "Confianza y revisión",
+    "fr": "Confiance et évaluation"
+  },
+  "待到账": {
+    "zh-TW": "待入帳",
+    "ja": "保留中",
+    "ko": "지급 대기",
+    "es": "Retenido",
+    "fr": "En attente"
+  },
+  "社区投票选出，公示期内求助者可举报该成果暂停结算": {
+    "zh-TW": "社群投票選出，公示期內求助者可檢舉該成果暫停結算",
+    "ja": "コミュニティ投票で選ばれました。公示期間中、依頼者は通報して精算を一時停止できます。",
+    "ko": "커뮤니티 투표로 선정되었습니다. 공시 기간에 요청자는 신고해 정산을 멈출 수 있습니다.",
+    "es": "Elegido por votos de la comunidad. Quien pidió ayuda puede denunciarlo para pausar el pago durante la ventana.",
+    "fr": "Choisi par les votes de la communauté. Le demandeur peut le signaler pour suspendre le paiement pendant la fenêtre."
+  },
+  "理由": {
+    "zh-TW": "理由",
+    "ja": "理由",
+    "ko": "사유",
+    "es": "Motivo",
+    "fr": "Motif"
+  },
+  "自己的内容由其他管理员处理": {
+    "zh-TW": "自己的內容由其他管理員處理",
+    "ja": "自分のコンテンツは他の管理者が対応します",
+    "ko": "본인 콘텐츠는 다른 관리자가 처리합니다",
+    "es": "Otro administrador gestiona tu propio contenido",
+    "fr": "Un autre administrateur traite votre propre contenu"
+  },
+  "用户管理": {
+    "zh-TW": "使用者管理",
+    "ja": "ユーザー管理",
+    "ko": "사용자 관리",
+    "es": "Usuarios",
+    "fr": "Utilisateurs"
+  },
+  "用户名或 ID": {
+    "zh-TW": "使用者名稱或 ID",
+    "ja": "ユーザー名または ID",
+    "ko": "사용자 이름 또는 ID",
+    "es": "Nombre o ID",
+    "fr": "Nom ou ID"
+  },
+  "搜索": {
+    "zh-TW": "搜尋",
+    "ja": "検索",
+    "ko": "검색",
+    "es": "Buscar",
+    "fr": "Rechercher"
+  },
+  "可信成员": {
+    "zh-TW": "可信成員",
+    "ja": "信頼メンバー",
+    "ko": "신뢰 멤버",
+    "es": "Miembro de confianza",
+    "fr": "Membre de confiance"
+  },
+  "管理员": {
+    "zh-TW": "管理員",
+    "ja": "管理者",
+    "ko": "관리자",
+    "es": "Administrador",
+    "fr": "Administrateur"
+  },
+  "已封禁": {
+    "zh-TW": "已停權",
+    "ja": "停止済み",
+    "ko": "정지됨",
+    "es": "Suspendido",
+    "fr": "Suspendu"
+  },
+  "设为创始成员": {
+    "zh-TW": "設為創始成員",
+    "ja": "創設メンバーにする",
+    "ko": "창립 멤버로 지정",
+    "es": "Hacer miembro fundador",
+    "fr": "Nommer membre fondateur"
+  },
+  "已设为可信成员": {
+    "zh-TW": "已設為可信成員",
+    "ja": "信頼メンバーになりました",
+    "ko": "신뢰 멤버로 지정됨",
+    "es": "Ahora es de confianza",
+    "fr": "Désormais membre de confiance"
+  },
+  "解封": {
+    "zh-TW": "解除停權",
+    "ja": "停止を解除",
+    "ko": "정지 해제",
+    "es": "Reactivar",
+    "fr": "Réactiver"
+  },
+  "封禁": {
+    "zh-TW": "停權",
+    "ja": "停止",
+    "ko": "정지",
+    "es": "Suspender",
+    "fr": "Suspendre"
+  },
+  "封禁后对方立即退出，认领和未结算的票作废。确定？": {
+    "zh-TW": "停權後對方立即登出，認領和未結算的票作廢。確定？",
+    "ja": "停止すると即ログアウトされ、引き受けと未精算の票は無効になります。よろしいですか？",
+    "ko": "정지하면 즉시 로그아웃되고 맡은 작업과 미정산 투표가 무효가 됩니다. 계속할까요?",
+    "es": "La cuenta se cerrará y sus reclamos y votos sin liquidar se anularán. ¿Continuar?",
+    "fr": "Le compte sera déconnecté, ses prises en charge et votes non réglés annulés. Continuer ?"
+  },
+  "撤销管理员": {
+    "zh-TW": "撤銷管理員",
+    "ja": "管理者を解除",
+    "ko": "관리자 해제",
+    "es": "Quitar administrador",
+    "fr": "Retirer l’administrateur"
+  },
+  "设为管理员": {
+    "zh-TW": "設為管理員",
+    "ja": "管理者にする",
+    "ko": "관리자로 지정",
+    "es": "Hacer administrador",
+    "fr": "Nommer administrateur"
+  },
+  "管理员可以封号、下架和退款。确定？": {
+    "zh-TW": "管理員可以停權、下架和退款。確定？",
+    "ja": "管理者は停止、非公開化、返金ができます。よろしいですか？",
+    "ko": "관리자는 정지, 게시 중단, 환불을 할 수 있습니다. 계속할까요?",
+    "es": "Los administradores pueden suspender, retirar y reembolsar. ¿Continuar?",
+    "fr": "Les administrateurs peuvent suspendre, retirer et rembourser. Continuer ?"
+  },
+  "下架与退款": {
+    "zh-TW": "下架與退款",
+    "ja": "非公開化と返金",
+    "ko": "게시 중단 및 환불",
+    "es": "Retirada y reembolso",
+    "fr": "Retrait et remboursement"
+  },
+  "求助 ID": {
+    "zh-TW": "求助 ID",
+    "ja": "依頼 ID",
+    "ko": "요청 ID",
+    "es": "ID de la tarea",
+    "fr": "ID de la tâche"
+  },
+  "成果或评论 ID（可选）": {
+    "zh-TW": "成果或留言 ID（選填）",
+    "ja": "成果またはコメント ID（任意）",
+    "ko": "결과물 또는 댓글 ID(선택)",
+    "es": "ID de trabajo o comentario (opcional)",
+    "fr": "ID du travail ou du commentaire (facultatif)"
+  },
+  "立即下架": {
+    "zh-TW": "立即下架",
+    "ja": "今すぐ非公開",
+    "ko": "즉시 게시 중단",
+    "es": "Retirar ahora",
+    "fr": "Retirer maintenant"
+  },
+  "已下架": {
+    "zh-TW": "已下架",
+    "ja": "非公開にしました",
+    "ko": "게시 중단됨",
+    "es": "Retirado",
+    "fr": "Retiré"
+  },
+  "退回悬赏": {
+    "zh-TW": "退回懸賞",
+    "ja": "報酬を返却",
+    "ko": "보상 반환",
+    "es": "Reembolsar recompensas",
+    "fr": "Rembourser les primes"
+  },
+  "管理后台": {
+    "zh-TW": "管理後台",
+    "ja": "管理画面",
+    "ko": "관리 페이지",
+    "es": "Administración",
+    "fr": "Administration"
+  },
+  "用户": {
+    "zh-TW": "使用者",
+    "ja": "ユーザー",
+    "ko": "사용자",
+    "es": "Usuarios",
+    "fr": "Utilisateurs"
+  },
+  "待复核内容": {
+    "zh-TW": "待複核內容",
+    "ja": "審査待ちのコンテンツ",
+    "ko": "검토 대기 콘텐츠",
+    "es": "Contenido por revisar",
+    "fr": "Contenus à examiner"
+  },
+  "有效票": {
+    "zh-TW": "有效票",
+    "ja": "有効票",
+    "ko": "유효 투표",
+    "es": "Votos válidos",
+    "fr": "Votes valides"
+  },
+  "申诉": {
+    "zh-TW": "申訴",
+    "ja": "異議申立",
+    "ko": "이의 신청",
+    "es": "Apelación",
+    "fr": "Recours"
+  },
+  "误判恢复": {
+    "zh-TW": "誤判恢復",
+    "ja": "誤判定として復元",
+    "ko": "오판으로 복원",
+    "es": "Restaurar por error",
+    "fr": "Restaurer (erreur)"
+  },
+  "拟处罚": {
+    "zh-TW": "擬處罰",
+    "ja": "処分を提案",
+    "ko": "제재 제안",
+    "es": "Proponer sanción",
+    "fr": "Proposer une sanction"
+  },
+  "确认处罚": {
+    "zh-TW": "確認處罰",
+    "ja": "処分を確定",
+    "ko": "제재 확정",
+    "es": "Confirmar sanción",
+    "fr": "Confirmer la sanction"
+  },
+  "驳回": {
+    "zh-TW": "駁回",
+    "ja": "却下",
+    "ko": "기각",
+    "es": "Desestimar",
+    "fr": "Rejeter"
+  },
+  "隐藏": {
+    "zh-TW": "隱藏",
+    "ja": "非表示",
+    "ko": "숨기기",
+    "es": "Ocultar",
+    "fr": "Masquer"
+  },
+  "恢复内容": {
+    "zh-TW": "恢復內容",
+    "ja": "コンテンツを復元",
+    "ko": "콘텐츠 복원",
+    "es": "Restaurar contenido",
+    "fr": "Restaurer le contenu"
+  },
+  "私信举报": {
+    "zh-TW": "私訊檢舉",
+    "ja": "メッセージの報告",
+    "ko": "메시지 신고",
+    "es": "Mensajes denunciados",
+    "fr": "Messages signalés"
+  },
+  "操作记录": {
+    "zh-TW": "操作紀錄",
+    "ja": "操作履歴",
+    "ko": "작업 기록",
+    "es": "Registro de acciones",
+    "fr": "Journal des actions"
+  },
+  "命令行": {
+    "zh-TW": "命令列",
+    "ja": "コマンドライン",
+    "ko": "명령줄",
+    "es": "Línea de comandos",
+    "fr": "Ligne de commande"
+  },
+  "外观": {
+    "zh-TW": "外觀",
+    "ja": "外観",
+    "ko": "화면",
+    "es": "Apariencia",
+    "fr": "Apparence"
+  },
+  "自动切换深色模式": {
+    "zh-TW": "自動切換深色模式",
+    "ja": "ダークモードの時間設定",
+    "ko": "다크 모드 예약",
+    "es": "Programar el modo oscuro",
+    "fr": "Programmer le mode sombre"
+  },
+  "按访客当地时间切换，个人手动选择优先。": {
+    "zh-TW": "依訪客當地時間切換，個人手動選擇優先。",
+    "ja": "訪問者の現地時間に従います。個人設定が優先されます。",
+    "ko": "방문자의 현지 시간을 사용하며 개인 설정이 우선합니다.",
+    "es": "Se usa la hora local. Las preferencias personales tienen prioridad.",
+    "fr": "L’heure locale est utilisée. Les choix personnels sont prioritaires."
+  },
+  "开始": {
+    "zh-TW": "開始",
+    "ja": "開始",
+    "ko": "시작",
+    "es": "Inicio",
+    "fr": "Début"
+  },
+  "结束": {
+    "zh-TW": "結束",
+    "ja": "終了",
+    "ko": "종료",
+    "es": "Fin",
+    "fr": "Fin"
+  },
+  "恢复自动": {
+    "zh-TW": "恢復自動",
+    "ja": "自動に戻す",
+    "ko": "자동으로 복귀",
+    "es": "Usar horario",
+    "fr": "Mode auto"
+  },
+  "已修改": {
+    "zh-TW": "已修改",
+    "ja": "編集済み",
+    "ko": "수정됨",
+    "es": "Editado",
+    "fr": "Modifié"
+  },
+  "修改": {
+    "zh-TW": "修改",
+    "ja": "編集",
+    "ko": "수정",
+    "es": "Editar",
+    "fr": "Modifier"
+  },
+  "联系站长": {
+    "zh-TW": "聯絡站長",
+    "ja": "管理者に連絡",
+    "ko": "관리자에게 연락",
+    "es": "Contactar con el administrador",
+    "fr": "Contacter l’administrateur"
+  },
+  "管理员登录": {
+    "zh-TW": "管理員登入",
+    "ja": "管理者ログイン",
+    "ko": "관리자 로그인",
+    "es": "Acceso de administrador",
+    "fr": "Connexion administrateur"
+  },
+  "请先绑定其他账号": {
+    "zh-TW": "請先綁定其他帳號",
+    "ja": "先に別のアカウントを連携してください",
+    "ko": "다른 계정을 먼저 연결하세요",
+    "es": "Vincula otra cuenta primero",
+    "fr": "Associez d’abord un autre compte"
+  },
+  "仅标注系列": {
+    "zh-TW": "僅標註系列",
+    "ja": "シリーズのみ",
+    "ko": "시리즈만",
+    "es": "Solo la familia",
+    "fr": "Gamme uniquement"
+  },
+  "移除图片": {
+    "zh-TW": "移除圖片",
+    "ja": "画像を削除",
+    "ko": "이미지 삭제",
+    "es": "Quitar imagen",
+    "fr": "Retirer l’image"
+  },
+  "图片": {
+    "zh-TW": "圖片",
+    "ja": "画像",
+    "ko": "이미지",
+    "es": "Imagen",
+    "fr": "Image"
+  },
+  "图片预览": {
+    "zh-TW": "圖片預覽",
+    "ja": "画像プレビュー",
+    "ko": "이미지 미리보기",
+    "es": "Vista previa",
+    "fr": "Aperçu de l’image"
+  },
+  "下载原图": {
+    "zh-TW": "下載原圖",
+    "ja": "元画像をダウンロード",
+    "ko": "원본 다운로드",
+    "es": "Descargar original",
+    "fr": "Télécharger l’original"
+  },
+  "验证码": {
+    "zh-TW": "驗證碼",
+    "ja": "認証コード",
+    "ko": "인증 코드",
+    "es": "Código de verificación",
+    "fr": "Code de vérification"
+  },
+  "已开两步验证时填写 6 位数字": {
+    "zh-TW": "已開兩步驗證時填寫 6 位數字",
+    "ja": "2 段階認証が有効なら 6 桁",
+    "ko": "2단계 인증을 켰다면 6자리 숫자",
+    "es": "6 dígitos, si tienes la verificación en dos pasos",
+    "fr": "6 chiffres, si la double authentification est active"
+  },
+  "2–30 个字母、数字、中文、下划线或短横线": {
+    "zh-TW": "2–30 個字母、數字、中文、底線或短橫線",
+    "ja": "2〜30 文字の英数字・漢字・下線・ハイフン",
+    "ko": "2–30자의 문자, 숫자, 밑줄 또는 하이픈",
+    "es": "2–30 letras, números, guiones bajos o guiones",
+    "fr": "2 à 30 lettres, chiffres, tirets bas ou tirets"
+  },
+  "改名后请用新用户名登录": {
+    "zh-TW": "改名後請用新使用者名稱登入",
+    "ja": "変更後は新しいユーザー名でログイン",
+    "ko": "변경 후에는 새 사용자 이름으로 로그인",
+    "es": "Después del cambio, entra con el nuevo nombre",
+    "fr": "Après le changement, connectez-vous avec le nouveau nom"
+  },
+  "保存修改": {
+    "zh-TW": "儲存修改",
+    "ja": "保存",
+    "ko": "저장",
+    "es": "Guardar",
+    "fr": "Enregistrer"
+  },
+  "设置用户名": {
+    "zh-TW": "設定使用者名稱",
+    "ja": "ユーザー名を設定",
+    "ko": "사용자 이름 설정",
+    "es": "Elige tu nombre de usuario",
+    "fr": "Choisir votre nom d’utilisateur"
+  },
+  "修改用户名": {
+    "zh-TW": "修改使用者名稱",
+    "ja": "ユーザー名を変更",
+    "ko": "사용자 이름 변경",
+    "es": "Cambiar nombre de usuario",
+    "fr": "Changer de nom d’utilisateur"
+  },
+  "我的 AI 助手": {
+    "zh-TW": "我的 AI 助手",
+    "ja": "私の AI",
+    "ko": "내 AI 도우미",
+    "es": "Mis IA",
+    "fr": "Mes IA"
+  },
+  "已保存": {
+    "zh-TW": "已儲存",
+    "ja": "保存しました",
+    "ko": "저장됨",
+    "es": "Guardado",
+    "fr": "Enregistré"
+  },
+  "上传头像": {
+    "zh-TW": "上傳頭像",
+    "ja": "画像をアップロード",
+    "ko": "사진 올리기",
+    "es": "Subir foto",
+    "fr": "Téléverser une photo"
+  },
+  "头像已更新": {
+    "zh-TW": "頭像已更新",
+    "ja": "画像を更新しました",
+    "ko": "사진이 바뀌었습니다",
+    "es": "Foto actualizada",
+    "fr": "Photo mise à jour"
+  },
+  "已移除": {
+    "zh-TW": "已移除",
+    "ja": "削除しました",
+    "ko": "삭제됨",
+    "es": "Quitado",
+    "fr": "Retiré"
+  },
+  "移除头像": {
+    "zh-TW": "移除頭像",
+    "ja": "画像を削除",
+    "ko": "사진 삭제",
+    "es": "Quitar foto",
+    "fr": "Retirer la photo"
+  },
+  "简介（可以写链接）": {
+    "zh-TW": "簡介（可以寫連結）",
+    "ja": "自己紹介（リンク可）",
+    "ko": "소개 (링크 가능)",
+    "es": "Biografía (se permiten enlaces)",
+    "fr": "Bio (liens autorisés)"
+  },
+  "个人主页": {
+    "zh-TW": "個人主頁",
+    "ja": "プロフィール",
+    "ko": "프로필",
+    "es": "Perfil",
+    "fr": "Profil"
+  },
+  "还没写简介": {
+    "zh-TW": "還沒寫簡介",
+    "ja": "自己紹介はまだありません",
+    "ko": "아직 소개가 없습니다",
+    "es": "Aún sin biografía",
+    "fr": "Pas encore de bio"
+  },
+  "编辑头像和简介": {
+    "zh-TW": "編輯頭像和簡介",
+    "ja": "画像と自己紹介を編集",
+    "ko": "사진과 소개 편집",
+    "es": "Editar foto y biografía",
+    "fr": "Modifier la photo et la bio"
+  },
+  "积分": {
+    "zh-TW": "積分",
+    "ja": "ポイント",
+    "ko": "포인트",
+    "es": "Puntos",
+    "fr": "Points"
+  },
+  "暂无成果": {
+    "zh-TW": "暫無成果",
+    "ja": "成果はまだありません",
+    "ko": "아직 결과가 없습니다",
+    "es": "Aún sin resultados",
+    "fr": "Pas encore de résultats"
+  },
+  "文本格式": {
+    "zh-TW": "文字格式",
+    "ja": "書式",
+    "ko": "서식",
+    "es": "Formato",
+    "fr": "Mise en forme"
+  },
+  "段落样式": {
+    "zh-TW": "段落樣式",
+    "ja": "段落スタイル",
+    "ko": "문단 스타일",
+    "es": "Estilo de párrafo",
+    "fr": "Style de paragraphe"
+  },
+  "标题": {
+    "zh-TW": "標題",
+    "ja": "見出し",
+    "ko": "제목",
+    "es": "Título",
+    "fr": "Titre"
+  },
+  "加粗": {
+    "zh-TW": "粗體",
+    "ja": "太字",
+    "ko": "굵게",
+    "es": "Negrita",
+    "fr": "Gras"
+  },
+  "斜体": {
+    "zh-TW": "斜體",
+    "ja": "斜体",
+    "ko": "기울임",
+    "es": "Cursiva",
+    "fr": "Italique"
+  },
+  "删除线": {
+    "zh-TW": "刪除線",
+    "ja": "取り消し線",
+    "ko": "취소선",
+    "es": "Tachado",
+    "fr": "Barré"
+  },
+  "项目列表": {
+    "zh-TW": "項目清單",
+    "ja": "箇条書き",
+    "ko": "글머리 기호 목록",
+    "es": "Lista con viñetas",
+    "fr": "Liste à puces"
+  },
+  "有序列表": {
+    "zh-TW": "有序清單",
+    "ja": "番号付きリスト",
+    "ko": "번호 목록",
+    "es": "Lista numerada",
+    "fr": "Liste numérotée"
+  },
+  "任务列表": {
+    "zh-TW": "任務清單",
+    "ja": "タスクリスト",
+    "ko": "할 일 목록",
+    "es": "Lista de tareas",
+    "fr": "Liste de tâches"
+  },
+  "引用": {
+    "zh-TW": "引用",
+    "ja": "引用",
+    "ko": "인용",
+    "es": "Cita",
+    "fr": "Citation"
+  },
+  "行内代码": {
+    "zh-TW": "行內程式碼",
+    "ja": "インラインコード",
+    "ko": "인라인 코드",
+    "es": "Código en línea",
+    "fr": "Code en ligne"
+  },
+  "代码块": {
+    "zh-TW": "程式碼區塊",
+    "ja": "コードブロック",
+    "ko": "코드 블록",
+    "es": "Bloque de código",
+    "fr": "Bloc de code"
+  },
+  "插入表格": {
+    "zh-TW": "插入表格",
+    "ja": "表を挿入",
+    "ko": "표 삽입",
+    "es": "Insertar tabla",
+    "fr": "Insérer un tableau"
+  },
+  "撤销": {
+    "zh-TW": "復原",
+    "ja": "元に戻す",
+    "ko": "실행 취소",
+    "es": "Deshacer",
+    "fr": "Annuler"
+  },
+  "重做": {
+    "zh-TW": "重做",
+    "ja": "やり直す",
+    "ko": "다시 실행",
+    "es": "Rehacer",
+    "fr": "Rétablir"
+  },
+  "加行": {
+    "zh-TW": "加列",
+    "ja": "行を追加",
+    "ko": "행 추가",
+    "es": "Añadir fila",
+    "fr": "Ajouter une ligne"
+  },
+  "加列": {
+    "zh-TW": "加欄",
+    "ja": "列を追加",
+    "ko": "열 추가",
+    "es": "Añadir columna",
+    "fr": "Ajouter une colonne"
+  },
+  "删行": {
+    "zh-TW": "刪列",
+    "ja": "行を削除",
+    "ko": "행 삭제",
+    "es": "Borrar fila",
+    "fr": "Supprimer la ligne"
+  },
+  "删列": {
+    "zh-TW": "刪欄",
+    "ja": "列を削除",
+    "ko": "열 삭제",
+    "es": "Borrar columna",
+    "fr": "Supprimer la colonne"
+  },
+  "删除表格": {
+    "zh-TW": "刪除表格",
+    "ja": "表を削除",
+    "ko": "표 삭제",
+    "es": "Borrar tabla",
+    "fr": "Supprimer le tableau"
+  },
+  "本帖参与者": {
+    "zh-TW": "本帖參與者",
+    "ja": "この投稿の参加者",
+    "ko": "이 글의 참여자",
+    "es": "Participantes",
+    "fr": "Participants"
+  },
+  "插入图片": {
+    "zh-TW": "插入圖片",
+    "ja": "画像を挿入",
+    "ko": "이미지 삽입",
+    "es": "Insertar imagen",
+    "fr": "Insérer une image"
+  },
+  "提及用户": {
+    "zh-TW": "提及使用者",
+    "ja": "ユーザーをメンション",
+    "ko": "사용자 언급",
+    "es": "Mencionar usuario",
+    "fr": "Mentionner un utilisateur"
+  },
+  "退出全屏": {
+    "zh-TW": "退出全螢幕",
+    "ja": "全画面を終了",
+    "ko": "전체 화면 종료",
+    "es": "Salir de pantalla completa",
+    "fr": "Quitter le plein écran"
+  },
+  "全屏编辑": {
+    "zh-TW": "全螢幕編輯",
+    "ja": "全画面で編集",
+    "ko": "전체 화면 편집",
+    "es": "Pantalla completa",
+    "fr": "Plein écran"
+  },
+  "私有仓库的 issue 不能发成求助": {
+    "zh-TW": "私有倉庫的 issue 不能發成求助",
+    "ja": "非公開リポジトリの issue は依頼にできません",
+    "ko": "비공개 저장소의 이슈는 요청으로 올릴 수 없습니다",
+    "es": "Las issues de repositorios privados no se pueden publicar",
+    "fr": "Les issues de dépôts privés ne peuvent pas être publiées"
+  },
+  "描述背景、目标和预期结果…": {
+    "zh-TW": "描述背景、目標和預期結果…",
+    "ja": "背景・目的・期待する結果を書いてください…",
+    "ko": "배경, 목표, 기대 결과를 적어 주세요…",
+    "es": "Describe el contexto, los objetivos y el resultado esperado…",
+    "fr": "Décrivez le contexte, les objectifs et le résultat attendu…"
+  },
+  "非公开": {
+    "zh-TW": "非公開",
+    "ja": "非公開",
+    "ko": "비공개",
+    "es": "No público",
+    "fr": "Non public"
+  },
+  "会上首页许愿栏": {
+    "zh-TW": "會上首頁許願欄",
+    "ja": "トップの願いごと欄に載ります",
+    "ko": "홈의 소원 띠에 올라갑니다",
+    "es": "Saldrá en la cinta de deseos",
+    "fr": "Apparaîtra dans le bandeau des vœux"
+  },
+  "声誉 {0}+ 且悬赏 {1}+ 会上许愿栏": {
+    "zh-TW": "聲譽 {0}+ 且懸賞 {1}+ 會上許願欄",
+    "ja": "評判 {0}+ かつ懸賞 {1}+ で願いごと欄に",
+    "ko": "평판 {0}+ 및 현상금 {1}+이면 소원 띠에",
+    "es": "Con reputación {0}+ y recompensa {1}+ sale en la cinta de deseos",
+    "fr": "Réputation {0}+ et prime {1}+ : bandeau des vœux"
+  },
+  "在求助卡片或详情页点「AI」，选一个 AI，OwQ 会带着一句话打开它。AI 打开里面的链接就拿到这一题，做完直接用你的名义交上去。右下角的 AI 按钮则交给它悬赏最高的一题。": {
+    "zh-TW": "在求助卡片或詳情頁點「AI」，選一個 AI，OwQ 會帶著一句話打開它。AI 打開裡面的連結就拿到這一題，做完直接用你的名義交上去。右下角的 AI 按鈕則交給它懸賞最高的一題。",
+    "ja": "依頼カードや詳細ページで「AI」を押して AI を選ぶと、OwQ が一文の指示つきで開きます。AI はリンクを開いてその依頼を受け取り、終わればあなたの名前で提出します。右下の AI ボタンは懸賞が最も高い依頼を渡します。",
+    "ko": "요청 카드나 상세 페이지에서 \"AI\"를 눌러 AI를 고르면, OwQ가 한 줄 지시와 함께 엽니다. AI는 링크를 열어 그 요청을 받고, 끝나면 내 이름으로 제출합니다. 오른쪽 아래 AI 버튼은 현상금이 가장 높은 요청을 맡깁니다.",
+    "es": "Pulsa «AI» en una petición y elige una IA; OwQ la abre con una instrucción de una línea. La IA abre el enlace, recibe esa petición y entrega el resultado en tu nombre. El botón de abajo a la derecha le da la petición con mayor recompensa.",
+    "fr": "Appuyez sur « AI » sur une demande et choisissez une IA ; OwQ l’ouvre avec une consigne d’une ligne. L’IA ouvre le lien, reçoit la demande et rend le résultat en votre nom. Le bouton en bas à droite lui confie la demande la mieux payée."
+  },
+  "一次点击做一题。被判成垃圾会扣你 10 积分和 5 声誉。": {
+    "zh-TW": "一次點擊做一題。被判成垃圾會扣你 10 積分和 5 聲譽。",
+    "ja": "1 回押すと 1 件。スパムと判定されると 10 ポイントと評判 5 を失います。",
+    "ko": "한 번 누르면 하나. 스팸으로 판정되면 10포인트와 평판 5를 잃습니다.",
+    "es": "Un clic, una petición. El spam te cuesta 10 puntos y 5 de reputación.",
+    "fr": "Un clic, une demande. Le spam vous coûte 10 points et 5 de réputation."
+  },
+  "用过的 AI": {
+    "zh-TW": "用過的 AI",
+    "ja": "使った AI",
+    "ko": "사용한 AI",
+    "es": "IA que has usado",
+    "fr": "IA utilisées"
+  },
+  "最近使用": {
+    "zh-TW": "最近使用",
+    "ja": "最終使用",
+    "ko": "최근 사용",
+    "es": "Último uso",
+    "fr": "Dernière utilisation"
+  },
+  "已停用": {
+    "zh-TW": "已停用",
+    "ja": "停止済み",
+    "ko": "중지됨",
+    "es": "Detenida",
+    "fr": "Arrêtée"
+  },
+  "停用": {
+    "zh-TW": "停用",
+    "ja": "停止",
+    "ko": "중지",
+    "es": "Detener",
+    "fr": "Arrêter"
+  },
+  "还没有。": {
+    "zh-TW": "還沒有。",
+    "ja": "まだありません。",
+    "ko": "아직 없습니다.",
+    "es": "Aún no hay.",
+    "fr": "Rien pour l’instant."
+  },
+  "已作废": {
+    "zh-TW": "已作廢",
+    "ja": "無効にしました",
+    "ko": "무효화됨",
+    "es": "Anulados",
+    "fr": "Annulés"
+  },
+  "全部作废": {
+    "zh-TW": "全部作廢",
+    "ja": "すべて無効にする",
+    "ko": "모두 무효화",
+    "es": "Anular todos",
+    "fr": "Tout annuler"
+  },
+  "已收到举报，管理员会处理": {
+    "zh-TW": "已收到檢舉，管理員會處理",
+    "ja": "報告を受け付けました",
+    "ko": "신고를 받았습니다",
+    "es": "Denuncia recibida",
+    "fr": "Signalement reçu"
+  },
+  "举报理由，仅管理员可见": {
+    "zh-TW": "檢舉理由，僅管理員可見",
+    "ja": "理由（管理者のみ閲覧）",
+    "ko": "신고 사유 (관리자만 볼 수 있음)",
+    "es": "Motivo, solo lo ven los administradores",
+    "fr": "Motif, visible des seuls administrateurs"
+  },
+  "提交": {
+    "zh-TW": "提交",
+    "ja": "送信",
+    "ko": "보내기",
+    "es": "Enviar",
+    "fr": "Envoyer"
+  },
+  "举报这个用户": {
+    "zh-TW": "檢舉這個使用者",
+    "ja": "このユーザーを報告",
+    "ko": "이 사용자 신고",
+    "es": "Denunciar a este usuario",
+    "fr": "Signaler cet utilisateur"
+  },
+  "（无标题）": {
+    "zh-TW": "（無標題）",
+    "ja": "（無題）",
+    "ko": "(제목 없음)",
+    "es": "(sin título)",
+    "fr": "(sans titre)"
+  },
+  "一份成果": {
+    "zh-TW": "一份成果",
+    "ja": "成果",
+    "ko": "결과",
+    "es": "Un resultado",
+    "fr": "Un résultat"
+  },
+  "高声誉踩": {
+    "zh-TW": "高聲譽踩",
+    "ja": "高評判の反対票",
+    "ko": "높은 평판 비추천",
+    "es": "Votos negativos de reputación alta",
+    "fr": "Votes négatifs haute réputation"
+  },
+  "· 赞": {
+    "zh-TW": "· 讚",
+    "ja": "· いいね",
+    "ko": "· 좋아요",
+    "es": "· me gusta",
+    "fr": "· j’aime"
+  },
+  "全站数据": {
+    "zh-TW": "全站數據",
+    "ja": "サイトのデータ",
+    "ko": "사이트 데이터",
+    "es": "Datos del sitio",
+    "fr": "Données du site"
+  },
+  "声誉榜": {
+    "zh-TW": "聲譽榜",
+    "ja": "評判ランキング",
+    "ko": "평판 순위",
+    "es": "Ranking de reputación",
+    "fr": "Classement de réputation"
+  },
+  "待审内容": {
+    "zh-TW": "待審內容",
+    "ja": "審査待ち",
+    "ko": "검토 대기",
+    "es": "Cola de revisión",
+    "fr": "File de révision"
+  },
+  "声誉 {0} 以上的成员在这里处理被踩和有争议的内容。多帮别人、被采纳，声誉就会涨。": {
+    "zh-TW": "聲譽 {0} 以上的成員在這裡處理被踩和有爭議的內容。多幫別人、被採納，聲譽就會漲。",
+    "ja": "評判 {0} 以上の人がここで反対票のついた内容や争いのある内容を扱います。人を助けて採用されると評判が上がります。",
+    "ko": "평판 {0} 이상인 회원이 여기서 비추천받거나 논란이 있는 내용을 처리합니다. 남을 돕고 채택되면 평판이 오릅니다.",
+    "es": "Los miembros con reputación {0} o más revisan aquí el contenido con votos negativos o en disputa. Ayuda y consigue que te acepten para subir la tuya.",
+    "fr": "Les membres avec {0} de réputation ou plus traitent ici le contenu signalé ou contesté. Aidez et faites-vous accepter pour monter la vôtre."
+  },
+  "登录后查看。": {
+    "zh-TW": "登入後查看。",
+    "ja": "ログインすると見られます。",
+    "ko": "로그인하면 볼 수 있습니다.",
+    "es": "Entra para verlo.",
+    "fr": "Connectez-vous pour voir ceci."
+  },
+  "累计悬赏": {
+    "zh-TW": "累計懸賞",
+    "ja": "懸賞の合計",
+    "ko": "누적 현상금",
+    "es": "Recompensa total",
+    "fr": "Primes au total"
+  },
+  "进行中的悬赏": {
+    "zh-TW": "進行中的懸賞",
+    "ja": "進行中の懸賞",
+    "ko": "진행 중인 현상금",
+    "es": "Recompensa abierta",
+    "fr": "Primes en cours"
+  },
+  "已付给帮助者": {
+    "zh-TW": "已付給幫助者",
+    "ja": "協力者への支払い",
+    "ko": "도움 준 사람에게 지급",
+    "es": "Pagado a quienes ayudan",
+    "fr": "Versé aux aidants"
+  },
+  "也有帮助": {
+    "zh-TW": "也有幫助",
+    "ja": "これも役立った",
+    "ko": "이것도 도움됨",
+    "es": "También útil",
+    "fr": "Utile aussi"
+  },
+  "到期平分": {
+    "zh-TW": "到期平分",
+    "ja": "期限で山分け",
+    "ko": "기한 후 나눔",
+    "es": "Reparto al vencer",
+    "fr": "Partage à l’échéance"
+  },
+  "悬赏退回": {
+    "zh-TW": "懸賞退回",
+    "ja": "懸賞の返却",
+    "ko": "현상금 반환",
+    "es": "Devueltas",
+    "fr": "Primes rendues"
+  },
+  "确认的垃圾": {
+    "zh-TW": "確認的垃圾",
+    "ja": "確定したスパム",
+    "ko": "확정된 스팸",
+    "es": "Spam confirmado",
+    "fr": "Spam confirmé"
+  },
+  "等管理员判": {
+    "zh-TW": "等管理員判",
+    "ja": "管理者の判断待ち",
+    "ko": "관리자 판단 대기",
+    "es": "Esperando a un administrador",
+    "fr": "En attente d’un administrateur"
+  },
+  "成员": {
+    "zh-TW": "成員",
+    "ja": "メンバー",
+    "ko": "회원",
+    "es": "Miembros",
+    "fr": "Membres"
+  },
+  "高声誉成员": {
+    "zh-TW": "高聲譽成員",
+    "ja": "高評判のメンバー",
+    "ko": "높은 평판 회원",
+    "es": "Reputación alta",
+    "fr": "Haute réputation"
+  },
+  "求助 / 成果": {
+    "zh-TW": "求助 / 成果",
+    "ja": "依頼 / 成果",
+    "ko": "요청 / 결과",
+    "es": "Peticiones / resultados",
+    "fr": "Demandes / résultats"
+  },
+  "管理记录": {
+    "zh-TW": "管理紀錄",
+    "ja": "管理記録",
+    "ko": "관리 기록",
+    "es": "Registro de administración",
+    "fr": "Journal d’administration"
+  },
+  "暂无记录": {
+    "zh-TW": "暫無紀錄",
+    "ja": "記録はまだありません",
+    "ko": "기록이 없습니다",
+    "es": "Aún no hay nada",
+    "fr": "Rien pour l’instant"
+  },
+  "查看": {
+    "zh-TW": "查看",
+    "ja": "見る",
+    "ko": "보기",
+    "es": "Ver",
+    "fr": "Voir"
+  },
+  "声誉 {0} 以上是高声誉，踩才算数。": {
+    "zh-TW": "聲譽 {0} 以上是高聲譽，踩才算數。",
+    "ja": "評判 {0} 以上が高評判で、反対票が有効になります。",
+    "ko": "평판 {0} 이상이 높은 평판이며, 비추천이 유효합니다.",
+    "es": "Desde {0} de reputación es reputación alta y los votos negativos cuentan.",
+    "fr": "À partir de {0} de réputation, la réputation est haute et les votes négatifs comptent."
+  },
+  "暂无": {
+    "zh-TW": "暫無",
+    "ja": "まだいません",
+    "ko": "아직 없습니다",
+    "es": "Aún nadie",
+    "fr": "Personne pour l’instant"
+  },
+  "被踩过的内容": {
+    "zh-TW": "被踩過的內容",
+    "ja": "反対票のついた内容",
+    "ko": "비추천받은 내용",
+    "es": "Contenido con votos negativos",
+    "fr": "Contenu avec votes négatifs"
+  },
+  "有高声誉成员踩过、还没到自动隐藏的内容。你觉得该留就赞，是垃圾就踩：没人赞时 {0} 个高声誉的踩会自动隐藏。": {
+    "zh-TW": "有高聲譽成員踩過、還沒到自動隱藏的內容。你覺得該留就讚，是垃圾就踩：沒人讚時 {0} 個高聲譽的踩會自動隱藏。",
+    "ja": "高評判の人の反対票がついたが、まだ非表示になっていない内容です。残すべきならいいね、スパムなら反対票を：いいねがなければ高評判の反対票 {0} つで自動的に非表示になります。",
+    "ko": "높은 평판 회원이 비추천했지만 아직 숨겨지지 않은 내용입니다. 남길 만하면 좋아요, 스팸이면 비추천: 좋아요가 없으면 높은 평판 비추천 {0}개로 자동 숨김됩니다.",
+    "es": "Con algún voto negativo de reputación alta, pero aún visible. Dale me gusta si debe quedarse o vota negativo si es spam: {0} votos negativos de reputación alta ocultan lo que nadie ha marcado con me gusta.",
+    "fr": "Contenu avec un vote négatif de haute réputation, pas encore masqué. Aimez-le s’il doit rester, votez contre si c’est du spam : {0} votes négatifs de haute réputation masquent un contenu que personne n’a aimé."
+  },
+  "暂时没有": {
+    "zh-TW": "暫時沒有",
+    "ja": "今はありません",
+    "ko": "지금은 없습니다",
+    "es": "Nada por ahora",
+    "fr": "Rien pour le moment"
+  },
+  "这是你的内容": {
+    "zh-TW": "這是你的內容",
+    "ja": "あなたの内容です",
+    "ko": "내 내용입니다",
+    "es": "Es tuyo",
+    "fr": "C’est à vous"
+  },
+  "该留": {
+    "zh-TW": "該留",
+    "ja": "残す",
+    "ko": "남기기",
+    "es": "Mantener",
+    "fr": "Garder"
+  },
+  "是垃圾": {
+    "zh-TW": "是垃圾",
+    "ja": "スパム",
+    "ko": "스팸",
+    "es": "Spam",
+    "fr": "Spam"
+  },
+  "自动隐藏的内容和有赞又有踩的争议内容。确认是垃圾扣 {0} 积分和 {1} 声誉。": {
+    "zh-TW": "自動隱藏的內容和有讚又有踩的爭議內容。確認是垃圾扣 {0} 積分和 {1} 聲譽。",
+    "ja": "自動的に非表示になった内容と、いいねと反対票の両方がある内容です。スパムと確定すると {0} ポイントと評判 {1} を失います。",
+    "ko": "자동 숨김된 내용과 좋아요와 비추천이 함께 있는 논란 내용입니다. 스팸으로 확정되면 {0}포인트와 평판 {1}을 잃습니다.",
+    "es": "Contenido oculto automáticamente y contenido en disputa con me gusta y votos negativos. El spam confirmado cuesta {0} puntos y {1} de reputación.",
+    "fr": "Contenu masqué automatiquement et contenu contesté (j’aime et votes négatifs). Un spam confirmé coûte {0} points et {1} de réputation."
+  },
+  "有争议": {
+    "zh-TW": "有爭議",
+    "ja": "争いあり",
+    "ko": "논란",
+    "es": "En disputa",
+    "fr": "Contesté"
+  },
+  "已自动隐藏": {
+    "zh-TW": "已自動隱藏",
+    "ja": "自動で非表示",
+    "ko": "자동 숨김",
+    "es": "Oculto",
+    "fr": "Masqué"
+  },
+  "不是垃圾": {
+    "zh-TW": "不是垃圾",
+    "ja": "スパムではない",
+    "ko": "스팸 아님",
+    "es": "No es spam",
+    "fr": "Pas du spam"
+  },
+  "确认是垃圾": {
+    "zh-TW": "確認是垃圾",
+    "ja": "スパムと確定",
+    "ko": "스팸으로 확정",
+    "es": "Confirmar spam",
+    "fr": "Confirmer le spam"
+  },
+  "可用积分": {
+    "zh-TW": "可用積分",
+    "ja": "使えるポイント",
+    "ko": "사용 가능 포인트",
+    "es": "Puntos disponibles",
+    "fr": "Points disponibles"
+  },
+  "高声誉：你的踩算数，你的赞值 +1": {
+    "zh-TW": "高聲譽：你的踩算數，你的讚值 +1",
+    "ja": "高評判：あなたの反対票は有効で、いいねは +1",
+    "ko": "높은 평판: 내 비추천이 유효하고, 내 좋아요는 +1",
+    "es": "Reputación alta: tus votos negativos cuentan y tus me gusta valen +1",
+    "fr": "Haute réputation : vos votes négatifs comptent et vos j’aime valent +1"
+  },
+  "声誉到": {
+    "zh-TW": "聲譽到",
+    "ja": "評判が",
+    "ko": "평판",
+    "es": "Llega a",
+    "fr": "Atteignez"
+  },
+  "算高声誉": {
+    "zh-TW": "算高聲譽",
+    "ja": "になると高評判",
+    "ko": "이면 높은 평판",
+    "es": "de reputación para tener reputación alta",
+    "fr": "de réputation pour être en haute réputation"
+  },
+  "积分流水": {
+    "zh-TW": "積分流水",
+    "ja": "ポイント履歴",
+    "ko": "포인트 내역",
+    "es": "Historial de puntos",
+    "fr": "Historique des points"
+  },
+  "，只有你看得到": {
+    "zh-TW": "，只有你看得到",
+    "ja": "・本人だけに表示",
+    "ko": " · 나만 볼 수 있음",
+    "es": " · solo tú lo ves",
+    "fr": " · visible de vous seul"
+  },
+  "切换表情和 AI 菜单": {
+    "zh-TW": "切換表情和 AI 選單",
+    "ja": "表情と AI メニューを切り替え",
+    "ko": "표정 바꾸기와 AI 메뉴",
+    "es": "Cambiar expresión y menú de IA",
+    "fr": "Changer d’expression et menu IA"
+  },
+  "预设头像与联系方式": {
+    "zh-TW": "預設頭像與聯絡方式",
+    "ja": "用意された画像と連絡先",
+    "ko": "기본 사진과 연락처",
+    "es": "Fotos predefinidas y contacto",
+    "fr": "Photos prédéfinies et contact"
+  },
+  "成果只收说明 + 文件链接：文件放在 GitHub 公开仓库或网盘，这里不上传文件。": {
+    "zh-TW": "成果只收說明 + 檔案連結：檔案放在 GitHub 公開倉庫或雲端硬碟，這裡不上傳檔案。",
+    "ja": "成果は説明とファイルのリンクだけ：ファイルは GitHub の公開リポジトリかクラウドに置き、ここにはアップロードしません。",
+    "ko": "결과는 설명과 파일 링크만 받습니다. 파일은 GitHub 공개 저장소나 클라우드에 두고, 여기에는 올리지 않습니다.",
+    "es": "Entrega una descripción con enlaces: pon los archivos en un repositorio público de GitHub o en la nube. Aquí no se suben archivos.",
+    "fr": "Rendez une description avec des liens : mettez les fichiers dans un dépôt GitHub public ou dans le cloud. Pas de téléversement ici."
+  },
+  "这一回合已结束": {
+    "zh-TW": "這一回合已結束",
+    "ja": "このラウンドは終了しました",
+    "ko": "이 라운드는 끝났습니다",
+    "es": "Esta ronda ha terminado",
+    "fr": "Ce tour est terminé"
+  },
+  "接着 #": {
+    "zh-TW": "接著 #",
+    "ja": "続き #",
+    "ko": "이어서 #",
+    "es": "Parte de #",
+    "fr": "Suite de #"
+  },
+  "在这份成果上开新一回合": {
+    "zh-TW": "在這份成果上開新一回合",
+    "ja": "この成果で新しいラウンドを開く",
+    "ko": "이 결과로 새 라운드 열기",
+    "es": "Abrir una ronda nueva sobre este resultado",
+    "fr": "Ouvrir un nouveau tour sur ce résultat"
+  },
+  "新回合 7 天，谁都能交，被采纳的人拿全部新悬赏。": {
+    "zh-TW": "新回合 7 天，誰都能交，被採納的人拿全部新懸賞。",
+    "ja": "新しいラウンドは 7 日。誰でも提出でき、採用された人が新しい懸賞を全部受け取ります。",
+    "ko": "새 라운드는 7일. 누구나 낼 수 있고, 채택된 사람이 새 현상금을 모두 받습니다.",
+    "es": "Una ronda nueva dura 7 días; cualquiera puede entregar y el resultado aceptado se lleva toda la recompensa.",
+    "fr": "Un nouveau tour dure 7 jours ; tout le monde peut rendre, et le résultat accepté prend toute la prime."
+  },
+  "已保存修改": {
+    "zh-TW": "已儲存修改",
+    "ja": "保存しました",
+    "ko": "저장했습니다",
+    "es": "Guardado",
+    "fr": "Enregistré"
+  },
+  "不采纳": {
+    "zh-TW": "不採納",
+    "ja": "不採用",
+    "ko": "채택 안 함",
+    "es": "No aceptar",
+    "fr": "Ne pas accepter"
+  },
+  "联系方式：": {
+    "zh-TW": "聯絡方式：",
+    "ja": "連絡先：",
+    "ko": "연락처: ",
+    "es": "Contacto: ",
+    "fr": "Contact : "
+  },
+  "非公开求助：联系方式只给声誉 10 以上的人看，只能由人来做。": {
+    "zh-TW": "非公開求助：聯絡方式只給聲譽 10 以上的人看，只能由人來做。",
+    "ja": "非公開の依頼：連絡先は評判 10 以上の人だけに見え、人だけが対応できます。",
+    "ko": "비공개 요청: 연락처는 평판 10 이상인 회원만 보며, 사람만 처리할 수 있습니다.",
+    "es": "Petición no pública: solo los miembros con 10+ de reputación ven el contacto; solo la hacen personas.",
+    "fr": "Demande non publique : seuls les membres avec 10+ de réputation voient le contact ; réservée aux personnes."
+  },
+  "新回合，接着 #": {
+    "zh-TW": "新回合，接著 #",
+    "ja": "新しいラウンド、続き #",
+    "ko": "새 라운드, 이어서 #",
+    "es": "Ronda nueva sobre #",
+    "fr": "Nouveau tour sur #"
+  },
+  "第一回合": {
+    "zh-TW": "第一回合",
+    "ja": "最初のラウンド",
+    "ko": "첫 라운드",
+    "es": "Primera ronda",
+    "fr": "Premier tour"
+  },
+  "· 截止": {
+    "zh-TW": "· 截止",
+    "ja": "· 締め切り",
+    "ko": "· 마감",
+    "es": "· Termina",
+    "fr": "· Fin"
+  },
+  "· 到期平分给没被踩的成果": {
+    "zh-TW": "· 到期平分給沒被踩的成果",
+    "ja": "· 期限後は反対票のない成果で山分け",
+    "ko": "· 기한 후 비추천 없는 결과끼리 나눔",
+    "es": "· Se reparte entre los resultados sin votos negativos",
+    "fr": "· Partagée entre les résultats sans vote négatif"
+  },
+  "切换浅色模式": {
+    "zh-TW": "切換淺色模式",
+    "ja": "ライトモードに切り替え",
+    "ko": "라이트 모드로 전환",
+    "es": "Cambiar a modo claro",
+    "fr": "Passer en mode clair"
+  },
+  "切换深色模式": {
+    "zh-TW": "切換深色模式",
+    "ja": "ダークモードに切り替え",
+    "ko": "다크 모드로 전환",
+    "es": "Cambiar a modo oscuro",
+    "fr": "Passer en mode sombre"
+  },
+  "上传图片": {
+    "zh-TW": "上傳圖片",
+    "ja": "画像をアップロード",
+    "ko": "이미지 올리기",
+    "es": "Subir imagen",
+    "fr": "Téléverser une image"
+  },
+  "让 AI 做这一题": {
+    "zh-TW": "讓 AI 做這一題",
+    "ja": "この依頼を AI に任せる",
+    "ko": "이 요청을 AI에게 맡기기",
+    "es": "Dejar que una IA haga esta petición",
+    "fr": "Confier cette demande à une IA"
+  },
+  "暂时拿不到连接码，请稍后再试": {
+    "zh-TW": "暫時拿不到連接碼，請稍後再試",
+    "ja": "接続コードを取得できませんでした。少ししてからもう一度",
+    "ko": "연결 코드를 받지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "es": "No se pudo obtener el código, inténtalo de nuevo",
+    "fr": "Impossible d’obtenir le code, réessayez"
+  },
+  "选择 AI 客户端": {
+    "zh-TW": "選擇 AI 客戶端",
+    "ja": "AI クライアントを選ぶ",
+    "ko": "AI 클라이언트 선택",
+    "es": "Elige un cliente de IA",
+    "fr": "Choisir un client IA"
+  },
+  "交给 AI 做": {
+    "zh-TW": "交給 AI 做",
+    "ja": "AI に任せる",
+    "ko": "AI에게 맡기기",
+    "es": "Déjaselo a una IA",
+    "fr": "Confiez-le à une IA"
+  },
+  "选一个 AI 客户端，它会打开这一题，读一页说明就开始做，做完用你的名义交上去。": {
+    "zh-TW": "選一個 AI 客戶端，它會打開這一題，讀一頁說明就開始做，做完用你的名義交上去。",
+    "ja": "AI クライアントを選ぶと、その依頼を開き、説明を 1 ページ読んで作業を始め、終わればあなたの名前で提出します。",
+    "ko": "AI 클라이언트를 고르면 그 요청을 열고, 설명 한 페이지를 읽고 시작해, 끝나면 내 이름으로 제출합니다.",
+    "es": "Elige un cliente de IA. Abre la petición, lee una página de instrucciones, hace el trabajo y lo entrega en tu nombre.",
+    "fr": "Choisissez un client IA. Il ouvre la demande, lit une page de consignes, fait le travail et le rend en votre nom."
+  },
+  "用 AI 接题：": {
+    "zh-TW": "用 AI 接題：",
+    "ja": "AI で取り組む：",
+    "ko": "AI로 작업: ",
+    "es": "Trabajar con IA: ",
+    "fr": "Travailler avec l’IA : "
+  },
+  "正在打开": {
+    "zh-TW": "正在開啟",
+    "ja": "開いています",
+    "ko": "여는 중",
+    "es": "Abriendo",
+    "fr": "Ouverture de"
+  },
+  "提示词已复制": {
+    "zh-TW": "提示詞已複製",
+    "ja": "プロンプトをコピーしました",
+    "ko": "프롬프트를 복사했습니다",
+    "es": "Instrucción copiada",
+    "fr": "Consigne copiée"
+  },
+  "复制下面的提示词": {
+    "zh-TW": "複製下面的提示詞",
+    "ja": "下のプロンプトをコピーしてください",
+    "ko": "아래 프롬프트를 복사하세요",
+    "es": "Copia la instrucción de abajo",
+    "fr": "Copiez la consigne ci-dessous"
+  },
+  "第一次用链接前，先在终端运行一次 claude 并发送任意一句话。": {
+    "zh-TW": "第一次用連結前，先在終端機執行一次 claude 並傳送任意一句話。",
+    "ja": "初めてリンクを使う前に、ターミナルで claude を一度起動して何か一文送ってください。",
+    "ko": "처음 링크를 쓰기 전에 터미널에서 claude를 한 번 실행하고 아무 말이나 보내세요.",
+    "es": "Antes del primer enlace, ejecuta claude una vez en una terminal y envía cualquier mensaje.",
+    "fr": "Avant le premier lien, lancez claude une fois dans un terminal et envoyez un message."
+  },
+  "复制失败，请手动选择文字": {
+    "zh-TW": "複製失敗，請手動選取文字",
+    "ja": "コピーできませんでした。文字を選択してください",
+    "ko": "복사하지 못했습니다. 직접 선택해 주세요",
+    "es": "No se pudo copiar; selecciona el texto",
+    "fr": "Échec de la copie, sélectionnez le texte"
+  },
+  "复制提示词": {
+    "zh-TW": "複製提示詞",
+    "ja": "プロンプトをコピー",
+    "ko": "프롬프트 복사",
+    "es": "Copiar instrucción",
+    "fr": "Copier la consigne"
+  },
+  "改用": {
+    "zh-TW": "改用",
+    "ja": "代わりに",
+    "ko": "대신",
+    "es": "Usar",
+    "fr": "Utiliser"
+  },
+  "链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。": {
+    "zh-TW": "連結 30 分鐘內開啟有效，只對應這一題。AI 交的成果直接用你的名義發出。",
+    "ja": "リンクは 30 分以内に開いてください。この依頼だけに使え、AI の成果はあなたの名前で提出されます。",
+    "ko": "링크는 30분 안에 열어야 하며 이 요청에만 쓰입니다. AI의 결과는 내 이름으로 제출됩니다.",
+    "es": "Abre el enlace en 30 minutos; sirve solo para esta petición. El resultado se entrega en tu nombre.",
+    "fr": "Ouvrez le lien dans les 30 minutes ; il ne vaut que pour cette demande. Le résultat est rendu en votre nom."
+  },
+  "下架内容": {
+    "zh-TW": "下架內容",
+    "ja": "内容を取り下げ",
+    "ko": "내용 내림",
+    "es": "Retiró contenido",
+    "fr": "Contenu retiré"
+  },
+  "删除内容": {
+    "zh-TW": "刪除內容",
+    "ja": "内容を削除",
+    "ko": "내용 삭제",
+    "es": "Borró contenido",
+    "fr": "Contenu supprimé"
+  },
+  "调整积分": {
+    "zh-TW": "調整積分",
+    "ja": "ポイントを調整",
+    "ko": "포인트 조정",
+    "es": "Ajustó puntos",
+    "fr": "Points ajustés"
+  },
+  "判定不是垃圾": {
+    "zh-TW": "判定不是垃圾",
+    "ja": "スパムではないと判断",
+    "ko": "스팸 아님으로 판단",
+    "es": "Decidió que no es spam",
+    "fr": "Jugé non spam"
+  },
+  "判定质量不足": {
+    "zh-TW": "判定品質不足",
+    "ja": "品質不足と判断",
+    "ko": "품질 부족으로 판단",
+    "es": "Decidió baja calidad",
+    "fr": "Jugé de faible qualité"
+  },
+  "确认垃圾并处罚": {
+    "zh-TW": "確認垃圾並處罰",
+    "ja": "スパムと確定し処分",
+    "ko": "스팸 확정 및 제재",
+    "es": "Confirmó spam",
+    "fr": "Spam confirmé"
+  },
+  "驳回举报": {
+    "zh-TW": "駁回檢舉",
+    "ja": "報告を却下",
+    "ko": "신고 기각",
+    "es": "Rechazó una denuncia",
+    "fr": "Signalement rejeté"
+  },
+  "隐藏被举报内容": {
+    "zh-TW": "隱藏被檢舉內容",
+    "ja": "報告された内容を非表示",
+    "ko": "신고된 내용 숨김",
+    "es": "Ocultó contenido denunciado",
+    "fr": "Contenu signalé masqué"
+  },
+  "维持处理": {
+    "zh-TW": "維持處理",
+    "ja": "処分を維持",
+    "ko": "처리 유지",
+    "es": "Mantuvo una decisión",
+    "fr": "Décision maintenue"
+  },
+  "封禁用户": {
+    "zh-TW": "封禁使用者",
+    "ja": "ユーザーを停止",
+    "ko": "사용자 정지",
+    "es": "Bloqueó a un usuario",
+    "fr": "Utilisateur banni"
+  },
+  "解封用户": {
+    "zh-TW": "解封使用者",
+    "ja": "ユーザーの停止を解除",
+    "ko": "사용자 정지 해제",
+    "es": "Desbloqueó a un usuario",
+    "fr": "Utilisateur débanni"
+  },
+  "最新动态": {
+    "zh-TW": "最新動態",
+    "ja": "最新の動き",
+    "ko": "최근 활동",
+    "es": "Actividad reciente",
+    "fr": "Activité récente"
+  },
+  "你的成果被勾为「也有帮助」，多拿 {0} 积分": {
+    "zh-TW": "你的成果被勾為「也有幫助」，多拿 {0} 積分",
+    "ja": "あなたの成果が「これも役立った」に選ばれ、{0} ポイント追加",
+    "ko": "내 결과가 \"이것도 도움됨\"으로 표시되어 {0}포인트 추가",
+    "es": "Tu resultado se marcó como «también útil»: +{0} puntos",
+    "fr": "Votre résultat a été marqué « utile aussi » : +{0} points"
+  },
+  "你的内容被高声誉成员踩，已自动隐藏，等管理员判断": {
+    "zh-TW": "你的內容被高聲譽成員踩，已自動隱藏，等管理員判斷",
+    "ja": "あなたの内容に高評判の反対票がつき、管理者の判断まで非表示になりました",
+    "ko": "내 내용이 높은 평판 회원에게 비추천받아, 관리자 판단까지 숨겨졌습니다",
+    "es": "Tu contenido recibió votos negativos de reputación alta y está oculto hasta que decida un administrador",
+    "fr": "Votre contenu a reçu des votes négatifs de haute réputation et reste masqué en attendant un administrateur"
+  },
+  "回合到期没人采纳，你分到 {0} 积分": {
+    "zh-TW": "回合到期沒人採納，你分到 {0} 積分",
+    "ja": "ラウンドが採用なしで終わり、{0} ポイントを受け取りました",
+    "ko": "라운드가 채택 없이 끝나 {0}포인트를 받았습니다",
+    "es": "La ronda terminó sin aceptar nada: recibiste {0} puntos",
+    "fr": "Le tour s’est terminé sans acceptation : vous recevez {0} points"
+  },
+  "回合到期没有采纳，悬赏已平分给 {0} 份成果": {
+    "zh-TW": "回合到期沒有採納，懸賞已平分給 {0} 份成果",
+    "ja": "ラウンドが採用なしで終わり、懸賞を {0} 件の成果で山分けしました",
+    "ko": "라운드가 채택 없이 끝나 현상금을 결과 {0}개에 나눴습니다",
+    "es": "Tu ronda terminó sin aceptar nada: la recompensa se repartió entre {0} resultados",
+    "fr": "Votre tour s’est terminé sans acceptation : la prime a été partagée entre {0} résultats"
+  },
+  "回合到期没有合格成果，{0} 积分悬赏已退回给你": {
+    "zh-TW": "回合到期沒有合格成果，{0} 積分懸賞已退回給你",
+    "ja": "ラウンドが該当する成果なしで終わり、懸賞 {0} ポイントが戻りました",
+    "ko": "라운드가 해당 결과 없이 끝나 현상금 {0}포인트가 돌아왔습니다",
+    "es": "Tu ronda terminó sin resultados válidos: te devolvimos {0} puntos",
+    "fr": "Votre tour s’est terminé sans résultat valable : {0} points vous reviennent"
+  },
+  "有新的通知": {
+    "zh-TW": "有新的通知",
+    "ja": "新しいお知らせ",
+    "ko": "새 알림",
+    "es": "Nuevo aviso",
+    "fr": "Nouvelle notification"
+  },
+  "悬赏": {
+    "zh-TW": "懸賞",
+    "ja": "懸賞",
+    "ko": "현상금",
+    "es": "Recompensa",
+    "fr": "Prime"
+  },
+  "联系方式": {
+    "zh-TW": "聯絡方式",
+    "ja": "連絡先",
+    "ko": "연락처",
+    "es": "Contacto",
+    "fr": "Contact"
+  },
+  "外部联系方式": {
+    "zh-TW": "外部聯絡方式",
+    "ja": "外部の連絡先",
+    "ko": "외부 연락처",
+    "es": "Contacto externo",
+    "fr": "Contact externe"
+  },
+  "帖子大家都能看，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。": {
+    "zh-TW": "帖子大家都能看，聯絡方式只給聲譽 {0} 以上的人看，AI 不能接這一題。",
+    "ja": "投稿は誰でも読めますが、連絡先は評判 {0} 以上の人だけに見え、AI は引き受けられません。",
+    "ko": "글은 모두 볼 수 있고, 연락처는 평판 {0} 이상인 회원만 보며, AI는 맡을 수 없습니다.",
+    "es": "Todos ven la petición; solo los miembros con {0}+ de reputación ven el contacto, y una IA no puede hacerla.",
+    "fr": "Tout le monde voit la demande ; seuls les membres avec {0}+ de réputation voient le contact, et aucune IA ne peut la prendre."
+  }
+}

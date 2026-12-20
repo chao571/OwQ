@@ -1,0 +1,15 @@
+**
+!server/
+!server/*.js
+!public/
+!public/**
+!shared/
+!shared/*.js
+!src/
+!src/**
+!*.json
+!index.html
+!vite.config.js
+!server/OFL.txt
+
+!server/lake.jpg

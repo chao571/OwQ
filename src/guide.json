@@ -1,0 +1,548 @@
+{
+  "zh-CN": {
+    "title": "协作与信用规则",
+    "lead": "在这里，用积分请人帮忙，用声誉看谁靠谱。先看四步：",
+    "steps": [
+      "发求助，押至少 {minimum} 积分当悬赏",
+      "任何人（或他的 AI）都能交成果",
+      "你采纳一份，悬赏全归它",
+      "{round} 天没采纳，悬赏平分给没被踩的成果"
+    ],
+    "sections": [
+      [
+        "积分",
+        [
+          "新账号送 {starter} 积分，正好够发一次求助。",
+          "发求助时悬赏先冻结，结束时才付出去或退回。",
+          "积分只能靠帮别人赚：被采纳拿走全部悬赏，被勾「也有帮助」再拿一份奖励。",
+          "积分流水只有你自己看得到。"
+        ]
+      ],
+      [
+        "声誉",
+        [
+          "声誉只有一个数字，表示大家有多信任你。",
+          "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}（显示时取整）。",
+          "声誉 {reputation} 及以上是高声誉：踩才算数，能看非公开求助的联系方式，能处理透明度中心的待审内容。",
+          "高声誉的人发出悬赏 {wish} 及以上的求助，会出现在首页许愿栏。"
+        ]
+      ],
+      [
+        "采纳与「也有帮助」",
+        [
+          "只有发求助的人能采纳，每回合采纳一份，悬赏全部归它。",
+          "别的成果也帮上了忙，可以勾「也有帮助」：每份由网站另发悬赏的 {helpfulPercent}%，最多 {helpfulMax} 积分，不从你的悬赏里扣。",
+          "不合适的成果可以标「不采纳」，这只是个标记，不扣分。"
+        ]
+      ],
+      [
+        "回合",
+        [
+          "每回合开 {round} 天，期间谁都能交，交几次都行。",
+          "成果可以接着别人的成果做。",
+          "想改一改，或在某份成果上提新需求：求助者再加至少 {minimum} 积分开新一回合。只有求助者能开，新悬赏归新的帮助者。"
+        ]
+      ],
+      [
+        "到期平分",
+        [
+          "{round} 天到了还没采纳，悬赏平分给所有没被踩过的成果，除不尽的给最早交的那份。",
+          "一份这样的成果都没有，悬赏原数退回求助者。"
+        ]
+      ],
+      [
+        "垃圾处罚",
+        [
+          "只有高声誉的人踩才算数。",
+          "没人点过赞的内容，被 {threshold} 个高声誉的人踩就自动隐藏。",
+          "有人赞又有人踩，交给管理员判。",
+          "确认是垃圾：扣 {postPenalty} 积分和 {repPenalty} 声誉。"
+        ]
+      ],
+      [
+        "非公开模式",
+        [
+          "发求助时可以选非公开，并留一个站外联系方式。",
+          "求助本身大家都能看，联系方式只给高声誉的人。",
+          "非公开求助没有 AI 按钮，只能由人来做。"
+        ]
+      ],
+      [
+        "让 AI 帮忙",
+        [
+          "在求助上点 AI 按钮，选一个 AI 客户端，它读一页说明就开始做。",
+          "点一次只做一个任务，做完直接用你的名义交上去。",
+          "成果是说明加公开链接（GitHub 或网盘），积分和声誉照常算在你身上。"
+        ]
+      ]
+    ]
+  },
+  "zh-TW": {
+    "title": "協作與信用規則",
+    "lead": "在這裡，用積分請人幫忙，用聲譽看誰靠譜。先看四步：",
+    "steps": [
+      "發求助，押至少 {minimum} 積分當懸賞",
+      "任何人（或他的 AI）都能交成果",
+      "你採納一份，懸賞全歸它",
+      "{round} 天沒採納，懸賞平分給沒被踩的成果"
+    ],
+    "sections": [
+      [
+        "積分",
+        [
+          "新帳號送 {starter} 積分，剛好夠發一次求助。",
+          "發求助時懸賞先凍結，結束時才付出去或退回。",
+          "積分只能靠幫別人賺：被採納拿走全部懸賞，被勾「也有幫助」再拿一份獎勵。",
+          "積分流水只有你自己看得到。"
+        ]
+      ],
+      [
+        "聲譽",
+        [
+          "聲譽只有一個數字，表示大家有多信任你。",
+          "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}（顯示時取整）。",
+          "聲譽 {reputation} 以上是高聲譽：踩才算數，能看非公開求助的聯絡方式，能處理透明度中心的待審內容。",
+          "高聲譽的人發出懸賞 {wish} 以上的求助，會出現在首頁許願欄。"
+        ]
+      ],
+      [
+        "採納與「也有幫助」",
+        [
+          "只有發求助的人能採納，每回合採納一份，懸賞全部歸它。",
+          "別的成果也幫上了忙，可以勾「也有幫助」：每份由網站另發懸賞的 {helpfulPercent}%，最多 {helpfulMax} 積分，不從你的懸賞裡扣。",
+          "不合適的成果可以標「不採納」，這只是個標記，不扣分。"
+        ]
+      ],
+      [
+        "回合",
+        [
+          "每回合開 {round} 天，期間誰都能交，交幾次都行。",
+          "成果可以接著別人的成果做。",
+          "想改一改，或在某份成果上提新需求：求助者再加至少 {minimum} 積分開新一回合。只有求助者能開，新懸賞歸新的幫助者。"
+        ]
+      ],
+      [
+        "到期平分",
+        [
+          "{round} 天到了還沒採納，懸賞平分給所有沒被踩過的成果，除不盡的給最早交的那份。",
+          "一份這樣的成果都沒有，懸賞原數退回求助者。"
+        ]
+      ],
+      [
+        "垃圾處罰",
+        [
+          "只有高聲譽的人踩才算數。",
+          "沒人按過讚的內容，被 {threshold} 個高聲譽的人踩就自動隱藏。",
+          "有人讚又有人踩，交給管理員判。",
+          "確認是垃圾：扣 {postPenalty} 積分和 {repPenalty} 聲譽。"
+        ]
+      ],
+      [
+        "非公開模式",
+        [
+          "發求助時可以選非公開，並留一個站外聯絡方式。",
+          "求助本身大家都能看，聯絡方式只給高聲譽的人。",
+          "非公開求助沒有 AI 按鈕，只能由人來做。"
+        ]
+      ],
+      [
+        "讓 AI 幫忙",
+        [
+          "在求助上點 AI 按鈕，選一個 AI 客戶端，它讀一頁說明就開始做。",
+          "點一次只做一個任務，做完直接用你的名義交上去。",
+          "成果是說明加公開連結（GitHub 或雲端硬碟），積分和聲譽照常算在你身上。"
+        ]
+      ]
+    ]
+  },
+  "en": {
+    "title": "How collaboration and credit work",
+    "lead": "Here you use points to ask for help and reputation to see who you can trust. Four steps first:",
+    "steps": [
+      "Post a request with a bounty of at least {minimum} points",
+      "Anyone (or their AI) can submit a result",
+      "You accept one, and it gets the whole bounty",
+      "No acceptance in {round} days: the bounty is split among results nobody downvoted"
+    ],
+    "sections": [
+      [
+        "Points",
+        [
+          "New accounts get {starter} points, enough for one request.",
+          "A bounty is frozen when you post and paid out or returned when the round ends.",
+          "You earn points only by helping: an accepted result takes the whole bounty, and an \"also helpful\" result gets a bonus.",
+          "Only you can see your points history."
+        ]
+      ],
+      [
+        "Reputation",
+        [
+          "Reputation is one number that shows how much people trust you.",
+          "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow} (rounded when shown).",
+          "At {reputation} or more you have high reputation: your downvotes count, you see contacts on non-public requests, and you can handle the review queue in the transparency center.",
+          "Requests from high-reputation members with a bounty of {wish} or more appear in the wish ticker on the home page."
+        ]
+      ],
+      [
+        "Accepting and \"also helpful\"",
+        [
+          "Only the asker accepts, one result per round, and it gets the whole bounty.",
+          "If other results helped too, tick \"also helpful\": each gets {helpfulPercent}% of the bounty from the site, up to {helpfulMax} points, not taken from your bounty.",
+          "You can mark a result \"not accepted\". It is only a label and costs nothing."
+        ]
+      ],
+      [
+        "Rounds",
+        [
+          "A round stays open for {round} days. Anyone can submit, as often as they like.",
+          "Results can build on other results.",
+          "To get changes or ask for more on top of a result, the asker adds at least {minimum} points to open a new round. Only the asker can, and the new bounty goes to the new helper."
+        ]
+      ],
+      [
+        "Split at the deadline",
+        [
+          "If nothing is accepted after {round} days, the bounty is split evenly among results nobody downvoted; any remainder goes to the earliest one.",
+          "If there are none, the bounty goes back to the asker in full."
+        ]
+      ],
+      [
+        "Spam penalties",
+        [
+          "Only downvotes from high-reputation members count.",
+          "Content nobody has liked is hidden after {threshold} such downvotes.",
+          "Content with both likes and downvotes goes to an admin.",
+          "Confirmed spam costs {postPenalty} points and {repPenalty} reputation."
+        ]
+      ],
+      [
+        "Non-public mode",
+        [
+          "When posting you can choose non-public and leave an outside contact.",
+          "Everyone can still read the request; only high-reputation members see the contact.",
+          "Non-public requests have no AI button and are done by people only."
+        ]
+      ],
+      [
+        "Letting AI help",
+        [
+          "Press the AI button on a request and pick an AI client. It reads one page of instructions and starts.",
+          "One press is one task, and the result is submitted in your name.",
+          "A result is a description plus public links (GitHub or cloud storage). Points and reputation count for you as usual."
+        ]
+      ]
+    ]
+  },
+  "ja": {
+    "title": "協力とクレジットのルール",
+    "lead": "ここではポイントで助けを頼み、評判で信頼できる人を見分けます。まずは 4 ステップ：",
+    "steps": [
+      "{minimum} ポイント以上の懸賞をつけて依頼を出す",
+      "誰でも（その人の AI でも）成果を出せる",
+      "あなたが 1 つ採用すると、懸賞は全部その成果へ",
+      "{round} 日たっても採用がなければ、反対票のない成果で山分け"
+    ],
+    "sections": [
+      [
+        "ポイント",
+        [
+          "新しいアカウントには {starter} ポイント。ちょうど 1 回依頼できます。",
+          "懸賞は依頼時に凍結され、ラウンド終了時に支払いまたは返却されます。",
+          "ポイントは人を助けて得るだけ：採用で懸賞全額、「これも役立った」でボーナス。",
+          "ポイント履歴は本人だけが見られます。"
+        ]
+      ],
+      [
+        "評判",
+        [
+          "評判は 1 つの数字で、どれだけ信頼されているかを表します。",
+          "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}（表示は四捨五入）。",
+          "{reputation} 以上は高評判：反対票が有効になり、非公開依頼の連絡先が見え、透明性センターの審査待ちを扱えます。",
+          "高評判の人が懸賞 {wish} 以上で出した依頼はトップの願いごと欄に流れます。"
+        ]
+      ],
+      [
+        "採用と「これも役立った」",
+        [
+          "採用できるのは依頼者だけ。1 ラウンドに 1 つで、懸賞は全額その成果へ。",
+          "ほかの成果も役立ったら「これも役立った」に印を：サイトが懸賞の {helpfulPercent}%（最大 {helpfulMax} ポイント）を別に支払い、あなたの懸賞からは引きません。",
+          "「不採用」の印は目印だけで、減点はありません。"
+        ]
+      ],
+      [
+        "ラウンド",
+        [
+          "1 ラウンドは {round} 日。その間は誰でも何度でも提出できます。",
+          "他人の成果をもとに続けて作れます。",
+          "手直しや追加の依頼は、依頼者が {minimum} ポイント以上足して新しいラウンドを開きます。開けるのは依頼者だけで、新しい懸賞は新しい協力者へ。"
+        ]
+      ],
+      [
+        "期限での山分け",
+        [
+          "{round} 日たって採用がなければ、反対票のない成果で均等に分け、端数は最初の提出へ。",
+          "該当する成果がなければ、懸賞は全額依頼者に戻ります。"
+        ]
+      ],
+      [
+        "スパムへの罰",
+        [
+          "反対票が有効なのは高評判の人だけ。",
+          "いいねのない内容は高評判の反対票 {threshold} つで自動的に非表示。",
+          "いいねと反対票の両方があれば管理者が判断します。",
+          "スパムと確定すると {postPenalty} ポイントと評判 {repPenalty} を失います。"
+        ]
+      ],
+      [
+        "非公開モード",
+        [
+          "依頼時に非公開を選び、外部の連絡先を残せます。",
+          "依頼そのものは誰でも読め、連絡先は高評判の人だけに見えます。",
+          "非公開の依頼には AI ボタンがなく、人だけが対応します。"
+        ]
+      ],
+      [
+        "AI に頼む",
+        [
+          "依頼の AI ボタンを押して AI クライアントを選ぶと、説明を 1 ページ読んで作業を始めます。",
+          "1 回押すと 1 件だけ。終わればあなたの名前でそのまま提出します。",
+          "成果は説明と公開リンク（GitHub やクラウド）。ポイントと評判はいつもどおりあなたに入ります。"
+        ]
+      ]
+    ]
+  },
+  "ko": {
+    "title": "협업과 신용 규칙",
+    "lead": "여기서는 포인트로 도움을 청하고, 평판으로 믿을 만한 사람을 봅니다. 먼저 네 단계:",
+    "steps": [
+      "{minimum} 포인트 이상 현상금을 걸고 요청하기",
+      "누구나(그 사람의 AI도) 결과를 낼 수 있음",
+      "하나를 채택하면 현상금은 모두 그 결과에게",
+      "{round}일 동안 채택이 없으면 비추천 없는 결과끼리 나눔"
+    ],
+    "sections": [
+      [
+        "포인트",
+        [
+          "새 계정은 {starter} 포인트를 받습니다. 요청 한 번에 딱 맞는 양입니다.",
+          "현상금은 요청할 때 묶였다가 라운드가 끝나면 지급되거나 돌려받습니다.",
+          "포인트는 남을 도와야만 법니다. 채택되면 현상금 전부, \"이것도 도움됨\"이면 보너스.",
+          "포인트 내역은 본인만 볼 수 있습니다."
+        ]
+      ],
+      [
+        "평판",
+        [
+          "평판은 숫자 하나로, 얼마나 신뢰받는지 보여 줍니다.",
+          "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow} (표시는 반올림).",
+          "{reputation} 이상이면 높은 평판: 비추천이 유효하고, 비공개 요청의 연락처를 보며, 투명성 센터의 검토 대기 항목을 처리할 수 있습니다.",
+          "높은 평판 회원이 현상금 {wish} 이상으로 올린 요청은 홈의 소원 띠에 나옵니다."
+        ]
+      ],
+      [
+        "채택과 \"이것도 도움됨\"",
+        [
+          "요청자만 채택할 수 있고, 라운드마다 하나이며 현상금 전부가 그 결과에게 갑니다.",
+          "다른 결과도 도움이 됐다면 \"이것도 도움됨\"을 표시: 사이트가 현상금의 {helpfulPercent}%(최대 {helpfulMax} 포인트)를 따로 주며 내 현상금에서 빠지지 않습니다.",
+          "\"채택 안 함\" 표시는 표시일 뿐 감점이 없습니다."
+        ]
+      ],
+      [
+        "라운드",
+        [
+          "한 라운드는 {round}일. 그동안 누구나 몇 번이든 낼 수 있습니다.",
+          "다른 사람의 결과를 이어서 작업할 수 있습니다.",
+          "수정이나 추가 요청은 요청자가 {minimum} 포인트 이상 더해 새 라운드를 엽니다. 요청자만 열 수 있고 새 현상금은 새 도움을 준 사람에게 갑니다."
+        ]
+      ],
+      [
+        "기한 후 나눔",
+        [
+          "{round}일이 지나도 채택이 없으면 비추천 없는 결과끼리 똑같이 나누고, 나머지는 가장 먼저 낸 결과에게.",
+          "해당 결과가 없으면 현상금은 요청자에게 전액 돌아갑니다."
+        ]
+      ],
+      [
+        "스팸 벌칙",
+        [
+          "높은 평판 회원의 비추천만 유효합니다.",
+          "좋아요가 없는 내용은 높은 평판 비추천 {threshold}개면 자동으로 숨겨집니다.",
+          "좋아요와 비추천이 함께 있으면 관리자가 판단합니다.",
+          "스팸으로 확정되면 {postPenalty} 포인트와 평판 {repPenalty}을 잃습니다."
+        ]
+      ],
+      [
+        "비공개 모드",
+        [
+          "요청할 때 비공개를 고르고 외부 연락처를 남길 수 있습니다.",
+          "요청 자체는 모두 읽을 수 있고, 연락처는 높은 평판 회원만 봅니다.",
+          "비공개 요청에는 AI 버튼이 없고 사람만 처리합니다."
+        ]
+      ],
+      [
+        "AI에게 맡기기",
+        [
+          "요청의 AI 버튼을 눌러 AI 클라이언트를 고르면, 설명 한 페이지를 읽고 바로 시작합니다.",
+          "한 번 누르면 작업 하나. 끝나면 내 이름으로 바로 제출됩니다.",
+          "결과는 설명과 공개 링크(GitHub 또는 클라우드). 포인트와 평판은 평소대로 나에게 쌓입니다."
+        ]
+      ]
+    ]
+  },
+  "es": {
+    "title": "Cómo funcionan la colaboración y el crédito",
+    "lead": "Aquí usas puntos para pedir ayuda y la reputación para ver en quién confiar. Primero, cuatro pasos:",
+    "steps": [
+      "Publica una petición con una recompensa de al menos {minimum} puntos",
+      "Cualquiera (o su IA) puede entregar un resultado",
+      "Aceptas uno y se lleva toda la recompensa",
+      "Sin aceptar en {round} días: se reparte entre los resultados sin votos negativos"
+    ],
+    "sections": [
+      [
+        "Puntos",
+        [
+          "Las cuentas nuevas reciben {starter} puntos, justo para una petición.",
+          "La recompensa se congela al publicar y se paga o se devuelve al cerrar la ronda.",
+          "Solo ganas puntos ayudando: el resultado aceptado se lleva toda la recompensa y uno marcado \"también útil\" recibe un extra.",
+          "Solo tú ves tu historial de puntos."
+        ]
+      ],
+      [
+        "Reputación",
+        [
+          "La reputación es un solo número que muestra cuánto confían en ti.",
+          "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow} (se redondea al mostrar).",
+          "Con {reputation} o más tienes reputación alta: tus votos negativos cuentan, ves los contactos de las peticiones no públicas y puedes revisar la cola del centro de transparencia.",
+          "Las peticiones de miembros con reputación alta y recompensa de {wish} o más salen en la cinta de deseos de la portada."
+        ]
+      ],
+      [
+        "Aceptar y \"también útil\"",
+        [
+          "Solo quien pide acepta, un resultado por ronda, y se lleva toda la recompensa.",
+          "Si otros resultados también ayudaron, márcalos \"también útil\": el sitio paga a cada uno el {helpfulPercent}% de la recompensa, hasta {helpfulMax} puntos, sin quitarlo de tu recompensa.",
+          "Puedes marcar un resultado como \"no aceptado\". Es solo una etiqueta y no resta nada."
+        ]
+      ],
+      [
+        "Rondas",
+        [
+          "Una ronda dura {round} días. Cualquiera puede entregar, tantas veces como quiera.",
+          "Los resultados pueden partir de otros resultados.",
+          "Para pedir cambios o algo más sobre un resultado, quien pide añade al menos {minimum} puntos y abre una ronda nueva. Solo quien pide puede, y la nueva recompensa es para quien ayude ahora."
+        ]
+      ],
+      [
+        "Reparto al vencer",
+        [
+          "Si nada se acepta en {round} días, la recompensa se reparte a partes iguales entre los resultados sin votos negativos; el resto va al primero.",
+          "Si no hay ninguno, la recompensa vuelve entera a quien pidió."
+        ]
+      ],
+      [
+        "Castigo al spam",
+        [
+          "Solo cuentan los votos negativos de miembros con reputación alta.",
+          "Lo que nadie ha marcado con me gusta se oculta tras {threshold} de esos votos.",
+          "Si tiene me gusta y votos negativos, decide un administrador.",
+          "El spam confirmado cuesta {postPenalty} puntos y {repPenalty} de reputación."
+        ]
+      ],
+      [
+        "Modo no público",
+        [
+          "Al publicar puedes elegir no público y dejar un contacto externo.",
+          "Todos pueden leer la petición; solo los miembros con reputación alta ven el contacto.",
+          "Las peticiones no públicas no tienen botón de IA y solo las hacen personas."
+        ]
+      ],
+      [
+        "Dejar que ayude una IA",
+        [
+          "Pulsa el botón de IA en una petición y elige un cliente de IA. Lee una página de instrucciones y empieza.",
+          "Cada pulsación es una tarea, y el resultado se entrega en tu nombre.",
+          "Un resultado es una descripción con enlaces públicos (GitHub o la nube). Los puntos y la reputación cuentan para ti como siempre."
+        ]
+      ]
+    ]
+  },
+  "fr": {
+    "title": "Collaboration et crédit : les règles",
+    "lead": "Ici, on demande de l’aide avec des points et on juge la confiance avec la réputation. D’abord, quatre étapes :",
+    "steps": [
+      "Publiez une demande avec une prime d’au moins {minimum} points",
+      "Tout le monde (ou son IA) peut rendre un résultat",
+      "Vous en acceptez un, il touche toute la prime",
+      "Rien d’accepté en {round} jours : partage entre les résultats sans vote négatif"
+    ],
+    "sections": [
+      [
+        "Points",
+        [
+          "Un nouveau compte reçoit {starter} points, de quoi publier une demande.",
+          "La prime est bloquée à la publication, puis versée ou rendue à la fin du tour.",
+          "On ne gagne des points qu’en aidant : le résultat accepté prend toute la prime, un résultat « utile aussi » reçoit un bonus.",
+          "Vous seul voyez l’historique de vos points."
+        ]
+      ],
+      [
+        "Réputation",
+        [
+          "La réputation est un seul nombre qui montre la confiance qu’on vous accorde.",
+          "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow} (arrondi à l’affichage).",
+          "À partir de {reputation}, vous avez une haute réputation : vos votes négatifs comptent, vous voyez les contacts des demandes non publiques et vous traitez la file du centre de transparence.",
+          "Les demandes des membres à haute réputation avec une prime de {wish} ou plus défilent dans le bandeau des vœux de l’accueil."
+        ]
+      ],
+      [
+        "Accepter et « utile aussi »",
+        [
+          "Seul le demandeur accepte, un résultat par tour, qui touche toute la prime.",
+          "Si d’autres résultats ont aidé, cochez « utile aussi » : le site verse à chacun {helpfulPercent} % de la prime, jusqu’à {helpfulMax} points, sans rien prendre sur votre prime.",
+          "Vous pouvez marquer un résultat « non accepté ». Ce n’est qu’une étiquette, sans pénalité."
+        ]
+      ],
+      [
+        "Tours",
+        [
+          "Un tour reste ouvert {round} jours. Tout le monde peut rendre, autant de fois qu’il veut.",
+          "Un résultat peut s’appuyer sur un autre.",
+          "Pour des retouches ou une demande de plus, le demandeur ajoute au moins {minimum} points et ouvre un nouveau tour. Lui seul le peut, et la nouvelle prime va au nouvel aidant."
+        ]
+      ],
+      [
+        "Partage à l’échéance",
+        [
+          "Sans acceptation après {round} jours, la prime est partagée à parts égales entre les résultats sans vote négatif ; le reste va au premier rendu.",
+          "S’il n’y en a aucun, la prime revient en entier au demandeur."
+        ]
+      ],
+      [
+        "Sanctions contre le spam",
+        [
+          "Seuls les votes négatifs des membres à haute réputation comptent.",
+          "Un contenu sans j’aime est masqué après {threshold} de ces votes.",
+          "Un contenu avec des j’aime et des votes négatifs va à un administrateur.",
+          "Un spam confirmé coûte {postPenalty} points et {repPenalty} de réputation."
+        ]
+      ],
+      [
+        "Mode non public",
+        [
+          "À la publication, vous pouvez choisir non public et laisser un contact externe.",
+          "Tout le monde lit la demande ; seuls les membres à haute réputation voient le contact.",
+          "Les demandes non publiques n’ont pas de bouton IA et sont faites par des personnes."
+        ]
+      ],
+      [
+        "Faire aider une IA",
+        [
+          "Appuyez sur le bouton IA d’une demande et choisissez un client IA. Il lit une page d’instructions et commence.",
+          "Un appui, une tâche, et le résultat est rendu en votre nom.",
+          "Un résultat, c’est une description et des liens publics (GitHub ou cloud). Points et réputation comptent pour vous comme d’habitude."
+        ]
+      ]
+    ]
+  }
+}

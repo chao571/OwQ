@@ -1,0 +1,1203 @@
+import { Editor } from './editor'
+import { useThreadLayout } from './thread-layout'
+import { Discussion } from './forum'
+import { Fluid } from './fluid'
+import { selectAdjacent } from './motion'
+import { Reactions } from './reactions'
+import { playCardExpand } from './transition'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import {
+  Layers,
+  MessagesSquare,
+  SlidersHorizontal,
+  Pencil,
+  GitPullRequest,
+  RefreshCw,
+  Clock3,
+  HandHelping,
+} from 'lucide-react'
+import { useApp, api, When } from './common'
+import { CopyText } from './text'
+export function Pull({ p, e, act }) {
+  const { t, run, auth } = useApp()
+  const pr = e.pr
+  const url = 'https://github.com/' + p.repo + '/pull/' + pr.number
+  return (
+    <section className="pull flow compact">
+      <div className="row">
+        <GitPullRequest size={16} />
+        <a target="_blank" rel="noreferrer" href={url}>
+          #{pr.number} {pr.title}
+        </a>
+        <b className={'end pr-state ' + pr.state}>{pr.state}</b>
+      </div>
+      <div className="wrap">
+        <code>
+          {pr.head?.ref} · {pr.sha.slice(0, 7)}
+        </code>
+        {pr.changed_files != null && (
+          <>
+            <span>
+              {pr.changed_files} {t('个文件', 'files')}
+            </span>{' '}
+            <b className="ok">+{pr.additions}</b> <b className="danger">−{pr.deletions}</b>
+          </>
+        )}
+        <a className="link end" href={url + '/files'} target="_blank" rel="noreferrer">
+          Files / Diff ↗
+        </a>
+      </div>
+      <div className="wrap">
+        <span className={'signal ' + pr.ci} /> {pr.check?.name || 'Checks'} · {pr.ci}
+        <When at={pr.at} />
+        {!p.project?.demo && (
+          <button className="link end" onClick={() => auth() && run(() => act('sync', { id: e.id }))}>
+            <RefreshCw size={14} />
+            {t('同步', 'Sync')}
+          </button>
+        )}
+        {p.project?.demo && <small>{t('演示快照', 'Demo snapshot')}</small>}
+      </div>
+      {e.versions?.length > 1 && (
+        <details>
+          <summary>{t('变更历史', 'History')}</summary>
+          {e.versions.map((v) => (
+            <p key={v.at}>
+              {v.sha.slice(0, 7)} · {v.state} · {v.ci} · <When at={v.at} />
+            </p>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
+import { Confirm, Person, MessageLink, Save, State, Reward } from './common'
+import { LinkCard } from './link-card'
+import { Translation, TranslatedTitle } from './translation'
+import { driveShare } from '../shared/share.js'
+import { Markdown, InlineImages, attachmentNames, imageKey } from './text'
+import { Picture } from './files'
+import { Files, useFiles, attachmentMarkup } from './files'
+import { ModelTags } from './community'
+import { AiButton } from './ai-fan'
+import { freshKey } from './session'
+
+function ModelPicker({ models, setModels }) {
+  const { home, t } = useApp()
+  const [family, open] = useState('')
+  const variants = home.modelVariants?.[family] || []
+  function toggle(name) {
+    setModels((prev) => {
+      if (prev.includes(name)) return prev.filter((m) => m !== name)
+      const rest = prev.filter((m) => (name === family ? !variants.includes(m) : m !== family))
+      return [...rest, name]
+    })
+  }
+  return (
+    <>
+      <div className="model-tags model-families">
+        {home.modelChoices?.map((name) => {
+          const selected = models.some((m) => m === name || home.modelVariants?.[name]?.includes(m))
+          return (
+            <button
+              type="button"
+              key={name}
+              aria-expanded={family === name}
+              data-selected={selected}
+              onClick={() => open(family === name ? '' : name)}
+            >
+              {name}
+            </button>
+          )
+        })}
+      </div>
+      {family && (
+        <div className="model-versions" role="group" aria-label={family}>
+          <div className="row">
+            <strong>{family}</strong>
+            <button type="button" className="link end" onClick={() => open('')}>
+              {t('收起', 'Collapse')}
+            </button>
+          </div>
+          <div className="model-tags">
+            {[family, ...variants].map((name) => (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={models.includes(name)}
+                onClick={() => toggle(name)}
+              >
+                {name === family ? t('仅标注系列', 'Family only') : name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function useInlineImages(setText, text, existing = []) {
+  const [files, setFiles] = useState([])
+  const insert = useRef(null)
+  const placed = attachmentNames(text)
+  const add = useFiles(
+    files,
+    setFiles,
+    (added) => {
+      if (!insert.current?.(added))
+        setText((text) => [text, ...added.map(attachmentMarkup)].filter(Boolean).join('\n\n'))
+    },
+    existing,
+    (file) => placed.has(imageKey(file.name)),
+  )
+  const handle = (e) => {
+    const list = (e.dataTransfer || e.clipboardData).files
+    if (!list.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    add(list)
+  }
+  const active = files.filter((f) => placed.has(imageKey(f.name)))
+  return {
+    files: active,
+    clear: () => setFiles([]),
+    props: { files, existing, insert, addImages: add },
+    handlers: { onPasteCapture: handle, onDragOver: (e) => e.preventDefault(), onDropCapture: handle },
+    list: (
+      <Files
+        files={active}
+        setFiles={setFiles}
+        onRemove={(file) => setText((text) => text.replaceAll(attachmentMarkup(file), ''))}
+      />
+    ),
+  }
+}
+function participants(p, me) {
+  return [
+    ...new Set(
+      [p.owner, ...p.events.map((e) => e.user)]
+        .filter((u) => u && u.id !== me && /^[\p{L}\p{N}_-]{2,30}$/u.test(u.name))
+        .map((u) => u.name),
+    ),
+  ]
+}
+
+function Compose({ onSent, p, act, sub, target, select, active, selected }) {
+  const { run, auth, t, home, go } = useApp(),
+    [text, set] = useState(''),
+    [models, setModels] = useState([]),
+    // Work is a description plus links (GitHub or a cloud drive); nothing is uploaded with it.
+    [links, update] = useState(() => (sub ? [{ url: '' }] : [])),
+    [pr, number] = useState(''),
+    [stage, phase] = useState('solution')
+
+  const quote = !sub && p.events.find((e) => e.id === target && !e.redacted)
+  const separator = /\n\n## (?:做法与思路|Approach)\n/
+  const match = sub && text.match(separator)
+  const body = match ? text.slice(0, match.index) : text
+  const method = match ? text.slice(match.index + match[0].length).trimStart() : ''
+  const shots = useInlineImages(set, text),
+    [prs, list] = useState([])
+  // One round is open at a time; building on a result only records what the work builds on.
+  const b = p.pools.find((b) => b.state === 'open')
+  const kind = sub ? 'submit' : 'comment'
+  function submit(event) {
+    event.preventDefault()
+    if (!auth()) return
+    run(
+      async () => {
+        const info = sub
+          ? {
+              knowledge: models.length ? { models } : undefined,
+              method,
+              parent: target,
+              pr: pr ? +pr : undefined,
+              stage,
+            }
+          : { replyTo: target }
+        const result = await act(
+          kind,
+          { body, links: links.filter((l) => l.url?.trim()), ...info },
+          sub ? [] : shots.files,
+          freshKey(),
+        )
+        set('')
+        onSent(result.id)
+        update(sub ? [{ url: '' }] : [])
+        setModels([])
+        phase('solution')
+        number('')
+        shots.clear()
+        select(null)
+        if (sub && selected) go('post/' + p.id + '?event=' + result.id)
+      },
+      sub ? t('已提交成果', 'Submitted') : t('已发送', 'Sent'),
+    )
+  }
+  return (
+    <Fluid
+      as="form"
+      effect="static"
+      hidden={!active}
+      onSubmit={submit}
+      className="panel note-card"
+      id={kind}
+      {...(!sub ? shots.handlers : {})}
+    >
+      {target && (
+        <button type="button" className="link" onClick={() => select(null)}>
+          {sub
+            ? t('接着完善', 'Improve') + ' #' + target
+            : t('回复', 'Reply') +
+              ' ' +
+              (quote ? quote.user.name + ' · ' + quote.body.slice(0, 90) : '#' + target)}{' '}
+          ×
+        </button>
+      )}
+      {active && (
+        <Editor
+          expandable
+          local={!!p.private}
+          {...(!sub ? shots.props : {})}
+          mentions={sub ? undefined : participants(p, home.me?.id)}
+          collectLinks={sub}
+          onShare={
+            links.length < 8
+              ? (_, item) =>
+                  update([...links.filter((row) => row.url || row.note || row.access_code), item])
+              : undefined
+          }
+          value={text}
+          change={set}
+          limit={sub ? 16020 : 12000}
+          send={() => document.querySelector('#' + kind + ' .primary:not(:disabled)')?.click()}
+          placeholder={
+            sub ? t('写下做法和结果…', 'Describe your work…') : t('提问、追问或回复', 'Ask or reply')
+          }
+        />
+      )}
+      {sub && (
+        <details className="model-picker">
+          <summary>
+            {t('使用的 AI 模型', 'AI models used')}{' '}
+            <small>
+              {models.length ? models.join(' · ') : t('选填，可多选', 'Optional, select multiple')}
+            </small>
+          </summary>
+          <ModelPicker models={models} setModels={setModels} />
+        </details>
+      )}
+      {sub && p.repo && !p.project?.demo && home.me?.login && (
+        <div className="wrap">
+          <button
+            type="button"
+            className="link"
+            onClick={() => run(async () => list((await api('posts/' + p.id + '/my-prs')).items))}
+          >
+            {t('我的 PR', 'My PRs')}
+          </button>
+          {prs.map((x) => (
+            <button key={x.number} type="button" onClick={() => number(x.number)}>
+              #{x.number} {x.title}
+            </button>
+          ))}
+          <input
+            type="number"
+            min="1"
+            placeholder="PR #"
+            value={pr}
+            onChange={(e) => number(e.target.value)}
+          />
+        </div>
+      )}
+
+      {links.map((row, i) => (
+        <div key={i}>
+          {row.url && <LinkCard item={row} local={!!p.private} delay={950} />}
+          <div className="link-line">
+            {['url', 'note', 'access_code'].map((field, j) => (
+              <input
+                key={field}
+                onPaste={(e) => {
+                  const item = !j && driveShare(e.clipboardData.getData('text/plain'))
+                  if (item) {
+                    e.preventDefault()
+                    update(links.map((x, k) => (i === k ? item : x)))
+                  }
+                }}
+                required={!j}
+                type={j ? 'text' : 'url'}
+                placeholder={
+                  ['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][
+                    j
+                  ]
+                }
+                maxLength={[2048, 160, 80][j]}
+                value={row[field] || ''}
+                onChange={(e) =>
+                  update(links.map((x, k) => (k === i ? { ...x, [field]: e.target.value } : x)))
+                }
+              />
+            ))}
+            <button
+              type="button"
+              aria-label={t('移除外链', 'Remove link')}
+              onClick={() => update(links.filter((_, k) => k !== i))}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ))}
+      {sub ? (
+        <small className="delivery-rule">
+          {t(
+            '成果只收说明 + 文件链接：文件放在 GitHub 公开仓库或网盘，这里不上传文件。',
+            'Submit a description plus links: put the files in a public GitHub repository or a cloud drive. No uploads here.',
+          )}
+        </small>
+      ) : (
+        shots.list
+      )}
+      {(body.length > 12000 || method.length > 4000) && (
+        <small>{t('正文限 12000 字，思路限 4000 字', 'Body limit 12000, method limit 4000')}</small>
+      )}
+      <div className="wrap note-tools">
+        {sub && (
+          <>
+            <select
+              aria-label={t('成果类型', 'Type')}
+              value={stage}
+              onChange={(e) => phase(e.target.value)}
+            >
+              <option value="solution">{t('完整方案', 'Solution')}</option>
+              <option value="step">{t('阶段成果', 'Step')}</option>
+            </select>
+            <small className="bounty-note">
+              {b ? b.amount + t(' 分', ' credits') : t('这一回合已结束', 'This round has ended')}
+              {target ? ' · ' + t('接着 #', 'Builds on #') + target : ''}
+            </small>
+          </>
+        )}
+        <Fluid
+          className="primary end small"
+          disabled={!body.trim() || body.length > 12000 || method.length > 4000 || (sub && !b)}
+        >
+          {sub ? t('确认提交', 'Submit') : t('发送', 'Send')}
+        </Fluid>
+      </div>
+    </Fluid>
+  )
+}
+function Relay({ e, act }) {
+  const { home, run, t } = useApp(),
+    [amount, set] = useState(home.rules.minimum),
+    key = useRef(freshKey())
+  return (
+    <details>
+      <summary>{t('在这份成果上开新一回合', 'Open a new round on this result')}</summary>
+      <div className="wrap">
+        <input
+          type="number"
+          aria-label={t('追加信用分', 'Add credits')}
+          min={home.rules.minimum}
+          value={amount}
+          onChange={(x) => {
+            set(x.target.value)
+            key.current = freshKey()
+          }}
+        />
+        <button
+          className="outline"
+          disabled={home.me.balance < +amount || +amount < home.rules.minimum}
+          onClick={() =>
+            run(async () => {
+              await act('relay', { parent: e.id, bounty: +amount }, [], key.current)
+              key.current = freshKey()
+            })
+          }
+        >
+          {t('确认冻结 ', 'Freeze ')}
+          {amount}
+        </button>
+      </div>
+      <small>
+        {t('可用 ', 'Available ')}
+        {home.me.balance} ·{' '}
+        {t(
+          '新回合 7 天，谁都能交，被采纳的人拿全部新悬赏。',
+          'A new round runs 7 days; anyone can submit, and the accepted result gets the whole bounty.',
+        )}
+      </small>
+    </details>
+  )
+}
+// Edit a posted request (title and body) or one of your own replies, in place.
+function EditBox({
+  mentions,
+  local,
+  existing,
+  title: initialTitle,
+  body: initialBody,
+  limit,
+  onSave,
+  onClose,
+}) {
+  const { t, run, busy } = useApp()
+  const originalFiles = useRef(existing || []).current
+  const [title, setTitle] = useState(initialTitle ?? null),
+    [body, setBody] = useState(() => {
+      // Older posts stored photos separately, without inline Markdown.
+      const placed = attachmentNames(initialBody)
+      const missing = originalFiles.filter((file) => !placed.has(imageKey(file.name)))
+      return [initialBody, ...missing.map(attachmentMarkup)].filter(Boolean).join('\n\n')
+    })
+  const images = useInlineImages(setBody, body, existing)
+  const save = () =>
+    run(
+      async () => {
+        const after = attachmentNames(body)
+        const removed = originalFiles.filter((f) => !after.has(imageKey(f.name))).map((f) => f.id)
+        await onSave({ ...(title === null ? {} : { title }), body, removed }, images.files)
+        onClose()
+      },
+      t('已保存修改', 'Saved'),
+    )
+  return (
+    <div className="edit-box flow" {...(existing ? images.handlers : {})}>
+      {title !== null && (
+        <input
+          className="edit-title"
+          value={title}
+          maxLength={120}
+          aria-label={t('标题', 'Title')}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      )}
+      <Editor
+        expandable
+        local={local}
+        mentions={mentions}
+        {...(existing ? images.props : {})}
+        value={body}
+        change={setBody}
+        limit={limit}
+        send={save}
+        placeholder=""
+      />
+      {images.list}
+      <div className="wrap">
+        <button
+          type="button"
+          className="primary small"
+          disabled={busy || !body.trim() || (title !== null && !title.trim())}
+          onClick={save}
+        >
+          {t('保存修改', 'Save')}
+        </button>
+        <button type="button" className="edit-cancel small" disabled={busy} onClick={onClose}>
+          {t('取消', 'Cancel')}
+        </button>
+      </div>
+    </div>
+  )
+}
+// Pictures written into the text as ![name](attachment:name) show there instead of in the list below.
+function Body({ p, e, children }) {
+  const files = (e || p).files.filter((f) => e || !f.event)
+  const images = Object.fromEntries(files.map((f) => [imageKey(f.name), f]))
+  return <InlineImages.Provider value={images}>{children}</InlineImages.Provider>
+}
+function Attachments({ p, e, editing }) {
+  const placed = attachmentNames((e || p).body)
+  return (
+    <>
+      {(e || p).links.map((item) => (
+        <LinkCard key={item.url} item={item} local={!!p.private} />
+      ))}
+      {(e || p).files
+        .filter((f) => !editing && (e || !f.event) && !placed.has(imageKey(f.name)))
+        .map((f) => (
+          <div key={f.id}>
+            <Picture file={f} original={e && p.files.find((f) => !f.event)} />
+          </div>
+        ))}
+    </>
+  )
+}
+function HelpAction({ claims, owner, act, post }) {
+  const { t, auth, run, home, busy } = useApp()
+  const { mine, count } = claims
+  const [now, time] = useState(Date.now)
+  useEffect(() => {
+    if (!mine) return
+    time(Date.now())
+    const timer = setInterval(() => time(Date.now()), 15000)
+    return () => clearInterval(timer)
+  }, [mine])
+  const minutes = Math.max(1, Math.ceil((mine - now) / 60000))
+  const hint = t(
+    '认领有效期 {0} 小时，其他人仍可提交成果。',
+    'Claim lasts {0} hours. Others can still contribute.',
+  ).replace('{0}', home.rules.claim / 3600000)
+  return (
+    <div className="help-action">
+      {mine ? (
+        <small className="claim-time" title={new Date(mine).toLocaleString(t.locale)}>
+          <Clock3 size={14} />
+          {t('剩余 ', 'Remaining ') + minutes + t(' 分钟', ' min')}
+        </small>
+      ) : count > 0 ? (
+        <small>{count + t(' 人正在帮忙', ' helping')}</small>
+      ) : null}
+      {!owner && (
+        <button
+          type="button"
+          className={mine ? 'leave-claim' : 'join-claim'}
+          disabled={busy}
+          title={mine ? undefined : hint}
+          onClick={() =>
+            auth() &&
+            run(() => act(mine ? 'release' : 'claim'), mine ? t('已取消认领', 'Claim cancelled') : hint)
+          }
+        >
+          {!mine && <HandHelping size={17} />}
+          {mine ? t('取消认领', 'Cancel claim') : t('我来帮忙', 'I can help')}
+        </button>
+      )}
+      {!owner && post && !post.restricted && post.state === 'open' && <AiButton post={post} />}
+    </div>
+  )
+}
+
+export function Thread({ p, selected, derived }) {
+  const { home, run, t, refresh, paused, prepared } = useApp(),
+    me = home.me?.id,
+    owner = me === p.owner.id
+  const [parent, base] = useState(null),
+    [reply, to] = useState(null),
+    [fork, setFork] = useState(''),
+    [invite, url] = useState(''),
+    // Results the asker ticks as "also helpful" before accepting one.
+    [helpful, mark] = useState(() => new Set())
+  const act = (a, b = {}, files, key) => api('posts/' + p.id + '/' + a, b, files, key)
+  const scroll = (id) => document.getElementById(id)?.scrollIntoView({ block: 'center' })
+  const params = new URLSearchParams(location.search)
+
+  const eventId = Number(params.get('event'))
+  const [discussion, change] = useState(
+    () => params.has('discussion') || p.events.some((e) => e.id === eventId && e.kind === 'comment'),
+  )
+  const threadRef = useRef(null)
+  const side = useThreadLayout(threadRef, selected, discussion, p.id)
+  const split = !!side
+  const showDiscussion = !split && discussion
+  const origin = useRef(null)
+  const [writing, write] = useState(params.has('submit'))
+  const [editing, edit] = useState(null)
+  const canSubmit = !p.example && !p.paused && !owner && !!p.bounty
+  function finish(id) {
+    origin.current = null
+    write(false)
+    resetFilters((n) => n + 1)
+    locate(id)
+  }
+  const [reset, resetFilters] = useState(0)
+  const [pending, locate] = useState(null)
+  function jump(id) {
+    const target = p.events.find((e) => e.id === id)
+    if (!target || (selected && target.kind === 'submit' && target.id !== selected))
+      return location.assign('/post/' + p.id + '?event=' + id)
+    change(target.kind === 'comment')
+    resetFilters((n) => n + 1)
+    locate(id)
+  }
+  useEffect(() => {
+    if (!pending) return
+    const node = document.getElementById('event-' + pending)
+    if (node) {
+      node.scrollIntoView({ block: 'center' })
+      node.focus({ preventScroll: true })
+      locate(null)
+    }
+  }, [pending, p.events, reset])
+  function switchTab(next) {
+    if (next === discussion) return
+    const panel = threadRef.current.querySelector(':scope > .thread-responses')
+    change(next)
+    if (panel.getBoundingClientRect().top < 0)
+      requestAnimationFrame(() =>
+        threadRef.current
+          ?.querySelector(next ? '#thread-tabs' : '.works-panel')
+          ?.scrollIntoView({ block: 'start' }),
+      )
+  }
+  function minimize() {
+    write(false)
+    const from = origin.current
+    origin.current = null
+    if (!from) return
+    change(from.discussion)
+    requestAnimationFrame(() => {
+      const node = from.button.isConnected ? from.button : document.getElementById(from.id)
+      const target = node || document.getElementById('thread-tabs')
+      target?.scrollIntoView({ block: 'center' })
+      target?.focus({ preventScroll: true })
+    })
+  }
+  function focusCard(comment, button) {
+    origin.current = {
+      button,
+      id: button.closest('article')?.id,
+      discussion: split ? !!button.closest('.discussion-panel') : discussion,
+    }
+
+    change(comment)
+    write(true)
+    requestAnimationFrame(() => {
+      const form = document.querySelector(comment ? '#comment' : '#submit')
+      form?.closest('.writing-area')?.scrollIntoView({ block: 'start' })
+      form?.querySelector('.rich-body,textarea')?.focus({ preventScroll: true })
+    })
+  }
+  useEffect(() => {
+    const target = params.get('event')
+    if (eventId && p.events.some((e) => e.id === eventId)) return jump(eventId)
+    scroll(
+      target
+        ? 'event-' + target
+        : params.has('discussion')
+          ? 'thread-tabs'
+          : params.has('submit')
+            ? 'submit'
+            : '',
+    )
+  }, [selected, p.id, location.search])
+  useEffect(() => {
+    const expiry = p.claims.expires
+    if (!expiry) return
+    const timer = setTimeout(refresh, Math.max(100, expiry - Date.now() + 100))
+    return () => clearTimeout(timer)
+  }, [p.claims.expires])
+  const works = p.events.filter((e) => e.kind === 'submit'),
+    comments = p.events.filter((e) => e.kind === 'comment')
+  const [filters, toggleFilters] = useState(false)
+  const tools = comments.length > 1 && (
+    <button
+      className="ico forum-toggle"
+      type="button"
+      aria-expanded={filters}
+      title={t('搜索讨论', 'Search discussion')}
+      aria-label={t('搜索讨论', 'Search discussion')}
+      onClick={() => {
+        if (filters) resetFilters((n) => n + 1)
+        toggleFilters(!filters)
+      }}
+    >
+      <SlidersHorizontal size={16} />
+    </button>
+  )
+  const floors = new Map(comments.map((e, i) => [e.id, i + 1]))
+  function render(e) {
+    const sub = e.kind === 'submit',
+      b = p.pools.find((x) => x.id === e.pool),
+      relay = p.pools.find((x) => x.parent === e.id && x.state === 'open')
+    return (
+      <Fluid
+        as="article"
+        effect="card"
+        tabIndex={-1}
+        id={'event-' + e.id}
+        className={sub ? 'Post panel flow compact solution-card' : 'Post reply-card flow compact'}
+        key={e.id}
+      >
+        <div className="Post-header wrap">
+          <Person user={e.user} />
+          <When at={e.created} />
+          {!!e.updated && <small>{t('已修改', 'Edited')}</small>}
+          {!sub && <b className="forum-floor">#{floors.get(e.id)}</b>}
+          {!sub && !e.redacted && (
+            <CopyText compact text={location.origin + '/post/' + p.id + '?event=' + e.id}>
+              {t('复制链接', 'Copy link')}
+            </CopyText>
+          )}
+          {sub && !selected && !p.private && (
+            <a className="link end" href={'/work/' + e.id}>
+              {t('成果', 'Work')} ↗
+            </a>
+          )}{' '}
+          {!p.example && <MessageLink compact user={e.user} post={p.id} />}
+        </div>
+        {e.redacted ? (
+          <small>{t('内容已折叠', 'Hidden')}</small>
+        ) : (
+          <>
+            {e.parent && (
+              <a className="link" href={'/post/' + p.id + '?event=' + e.parent}>
+                {t('接力自', 'Based on')} #{e.parent}
+              </a>
+            )}
+            {e.reply && (
+              <button className="forum-quote" onClick={() => jump(e.reply.id)}>
+                ↳ {e.reply.name}{' '}
+                {floors.has(e.reply.id) ? '#' + floors.get(e.reply.id) : t('成果', 'Work')} ·{' '}
+                {e.reply.body}
+              </button>
+            )}
+            {editing === e.id ? (
+              <EditBox
+                local={!!p.private}
+                mentions={sub ? undefined : participants(p, me)}
+                body={e.body}
+                limit={12000}
+                existing={e.kind === 'comment' ? e.files : undefined}
+                onSave={(b, files) => act('edit', { id: e.id, ...b }, files, freshKey())}
+                onClose={() => edit(null)}
+              />
+            ) : (
+              <div className="Post-body">
+                <Body p={p} e={e}>
+                  <Translation body={e.body} target={(sub ? 'work:' : 'comment:') + e.id}>
+                    {(body) => <Markdown local={!!p.private} body={body} />}
+                  </Translation>
+                </Body>
+              </div>
+            )}
+            {e.method && (
+              <p>
+                {t('做法与思路', 'Approach')} · {e.method}
+              </p>
+            )}
+            {e.knowledge &&
+              Object.entries(e.knowledge)
+                .filter(([key]) => key !== 'models')
+                .map(([key, value]) => (
+                  <p key={key}>
+                    <b>
+                      {
+                        {
+                          method: t('做法', 'Method'),
+                          tools: t('工具', 'Tools'),
+                          lessons: t('经验', 'Lessons'),
+                          prompt: t('提示词', 'Prompt'),
+                        }[key]
+                      }
+                    </b>{' '}
+                    · {Array.isArray(value) ? value.join(' · ') : value}
+                  </p>
+                ))}
+            <Attachments p={p} e={e} editing={editing === e.id && !sub} />
+            {e.pr && <Pull p={p} e={e} act={act} />}
+            <div className="wrap interactions">
+              {sub && (
+                <>
+                  {e.recognized ? (
+                    <strong className="ok">
+                      {t('已采纳', 'Accepted')} {e.contact}
+                    </strong>
+                  ) : b?.winner === e.id ? (
+                    <b>
+                      {t('公示中，截止 ', 'Pending until ')}
+                      {new Date(b.due).toLocaleString(t.locale)}
+                    </b>
+                  ) : e.helpful ? (
+                    <strong className="ok helpful-mark">
+                      {t('也有帮助', 'Also helpful')} +{e.helpful}
+                    </strong>
+                  ) : e.split ? (
+                    <strong className="ok helpful-mark">
+                      {t('到期平分', 'Split at deadline')} +{e.split}
+                    </strong>
+                  ) : e.disputed ? (
+                    <b>{t('争议处理中', 'Disputed')}</b>
+                  ) : null}
+                  <div className="wrap work-feedback">
+                    {!p.example && <Reactions post={p} work={e} />}
+                    <ModelTags linked models={e.knowledge?.models} />
+                  </div>
+                  {owner && !p.example && !p.paused && b?.state === 'open' && !e.disputed && (
+                    <div className="wrap">
+                      <Fluid
+                        className="primary small"
+                        onClick={() =>
+                          run(() =>
+                            act('accept', {
+                              id: e.id,
+                              helpful: [...helpful].filter((id) => id !== e.id),
+                            }),
+                          )
+                        }
+                      >
+                        {t('采纳', 'Accept')} · {b.amount}
+                      </Fluid>
+                      <label className="helpful-pick">
+                        <input
+                          type="checkbox"
+                          checked={helpful.has(e.id)}
+                          onChange={(x) =>
+                            mark((old) => {
+                              const next = new Set(old)
+                              x.target.checked ? next.add(e.id) : next.delete(e.id)
+                              return next
+                            })
+                          }
+                        />
+                        {t('也有帮助', 'Also helpful')}
+                      </label>
+                      <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
+                        {t('不采纳', 'Decline')}
+                      </button>
+                    </div>
+                  )}
+                  {relay && (
+                    <b>
+                      {t('接力追加 ', 'Relay ')}
+                      {relay.amount} {t('信用分', 'credits')}
+                    </b>
+                  )}
+                  {owner &&
+                    !p.example &&
+                    !p.paused &&
+                    e.user.id !== me &&
+                    !p.pools.some((x) => ['notice', 'open'].includes(x.state)) && (
+                      <Relay e={e} act={act} />
+                    )}
+                  {!owner &&
+                    !p.example &&
+                    !p.paused &&
+                    e.user.id !== me &&
+                    p.pools.some((x) => x.state === 'open') && (
+                      <Fluid
+                        className="link"
+                        onClick={(event) => {
+                          base(e.id)
+                          focusCard(false, event.currentTarget)
+                        }}
+                      >
+                        {t('接着完善', 'Improve')} #{e.id}
+                      </Fluid>
+                    )}
+                </>
+              )}
+              {!p.example && (
+                <Fluid
+                  className="link"
+                  onClick={(event) => {
+                    to(e.id)
+                    focusCard(true, event.currentTarget)
+                  }}
+                >
+                  {t('回复', 'Reply')}
+                </Fluid>
+              )}
+              {!p.example && !p.paused && e.user.id === me && editing !== e.id && (
+                <button
+                  type="button"
+                  className="ico edit-action"
+                  title={t('修改', 'Edit')}
+                  aria-label={t('修改', 'Edit')}
+                  onClick={() => edit(e.id)}
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </Fluid>
+    )
+  }
+  const tabs = (
+    <Fluid as="div" effect="tabs" className="switcher row" onKeyDown={selectAdjacent}>
+      <button
+        data-state={!discussion ? 'active' : 'inactive'}
+        aria-pressed={!discussion}
+        onClick={() => switchTab(false)}
+      >
+        {selected ? t('成果', 'Work') : t('成果', 'Works')}
+      </button>
+      <button
+        data-state={discussion ? 'active' : 'inactive'}
+        aria-pressed={discussion}
+        onClick={() => switchTab(true)}
+      >
+        {t('讨论', 'Discussion')}
+      </button>
+    </Fluid>
+  )
+  useLayoutEffect(() => {
+    const thread = threadRef.current
+    let cleanup
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled && thread?.isConnected)
+        cleanup = playCardExpand(thread, !!selected, paused, prepared?.origin)
+    })
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [p.id, !!selected])
+  // End the sticky columns at the last card, above either composer.
+  const cards = (
+    <div
+      ref={threadRef}
+      data-discussion-side={split ? side : undefined}
+      className={'flow thread-grid' + (selected ? '' : ' request-layout')}
+    >
+      {selected ? (
+        <Fluid as="a" effect="card" className="brief" href={'/post/' + p.id}>
+          <h2>
+            <TranslatedTitle post={p.id} title={p.title} /> ↗
+          </h2>
+        </Fluid>
+      ) : (
+        <Fluid
+          as="section"
+          effect="card"
+          className={'brief' + (prepared?.tone ? ' update-card ' + prepared.tone : '')}
+        >
+          <div className="wrap Post-header">
+            <Person user={p.owner} />
+            {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
+            {p.example && <small className="demo-tag">{t('示例 · 仅供浏览', 'Demo · Read only')}</small>}
+            {!p.example && <MessageLink user={p.owner} post={p.id} />}
+            <State p={p} />
+            <Reward p={p} iconOnly />
+            <Save p={p} />
+            {owner && p.state === 'open' && !works.length && editing !== 'post' && (
+              <button
+                type="button"
+                className="ico edit-action"
+                title={t('修改', 'Edit')}
+                aria-label={t('修改', 'Edit')}
+                onClick={() => edit('post')}
+              >
+                <Pencil size={16} />
+              </button>
+            )}
+          </div>
+          {editing === 'post' ? (
+            <EditBox
+              local={!!p.private}
+              title={p.title}
+              body={p.body}
+              limit={8000}
+              existing={p.files.filter((f) => !f.event)}
+              onSave={(b, files) => act('edit', b, files, freshKey())}
+              onClose={() => edit(null)}
+            />
+          ) : (
+            <>
+              <h2>
+                <TranslatedTitle post={p.id} title={p.title} />
+              </h2>
+              <div className="Post-body">
+                <Body p={p}>
+                  <Translation body={p.body} target={'post:' + p.id}>
+                    {(body) => <Markdown local={!!p.private} body={body} />}
+                  </Translation>
+                </Body>
+              </div>
+            </>
+          )}
+          {p.repo && (
+            <div className="wrap">
+              <a className="link" target="_blank" rel="noreferrer" href={'https://github.com/' + p.repo}>
+                {p.repo}
+              </a>
+              {!p.project?.demo && home.me?.login && (
+                <button onClick={() => run(async () => setFork((await act('fork')).url))}>Fork</button>
+              )}
+              {fork && (
+                <a href={fork} target="_blank" rel="noreferrer">
+                  {fork}
+                </a>
+              )}
+            </div>
+          )}
+          <Attachments p={p} editing={editing === 'post'} />
+          {owner && !!p.private && p.state === 'open' && (
+            <div className="wrap">
+              <button
+                className="link"
+                onClick={() => run(async () => url(location.origin + (await act('invite-link')).path))}
+              >
+                {t('生成新邀请链接', 'Rotate invite')}
+              </button>
+              {invite && <CopyText text={invite}>{t('复制邀请链接', 'Copy invite')}</CopyText>}
+              {p.members.map((m) => (
+                <button key={m.id} onClick={() => run(() => act('remove', { id: m.id }))}>
+                  {m.name} ×
+                </button>
+              ))}
+            </div>
+          )}
+          {p.paused && (
+            <strong>
+              {t('人工复核中，暂缓提交与结算', 'Under review. Submissions and settlement paused.')}
+            </strong>
+          )}
+          {p.restricted && (
+            <small className="private-contact">
+              {p.contact
+                ? t('联系方式：', 'Contact: ') + p.contact
+                : t(
+                    '非公开求助：联系方式只给声誉 10 以上的人看，只能由人来做。',
+                    'Non-public: only members with 10+ reputation see the contact; people only, no AI.',
+                  )}
+            </small>
+          )}
+          {p.pools
+            .filter((x) => owner || x.state !== 'open')
+            .map((x) => (
+              <small key={x.id}>
+                {x.parent
+                  ? t('新回合，接着 #', 'New round on #') + x.parent
+                  : t('第一回合', 'First round')}{' '}
+                · {x.amount} {t('分', 'credits')} ·{' '}
+                {t(
+                  { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
+                  x.state,
+                )}{' '}
+                {x.winner ? '#' + x.winner : ''}
+                {x.state === 'notice' && x.chosen === 'votes' && (
+                  <>
+                    {' · '}
+                    {t(
+                      '社区投票选出，公示期内求助者可举报该成果暂停结算',
+                      'Chosen by community votes. The asker can report it to pause payout during the window.',
+                    )}
+                  </>
+                )}
+                {x.cancellable && (
+                  <Confirm
+                    question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
+                    onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
+                  >
+                    {t('取消并退款', 'Cancel and refund')}
+                  </Confirm>
+                )}{' '}
+                {x.state === 'open' && x.due
+                  ? t(' · 截止 ', ' · Ends ') + new Date(x.due).toLocaleString(t.locale)
+                  : ''}
+                {x.closed && x.state === 'settled' && !x.winner
+                  ? t(' · 到期平分给没被踩的成果', ' · Split among results nobody downvoted')
+                  : ''}
+              </small>
+            ))}
+          {!p.pools.length && (
+            <small>{t('历史求助，无冻结信用分', 'Legacy request without frozen credits')}</small>
+          )}
+          <div className="wrap interactions">
+            {!p.example && <Reactions post={p} />}
+            {!p.example && !p.paused && !!p.bounty && (
+              <HelpAction claims={p.claims} owner={owner} act={act} post={p} />
+            )}
+          </div>
+        </Fluid>
+      )}
+      {!showDiscussion && (
+        <div className="flow thread-responses works-panel">
+          <div className="thread-controls row" id={split ? undefined : 'thread-tabs'}>
+            {split ? (
+              <strong>
+                <Layers size={18} />
+                {t('成果', 'Works')}
+              </strong>
+            ) : (
+              tabs
+            )}
+            {canSubmit && (
+              <button
+                type="button"
+                className="primary small end"
+                onClick={(event) => focusCard(false, event.currentTarget)}
+              >
+                {t('提交成果', 'Submit work')}
+              </button>
+            )}
+          </div>
+          {!works.length && (
+            <p className="empty response-empty">
+              <Layers aria-hidden="true" size={26} strokeWidth={1.5} />
+              {t('暂时还没有成果', 'No contributions yet')}
+            </p>
+          )}
+          {works.filter((e) => !selected || e.id === selected).map(render)}
+          {derived?.map((e) => (
+            <a key={e.id} href={'/work/' + e.id}>
+              ↳ #{e.id}
+            </a>
+          ))}
+        </div>
+      )}
+      {(split || discussion) && (
+        <section className={'flow thread-responses' + (split ? ' discussion-panel' : '')}>
+          <div className="thread-controls row" id="thread-tabs">
+            {split ? (
+              <strong>
+                <MessagesSquare size={18} />
+                {t('讨论', 'Discussion')}
+              </strong>
+            ) : (
+              tabs
+            )}
+            {tools}
+            {!p.example && (
+              <button
+                type="button"
+                className="primary small end"
+                onClick={(event) => focusCard(true, event.currentTarget)}
+              >
+                {t('写回复', 'Reply')}
+              </button>
+            )}
+          </div>
+          <Discussion
+            expanded={filters}
+            key={me + '-' + reset}
+            p={p}
+            comments={comments}
+            render={render}
+            jump={jump}
+          />
+        </section>
+      )}
+    </div>
+  )
+  return (
+    <div className="flow credit-thread">
+      {cards}
+      <div className="writing-area" hidden={!writing || (!discussion && !canSubmit)}>
+        <div className="row writing-heading">
+          <b>{discussion ? t('写回复', 'Write a reply') : t('提交成果', 'Submit work')}</b>
+          <button className="link end" onClick={minimize}>
+            {t('收起', 'Minimize')}
+          </button>
+        </div>
+        {canSubmit && (
+          <Compose
+            selected={selected}
+            active={writing && !discussion}
+            onSent={finish}
+            p={p}
+            sub
+            act={act}
+            target={parent}
+            select={base}
+          />
+        )}
+        <Compose
+          active={writing && discussion}
+          p={p}
+          act={act}
+          target={reply}
+          select={to}
+          onSent={finish}
+        />
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,7 @@
+# Cloudflare static asset headers. Without a charset some AI fetch tools read the Skill as Latin-1.
+/skill/owq/SKILL.md
+  Content-Type: text/markdown; charset=utf-8
+/skill/owq/reference.md
+  Content-Type: text/markdown; charset=utf-8
+/skill/owq/scripts/owq.mjs
+  Content-Type: text/javascript; charset=utf-8

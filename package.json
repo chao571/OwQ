@@ -1,0 +1,65 @@
+{
+  "name": "owq",
+  "version": "0.4.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.14"
+  },
+  "scripts": {
+    "migrate": "node server/import.js",
+    "dev": "node server/start.js",
+    "build": "vite build && node server/skill-zip.js",
+    "start": "node server/web.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/browser.js",
+    "test:layout": "node test/thread-layout.js",
+    "pretest": "npm run build",
+    "cf:build": "vite build && node server/card.js && node server/skill-zip.js",
+    "cf:dev": "npm run cf:build && wrangler dev",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
+    "test:durable": "OWQ_DURABLE=1 node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "@goopui/core": "0.1.0-alpha.0",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extension-paragraph": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
+    "aws4fetch": "^1.0.20",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "ipaddr.js": "^2.5.0",
+    "linkpeek": "3.6.7",
+    "lucide-react": "^1.91.0",
+    "marked": "^18.4.1",
+    "multer": "^2.5.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-tweet": "3.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.2",
+    "wrangler": "^4.175.0"
+  },
+  "overrides": {
+    "ws": "8.23.2"
+  },
+  "optionalDependencies": {
+    "nodemailer": "^10.6.6"
+  }
+}

@@ -1,0 +1,399 @@
+/* 右下角的 AI 客户端按钮和上下展开的扇状堆栈。图标来自 public/ai-icons.webp。 */
+.ai-icon {
+  display: inline-block;
+  flex: none;
+  width: 36px;
+  aspect-ratio: 1;
+  background-image: url('/ai-icons.webp');
+  background-size: 400% 300%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 2px 3px #2538753d);
+  pointer-events: none;
+}
+
+/* 右下角的 AI 按钮：玻璃胶囊，显示当前客户端的图标 */
+.shell .owq-helper .ai-launch[data-fluid] {
+  width: 88px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 6px 0 10px;
+  border: 1px solid #ffffffbf;
+  border-radius: 999px;
+  color: #6a78ad;
+  background: color-mix(in srgb, var(--pad, #f2f6ff) 78%, transparent);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
+  box-shadow:
+    inset 1.5px 2px 5px #ffffffee,
+    inset -2px -3px 6px #6f89c33d,
+    0 6px 18px -5px #344c8a40,
+    -2px -2px 8px #ffffffb8;
+  transition:
+    transform 0.34s var(--spring, cubic-bezier(0.24, 0.85, 0.4, 1.1)),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+.shell .owq-helper .ai-launch[data-fluid]:hover,
+.shell .owq-helper .ai-launch[data-fluid][aria-expanded='true'] {
+  background: color-mix(in srgb, var(--pad, #f2f6ff) 92%, white);
+  box-shadow:
+    inset 2px 3px 6px #fffffffa,
+    inset -2px -4px 7px #6b84be48,
+    0 10px 24px -6px #344c8a4d,
+    -3px -3px 10px #ffffffd8;
+}
+.ai-launch .ai-icon {
+  width: 44px;
+  transition: transform 0.36s var(--spring, ease);
+}
+.ai-launch svg {
+  flex: none;
+  opacity: 0.75;
+}
+.ai-launch[aria-expanded='true'] .ai-icon {
+  transform: scale(0.9);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell[data-motion='play']
+    .owq-helper
+    .ai-launch:not(:hover, :active, [aria-expanded='true'])
+    .ai-icon {
+    animation: ai-float 4.6s ease-in-out infinite;
+  }
+  @keyframes ai-float {
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+}
+@media (max-width: 1180px) {
+  .shell .owq-helper .ai-launch[data-fluid] {
+    width: 76px;
+    height: 46px;
+  }
+  .ai-launch .ai-icon {
+    width: 38px;
+  }
+}
+
+/* 扇状堆栈：以按钮为中心，上下各展开，越远越淡越小，往左弯 */
+.ai-fan {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  touch-action: none;
+  user-select: none;
+  background: radial-gradient(circle at var(--x, 80%) 50%, #eef2ff66, #eef2ff00 60%);
+  animation: ai-fan-in 0.18s ease-out;
+}
+@media (max-width: 760px), (pointer: coarse) and (max-width: 999px) {
+  .ai-fan {
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+}
+.ai-fan-stack {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.ai-fan-item {
+  position: absolute;
+  right: -30px;
+  top: -30px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: right center;
+  transition:
+    transform 0.34s var(--spring, cubic-bezier(0.3, 1.4, 0.5, 1)),
+    opacity 0.26s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.ai-fan-stack[data-dragging] .ai-fan-item {
+  transition: none;
+}
+.ai-fan-item .ai-icon {
+  width: 60px;
+  filter: drop-shadow(0 5px 7px #25387547);
+  transition: transform 0.3s var(--spring, ease);
+}
+.ai-fan-item[data-centre] .ai-icon,
+.ai-fan-item:hover .ai-icon {
+  transform: scale(1.06);
+}
+.ai-fan-label {
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+  color: #2b3561;
+  background: #ffffffeb;
+  box-shadow:
+    inset -1px -2px 3px #8ea3d433,
+    0 3px 10px -3px #4d62ad59;
+  transition: opacity 0.2s ease;
+}
+.ai-fan-item[data-centre] .ai-fan-label {
+  color: #fff;
+  background: linear-gradient(165deg, #869dff, #5066dc 76%);
+}
+.ai-fan-item:focus-visible {
+  outline: none;
+}
+.ai-fan-item:focus-visible .ai-fan-label {
+  outline: 2px solid #5066dc;
+  outline-offset: 2px;
+}
+@keyframes ai-fan-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 跳转后的小提示 */
+.ai-note {
+  position: fixed;
+  z-index: 61;
+  right: 18px;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 36px));
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  color: var(--ink, #1f2747);
+  background: #fbfcff;
+  box-shadow:
+    inset -2px -3px 6px #8ea3d42e,
+    0 12px 32px -10px #2c3c7a59;
+  animation: ai-fan-in 0.2s ease-out;
+}
+.ai-note-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 22px;
+}
+.ai-note-head .ai-icon {
+  width: 30px;
+}
+.ai-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ai-note small {
+  color: #6b7699;
+}
+.ai-note textarea {
+  width: 100%;
+  resize: vertical;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid #d5ddf3;
+  background: #fff;
+  color: inherit;
+}
+.ai-note-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 0;
+  background: none;
+  color: #6b7699;
+  padding: 4px;
+  cursor: pointer;
+}
+.ai-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ai-note-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 650;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(165deg, #869dff, #5066dc 76%);
+}
+.ai-note-actions a {
+  font-size: 14px;
+  color: #4a5fd1;
+}
+
+:root[data-theme='dark'] .shell .owq-helper .ai-launch[data-fluid] {
+  color: #9fb0e0;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(19, 24, 34, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.33),
+    0 12px 28px -8px rgba(0, 0, 0, 0.5);
+}
+:root[data-theme='dark'] .shell .owq-helper .ai-launch[data-fluid]:hover,
+:root[data-theme='dark'] .shell .owq-helper .ai-launch[data-fluid][aria-expanded='true'] {
+  background: rgba(26, 32, 46, 0.94);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme='dark'] .ai-fan {
+  background: radial-gradient(circle at var(--x, 80%) 50%, #0b122466, #0b122400 60%);
+}
+:root[data-theme='dark'] .ai-fan-label {
+  color: #e5ebff;
+  background: #24304cee;
+  box-shadow: 0 3px 10px -3px #00000099;
+}
+:root[data-theme='dark'] .ai-fan-item[data-centre] .ai-fan-label {
+  color: #fff;
+  background: linear-gradient(165deg, #466ba9, #34558d 80%);
+}
+:root[data-theme='dark'] .ai-note {
+  color: #e5ebff;
+  background: #1c2539;
+  box-shadow: 0 12px 32px -10px #000000b3;
+}
+:root[data-theme='dark'] .ai-note textarea {
+  background: #141b2b;
+  border-color: #33405f;
+}
+:root[data-theme='dark'] .ai-note small,
+:root[data-theme='dark'] .ai-note-close {
+  color: #9aa6c8;
+}
+
+/* 求助卡片和详情页上的「AI 做」按钮 */
+.shell .ai-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  margin-left: auto;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334d95;
+  background: linear-gradient(155deg, #fafcff, #e3ebfc);
+  box-shadow: var(--key, 0 2px 6px -2px #2c3c7a59);
+  cursor: pointer;
+}
+.shell .ai-ask .ai-icon {
+  width: 26px;
+}
+.shell .ai-ask:active {
+  transform: scale(0.95);
+}
+:root[data-theme='dark'] .shell .ai-ask {
+  color: #dce5ff;
+  background: linear-gradient(155deg, #2a3655, #1f2943);
+}
+/* 扇状堆栈打开时的小说明：做哪一题、成果怎么交 */
+.ai-fan-explain {
+  position: absolute;
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  color: #26305a;
+  background: linear-gradient(150deg, #f7f9ff, #e8edfb);
+  box-shadow:
+    inset 2px 2px 4px #ffffff,
+    inset -3px -4px 8px #8ea3d42e,
+    9px 10px 22px -8px #2c3c7a45,
+    -7px -7px 16px #ffffffd9;
+  font-size: 13px;
+  line-height: 1.55;
+  pointer-events: none;
+  animation: ai-explain-in 0.24s var(--spring, cubic-bezier(0.3, 1.4, 0.5, 1));
+}
+/* A small soft tab that points at the stack. */
+.ai-fan-explain::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #eaeffc;
+  box-shadow: 4px 4px 8px -3px #2c3c7a33;
+  transform: rotate(45deg);
+}
+.ai-fan-explain[data-side='beside']::after {
+  right: -7px;
+  top: calc(50% - 8px);
+}
+.ai-fan-explain[data-side='above']::after {
+  right: 28px;
+  bottom: -7px;
+  background: #e8edfb;
+}
+.ai-fan-explain strong {
+  font-size: 14px;
+  font-weight: 750;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ai-fan-explain span {
+  color: #5b6585;
+}
+@keyframes ai-explain-in {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+:root[data-theme='dark'] .ai-fan-explain {
+  color: #e5ebff;
+  background: linear-gradient(150deg, #253150, #1b2439);
+  box-shadow:
+    inset 1px 1px 2px #ffffff14,
+    inset -3px -4px 8px #0000004d,
+    9px 10px 22px -8px #000000b3,
+    -5px -5px 14px #ffffff08;
+}
+:root[data-theme='dark'] .ai-fan-explain::after {
+  background: #1d273d;
+}
+:root[data-theme='dark'] .ai-fan-explain span {
+  color: #9aa6c8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-fan,
+  .ai-note,
+  .ai-fan-item,
+  .ai-fan-item .ai-icon,
+  .ai-launch .ai-icon,
+  .ai-fan-explain {
+    animation: none;
+    transition: none;
+  }
+}
+
+.shell .owq-helper .ai-launch[data-fluid][aria-expanded='true'] {
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}

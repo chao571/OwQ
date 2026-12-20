@@ -1,0 +1,78 @@
+name: owq
+x-base: &base
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  tmpfs: [/tmp]
+services:
+  web:
+    <<: *base
+    build:
+      context: .
+      target: web
+    ports: ['127.0.0.1:${WEB_PORT:-3000}:3000']
+    volumes: [site:/data]
+    environment:
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      # 首次启动时创建管理员；创建后可从 .env 删除密码
+      ADMIN_NAME: ${ADMIN_NAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PROXY_HOPS: ${PROXY_HOPS:-1}
+      GH_WEBHOOK_SECRET: ${GH_WEBHOOK_SECRET:-}
+      OWQ_DATABASE: ${OWQ_DATABASE:-}
+      SMTP_URL: ${SMTP_URL:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      S3_CLEANUP: ${S3_CLEANUP:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      S3_BUCKET_URL: ${S3_BUCKET_URL:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_KEY: ${S3_KEY:-}
+      S3_SECRET: ${S3_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      LINUXDO_CLIENT_ID: ${LINUXDO_CLIENT_ID:-}
+      LINUXDO_CLIENT_SECRET: ${LINUXDO_CLIENT_SECRET:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GOOGLE_TRANSLATE_ENABLED: ${GOOGLE_TRANSLATE_ENABLED:-}
+      GOOGLE_TRANSLATE_API_KEY: ${GOOGLE_TRANSLATE_API_KEY:-}
+      GH_CLIENT: ${GH_CLIENT:-}
+      GH_SECRET: ${GH_SECRET:-}
+      GH_TOKEN_KEY: ${GH_TOKEN_KEY:-}
+      GH_INSTALL: ${GH_INSTALL:-}
+      CREDIT_START: ${CREDIT_START:-20}
+      CREDIT_MIN: ${CREDIT_MIN:-10}
+      CREDIT_FEE_PERCENT: ${CREDIT_FEE_PERCENT:-5}
+      CREDIT_PARENT_PERCENT: ${CREDIT_PARENT_PERCENT:-15}
+      REVIEW_REPUTATION: ${REVIEW_REPUTATION:-3}
+      REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-3}
+      REVIEW_DAILY_CAP: ${REVIEW_DAILY_CAP:-3}
+      VOUCH_LIMIT: ${VOUCH_LIMIT:-3}
+      VOUCH_WINDOW_MS: ${VOUCH_WINDOW_MS:-604800000}
+      POST_PENALTY: ${POST_PENALTY:-10}
+      WORK_PENALTY: ${WORK_PENALTY:-5}
+      NOTICE_MS: ${NOTICE_MS:-86400000}
+      UNHANDLED_MS: ${UNHANDLED_MS:-172800000}
+      PAIR_COOLDOWN_MS: ${PAIR_COOLDOWN_MS:-604800000}
+      CLAIM_MS: ${CLAIM_MS:-7200000}
+      CLAIM_LIMIT: ${CLAIM_LIMIT:-3}
+      NEWCOMER_MS: ${NEWCOMER_MS:-604800000}
+      HOLD_MS: ${HOLD_MS:-604800000}
+      RESUBMIT_MS: ${RESUBMIT_MS:-86400000}
+      SIGNUP_SUBNET_HOURLY: ${SIGNUP_SUBNET_HOURLY:-20}
+      SIGNUP_HOURLY: ${SIGNUP_HOURLY:-0}
+    healthcheck:
+      test:
+        ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  site: {}

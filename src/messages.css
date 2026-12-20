@@ -1,0 +1,276 @@
+.messages {
+  margin: 22px auto;
+  width: min(1080px, 94%);
+  display: grid;
+  grid-template-columns: minmax(230px, 28%) minmax(0, 1fr);
+  height: calc(100dvh - 176px);
+  min-height: 360px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.messages aside {
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--line);
+}
+.messages h1 {
+  font-size: 21px;
+  margin: 6px 10px 18px;
+}
+.messages .thread {
+  padding: 14px 10px;
+  border-radius: 12px;
+}
+.messages .thread:is(:hover, [aria-current]),
+.bubble.out {
+  background: #f0efff;
+}
+.messages .grow {
+  min-width: 0;
+  flex: 1;
+}
+.messages .thread :is(strong, small) {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+  overflow: hidden;
+}
+.messages .thread time {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.messages .thread b {
+  color: #514bd9;
+}
+.no-chat,
+.messages .empty {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+}
+.messages .chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+}
+.chat-head {
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.messages .push {
+  margin-left: auto;
+}
+.back-list {
+  display: none;
+}
+.chat-scroll {
+  overflow: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overscroll-behavior: contain;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  overflow-wrap: anywhere;
+  padding: 12px 16px 8px;
+  background: #f6f6f5;
+  border-radius: 15px 15px 15px 3px;
+  flex: none;
+}
+.bubble.out {
+  align-self: flex-end;
+  border-radius: 15px 15px 3px 15px;
+}
+.bubble .markdown p {
+  margin: 0 0 5px;
+}
+.bubble > .row:last-child {
+  font-size: 12px;
+  color: var(--muted);
+  justify-content: flex-end;
+}
+.messages .origin,
+.chat-link {
+  color: #514bd9;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.messages .origin {
+  display: block;
+  margin-bottom: 6px;
+}
+.messages .fields,
+.link-editor .fields {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.dm-compose {
+  padding: 12px 16px;
+  margin: 8px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-height: 40dvh;
+  overflow: auto;
+}
+.dm-compose:focus-within {
+  border-color: #aaa7ff;
+}
+.dm-compose textarea {
+  font-size: 16px;
+  padding: 0;
+  resize: vertical;
+  border: none;
+  outline: none;
+  background: none;
+  min-height: 46px;
+}
+.messages .accessories,
+.link-editor,
+.link-chips {
+  min-width: 0;
+}
+.link-editor:has([aria-expanded='true']) {
+  flex: 1 0 100%;
+}
+.link-editor .fields {
+  margin: 8px 0;
+}
+.link-editor .fields input {
+  flex: 1;
+  min-width: 0;
+}
+.link-editor .chip,
+.messages .chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.messages .primary {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+}
+.avatars [aria-pressed='true'] {
+  outline: 2px solid #514bd9;
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.avatar.letter.c5 {
+  background: #d9e1fa;
+  color: #414774;
+}
+.messages-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.messages .picture img {
+  max-width: 100%;
+  max-height: 200px;
+}
+@media (max-width: 720px) {
+  .messages {
+    display: block;
+    width: 100%;
+    height: calc(100dvh - 78px);
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+  .messages aside,
+  .messages .chat {
+    height: 100%;
+  }
+  .messages[data-chat='true'] aside,
+  .no-chat,
+  .messages .shortcut {
+    display: none;
+  }
+  .back-list {
+    display: inline-flex;
+  }
+  .chat-scroll {
+    padding: 14px;
+  }
+  .dm-compose {
+    margin: 6px 10px max(10px, env(safe-area-inset-bottom));
+  }
+  .messages .bubble {
+    max-width: 94%;
+  }
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) :is(.format-bar, .write-bottom) {
+  display: none;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) .write-sheet {
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+  min-height: 0;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) :is(.write-page, .rich-body) {
+  min-height: 54px;
+  max-height: 22dvh;
+  padding: 0;
+  overflow: auto;
+}
+.shell .messages .dm-compose[data-expanded-writer] .writing .rich-body {
+  min-height: 48dvh;
+}
+.shell .messages .dm-compose[data-expanded-writer] .accessories {
+  position: sticky;
+  bottom: 0;
+  background: var(--pad);
+  padding: 10px 0;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) {
+  max-height: none;
+  overflow: visible;
+  padding: 12px 16px;
+  border-radius: 22px;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) .writing {
+  margin: 0;
+  --gutter: 6px;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) .writing :is(.write-sheet, .write-page) {
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) .writing :is(.rich-body, textarea) {
+  height: auto;
+  min-height: 62px;
+  max-height: 22dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 6px;
+  line-height: 1.65;
+  font-size: 16px;
+}
+.shell .messages .dm-compose .writing .rich-body p {
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 0;
+}
+.shell .messages .dm-compose:not([data-expanded-writer]) .writing .write-page[data-empty]:before {
+  top: 6px;
+  left: 6px;
+  font-size: 16px;
+  line-height: 1.65;
+}
+.shell .messages .dm-compose .accessories {
+  gap: 10px;
+  margin-top: 8px;
+}

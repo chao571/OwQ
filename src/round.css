@@ -1,0 +1,142 @@
+.portfolio {
+  display: grid;
+  gap: 15px;
+  padding-bottom: 21px;
+}
+.piece {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.piece img,
+.initial {
+  width: 72px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex: none;
+}
+.initial {
+  font-size: 24px;
+  background-color: #e9ebff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.piece div:last-child {
+  min-width: 0;
+}
+.piece strong {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.piece small {
+  font-size: 12px;
+}
+.collection .portfolio {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.collection .piece {
+  display: block;
+}
+.collection .piece img,
+.collection .initial {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.7;
+  margin-bottom: 10px;
+}
+.collection .initial {
+  font-size: 52px;
+}
+.collection p {
+  font-size: 13px;
+  color: #70778b;
+}
+.workArt {
+  width: 100%;
+  border-radius: 12px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.stats > div {
+  background: #f6f8fc;
+  border-radius: 10px;
+  padding: 10px 13px;
+}
+.stats dt {
+  font-size: 12px;
+  color: #656e80;
+}
+.stats dd {
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0;
+}
+.rules p {
+  color: #474f5f;
+}
+.rules h3 {
+  margin-top: 6px;
+}
+@media (max-width: 960px) {
+  .card {
+    padding: 17px;
+  }
+}
+@media (max-width: 570px) {
+  .card {
+    padding: 14px;
+  }
+  .card .person {
+    font-size: 12px;
+  }
+  .card h2 {
+    font-size: 17px;
+  }
+  .card .meta .end {
+    gap: 6px;
+  }
+  .collection .portfolio {
+    grid-template-columns: 1fr;
+  }
+  .card .meta {
+    flex-wrap: wrap;
+  }
+  .card .meta .ok {
+    display: none;
+  }
+}
+.reward.free svg {
+  color: inherit;
+}
+.entry p {
+  overflow-wrap: anywhere;
+}
+.tag {
+  max-width: 100%;
+}
+.collection .piece strong {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.content .workArt {
+  max-height: 420px;
+  object-fit: contain;
+  background: #f4f6fa;
+}
+.menu.account {
+  min-width: 195px;
+}

@@ -1,0 +1,15 @@
+.owq-helper {
+  position: fixed;
+  z-index: 12;
+  right: 22px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+}
+@media (max-width: 1180px) {
+  .owq-helper {
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .shell:has([data-mode='compose']) .owq-helper {
+    position: absolute;
+  }
+}

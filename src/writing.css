@@ -1,0 +1,510 @@
+.shell .writing {
+  min-width: 0;
+  width: 100%;
+  text-align: start;
+  margin-top: 14px;
+  --sheet: color-mix(in srgb, var(--pad, #f4f7ff) 58%, white);
+  --gutter: clamp(16px, 2.2vw, 28px);
+}
+:root[data-theme='dark'] .shell .writing {
+  --sheet: #1c212c;
+}
+.shell .writing .write-sheet {
+  background: var(--sheet);
+  border-radius: 21px;
+  box-shadow: var(--press);
+  padding: 5px;
+  transition: box-shadow 0.2s;
+}
+.shell .write-sheet:focus-within {
+  box-shadow:
+    var(--press),
+    0 0 0 2px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.shell .writing :is(.format-bar, .table-tools, .write-link, .write-bottom) {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.shell .writing :is(.format-bar, .table-tools, .write-link) {
+  padding: 8px 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.shell .writing :is(.format-bar, .table-tools, .write-link) button,
+.shell .writing .block-style {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  min-width: 0;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  color: var(--control);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s;
+  transform: none;
+}
+.shell .writing :is(.table-tools button, .block-style) {
+  width: auto;
+  gap: 5px;
+  padding: 0 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.shell .writing .block-style select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.shell .writing .format-bar i {
+  height: 18px;
+  width: 1px;
+  background: var(--line);
+  margin: 0 5px;
+}
+.shell
+  .writing
+  :is(.format-bar, .table-tools, .write-link)
+  :is(button:enabled:hover, button[aria-pressed='true'], .block-style:hover, .block-style:focus-within) {
+  background: color-mix(in srgb, var(--brand) 11%, transparent);
+  color: var(--brand);
+}
+.shell .writing .format-bar button[aria-pressed='true'] {
+  box-shadow: inset 1px 2px 4px #53639826;
+}
+.shell .writing .format-bar button:disabled {
+  opacity: 0.33;
+}
+.shell .writing .write-link input {
+  min-width: 90px;
+  flex: 1;
+  font-size: 16px;
+  height: 38px;
+}
+.shell .writing [role='alert'],
+.shell .writing [data-over] {
+  color: #d4465b;
+}
+.shell .writing .write-page {
+  position: relative;
+}
+.shell .writing .rich-body,
+.shell .writing textarea {
+  position: relative;
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  outline: none;
+  border: 0;
+  border-radius: 14px;
+  min-height: 160px;
+  max-height: 52dvh;
+  overflow: auto;
+  padding: 18px var(--gutter);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font:
+    450 16px/1.8 'Inter Variable',
+    'Noto Sans SC Variable',
+    sans-serif;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  scroll-padding: 20px;
+}
+.shell .writing textarea {
+  width: 100%;
+  resize: vertical;
+}
+.shell .writing textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.78;
+}
+.shell .Composer .writing :is(.rich-body, textarea) {
+  min-height: clamp(200px, 33dvh, 360px);
+}
+.shell .write-page[data-empty]:before {
+  content: attr(data-hint);
+  position: absolute;
+  top: 18px;
+  left: var(--gutter);
+  right: var(--gutter);
+  color: var(--muted);
+  opacity: 0.78;
+  line-height: 1.8;
+  font-size: 16px;
+  pointer-events: none;
+}
+.shell .writing .rich-body :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, ul, ol) {
+  margin: 0 0 0.65em;
+  white-space: pre-wrap;
+  text-align: start;
+  letter-spacing: normal;
+  color: inherit;
+  max-width: 100%;
+  overflow: visible;
+  display: block;
+}
+.shell .writing .rich-body :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.4;
+  font-weight: 720;
+  border: 0;
+  padding: 0;
+  margin: 0.8em 0 0.35em;
+}
+.shell .writing .rich-body h1 {
+  font-size: 1.75em;
+}
+.shell .writing .rich-body h2 {
+  font-size: 1.45em;
+}
+.shell .writing .rich-body h3 {
+  font-size: 1.2em;
+}
+.shell .writing .rich-body > :first-child {
+  margin-top: 0;
+}
+.shell .writing .rich-body :is(ul, ol) {
+  padding-inline-start: 1.6em;
+  list-style: revert;
+}
+.shell .rich-body li p {
+  margin: 0 !important;
+}
+.shell .rich-body ul[data-type='taskList'] {
+  padding: 0;
+  list-style: none;
+}
+.shell .rich-body ul[data-type='taskList'] > li {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+}
+.shell .rich-body ul[data-type='taskList'] label {
+  display: inline-flex;
+}
+.shell .rich-body input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--brand);
+}
+.shell .writing .rich-body blockquote {
+  border-inline-start: 3px solid var(--brand);
+  padding-inline-start: 14px;
+  color: var(--muted);
+}
+.shell .writing .rich-body pre,
+.shell .writing .rich-body :not(pre) > code {
+  background: color-mix(in srgb, var(--brand) 8%, transparent);
+  padding: 0.2em 0.4em;
+  border-radius: 6px;
+  font-size: 0.92em;
+}
+.shell .writing .rich-body pre {
+  padding: 14px;
+}
+.shell .rich-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.shell .rich-body .ProseMirror-selectednode {
+  outline: 2px solid var(--brand);
+}
+.shell .rich-body table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+.shell .rich-body :is(td, th) {
+  border: 1px solid var(--line);
+  padding: 6px;
+  vertical-align: top;
+}
+.shell .rich-body :is(td, th) p {
+  margin: 0 !important;
+}
+.shell .rich-body :is(th, .selectedCell) {
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+}
+.shell .writing .write-bottom {
+  padding: 12px 5px 0;
+  gap: 8px;
+}
+.shell .writing .write-bottom small {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.shell .writing .write-bottom input[hidden] {
+  display: none;
+}
+.shell .writing .write-bottom button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 18px;
+  box-shadow: var(--key);
+  color: var(--brand);
+}
+@media (max-width: 760px) {
+  .shell .writing .format-bar {
+    gap: 2px;
+    padding: 6px;
+    justify-content: start;
+  }
+  .shell .writing .format-bar i {
+    display: none;
+  }
+  .shell .writing .format-bar button {
+    width: calc((100% - 14px) / 8);
+    min-width: 24px;
+    height: 36px;
+  }
+  .shell .writing .block-style {
+    width: calc((100% - 14px) / 4 + 2px);
+    min-width: 55px;
+    padding: 0 2px;
+  }
+}
+.shell .rich-body img.ProseMirror-separator {
+  display: inline !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+.shell .rich-body .ProseMirror-trailingBreak {
+  display: initial;
+}
+.shell .rich-body li {
+  position: relative;
+}
+.shell .rich-body .selectedCell {
+  outline: 1px solid var(--brand);
+}
+.shell .draft-links {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 8px var(--gutter, 12px) 14px;
+  max-height: 30dvh;
+  overflow: auto;
+}
+.shell .draft-links .resource-card {
+  margin: 0;
+  min-width: 0;
+}
+.shell .writing button.expand-writer,
+.shell .dm-compose button.expand-writer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.shell .dm-compose button.expand-writer span {
+  display: none;
+}
+html:has([data-expanded-writer]) {
+  overflow: hidden;
+}
+.shell [data-expanded-writer]::backdrop {
+  background: var(--bg, #e9effc);
+}
+.shell [data-expanded-writer]:is(.note-card, .edit-box, .dm-compose) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: max(22px, env(safe-area-inset-top)) max(16px, calc((100vw - 1040px) / 2))
+    max(24px, env(safe-area-inset-bottom)) !important;
+  background: var(--pad, #f1f5ff) !important;
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+  transform: none !important;
+  animation: none !important;
+  border: none;
+  border-radius: 0;
+  display: block;
+}
+.shell [data-expanded-writer] > * + * {
+  margin-top: 16px;
+}
+.shell [data-expanded-writer] .writing :is(.rich-body, textarea),
+.shell [data-expanded-writer].dm-compose textarea {
+  min-height: clamp(190px, 43dvh, 540px);
+  max-height: 62dvh;
+}
+.shell [data-expanded-writer] .expand-writer {
+  margin-inline-end: 4px;
+}
+@media (max-width: 640px) {
+  .shell .writing .expand-writer:not([aria-pressed='true']) span {
+    display: none;
+  }
+  .shell .writing .write-bottom button {
+    padding-inline: 10px;
+  }
+  .shell .writing .write-bottom {
+    flex-wrap: wrap;
+  }
+}
+.shell .rich-body img[data-attachment] {
+  touch-action: none;
+  cursor: grab;
+}
+.shell .rich-body img[data-attachment]:active {
+  cursor: grabbing;
+  opacity: 0.55;
+}
+.shell .rich-body .draft-links {
+  display: grid;
+  padding: 6px 0;
+  max-height: none;
+  overflow: visible;
+  white-space: normal;
+}
+.shell .writer-banner {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 20px;
+}
+.shell .writer-banner .face-switch {
+  width: 118px;
+  height: 54px;
+}
+.shell .writer-banner .hero-face {
+  width: 100%;
+  height: 100%;
+}
+.shell .write-sheet:has(.write-page:empty):not(:has(textarea)) {
+  min-height: 280px;
+}
+
+.shell .edit-box .edit-cancel {
+  background: var(--pad);
+  color: var(--control);
+  padding: 9px 16px;
+  border-radius: 22px;
+  box-shadow: var(--key);
+  font-weight: 650;
+}
+.shell .edit-box .edit-cancel:active {
+  box-shadow: var(--press);
+}
+:root[data-theme='light'] .shell .brief.update-card .edit-box .write-bottom button,
+:root[data-theme='light'] .shell .brief.update-card .edit-cancel {
+  background: white;
+  color: #354fa0;
+}
+
+.shell .resource-card {
+  overflow: clip;
+  min-width: 0;
+}
+.shell[data-motion='play'] .resource-card > a[href]:active {
+  scale: 0.985;
+  translate: none;
+}
+.shell .markdown > .resource-card + .resource-card,
+.shell .rich-body .draft-links + .draft-links {
+  margin-block-start: 12px;
+}
+
+.shell .upload-chips.wrap {
+  width: 100%;
+  min-width: 0;
+  gap: 8px 12px;
+  padding-block: 6px;
+}
+.shell .Composer .attachments:has(.upload-chips) {
+  padding-top: 12px;
+}
+.shell .upload-chips > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand) 7%, var(--surface));
+  color: var(--muted);
+}
+
+/* Keep native input and rich input on the same baseline while the module loads. */
+.shell .writing .write-sheet textarea:not([hidden]) {
+  resize: none;
+  outline: none;
+  box-shadow: none;
+  border: 0;
+  background: transparent;
+  field-sizing: fixed;
+}
+.shell .writing .write-sheet textarea[hidden] {
+  display: none;
+}
+.shell .write-sheet[aria-busy='true'] .format-bar button:disabled:not(:nth-last-child(-n + 2)) {
+  opacity: 0.85;
+}
+.shell .writing .editor-pending {
+  min-height: 160px;
+}
+.shell .Composer .writing .editor-pending {
+  min-height: clamp(200px, 33dvh, 360px);
+}
+.shell .landing .studio .composer.Composer,
+.shell .landing[data-mode='compose'] .drawer {
+  transition: none;
+}
+@keyframes writer-in {
+  from {
+    transform: translateY(7px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell[data-motion='play'] .studio .composer.Composer {
+    animation: writer-in 210ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+}
+
+.shell .writing .mention-options {
+  padding: 12px 5px 0;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.shell .writing .write-bottom:has([aria-label]) {
+  flex-wrap: wrap;
+}

@@ -1,0 +1,341 @@
+import { spawnSync } from 'node:child_process'
+function moderate(app, action, id, success = true) {
+  const r = spawnSync(process.execPath, ['server/moderate.js', action, String(id)], {
+    env: app.env,
+    encoding: 'utf8',
+  })
+  assert.equal(r.status === 0, success, r.stderr)
+}
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { start, client } from './helpers.js'
+import { readFileSync } from 'node:fs'
+const draft = { title: '请求协作', body: '修复测试', bounty: 10 }
+const create = async (a, extra = {}) => 'posts/' + (await a('posts', { ...draft, ...extra })).id
+const submit = (a, path, data = {}) =>
+  a(path + '/submit', { links: [{ url: 'https://github.com/owq/test' }], body: '验证结果', ...data })
+const me = async (a) => (await a('home')).me
+const key = { 'Idempotency-Key': 'replay-key-123' }
+async function fixture(t, port, options = {}, count = 3) {
+  const app = await start(port, { NOTICE_MS: 150, ...options })
+
+  const db = new DatabaseSync(app.env.DATA_DIR + '/owq.sqlite')
+  db.exec('pragma busy_timeout=5000')
+  const users = []
+  for (let i = 1; i <= count; i++) {
+    const a = client(app)
+    await a('auth/register', { name: 'User' + i, password: 'test-password-only' })
+    users.push(a)
+  }
+  t.after(async () => {
+    try {
+      assert.deepEqual(db.prepare('pragma foreign_key_check').all(), [])
+      assert.deepEqual(
+        db
+          .prepare(
+            `select u.id from users u join journal j on u.id=j.user group by u.id
+ having sum(j.delta)!=u.balance or sum(j.held)!=u.frozen or sum(j.rep)!=u.reputation or
+ u.frozen!=coalesce((select sum(amount) from pools b join posts p on b.post=p.id where owner=u.id and b.state in ('open','notice')),0)`,
+          )
+          .all(),
+        [],
+      )
+    } finally {
+      db.close()
+      await app.stop()
+    }
+  })
+  return { app, users, db }
+}
+function reviewers(db, ids) {
+  for (const uid of ids)
+    db.prepare(
+      "insert into journal(user,reason,ref,delta,held,rep,created) values(?,'fixture','reviewer',0,0,3,0)",
+    ).run(uid)
+}
+async function waitFor(a, path, fn) {
+  for (let i = 0; i < 60; i++) {
+    const p = await a(path)
+    if (fn(p)) return p
+    await sleep(60)
+  }
+  assert.fail('timeout ' + path)
+}
+const settled = (a, path, n = 0) => waitFor(a, path, (p) => p.pools[n].state === 'settled')
+test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回', async (t) => {
+  const {
+    users: [a, b],
+    db,
+  } = await fixture(t, 4706, {
+    R2_ENDPOINT: 'https://test.r2.cloudflarestorage.com',
+    R2_BUCKET: 'shots',
+    R2_ACCESS_KEY_ID: 'key',
+    R2_SECRET_ACCESS_KEY: 'secret',
+  })
+  for (const url of [
+    'javascript:alert(1)',
+    'http://example.org',
+    'https://localhost',
+    'https://127.1',
+    'https://0x7f000001',
+    'https://[::1]/',
+    'https://10.0.0.2/',
+    'https://x.internal',
+    'https://user@github.com',
+    'https://github.com\\@evil.org',
+    'https://127.0.0.1.nip.io',
+    'https://ok.org/<script>',
+  ])
+    await a('posts', { ...draft, links: [{ url }] }, 400)
+  const links = [
+    { url: 'https://github.com/user/project', kind: 'drive' },
+    { url: 'https://pan.baidu.com/s/abc', access_code: 'A3', note: '项目包' },
+    { url: 'https://github.com.evil.org/' },
+  ]
+  const bad = { name: 'image.jpg', data: btoa('not an image') }
+  await a('posts', { ...draft, file: bad }, 400)
+  const file = { name: 'img.jpg', data: readFileSync('public/faces/1.jpg').toString('base64') }
+  const p = await create(a, { links, file })
+  await b(
+    p + '/submit',
+    { links: [{ url: 'https://github.com/owq/test' }], body: 'test', file: bad },
+    400,
+  )
+  // Work is a description plus GitHub or cloud-drive links: no other sites, no uploads.
+  await b(p + '/submit', { body: 'test', links, file }, 400)
+  await b(p + '/submit', { body: 'test', links: links.slice(0, 2), file }, 400)
+  await b(p + '/submit', { body: 'test', links: [links[2]] }, 400)
+  await b(p + '/submit', { body: 'no links' }, 400)
+  await submit(b, p, { links: links.slice(0, 2) })
+  const detail = await a(p)
+  assert.deepEqual(
+    detail.links.map((v) => v.kind),
+    ['github', 'drive', 'web'],
+  )
+  assert.equal(detail.events.at(-1).links[1].access_code, 'A3')
+  for (const f of detail.files) {
+    const buf = Buffer.from(await (await b.request('preview/' + f.id)).arrayBuffer())
+    assert.equal(buf.subarray(8, 12).toString(), 'WEBP')
+  }
+  assert.equal(
+    db.prepare('select count(*) n from files where data is null and objectKey is not null').get().n,
+    1,
+  )
+  assert.equal(db.prepare('select count(*) n from pending_objects').get().n, 0)
+})
+test('旧任务分发、配对与代交路径关闭（新 AI 接入见 agents.test.js）', async (t) => {
+  const {
+    app,
+    users: [a, b],
+    db,
+  } = await fixture(t, 4707)
+  const p = await create(a)
+  for (const path of [
+    '/agent.md',
+    '/agent.mjs',
+    '/api/tasks',
+    '/api/tasks.md',
+    '/api/me/tasks',
+    '/api/tokens',
+    '/api/drafts/test',
+  ]) {
+    assert.equal((await fetch(app.url + path)).status, 404, path)
+  }
+  for (const path of ['tokens', 'device/start', 'device/poll', p + '/draft', p + '/confirm']) {
+    assert.equal((await b.request(path, { body: '旧入口' }, key)).status, 404, path)
+  }
+  await b(p + '/submit', { links: [{ url: 'https://github.com/owq/test' }], body: '旧凭据' }, 401, {
+    authorization: 'Bearer invalid',
+  })
+  assert.equal((await a(p)).events.filter((e) => e.kind === 'submit' || e.kind === 'comment').length, 0)
+  assert.equal(
+    db.prepare("select count(*) n from sqlite_master where name in ('devices','drafts','tokens')").get()
+      .n,
+    0,
+  )
+  await submit(b, p)
+})
+test('旧票表连续升级保留表情方向与快照', async (t) => {
+  const {
+    users: [a, b, c],
+    db,
+  } = await fixture(t, 4717)
+  const p = await create(a)
+  reviewers(db, [2])
+  await b(p + '/vote', { direction: 1 })
+  await c(p + '/vote', { direction: -1 })
+  const { creditSchema } = await import('../server/rules.js')
+  const adapter = {
+    exec: (sql) => db.exec(sql),
+    one: (sql, ...args) => db.prepare(sql).get(...args),
+    run: (sql, ...args) => db.prepare(sql).run(...args),
+  }
+  db.exec('begin immediate; alter table votes drop column emoji')
+  creditSchema(adapter)
+  creditSchema(adapter)
+  db.exec('commit')
+  const { votes } = await b(p)
+  assert.deepEqual([votes.reaction, votes.up, votes.down, votes.net], ['👍', 1, 1, 1])
+  assert.equal((await c(p)).votes.reaction, '👎')
+  assert.equal((await c(p + '/vote', { emoji: '❤️' })).votes.up, 2)
+})
+
+const vote = (u, path, id, emoji) => u(path + '/vote', { id, emoji })
+const high = (db, ids) => {
+  for (const uid of ids)
+    db.prepare(
+      "insert into journal(user,reason,ref,delta,held,rep,created) values(?,'fixture','high',0,0,100,0)",
+    ).run(uid)
+}
+const balance = async (u) => (await me(u)).balance
+const notices = async (u) =>
+  (await u('home')).inbox.filter((n) => n.system).map((n) => n.kind + ':' + (n.detail ?? ''))
+test('新人送分、发帖冻结，采纳拿全部悬赏、声誉 +5，也有帮助由网站另发', async (t) => {
+  const {
+    users: [a, b, c],
+    db,
+  } = await fixture(t, 4701, { CREDIT_START: '10' }, 3)
+  assert.equal(await balance(a), 10)
+  for (const bounty of [0, 9, 10.5]) await a('posts', { ...draft, bounty }, 400)
+  const p = await create(a)
+  assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [0, 10])
+  await a('posts', draft, 409)
+  const first = await submit(b, p),
+    second = await submit(c, p),
+    again = await submit(c, p, { body: '再交一次' })
+  await b(p + '/accept', first, 403)
+  await a(p + '/accept', { ...first, helpful: [999] }, 409)
+  await a(p + '/accept', { ...first, helpful: [second.id, again.id] })
+  await a(p + '/accept', second, 409)
+  const [mb, mc] = [await me(b), await me(c)]
+  assert.deepEqual([mb.balance, mb.reputation], [20, 5])
+  // 20% of 10 for each of c's two results, paid by the site on top of the bounty.
+  assert.deepEqual([mc.balance, mc.reputation], [14, 0])
+  assert.deepEqual(await notices(c), ['helpful:2', 'helpful:2'])
+  assert.ok((await b('home')).inbox.some((n) => n.kind === 'accept'))
+  assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [0, 0])
+  assert.equal(db.prepare("select count(*) n from journal where reason='fee'").get().n, 0)
+  assert.equal((await a(p)).pools[0].state, 'settled')
+})
+test('到期平分给没被高声誉踩过的成果，没有成果就退回；有成果后不能取消', async (t) => {
+  const {
+    users: [a, b, c, d, e],
+    db,
+  } = await fixture(t, 4702, { ROUND_MS: '1500', CREDIT_START: '30' }, 5)
+  high(db, [5])
+  const p = await create(a, { bounty: 11 })
+  const x = await submit(b, p),
+    y = await submit(c, p),
+    z = await submit(d, p)
+  await a(p + '/cancel', { pool: (await a(p)).pools[0].id }, 409, { 'Idempotency-Key': 'cancel-1' })
+  await vote(e, p, z.id, '👎')
+  await vote(a, p, y.id, '👎')
+  const q = await create(a, { bounty: 10 })
+  await waitFor(a, p, (v) => v.pools[0].state === 'settled')
+  await waitFor(a, q, (v) => v.pools[0].state === 'returned')
+  // b is earliest, so it gets the odd point; a low-reputation downvote does not count.
+  assert.deepEqual([await balance(b), await balance(c), await balance(d)], [36, 35, 30])
+  assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [19, 0])
+  assert.equal((await me(b)).reputation, 0)
+  assert.deepEqual(await notices(b), ['split:6'])
+  assert.deepEqual(await notices(d), [])
+  assert.deepEqual((await notices(a)).sort(), ['expired:2', 'returned:10'])
+  const stats = (await a('transparency')).stats
+  assert.deepEqual([stats.split, stats.returned, stats.bounty], [1, 1, 21])
+})
+test('点赞加声誉：高声誉 +1、普通 +0.2，取消赞收回，自己赞自己不算', async (t) => {
+  const {
+    users: [a, b, c, d],
+    db,
+  } = await fixture(t, 4703, {}, 4)
+  high(db, [3])
+  const p = await create(a)
+  const w = await submit(b, p)
+  const tenths = (id) => db.prepare('select reputation r from users where id=?').get(id).r
+  await vote(a, p, w.id, '👍')
+  await vote(d, p, w.id, '❤️')
+  assert.equal(tenths(2), 4)
+  await vote(c, p, w.id, '👍')
+  assert.equal(tenths(2), 14)
+  assert.equal((await me(b)).reputation, 1)
+  await vote(c, p, w.id, null)
+  assert.equal(tenths(2), 4)
+  await vote(b, p, w.id, '👍')
+  assert.equal(tenths(2), 4)
+  await vote(b, p, 0, '👍')
+  assert.equal(tenths(1), 2)
+})
+test('两个高声誉踩：没人赞就隐藏，有赞交管理员；确认垃圾扣 10 积分和 5 声誉', async (t) => {
+  const {
+    app,
+    users: [a, b, c, d, e],
+    db,
+  } = await fixture(t, 4704, { CREDIT_START: '30' }, 5)
+  high(db, [3, 4, 2])
+  const p = await create(a),
+    q = await create(a)
+  const spam = await submit(b, p, { body: '垃圾一号' })
+  const liked = await submit(e, q, { body: '有人喜欢' })
+  await vote(c, p, spam.id, '👎')
+  assert.equal((await a(p)).events.find((x) => x.id === spam.id).redacted, 0)
+  // The review queue: high-reputation members see downvoted content; others cannot.
+  await a('transparency?tab=review', undefined, 403)
+  const queue = await d('transparency?tab=review')
+  assert.deepEqual(
+    queue.voted.map((x) => [x.event, x.down, x.own]),
+    [[spam.id, 1, false]],
+  )
+  assert.equal(queue.voted[0].spam, '👎')
+  await vote(d, p, spam.id, '👎')
+  await vote(a, q, liked.id, '👍')
+  await vote(c, q, liked.id, '👎')
+  await vote(d, q, liked.id, '👎')
+  const reports = db
+    .prepare("select id,event from reports where status='credit_review' order by id")
+    .all()
+  assert.deepEqual(
+    reports.map((r) => r.event),
+    [spam.id, liked.id],
+  )
+  assert.equal(db.prepare('select redacted from events where id=?').get(spam.id).redacted, 1)
+  assert.equal(db.prepare('select redacted from events where id=?').get(liked.id).redacted, 0)
+  assert.deepEqual(await notices(b), ['hidden:'])
+  const waiting = (await c('transparency?tab=review')).waiting
+  assert.deepEqual(
+    waiting.map((x) => [x.event, x.disputed]),
+    [
+      [spam.id, false],
+      [liked.id, true],
+    ],
+  )
+  assert.equal((await c('transparency?tab=review')).voted.length, 0)
+  moderate(app, 'penalize', reports[0].id)
+  moderate(app, 'clear', reports[1].id)
+  const m = await me(b)
+  assert.deepEqual([m.balance, m.reputation], [20, 5])
+  assert.equal(db.prepare('select redacted from events where id=?').get(liked.id).redacted, 0)
+  assert.equal((await a('transparency')).stats.spam, 1)
+  const board = await a('transparency?tab=board')
+  assert.deepEqual(
+    board.people.slice(0, 3).map((x) => x.reputation),
+    [10, 10, 5],
+  )
+})
+test('新回合：只有求助者在成果上开，至少 10 分，上一回合结束后才能开', async (t) => {
+  const {
+    users: [a, b, c],
+  } = await fixture(t, 4705, { CREDIT_START: '40' })
+  const p = await create(a)
+  const w = await submit(b, p)
+  await a(p + '/relay', { parent: w.id, bounty: 10 }, 409)
+  await a(p + '/accept', w)
+  await a(p + '/relay', { parent: w.id, bounty: 9 }, 400)
+  await c(p + '/relay', { parent: w.id, bounty: 10 }, 403)
+  await a(p + '/relay', { parent: w.id, bounty: 12 })
+  const next = await submit(c, p, { parent: w.id, body: '接着改' })
+  await a(p + '/accept', next)
+  // The new helper gets the whole new bounty; the original author gets nothing more.
+  assert.deepEqual([await balance(b), await balance(c)], [50, 52])
+})

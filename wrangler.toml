@@ -1,0 +1,46 @@
+# Cloudflare deployment. See DEPLOY-cloudflare.md.
+name = "owq"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat", "fetch_redirect_error"]
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+# "/" and page routes are rendered by the app, so index.html is only served by exact name.
+html_handling = "none"
+not_found_handling = "none"
+
+[alias]
+"sharp" = "./cloudflare/sharp.js"
+"node:sqlite" = "./cloudflare/sqlite.js"
+
+[vars]
+# Adds four example requests marked "demo" the first time the site starts. Set to "0" to skip.
+EXAMPLES = "1"
+EXTERNAL_LOGIN_ONLY = "1"
+NODE_ENV = "production"
+PORT = "8080"
+PROXY_HOPS = "1"
+# Set both to the site address before going live (see DEPLOY-cloudflare.md).
+# ORIGIN = "https://owq.example.com"
+# PUBLIC_URL = "https://owq.example.com"
+
+[[durable_objects.bindings]]
+name = "SITE"
+class_name = "Site"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Site"]
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "owq-files"
+
+# Lets the Worker tell the Durable Object which deploy is newest (cloudflare/version.js).
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+[observability]
+enabled = true
