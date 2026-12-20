@@ -37,7 +37,6 @@ export function FaceSwitch({ expression, composing, disabled }) {
         {...pull}
         type="button"
         className="face-switch"
-        title={label}
         aria-label={label}
         aria-haspopup="dialog"
         disabled={disabled}
