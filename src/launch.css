@@ -735,3 +735,10 @@
   background: linear-gradient(150deg, #303642, #202530);
   color: #d5dbea;
 }
+
+/* The result's link row ends in a "?" that says what the row is for. */
+.shell .link-line > .tip {
+  align-self: center;
+  justify-self: center;
+  margin-inline: 4px;
+}

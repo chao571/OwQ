@@ -4618,5 +4618,12 @@
     "ko": "이미지 처리 중…",
     "es": "Procesando imágenes…",
     "fr": "Traitement des images…"
+  },
+  "这一行用来附上 GitHub 或网盘里的文件，选填。": {
+    "zh-TW": "這一行用來附上 GitHub 或雲端硬碟裡的檔案，選填。",
+    "ja": "この行は GitHub やクラウドのファイルを添える欄です（任意）。",
+    "ko": "이 줄은 GitHub나 클라우드의 파일을 첨부하는 곳입니다(선택).",
+    "es": "Esta fila sirve para adjuntar archivos de GitHub o de la nube. Opcional.",
+    "fr": "Cette ligne sert à joindre des fichiers GitHub ou d’un cloud. Facultatif."
   }
 }

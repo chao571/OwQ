@@ -18,7 +18,7 @@ import {
   LockKeyhole,
   MoreHorizontal,
 } from 'lucide-react'
-import { useApp, api, When, UploadProgress } from './common'
+import { useApp, api, When, UploadProgress, Tip } from './common'
 import { CopyText } from './text'
 export function Pull({ p, e, act }) {
   const { t, run, auth } = useApp()
@@ -258,13 +258,6 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
           local={!!p.private}
           {...shots.props}
           mentions={sub ? undefined : participants(p, home.me?.id)}
-          collectLinks={sub}
-          onShare={
-            links.length < 8
-              ? (_, item) =>
-                  update([...links.filter((row) => row.url || row.note || row.access_code), item])
-              : undefined
-          }
           value={text}
           change={set}
           limit={sub ? 16020 : 12000}
@@ -331,13 +324,23 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
                 }
               />
             ))}
-            <button
-              type="button"
-              aria-label={t('移除外链', 'Remove link')}
-              onClick={() => update(links.filter((_, k) => k !== i))}
-            >
-              ×
-            </button>
+            {sub && i === 0 ? (
+              <Tip
+                className="end"
+                text={t(
+                  '这一行用来附上 GitHub 或网盘里的文件，选填。',
+                  'Use this row to attach files on GitHub or a cloud drive. Optional.',
+                )}
+              />
+            ) : (
+              <button
+                type="button"
+                aria-label={t('移除外链', 'Remove link')}
+                onClick={() => update(links.filter((_, k) => k !== i))}
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
       ))}

@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, X, Globe, LockKeyhole } from 'lucide-react'
 import { Files, useFiles, attachmentMarkup } from './files'
 import { hasTaskCode } from '../shared/task-privacy.js'
-import { api, useApp, Git, Confirm, UploadProgress } from './common'
+import { api, useApp, Git, Confirm, UploadProgress, Tip } from './common'
 import { FaceSwitch } from './face'
 import { read, store, freshKey } from './session'
 
@@ -543,32 +543,6 @@ export function Composer({ input, composing, mode }) {
         </div>
       </section>
     </>
-  )
-}
-
-// A small "?" that shows its text on hover, focus or tap.
-function Tip({ text, className = '', ok }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <span className={'tip ' + className} data-open={open || undefined} data-ok={ok || undefined}>
-      <button
-        type="button"
-        className="tip-mark"
-        aria-label={text}
-        aria-expanded={open}
-        onClick={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          setOpen((o) => !o)
-        }}
-        onBlur={() => setOpen(false)}
-      >
-        ?
-      </button>
-      <span className="tip-text" role="tooltip" aria-hidden="true">
-        {text}
-      </span>
-    </span>
   )
 }
 
