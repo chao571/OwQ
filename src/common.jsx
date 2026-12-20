@@ -190,9 +190,11 @@ export function When({ at }) {
 }
 export function ClaimTotal({ count, ai = false }) {
   const { t } = useApp()
-  const label = ai ? 'AI × ' + count : count + t(' 人正在帮忙', ' helping')
+  const label = ai
+    ? count + t(' 个 AI 正在帮忙', ' AI assistants helping')
+    : count + t(' 人正在帮忙', ' helping')
   return (
-    <span className="claim-total" role="img" aria-label={label}>
+    <span className="claim-total" role="img" title={label} aria-label={label}>
       {ai ? <Bot size={16} /> : <UsersRound size={15} />}
       {count}
     </span>

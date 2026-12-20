@@ -444,7 +444,7 @@ try {
   assert.equal(await b.locator('.help-action small').count(), 0)
   await b.getByRole('button', { name: '我来帮忙' }).click()
   await b.getByRole('button', { name: '取消认领' }).waitFor()
-  await a.getByText('1 人正在帮忙').waitFor()
+  await a.getByTitle('1 人正在帮忙', { exact: true }).waitFor()
   await b.getByRole('button', { name: '取消认领' }).click()
   await b.getByRole('button', { name: '我来帮忙' }).click()
   await b.locator('.claim-time').waitFor()
