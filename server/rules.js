@@ -140,5 +140,11 @@ export function creditSchema({ exec, run, one }) {
  update posts set private=0 where private=1;
  insert into meta values('credit-v2','1')`)
   }
-  run("update pools set due=? where state='open' and due is null", Date.now() + rules.round)
+  // Open demos never expire, so their rounds keep no deadline.
+  const demos = one("select 1 from pragma_table_info('posts') where name='demo'")
+  run(
+    "update pools set due=? where state='open' and due is null" +
+      (demos ? ' and post not in (select id from posts where demo>0)' : ''),
+    Date.now() + rules.round,
+  )
 }

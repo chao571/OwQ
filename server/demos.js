@@ -9,6 +9,8 @@ import { asset, platform } from './platform.js'
 
 if (!one("select 1 from pragma_table_info('posts') where name='demo'"))
   exec('alter table posts add column demo integer not null default 0')
+if (one("select 1 from sqlite_master where type='table' and name='pools'"))
+  run("update pools set due=null where state='open' and post in (select id from posts where demo>0)")
 
 const list = [
   {
