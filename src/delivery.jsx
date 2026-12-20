@@ -769,7 +769,9 @@ export function Thread({ p, selected, derived }) {
           )}{' '}
         </div>
         {e.redacted ? (
-          <small>{t('内容已折叠', 'Hidden')}</small>
+          <small>
+            {e.redacted === 2 ? t('用户自行删除', 'Deleted by the author') : t('内容已折叠', 'Hidden')}
+          </small>
         ) : (
           <>
             {e.parent && (

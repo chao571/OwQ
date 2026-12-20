@@ -1217,6 +1217,13 @@
     "es": "Trabajo",
     "fr": "Travail"
   },
+  "用户自行删除": {
+    "zh-TW": "使用者自行刪除",
+    "ja": "投稿者が削除しました",
+    "ko": "작성자가 삭제했습니다",
+    "es": "Eliminado por el autor",
+    "fr": "Supprimé par l’auteur"
+  },
   "内容已折叠": {
     "zh-TW": "內容已折疊",
     "ja": "非表示の内容",

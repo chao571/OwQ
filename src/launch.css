@@ -1188,7 +1188,15 @@
   display: block;
 }
 
-/* Two or more distinct reactions get a separate row below the actions. */
+/* Keep help actions vertically centered beside the reactions. */
+@media (min-width: 1000px) and (max-width: 1150px) {
+  .shell .credit-thread .brief > .interactions :is(.reactions, .help-action) {
+    column-gap: 6px;
+  }
+  .shell .credit-thread .brief > .interactions :is(.react-chip, .react-add) {
+    padding-inline: 7px;
+  }
+}
 .shell .credit-thread .brief > .interactions {
   flex-wrap: wrap !important;
   align-items: center;
@@ -1199,9 +1207,22 @@
   flex-wrap: wrap;
   justify-content: flex-start;
 }
-.shell .credit-thread .brief > .interactions > .reactions:has(.react-chip + .react-chip) {
-  order: 1;
-  flex-basis: 100%;
+@media (max-width: 760px) {
+  .shell .credit-thread .brief > .interactions:has(.help-action button) > .reactions:has(.react-chip + .react-chip) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 132px;
+    gap: 8px 6px;
+    justify-items: center;
+    align-items: center;
+  }
+  .shell .brief .interactions .reactions:has(.react-chip + .react-chip) > .react-chip {
+    padding-inline: 5px;
+    min-width: min(100%, 52px);
+  }
+  .shell .brief .reactions:has(.react-chip + .react-chip):not(:has(.react-chip + .react-chip + .react-chip)) > .react-add {
+    grid-row: span 2;
+  }
 }
 .shell .credit-thread .brief > .interactions > .help-action {
   max-width: 100%;

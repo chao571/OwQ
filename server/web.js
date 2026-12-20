@@ -1151,12 +1151,13 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
   const events = hydrate(
     all(
       `select e.id,e.user,e.kind,e.created,e.updated,e.redacted,e.pool,e.disputed,e.replyTo,e.parent,e.stage,
- case when redacted=0 then body else '[已折叠]' end body,
+ case when redacted=0 then body when redacted=2 then '[用户自行删除]' else '[已折叠]' end body,
  case when redacted=0 then method end method,case when redacted=0 then link end link,case when redacted=0 then links end links,
  case when redacted=0 then pr end pr,case when redacted=0 then knowledge end knowledge,r.at recognized,
  (select sum(delta) from journal j where j.event=e.id and j.reason='helpful') helpful,
  (select sum(delta) from journal j where j.event=e.id and j.reason='split') split
- from events e left join recognition r on r.event=e.id where e.post=? and kind in ('submit','comment','join','accept','notice','dispute','post','relay') order by e.id`,
+ from events e left join recognition r on r.event=e.id where e.post=? and not (e.kind='comment' and e.redacted=2)
+ and kind in ('submit','comment','join','accept','notice','dispute','post','relay') order by e.id`,
       p.id,
     ),
   )

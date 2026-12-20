@@ -300,10 +300,11 @@ test('删除：作者删自己的回复和未得分的成果，求助者在没�
   const { id: reply } = await b(p + '/comment', { body: '一条回复' })
   await c(p + '/delete', { id: reply }, 403)
   await b(p + '/delete', { id: reply })
-  assert.ok(!(await a(p)).events.some((e) => e.id === reply && !e.redacted))
+  assert.ok(!(await a(p)).events.some((e) => e.id === reply))
   const first = await submit(b, p),
     second = await submit(c, p)
   await b(p + '/delete', { id: first.id })
+  assert.equal((await a(p)).events.find((e) => e.id === first.id).redacted, 2)
   await a(p + '/accept', second)
   await c(p + '/delete', { id: second.id }, 409)
   await a(p + '/delete', {}, 409)
