@@ -58,16 +58,29 @@ async function workersAI({ slots, restore, chinese }, lang) {
   const target = backupCodes[lang]
   check(target, 'No backup for ' + lang, 501)
   const source = chinese ? 'zh' : 'en'
+  // The model does not keep [[OWQn]] markers, so only the words between them are sent; names,
+  // links and Markdown stay exactly as written.
+  const run = async (text) => {
+    const out = await backup().run(backupModel, { text, source_lang: source, target_lang: target })
+    check(
+      typeof out?.translated_text === 'string' && out.translated_text.trim(),
+      'Translation incomplete',
+      502,
+    )
+    return out.translated_text
+  }
   const result = []
-  for (let i = 0; i < slots.length; i += 8) {
-    const part = await Promise.all(
-      slots.slice(i, i + 8).map(async (text) => {
-        const out = await backup().run(backupModel, { text, source_lang: source, target_lang: target })
-        check(typeof out?.translated_text === 'string', 'Translation incomplete', 502)
-        return out.translated_text
+  for (const slot of slots) {
+    const pieces = slot.split(/(\[\[OWQ\d+\]\])/)
+    const done = await Promise.all(
+      pieces.map(async (piece) => {
+        if (/^\[\[OWQ\d+\]\]$/.test(piece) || !/\p{L}/u.test(piece)) return piece
+        const lead = piece.match(/^\s*/)[0]
+        const trail = piece.match(/\s*$/)[0]
+        return lead + (await run(piece.trim())) + trail
       }),
     )
-    result.push(...part)
+    result.push(done.join(''))
   }
   try {
     return restore(result)
@@ -156,7 +169,7 @@ async function processJob({ id, target: job, attempts }) {
         console.warn(
           'Translation deferred',
           lang,
-          /^Google HTTP \d+$/.test(err.message) ? err.message : err.name,
+          /^Google HTTP \d+$/.test(err.message) ? err.message : String(err.message).slice(0, 160),
         )
       }
   }
