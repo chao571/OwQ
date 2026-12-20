@@ -2,12 +2,12 @@
   position: fixed;
   z-index: 12;
   right: 22px;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + var(--foot, 0px));
 }
 @media (max-width: 1180px) {
   .owq-helper {
     right: 14px;
-    bottom: max(14px, env(safe-area-inset-bottom));
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--foot, 0px));
   }
   .shell:has([data-mode='compose']) .owq-helper {
     position: absolute;

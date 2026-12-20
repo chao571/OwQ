@@ -303,7 +303,7 @@ export function settings(app, limit) {
           )
           .max(12),
         contact: z.string().trim().max(400),
-        avatar: z.number().int().min(-6).max(15),
+        avatar: z.number().int().min(-6).max(0),
         links: z
           .array(
             z

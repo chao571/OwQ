@@ -531,25 +531,51 @@ export function Transparency() {
         <Status error={error} />
       ) : tab === 'stats' ? (
         <div className="flow transparency">
-          <div className="numbers transparency-numbers">
+          <dl className="site-headline">
             {[
               [t('累计悬赏', 'Total bounty'), s.bounty],
               [t('进行中的悬赏', 'Open bounty'), s.open],
-              [t('已付给帮助者', 'Paid to helpers'), s.paid],
-              [t('采纳', 'Accepted'), s.accepted],
-              [t('也有帮助', 'Also helpful'), s.helpful],
-              [t('到期平分', 'Split at deadline'), s.split],
-              [t('悬赏退回', 'Refunded'), s.returned],
-              [t('确认的垃圾', 'Confirmed spam'), s.spam],
-              [t('等管理员判', 'Awaiting admin'), s.waiting],
               [t('成员', 'Members'), s.users],
-              [t('高声誉成员', 'High reputation'), s.high],
-              [t('求助 / 成果', 'Requests / results'), s.posts + ' / ' + s.works],
             ].map(([label, value]) => (
               <div key={label}>
-                <small>{label}</small>
-                <strong>{value}</strong>
+                <dd>{value}</dd>
+                <dt>{label}</dt>
               </div>
+            ))}
+          </dl>
+          <div className="site-groups">
+            {[
+              [
+                t('结算', 'Settlement'),
+                [
+                  [t('已付给帮助者', 'Paid to helpers'), s.paid],
+                  [t('采纳', 'Accepted'), s.accepted],
+                  [t('也有帮助', 'Also helpful'), s.helpful],
+                  [t('到期平分', 'Split at deadline'), s.split],
+                  [t('悬赏退回', 'Refunded'), s.returned],
+                ],
+              ],
+              [
+                t('社区', 'Community'),
+                [
+                  [t('求助 / 成果', 'Requests / results'), s.posts + ' / ' + s.works],
+                  [t('高声誉成员', 'High reputation'), s.high],
+                  [t('确认的垃圾', 'Confirmed spam'), s.spam],
+                  [t('等管理员判', 'Awaiting admin'), s.waiting],
+                ],
+              ],
+            ].map(([title, rows]) => (
+              <section key={title} className="site-group">
+                <h3>{title}</h3>
+                <dl>
+                  {rows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ))}
           </div>
           <section className="admin-log">

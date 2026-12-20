@@ -96,9 +96,7 @@ export function Avatar({ user, size = 28 }) {
         onError={() => setFailed(photo)}
       />
     )
-  return user.avatar > 0 ? (
-    <img width={size} height={size} className="avatar" src={'/faces/' + user.avatar + '.jpg'} alt="" />
-  ) : (
+  return (
     <span
       className={'avatar letter c' + (user.avatar < 0 ? -user.avatar - 1 : user.id % 5)}
       style={{ width: size, height: size, fontSize: size * 0.46 }}

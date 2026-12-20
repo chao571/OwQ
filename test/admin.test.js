@@ -338,7 +338,7 @@ test('管理员控制累计图片额度，个人设置可恢复默认', async (t
   f.append('payload', JSON.stringify({ title: '测试图片', body: '图片', bounty: 10 }))
   f.append(
     'files',
-    new Blob([(await import('node:fs')).readFileSync('public/faces/1.jpg')]),
+    new Blob([(await import('node:fs')).readFileSync('test/fixtures/picture.jpg')]),
     'image.jpg',
   )
   await user('posts', f, 413)

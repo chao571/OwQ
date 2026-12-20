@@ -4562,5 +4562,19 @@
     "ko": "최근",
     "es": "Recientes",
     "fr": "Récents"
+  },
+  "结算": {
+    "zh-TW": "結算",
+    "ja": "精算",
+    "ko": "정산",
+    "es": "Pagos",
+    "fr": "Règlements"
+  },
+  "社区": {
+    "zh-TW": "社群",
+    "ja": "コミュニティ",
+    "ko": "커뮤니티",
+    "es": "Comunidad",
+    "fr": "Communauté"
   }
 }

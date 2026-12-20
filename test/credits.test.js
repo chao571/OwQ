@@ -96,7 +96,7 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   ]
   const bad = { name: 'image.jpg', data: btoa('not an image') }
   await a('posts', { ...draft, file: bad }, 400)
-  const file = { name: 'img.jpg', data: readFileSync('public/faces/1.jpg').toString('base64') }
+  const file = { name: 'img.jpg', data: readFileSync('test/fixtures/picture.jpg').toString('base64') }
   const p = await create(a, { links, file })
   await b(
     p + '/submit',

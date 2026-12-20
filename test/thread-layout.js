@@ -236,7 +236,7 @@ try {
   const gate = Promise.withResolvers()
   await page.route('**/api/preview/991', async (r) => {
     await gate.promise
-    await r.fulfill({ path: 'public/faces/1.jpg' })
+    await r.fulfill({ path: 'test/fixtures/picture.jpg' })
   })
   await open('delayed')
   await tabs.last().click()

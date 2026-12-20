@@ -44,7 +44,7 @@ const c = client(app)
 const C = (await c('auth/demo', {})).id
 const form = new FormData()
 form.append('payload', JSON.stringify({ body: 'Preview validation' }))
-form.append('files', new Blob([readFileSync('public/faces/1.jpg')]), 'photo.jpg')
+form.append('files', new Blob([readFileSync('test/fixtures/picture.jpg')]), 'photo.jpg')
 await a('messages/' + C, form)
 const photo = 'preview/' + (await a('messages/' + C)).items[0].files[0].id
 const first = await a.request(photo)

@@ -6,15 +6,15 @@ import { freeze, review, vote, advance, adjust, seed } from './credits.js'
 import { one, all, run, atomic, activity } from './store.js'
 
 const people = [
-  ['栗子', 3],
-  ['Marco_W', 7],
-  ['阿卷', 11],
-  ['小满', 5],
-  ['Tide', 9],
-  ['老周', 13],
-  ['Nori', 2],
-  ['Pixel柚', 14],
-  ['Ken', 6],
+  ['栗子', -1],
+  ['Marco_W', -2],
+  ['阿卷', -3],
+  ['小满', -4],
+  ['Tide', -5],
+  ['老周', -6],
+  ['Nori', -1],
+  ['Pixel柚', -2],
+  ['Ken', -3],
 ]
 const repo = (name) => [{ url: 'https://github.com/owq-demo/' + name }]
 

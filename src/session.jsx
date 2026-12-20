@@ -230,7 +230,7 @@ export function Preferences() {
         <summary>{t('预设头像与联系方式', 'Preset avatars and contact')}</summary>
         <div className="flow compact">
           <div className="wrap avatars">
-            {Array.from({ length: 22 }, (_, i) => i - 6).map((avatar) => (
+            {Array.from({ length: 7 }, (_, i) => i - 6).map((avatar) => (
               <button
                 type="button"
                 key={avatar}

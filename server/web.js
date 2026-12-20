@@ -539,7 +539,7 @@ app.post('/api/auth/:action', limit(20, 300000), async (req, res) => {
   if (a === 'demo' && demo) {
     check(!req.uid)
     uid = run(
-      'insert into users(name,avatar) values(?,15)',
+      'insert into users(name,avatar) values(?,-2)',
       'Mika_' + token().slice(0, 7),
     ).lastInsertRowid
   } else {

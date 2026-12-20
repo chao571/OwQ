@@ -78,7 +78,7 @@ export function seed() {
       'Ryan',
       'Luna',
       'Oliver',
-    ].map((name, i) => run('insert into users(name,avatar) values(?,?)', name, i + 1).lastInsertRowid)
+    ].map((name, i) => run('insert into users(name,avatar) values(?,?)', name, -1 - (i % 6)).lastInsertRowid)
     const ago = (m) => Date.now() - 60000 * m
     const posts = requests.map(([title, body, tags], i) => {
       const created = ago([6, 18, 32, 55, 74, 95, 130, 210, 340, 540, 660, 740][i])

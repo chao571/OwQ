@@ -77,7 +77,7 @@ try {
   await field.press('Enter')
   await p.keyboard.insertText('第二段')
   await field.press('Home')
-  await p.locator('.write-bottom input').setInputFiles('public/faces/1.jpg')
+  await p.locator('.write-bottom input').setInputFiles('test/fixtures/picture.jpg')
   await field.locator('img[src]').evaluate((img) => img.decode())
   await p.waitForFunction(() =>
     Object.values(localStorage).some((v) => v.includes('attachment:1.jpg') && !v.includes('blob:')),
@@ -88,7 +88,7 @@ try {
   await p.reload()
   await p.locator('.composer .pencil').click()
   await field.getByText('第二段').waitFor()
-  await p.locator('.write-bottom input').setInputFiles('public/faces/1.jpg')
+  await p.locator('.write-bottom input').setInputFiles('test/fixtures/picture.jpg')
   await field.locator('img[src]').evaluate((img) => img.decode())
   assert.equal(await field.locator('img[data-attachment]').count(), 1)
   await p.setViewportSize({ width: 320, height: 700 })

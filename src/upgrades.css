@@ -1711,36 +1711,6 @@
   width: fit-content;
   margin-bottom: 16px;
 }
-.shell .sheet .numbers.transparency-numbers {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.shell .sheet .transparency-numbers > div:nth-child(3n + 1) {
-  background: linear-gradient(155deg, #fff5d8, #ffe7ab);
-  color: #6b4118;
-  box-shadow:
-    inset 2px 3px 6px #fffffff0,
-    inset -2px -5px 8px #cc943e40,
-    2px 6px 12px -4px #a674282e;
-}
-.shell .sheet .transparency-numbers > div:nth-child(3n + 2) {
-  background: linear-gradient(155deg, #eef2ff, #dbe4ff);
-  color: #2f437e;
-  box-shadow:
-    inset 2px 3px 6px #fffffff0,
-    inset -2px -5px 8px #6680c740,
-    2px 6px 12px -4px #526db833;
-}
-.shell .sheet .transparency-numbers > div:nth-child(3n) {
-  background: linear-gradient(155deg, #ffedf3, #ffd8e6);
-  color: #7c3353;
-  box-shadow:
-    inset 2px 3px 6px #fffffff0,
-    inset -2px -5px 8px #c658843b,
-    2px 6px 12px -4px #a9496e2e;
-}
-.shell .sheet .transparency-numbers strong {
-  font-size: 22px;
-}
 .shell .admin-log,
 .shell .transparency > section,
 .shell .leaderboard,
@@ -1865,16 +1835,6 @@
 .shell .review-actions .badge.warn {
   background: #ffe0e6;
   color: #7c3353;
-}
-@media (max-width: 760px) {
-  .shell .sheet .numbers.transparency-numbers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-:root[data-theme='dark'] .shell .sheet .transparency-numbers > div {
-  background: linear-gradient(155deg, #2a3655, #1f2943);
-  color: #dce5ff;
-  box-shadow: inset 0 1px 0 #ffffff14;
 }
 :root[data-theme='dark'] .shell :is(.admin-log li, .leaderboard li, .review-item) {
   border-color: #ffffff14;

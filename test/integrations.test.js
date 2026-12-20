@@ -41,7 +41,7 @@ test('opt-in mail and public HTTPS webhook exclude private text, block local DNS
   await a('settings', settings)
   const f = new FormData()
   f.append('payload', JSON.stringify({ title: 'closed group', bounty: 10, body: 'private words' }))
-  f.append('files', new Blob([readFileSync('public/faces/1.jpg')]), 'notes.jpg')
+  f.append('files', new Blob([readFileSync('test/fixtures/picture.jpg')]), 'notes.jpg')
   const { id } = await a('posts', f)
   const p = 'posts/' + id
   const file = 'preview/' + (await a(p)).files[0].id
@@ -191,7 +191,7 @@ test('R2 bucket URL, auto region SigV4 and private WebP readback', async (t) => 
   await client(service)('auth/register', { name: 'Recipient', password: '1234567890' })
   const f = new FormData()
   f.append('payload', JSON.stringify({ title: 'image', body: 'demo', private: true }))
-  f.append('files', new Blob([readFileSync('public/faces/1.jpg')]), 'notes.jpg')
+  f.append('files', new Blob([readFileSync('test/fixtures/picture.jpg')]), 'notes.jpg')
   await user('messages/2', f)
   const path = 'preview/' + (await user('messages/2')).items[0].files[0].id
   await client(service)(path, undefined, 404)

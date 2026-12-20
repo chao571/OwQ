@@ -351,7 +351,7 @@ try {
   await a.locator('.draft-resource .resource-code button').click()
   await a.locator('.draft-resource').getByText('已复制').waitFor()
   assert.equal(await a.locator('.attached-link').count(), 2)
-  await a.locator('.composer input[type=file]').setInputFiles('public/faces/1.jpg')
+  await a.locator('.composer input[type=file]').setInputFiles('test/fixtures/picture.jpg')
   await a.locator('.actions .send').click()
   await a.waitForURL(/post\/\d+$/)
   await a.locator('.credit-thread').waitFor()
@@ -586,7 +586,7 @@ try {
       })
     })
     await loginPage.route('https://avatars.githubusercontent.com/u/23', (route) =>
-      route.fulfill({ path: 'public/faces/1.jpg', contentType: 'image/jpeg' }),
+      route.fulfill({ path: 'test/fixtures/picture.jpg', contentType: 'image/jpeg' }),
     )
     await loginPage.goto(app.url + (width === 390 ? '/login' : '/'))
     await loginPage.locator('header.mast').waitFor()

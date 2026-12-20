@@ -23,9 +23,44 @@ function loadDraft(key) {
     return {}
   }
 }
+// On phones the chat fills exactly the visible area, so the box stays above the keyboard.
+function useFitScreen(box, key) {
+  useEffect(() => {
+    const screen = window.visualViewport
+    const node = box.current
+    if (!screen || !node) return
+    let frame
+    function fit() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        if (!matchMedia('(max-width: 720px)').matches) return node.style.removeProperty('height')
+        const top = node.getBoundingClientRect().top
+        const space = screen.offsetTop + screen.height - Math.max(0, top)
+        node.style.height = Math.max(240, Math.round(space)) + 'px'
+        const flow = node.querySelector('.chat-scroll')
+        if (flow && document.activeElement?.closest('.dm-compose')) flow.scrollTop = flow.scrollHeight
+      })
+    }
+    fit()
+    screen.addEventListener('resize', fit)
+    screen.addEventListener('scroll', fit)
+    window.addEventListener('resize', fit)
+    node.addEventListener('focusin', fit)
+    return () => {
+      cancelAnimationFrame(frame)
+      screen.removeEventListener('resize', fit)
+      screen.removeEventListener('scroll', fit)
+      window.removeEventListener('resize', fit)
+      node.removeEventListener('focusin', fit)
+      node.style.removeProperty('height')
+    }
+  }, [box, key])
+}
 export function Messages({ id }) {
   const { t } = useApp()
   const { data, error } = useData('messages')
+  const box = useRef(null)
+  useFitScreen(box, (id || '') + (data ? '+' : ''))
   if (!id && data?.items.length === 0) {
     return (
       <section className="messages inbox-empty">
@@ -46,7 +81,7 @@ export function Messages({ id }) {
     )
   }
   return (
-    <div className="messages" data-chat={!!id}>
+    <div className="messages" data-chat={!!id} ref={box}>
       <aside>
         <h1>{t('私聊', 'Messages')}</h1>
         {!data ? (
