@@ -40,7 +40,7 @@ export function RemoteImage(props) {
 }
 export function PlatformIcon({ name, icon, kind, host }) {
   const [broken, set] = useState(false)
-  const mark = host && kind !== 'drive' && siteMark(host)
+  const mark = host && (kind !== 'drive' || name === 'Dropbox' || name === 'Google Drive') && siteMark(host)
   if (mark)
     return (
       <svg data-brand={mark} width="21" height="21" aria-hidden="true" viewBox="0 0 24 24">

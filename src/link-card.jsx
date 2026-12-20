@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { api, useApp } from './common'
 import { CopyText } from './text'
 import { drive, readShare } from '../shared/share.js'
+import { siteMark } from './site-marks'
 import { PlatformIcon, RemoteImage } from './platform-icon'
 import { ArrowUpRight, Play, Star, GitFork, CircleDot, LockKeyhole, Maximize2, Minimize2 } from 'lucide-react'
 const tweets = new Map()
@@ -332,6 +333,9 @@ function Resource({ item, parsed, local, delay, embed = false }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, offline, delay])
+  const brand = basic.kind === 'drive' || siteMark(u.hostname) || basic.provider === 'ChatGPT' ? (
+    <PlatformIcon host={u.hostname} name={basic.provider} kind={basic.kind} />
+  ) : null
   const pending = !offline && !result
   const displayName =
     basic.provider === '哔哩哔哩' && !lang.startsWith('zh') ? 'Bilibili' : t(basic.provider, basic.provider)
@@ -342,6 +346,7 @@ function Resource({ item, parsed, local, delay, embed = false }) {
       <div className="resource-card link-skeleton" data-kind={repoLike ? 'repo' : 'web'} aria-busy="true">
         <a href={url} title={url} target="_blank" rel="noopener noreferrer nofollow ugc">
           <span className="resource-byline">
+            {brand}
             <b>{displayName}</b>
             {repoLike && <span>{u.hostname + u.pathname.replace(/\/$/, '')}</span>}
             <ArrowUpRight size={16} />
@@ -435,7 +440,7 @@ function Resource({ item, parsed, local, delay, embed = false }) {
     >
       <a href={result?.url || url} target="_blank" rel="noopener noreferrer nofollow ugc">
         <span className="resource-byline">
-          {basic.provider === 'Google Drive' && <PlatformIcon host="drive.google.com" name={basic.provider} />}
+          {brand}
           <b>{shownName}</b>
           {repository && meta.repo && !failed && (
             <span>{new URL(result.url).hostname + '/' + meta.repo}</span>

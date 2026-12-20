@@ -65,6 +65,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.resource-byline > svg:first-child {
+  flex: none;
+}
+.shell .resource-card .resource-byline > svg:first-child + b {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .resource-byline > svg:last-child {
   margin-inline-start: auto;
   flex: none;
