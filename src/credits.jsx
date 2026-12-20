@@ -21,27 +21,28 @@ export function Resources({ items }) {
   ))
 }
 const reasons = {
-  legacy: '历史采纳',
-  starter: '初始赠分',
-  freeze: '发布冻结',
-  relay: '新回合冻结',
-  earned: '被采纳',
-  helpful: '也有帮助',
-  split: '到期平分',
-  like: '获赞',
-  source: '溯源分成',
-  review: '投票奖励',
-  release: '释放悬赏',
-  fee: '系统销毁费',
-  burn: '违规销毁',
-  return: '退回悬赏',
-  cancel: '取消退款',
-  post_penalty: '求助处罚',
-  work_penalty: '交付处罚',
-  vouch: '获得背书',
-  misjudge: '复核推翻扣信任',
-  seed: '设为可信者',
-  admin: '管理员调整',
+  legacy: ['历史采纳', 'Earlier acceptance'],
+  starter: ['初始赠分', 'Welcome points'],
+  freeze: ['发布冻结', 'Bounty frozen'],
+  relay: ['新回合冻结', 'New round frozen'],
+  earned: ['被采纳', 'Accepted'],
+  helpful: ['也有帮助', 'Also helpful'],
+  split: ['到期平分', 'Deadline split'],
+  like: ['获赞', 'Liked'],
+  source: ['溯源分成', 'Source share'],
+  review: ['投票奖励', 'Voting reward'],
+  release: ['释放悬赏', 'Bounty released'],
+  fee: ['系统销毁费', 'System fee'],
+  burn: ['违规销毁', 'Removed for spam'],
+  return: ['退回悬赏', 'Bounty returned'],
+  cancel: ['取消退款', 'Cancelled, refunded'],
+  post_penalty: ['求助处罚', 'Request penalty'],
+  work_penalty: ['交付处罚', 'Result penalty'],
+  vouch: ['获得背书', 'Endorsed'],
+  misjudge: ['复核推翻扣信任', 'Overturned on review'],
+  seed: ['设为可信者', 'Made trusted'],
+  admin: ['管理员调整', 'Admin adjustment'],
+  demo: ['Demo 奖励', 'Demo reward'],
 }
 export function Ledger({ compact = false }) {
   const { home, t } = useApp(),
@@ -89,7 +90,8 @@ export function Ledger({ compact = false }) {
         </summary>
         {data.items.map((v) => (
           <p key={v.id}>
-            {new Date(v.created).toLocaleString(t.locale)} · {t(reasons[v.reason], v.reason)}
+            {new Date(v.created).toLocaleString(t.locale)} ·{' '}
+            {reasons[v.reason] ? t(...reasons[v.reason]) : v.reason}
             {v.post ? (
               <>
                 {' · '}

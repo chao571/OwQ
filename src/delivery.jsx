@@ -585,12 +585,17 @@ function RoundState({ p }) {
   const { t } = useApp()
   if (p.state === 'cancelled' || !p.pools.length) return null
   const x = p.pools.reduce((a, b) => (b.id > a.id ? b : a))
-  const names = { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }
+  const names = {
+    open: ['开放', 'Open'],
+    notice: ['采纳公示', 'Pending acceptance'],
+    settled: ['已结算', 'Settled'],
+    returned: ['已退回', 'Returned'],
+  }
   if (!names[x.state]) return null
   const label =
     x.closed && x.state === 'settled' && !x.winner
       ? t('到期平分', 'Split at deadline')
-      : t(names[x.state], x.state)
+      : t(...names[x.state])
   return (
     <small className="round-state" data-state={x.state}>
       {label}

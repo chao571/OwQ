@@ -1,4 +1,5 @@
 import { Cushion } from './cushion'
+import { localizeError } from './locale'
 import React, {
   useContext,
   createContext,
@@ -90,7 +91,7 @@ export async function api(path, body, files = [], key, signal, language) {
   const r = uploading ? await sendWithProgress('/api/' + path, init) : await fetch('/api/' + path, init)
   const data = await r.json().catch(() => ({ error: 'Unavailable / 服务暂不可用' }))
   if (uploading) setUpload(null)
-  if (!r.ok) throw Error(data.error || 'Error')
+  if (!r.ok) throw Error(localizeError(data.error || 'Error'))
   if (body !== undefined) invalidateLists()
   return data
 }

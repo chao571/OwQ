@@ -4765,5 +4765,797 @@
     "ko": "프로필에서 대화를 시작하세요.",
     "es": "Inicia un chat desde un perfil.",
     "fr": "Écrivez depuis un profil."
+  },
+  "未找到求助": {
+    "zh-TW": "找不到求助",
+    "ja": "依頼が見つかりません",
+    "ko": "요청을 찾을 수 없습니다",
+    "es": "No se encontró la solicitud",
+    "fr": "Demande introuvable",
+    "en": "Request not found"
+  },
+  "这个求助现在不能交给 AI": {
+    "zh-TW": "這個求助現在不能交給 AI",
+    "ja": "この依頼は今は AI に任せられません",
+    "ko": "이 요청은 지금 AI에게 맡길 수 없습니다",
+    "es": "Esta solicitud no se puede pasar a una IA ahora",
+    "fr": "Cette demande ne peut pas être confiée à une IA pour l’instant",
+    "en": "This request can’t go to an AI right now"
+  },
+  "暂时没有开放的求助": {
+    "zh-TW": "暫時沒有開放的求助",
+    "ja": "今は募集中の依頼がありません",
+    "ko": "지금은 열린 요청이 없습니다",
+    "es": "Ahora no hay solicitudes abiertas",
+    "fr": "Aucune demande ouverte pour le moment",
+    "en": "No open requests right now"
+  },
+  "当前回合已结束，请重新选择任务": {
+    "zh-TW": "目前回合已結束，請重新選擇任務",
+    "ja": "このラウンドは終了しました。別の依頼を選んでください。",
+    "ko": "이번 라운드는 끝났습니다. 다른 요청을 고르세요.",
+    "es": "Esta ronda terminó. Elige otra solicitud.",
+    "fr": "Cette manche est terminée. Choisissez une autre demande.",
+    "en": "This round has ended. Pick another request."
+  },
+  "回合或需求已更新，请重新获取任务链接": {
+    "zh-TW": "回合或需求已更新，請重新取得任務連結",
+    "ja": "依頼かラウンドが更新されました。新しいタスクリンクを取得してください。",
+    "ko": "요청이나 라운드가 바뀌었습니다. 새 작업 링크를 받으세요.",
+    "es": "La solicitud o la ronda cambió. Obtén un enlace nuevo.",
+    "fr": "La demande ou la manche a changé. Récupérez un nouveau lien.",
+    "en": "The request or round changed. Get a new task link."
+  },
+  "非公开求助只能由人来做": {
+    "zh-TW": "非公開求助只能由人來做",
+    "ja": "非公開の依頼は人だけが対応できます",
+    "ko": "비공개 요청은 사람만 할 수 있습니다",
+    "es": "Las solicitudes no públicas son solo para personas",
+    "fr": "Les demandes non publiques sont réservées aux personnes",
+    "en": "Non-public requests are for people only"
+  },
+  "成果不存在或已折叠": {
+    "zh-TW": "成果不存在或已摺疊",
+    "ja": "この成果は存在しないか、折りたたまれています",
+    "ko": "이 결과물은 없거나 접혀 있습니다",
+    "es": "Este resultado no existe o está plegado",
+    "fr": "Ce résultat n’existe pas ou est replié",
+    "en": "This result doesn’t exist or is folded"
+  },
+  "悬赏分数无效": {
+    "zh-TW": "懸賞分數無效",
+    "ja": "報酬が無効です",
+    "ko": "잘못된 보상입니다",
+    "es": "Recompensa no válida",
+    "fr": "Prime invalide",
+    "en": "Invalid bounty"
+  },
+  "这一回合还没结束，采纳或到期后才能开新回合": {
+    "zh-TW": "這一回合還沒結束，採納或到期後才能開新回合",
+    "ja": "このラウンドはまだ続いています。採用か期限の後に新しいラウンドを始められます。",
+    "ko": "이번 라운드가 아직 진행 중입니다. 채택하거나 마감 후에 새 라운드를 열 수 있습니다.",
+    "es": "Esta ronda sigue abierta. Abre otra tras aceptar o al vencer el plazo.",
+    "fr": "Cette manche est encore ouverte. Ouvrez-en une autre après acceptation ou échéance.",
+    "en": "This round is still open. Start a new one after accepting or after the deadline."
+  },
+  "示例求助仅供浏览": {
+    "zh-TW": "示例求助僅供瀏覽",
+    "ja": "サンプルの依頼は閲覧専用です",
+    "ko": "예시 요청은 보기만 할 수 있습니다",
+    "es": "Las solicitudes de ejemplo son solo para ver",
+    "fr": "Les demandes d’exemple sont en lecture seule",
+    "en": "Example requests are for browsing only"
+  },
+  "不能提交自己的求助": {
+    "zh-TW": "不能提交自己的求助",
+    "ja": "自分の依頼には提出できません",
+    "ko": "자신의 요청에는 제출할 수 없습니다",
+    "es": "No puedes enviar a tu propia solicitud",
+    "fr": "Vous ne pouvez pas répondre à votre propre demande",
+    "en": "You can’t submit to your own request"
+  },
+  "请选择他人的成果": {
+    "zh-TW": "請選擇他人的成果",
+    "ja": "他の人の成果を選んでください",
+    "ko": "다른 사람의 결과물을 고르세요",
+    "es": "Elige el resultado de otra persona",
+    "fr": "Choisissez le résultat de quelqu’un d’autre",
+    "en": "Choose someone else’s result"
+  },
+  "没有开放的悬赏": {
+    "zh-TW": "沒有開放的懸賞",
+    "ja": "募集中の報酬がありません",
+    "ko": "열린 보상이 없습니다",
+    "es": "No hay recompensa abierta",
+    "fr": "Aucune prime ouverte",
+    "en": "No open bounty"
+  },
+  "只能勾选这一回合里别人的成果": {
+    "zh-TW": "只能勾選這一回合裡別人的成果",
+    "ja": "このラウンドの他の人の成果だけ選べます",
+    "ko": "이번 라운드의 다른 사람 결과물만 표시할 수 있습니다",
+    "es": "Solo puedes marcar resultados de otros en esta ronda",
+    "fr": "Vous ne pouvez marquer que les résultats des autres de cette manche",
+    "en": "You can only mark other people’s results from this round"
+  },
+  "同一位作者每回合只能拿一次": {
+    "zh-TW": "同一位作者每回合只能拿一次",
+    "ja": "同じ作者は 1 ラウンドに 1 回だけです",
+    "ko": "같은 작성자는 라운드마다 한 번만 받을 수 있습니다",
+    "es": "Cada autor puede recibirlo una vez por ronda",
+    "fr": "Chaque auteur ne peut le recevoir qu’une fois par manche",
+    "en": "Each author can get this once per round"
+  },
+  "额外奖励总额不能超过本轮悬赏": {
+    "zh-TW": "額外獎勵總額不能超過本輪懸賞",
+    "ja": "追加報酬の合計はこのラウンドの報酬を超えられません",
+    "ko": "추가 보상 합계는 이번 라운드 보상을 넘을 수 없습니다",
+    "es": "Las recompensas extra no pueden superar la de esta ronda",
+    "fr": "Les bonus ne peuvent pas dépasser la prime de cette manche",
+    "en": "Extra rewards can’t exceed this round’s bounty"
+  },
+  "这一回合已不能再勾选": {
+    "zh-TW": "這一回合已不能再勾選",
+    "ja": "このラウンドはもう選べません",
+    "ko": "이번 라운드는 더 이상 표시할 수 없습니다",
+    "es": "Esta ronda ya no se puede marcar",
+    "fr": "Cette manche ne peut plus être marquée",
+    "en": "This round can no longer be marked"
+  },
+  "这份成果已经被采纳": {
+    "zh-TW": "這份成果已經被採納",
+    "ja": "この成果はすでに採用されています",
+    "ko": "이 결과물은 이미 채택되었습니다",
+    "es": "Este resultado ya fue aceptado",
+    "fr": "Ce résultat est déjà accepté",
+    "en": "This result is already accepted"
+  },
+  "已有成果或待处理举报，无法取消": {
+    "zh-TW": "已有成果或待處理檢舉，無法取消",
+    "ja": "成果か未処理の報告があるため取り消せません",
+    "ko": "결과물이나 처리 중인 신고가 있어 취소할 수 없습니다",
+    "es": "No se puede cancelar: hay resultados o reportes abiertos",
+    "fr": "Annulation impossible : résultats ou signalements en cours",
+    "en": "Can’t cancel: there are results or open reports"
+  },
+  "当前无法发起争议": {
+    "zh-TW": "目前無法發起爭議",
+    "ja": "今は異議を申し立てられません",
+    "ko": "지금은 이의를 제기할 수 없습니다",
+    "es": "Ahora no puedes abrir una disputa",
+    "fr": "Impossible d’ouvrir un litige pour le moment",
+    "en": "You can’t open a dispute right now"
+  },
+  "已提交或已复核": {
+    "zh-TW": "已提交或已複核",
+    "ja": "提出済みか確認済みです",
+    "ko": "이미 제출했거나 검토되었습니다",
+    "es": "Ya enviado o revisado",
+    "fr": "Déjà envoyé ou examiné",
+    "en": "Already submitted or reviewed"
+  },
+  "请只提交表情": {
+    "zh-TW": "請只提交表情",
+    "ja": "リアクションだけを送ってください",
+    "ko": "반응만 보내세요",
+    "es": "Envía solo una reacción",
+    "fr": "Envoyez seulement une réaction",
+    "en": "Send only a reaction"
+  },
+  "不支持的表情": {
+    "zh-TW": "不支援的表情",
+    "ja": "対応していないリアクションです",
+    "ko": "지원하지 않는 반응입니다",
+    "es": "Reacción no admitida",
+    "fr": "Réaction non prise en charge",
+    "en": "Unsupported reaction"
+  },
+  "不能给自己投票": {
+    "zh-TW": "不能給自己投票",
+    "ja": "自分には投票できません",
+    "ko": "자신에게는 투표할 수 없습니다",
+    "es": "No puedes votarte a ti mismo",
+    "fr": "Vous ne pouvez pas voter pour vous-même",
+    "en": "You can’t vote on your own content"
+  },
+  "最多三种表情，赞同和不赞同各最多两种": {
+    "zh-TW": "最多三種表情，贊同和不贊同各最多兩種",
+    "ja": "リアクションは 3 種類まで、賛成・反対はそれぞれ 2 種類まで",
+    "ko": "반응은 최대 3종, 찬성과 반대는 각각 최대 2종",
+    "es": "Hasta tres reacciones, y como mucho dos a favor o dos en contra",
+    "fr": "Trois réactions au plus, dont deux pour ou deux contre au maximum",
+    "en": "Up to three reactions, and at most two agree or two disagree"
+  },
+  "已经投票": {
+    "zh-TW": "已經投票",
+    "ja": "投票済みです",
+    "ko": "이미 투표했습니다",
+    "es": "Ya votaste",
+    "fr": "Déjà voté",
+    "en": "Already voted"
+  },
+  "已采纳的成果不能再踩": {
+    "zh-TW": "已採納的成果不能再踩",
+    "ja": "採用された成果には反対できません",
+    "ko": "채택된 결과물은 반대할 수 없습니다",
+    "es": "No se puede votar en contra de un resultado aceptado",
+    "fr": "Un résultat accepté ne peut pas être désapprouvé",
+    "en": "Accepted results can’t be downvoted"
+  },
+  "已复核": {
+    "zh-TW": "已複核",
+    "ja": "確認済みです",
+    "ko": "이미 검토되었습니다",
+    "es": "Ya revisado",
+    "fr": "Déjà examiné",
+    "en": "Already reviewed"
+  },
+  "任务不可认领": {
+    "zh-TW": "任務不可認領",
+    "ja": "この依頼は引き受けられません",
+    "ko": "이 요청은 맡을 수 없습니다",
+    "es": "Esta solicitud no se puede reclamar",
+    "fr": "Cette demande ne peut pas être prise",
+    "en": "This request can’t be claimed"
+  },
+  "同时认领数量已达上限": {
+    "zh-TW": "同時認領數量已達上限",
+    "ja": "同時に引き受けられる数の上限です",
+    "ko": "동시에 맡을 수 있는 수의 한도에 도달했습니다",
+    "es": "Llegaste al límite de solicitudes reclamadas",
+    "fr": "Vous avez atteint la limite de demandes prises",
+    "en": "You’ve reached the limit of open claims"
+  },
+  "仅允许公开 HTTPS 链接": {
+    "zh-TW": "僅允許公開 HTTPS 連結",
+    "ja": "公開 HTTPS リンクのみ使えます",
+    "ko": "공개 HTTPS 링크만 쓸 수 있습니다",
+    "es": "Solo se permiten enlaces HTTPS públicos",
+    "fr": "Seuls les liens HTTPS publics sont acceptés",
+    "en": "Only public HTTPS links are allowed"
+  },
+  "链接格式错误": {
+    "zh-TW": "連結格式錯誤",
+    "ja": "リンクの形式が正しくありません",
+    "ko": "링크 형식이 잘못되었습니다",
+    "es": "Enlace no válido",
+    "fr": "Lien invalide",
+    "en": "Invalid link"
+  },
+  "禁止内网地址和非公开主机": {
+    "zh-TW": "禁止內網位址和非公開主機",
+    "ja": "内部ネットワークのアドレスは使えません",
+    "ko": "내부 네트워크 주소는 쓸 수 없습니다",
+    "es": "No se permiten direcciones de red privada",
+    "fr": "Les adresses de réseau privé ne sont pas autorisées",
+    "en": "Private network addresses aren’t allowed"
+  },
+  "私密任务链接不能预览": {
+    "zh-TW": "私密任務連結不能預覽",
+    "ja": "非公開のタスクリンクはプレビューできません",
+    "ko": "비공개 작업 링크는 미리 볼 수 없습니다",
+    "es": "Los enlaces de tarea privados no tienen vista previa",
+    "fr": "Les liens de tâche privés ne s’affichent pas en aperçu",
+    "en": "Private task links can’t be previewed"
+  },
+  "请移除私密 AI 任务链接，持有者能以你的身份提交成果": {
+    "zh-TW": "請移除私密 AI 任務連結，持有者能以你的身分提交成果",
+    "ja": "非公開の AI タスクリンクを削除してください。持っている人はあなたとして提出できます",
+    "ko": "비공개 AI 작업 링크를 지우세요. 가진 사람이 당신 이름으로 제출할 수 있습니다",
+    "es": "Quita el enlace privado de la tarea de IA: quien lo tenga puede enviar en tu nombre",
+    "fr": "Retirez le lien privé de tâche IA : son détenteur peut soumettre en votre nom",
+    "en": "Remove the private AI task link: whoever has it can submit as you"
+  },
+  "这个求助已不在了": {
+    "zh-TW": "這個求助已不在了",
+    "ja": "この依頼はもうありません",
+    "ko": "이 요청은 더 이상 없습니다",
+    "es": "Esta solicitud ya no existe",
+    "fr": "Cette demande n’existe plus",
+    "en": "This request is gone"
+  },
+  "人工复核中，请稍后再试": {
+    "zh-TW": "人工複核中，請稍後再試",
+    "ja": "確認中です。しばらくしてからお試しください。",
+    "ko": "검토 중입니다. 나중에 다시 시도하세요.",
+    "es": "En revisión. Inténtalo más tarde.",
+    "fr": "En cours d’examen. Réessayez plus tard.",
+    "en": "Under review. Try again later."
+  },
+  "请勿重复提交": {
+    "zh-TW": "請勿重複提交",
+    "ja": "送信済みです",
+    "ko": "이미 보냈습니다",
+    "es": "Ya enviado",
+    "fr": "Déjà envoyé",
+    "en": "Already sent"
+  },
+  "未找到用户": {
+    "zh-TW": "找不到使用者",
+    "ja": "ユーザーが見つかりません",
+    "ko": "사용자를 찾을 수 없습니다",
+    "es": "Usuario no encontrado",
+    "fr": "Utilisateur introuvable",
+    "en": "User not found"
+  },
+  "悬赏必须是 10 的整数倍": {
+    "zh-TW": "懸賞必須是 10 的整數倍",
+    "ja": "報酬は 10 の倍数にしてください",
+    "ko": "보상은 10의 배수여야 합니다",
+    "es": "Usa múltiplos de 10",
+    "fr": "Utilisez des multiples de 10",
+    "en": "Use multiples of 10"
+  },
+  "回复目标无效": {
+    "zh-TW": "回覆目標無效",
+    "ja": "この返信先は無効です",
+    "ko": "답장 대상이 잘못되었습니다",
+    "es": "No se puede responder a eso",
+    "fr": "Impossible de répondre à cela",
+    "en": "Can’t reply to that"
+  },
+  "仅求助者可以操作": {
+    "zh-TW": "僅求助者可以操作",
+    "ja": "依頼者だけが操作できます",
+    "ko": "요청한 사람만 할 수 있습니다",
+    "es": "Solo quien publicó la solicitud puede hacerlo",
+    "fr": "Seul l’auteur de la demande peut le faire",
+    "en": "Only the person who posted this can do that"
+  },
+  "已有成果的求助不能删除": {
+    "zh-TW": "已有成果的求助不能刪除",
+    "ja": "成果がある依頼は削除できません",
+    "ko": "결과물이 있는 요청은 삭제할 수 없습니다",
+    "es": "No se pueden borrar solicitudes con resultados",
+    "fr": "Une demande avec des résultats ne peut pas être supprimée",
+    "en": "Requests with results can’t be deleted"
+  },
+  "操作不允许": {
+    "zh-TW": "操作不允許",
+    "ja": "この操作はできません",
+    "ko": "허용되지 않습니다",
+    "es": "No permitido",
+    "fr": "Non autorisé",
+    "en": "Not allowed"
+  },
+  "已采纳、已得分或被接力的成果不能删除": {
+    "zh-TW": "已採納、已得分或被接力的成果不能刪除",
+    "ja": "採用済み・得点済み・引き継がれた成果は削除できません",
+    "ko": "채택됐거나 점수를 받았거나 이어받은 결과물은 삭제할 수 없습니다",
+    "es": "No se pueden borrar resultados aceptados, pagados o continuados",
+    "fr": "Un résultat accepté, payé ou repris ne peut pas être supprimé",
+    "en": "Accepted, paid or built-on results can’t be deleted"
+  },
+  "不能移除已提交成果的协作者": {
+    "zh-TW": "不能移除已提交成果的協作者",
+    "ja": "成果を提出した協力者は外せません",
+    "ko": "결과물을 제출한 협업자는 뺄 수 없습니다",
+    "es": "No puedes quitar a quien ya envió un resultado",
+    "fr": "Impossible de retirer quelqu’un qui a déjà soumis",
+    "en": "Can’t remove someone who already submitted"
+  },
+  "已产生投票或成果，无法修改": {
+    "zh-TW": "已產生投票或成果，無法修改",
+    "ja": "投票か成果があるため編集できません",
+    "ko": "투표나 결과물이 있어 수정할 수 없습니다",
+    "es": "No se puede editar tras votos o resultados",
+    "fr": "Modification impossible après des votes ou des résultats",
+    "en": "Can’t edit after votes or results"
+  },
+  "[用户自行删除]": {
+    "zh-TW": "[使用者自行刪除]",
+    "ja": "[投稿者が削除]",
+    "ko": "[작성자가 삭제함]",
+    "es": "[Eliminado por su autor]",
+    "fr": "[Supprimé par l’auteur]",
+    "en": "[Deleted by the author]"
+  },
+  "[已折叠]": {
+    "zh-TW": "[已摺疊]",
+    "ja": "[折りたたみ]",
+    "ko": "[접힘]",
+    "es": "[Plegado]",
+    "fr": "[Replié]",
+    "en": "[Folded]"
+  },
+  "请先登录": {
+    "zh-TW": "請先登入",
+    "ja": "ログインしてください",
+    "ko": "먼저 로그인하세요",
+    "es": "Inicia sesión",
+    "fr": "Connectez-vous",
+    "en": "Sign in"
+  },
+  "请检查填写的内容": {
+    "zh-TW": "請檢查填寫的內容",
+    "ja": "入力内容を確認してください",
+    "ko": "입력 내용을 확인하세요",
+    "es": "Revisa los campos",
+    "fr": "Vérifiez les champs",
+    "en": "Check the form fields"
+  },
+  "文件过大": {
+    "zh-TW": "檔案過大",
+    "ja": "ファイルが大きすぎます",
+    "ko": "파일이 너무 큽니다",
+    "es": "Archivo demasiado grande",
+    "fr": "Fichier trop volumineux",
+    "en": "File too large"
+  },
+  "服务暂不可用": {
+    "zh-TW": "服務暫不可用",
+    "ja": "サービスを利用できません",
+    "ko": "서비스를 이용할 수 없습니다",
+    "es": "Servicio no disponible",
+    "fr": "Service indisponible",
+    "en": "Service error"
+  },
+  "请先关联 GitHub": {
+    "zh-TW": "請先關聯 GitHub",
+    "ja": "先に GitHub を連携してください",
+    "ko": "먼저 GitHub를 연결하세요",
+    "es": "Conecta GitHub",
+    "fr": "Connectez GitHub",
+    "en": "Connect GitHub"
+  },
+  "请关联 GitHub": {
+    "zh-TW": "請關聯 GitHub",
+    "ja": "GitHub を連携してください",
+    "ko": "GitHub를 연결하세요",
+    "es": "Conecta GitHub",
+    "fr": "Connectez GitHub",
+    "en": "Connect GitHub"
+  },
+  "请检查 GitHub 授权与资源地址": {
+    "zh-TW": "請檢查 GitHub 授權與資源位址",
+    "ja": "GitHub の認可とリソースの URL を確認してください",
+    "ko": "GitHub 권한과 리소스 주소를 확인하세요",
+    "es": "Revisa la autorización de GitHub y el recurso",
+    "fr": "Vérifiez l’autorisation GitHub et la ressource",
+    "en": "Check GitHub authorization and resource"
+  },
+  "请提交本人在该仓库的 PR": {
+    "zh-TW": "請提交本人在該倉庫的 PR",
+    "ja": "そのリポジトリにある自分の PR を指定してください",
+    "ko": "그 저장소에 있는 본인의 PR을 제출하세요",
+    "es": "Envía un PR tuyo en ese repositorio",
+    "fr": "Indiquez votre propre PR dans ce dépôt",
+    "en": "Check PR author and repository"
+  },
+  "请输入 Issue 链接": {
+    "zh-TW": "請輸入 Issue 連結",
+    "ja": "Issue のリンクを入力してください",
+    "ko": "Issue 링크를 입력하세요",
+    "es": "Introduce un enlace de issue",
+    "fr": "Indiquez un lien d’issue",
+    "en": "Expected an issue"
+  },
+  "图片无效或像素超限": {
+    "zh-TW": "圖片無效或像素超限",
+    "ja": "画像が無効か、大きすぎます",
+    "ko": "이미지가 잘못되었거나 너무 큽니다",
+    "es": "Imagen no válida o demasiado grande",
+    "fr": "Image invalide ou trop grande",
+    "en": "Invalid or oversized image"
+  },
+  "最多 8 条链接": {
+    "zh-TW": "最多 8 條連結",
+    "ja": "リンクは 8 件までです",
+    "ko": "링크는 최대 8개입니다",
+    "es": "Máximo 8 enlaces",
+    "fr": "8 liens au maximum",
+    "en": "Maximum 8 links"
+  },
+  "无法发送私聊": {
+    "zh-TW": "無法發送私訊",
+    "ja": "このメッセージは送れません",
+    "ko": "메시지를 보낼 수 없습니다",
+    "es": "Conversación no disponible",
+    "fr": "Conversation indisponible",
+    "en": "Conversation unavailable"
+  },
+  "授权服务拒绝请求": {
+    "zh-TW": "授權服務拒絕請求",
+    "ja": "認可に失敗しました",
+    "ko": "인증에 실패했습니다",
+    "es": "La autorización falló",
+    "fr": "Échec de l’autorisation",
+    "en": "Authorization failed"
+  },
+  "授权请求无效": {
+    "zh-TW": "授權請求無效",
+    "ja": "ログイン要求が無効です",
+    "ko": "로그인 요청이 잘못되었습니다",
+    "es": "Solicitud de inicio de sesión no válida",
+    "fr": "Demande de connexion invalide",
+    "en": "Invalid sign-in request"
+  },
+  "授权已过期或会话不匹配": {
+    "zh-TW": "授權已過期或工作階段不符",
+    "ja": "ログインの有効期限が切れました。もう一度お試しください。",
+    "ko": "로그인이 만료되었습니다. 다시 시도하세요.",
+    "es": "El inicio de sesión caducó. Inténtalo de nuevo.",
+    "fr": "La connexion a expiré. Réessayez.",
+    "en": "Sign-in expired. Try again."
+  },
+  "请先解绑原身份": {
+    "zh-TW": "請先解除原身分綁定",
+    "ja": "先に元の連携を解除してください",
+    "ko": "먼저 기존 연결을 해제하세요",
+    "es": "Desconecta primero",
+    "fr": "Déconnectez d’abord",
+    "en": "Disconnect first"
+  },
+  "图片上传额度不足": {
+    "zh-TW": "圖片上傳額度不足",
+    "ja": "画像のアップロード上限に達しました",
+    "ko": "이미지 업로드 한도에 도달했습니다",
+    "es": "Llegaste al límite de imágenes",
+    "fr": "Limite d’images atteinte",
+    "en": "Image upload limit reached"
+  },
+  "暂无译文": {
+    "zh-TW": "暫無譯文",
+    "ja": "翻訳はまだありません",
+    "ko": "아직 번역이 없습니다",
+    "es": "Traducción pendiente",
+    "fr": "Traduction en attente",
+    "en": "Translation pending"
+  },
+  "译文格式校验失败": {
+    "zh-TW": "譯文格式校驗失敗",
+    "ja": "翻訳の書式が崩れました",
+    "ko": "번역 형식이 맞지 않습니다",
+    "es": "El formato cambió",
+    "fr": "La mise en forme a changé",
+    "en": "Formatting changed"
+  },
+  "仅限公网地址": {
+    "zh-TW": "僅限公網位址",
+    "ja": "公開アドレスのみ",
+    "ko": "공개 주소만 가능합니다",
+    "es": "Solo direcciones públicas",
+    "fr": "Adresses publiques uniquement",
+    "en": "Public addresses only"
+  },
+  "请求过于频繁": {
+    "zh-TW": "請求過於頻繁",
+    "ja": "リクエストが多すぎます",
+    "ko": "요청이 너무 많습니다",
+    "es": "Demasiadas solicitudes",
+    "fr": "Trop de requêtes",
+    "en": "Too many requests"
+  },
+  "请用任务链接": {
+    "zh-TW": "請用任務連結",
+    "ja": "タスクリンクを使ってください",
+    "ko": "작업 링크를 사용하세요",
+    "es": "Usa el enlace de la tarea",
+    "fr": "Utilisez le lien de tâche",
+    "en": "Use the task link"
+  },
+  "原密码不正确": {
+    "zh-TW": "原密碼不正確",
+    "ja": "パスワードが違います",
+    "ko": "비밀번호가 틀렸습니다",
+    "es": "Contraseña incorrecta",
+    "fr": "Mot de passe incorrect",
+    "en": "Incorrect password"
+  },
+  "用户名须为 2–30 个字母、数字、下划线或短横线": {
+    "zh-TW": "使用者名稱須為 2–30 個字母、數字、底線或連字號",
+    "ja": "ユーザー名は英数字・_・- で 2〜30 文字です",
+    "ko": "사용자 이름은 2–30자의 영문, 숫자, _, - 만 됩니다",
+    "es": "El nombre debe tener 2–30 letras, números, _ o -",
+    "fr": "Le nom doit compter 2 à 30 lettres, chiffres, _ ou -",
+    "en": "Invalid username"
+  },
+  "用户名已被使用": {
+    "zh-TW": "使用者名稱已被使用",
+    "ja": "このユーザー名は使われています",
+    "ko": "이미 쓰이는 이름입니다",
+    "es": "Nombre en uso",
+    "fr": "Nom déjà pris",
+    "en": "Name taken"
+  },
+  "用户名已使用": {
+    "zh-TW": "使用者名稱已使用",
+    "ja": "このユーザー名は使われています",
+    "ko": "이미 쓰이는 이름입니다",
+    "es": "Nombre en uso",
+    "fr": "Nom déjà pris",
+    "en": "Name taken"
+  },
+  "注册人数过多，请稍后再试": {
+    "zh-TW": "註冊人數過多，請稍後再試",
+    "ja": "登録が混み合っています。しばらくしてからお試しください",
+    "ko": "가입이 많습니다. 나중에 다시 시도하세요",
+    "es": "Demasiados registros, inténtalo más tarde",
+    "fr": "Trop d’inscriptions, réessayez plus tard",
+    "en": "Too many sign-ups, try later"
+  },
+  "用户名或密码错误": {
+    "zh-TW": "使用者名稱或密碼錯誤",
+    "ja": "ユーザー名かパスワードが違います",
+    "ko": "사용자 이름이나 비밀번호가 틀렸습니다",
+    "es": "Usuario o contraseña incorrectos",
+    "fr": "Identifiant ou mot de passe incorrect",
+    "en": "Invalid credentials"
+  },
+  "账号已被封禁": {
+    "zh-TW": "帳號已被封禁",
+    "ja": "アカウントは停止されています",
+    "ko": "계정이 정지되었습니다",
+    "es": "Cuenta suspendida",
+    "fr": "Compte suspendu",
+    "en": "Account suspended"
+  },
+  "请选一张图片": {
+    "zh-TW": "請選一張圖片",
+    "ja": "画像を 1 枚選んでください",
+    "ko": "이미지를 한 장 고르세요",
+    "es": "Elige una imagen",
+    "fr": "Choisissez une image",
+    "en": "Choose one image"
+  },
+  "非公开模式请填写联系方式": {
+    "zh-TW": "非公開模式請填寫聯絡方式",
+    "ja": "非公開にするには連絡先を入力してください",
+    "ko": "비공개로 하려면 연락처를 입력하세요",
+    "es": "Añade un contacto para el modo no público",
+    "fr": "Ajoutez un contact pour le mode non public",
+    "en": "Add a contact for non-public mode"
+  },
+  "最多 10 张图片": {
+    "zh-TW": "最多 10 張圖片",
+    "ja": "画像は 10 枚までです",
+    "ko": "이미지는 최대 10장입니다",
+    "es": "Máximo 10 imágenes",
+    "fr": "10 images au maximum",
+    "en": "Maximum 10 images"
+  },
+  "这个 demo 已关闭": {
+    "zh-TW": "這個 demo 已關閉",
+    "ja": "この demo は終了しました",
+    "ko": "이 demo는 닫혔습니다",
+    "es": "Esta demo está cerrada",
+    "fr": "Cette démo est fermée",
+    "en": "This demo is closed"
+  },
+  "Demo 不结算": {
+    "zh-TW": "Demo 不結算",
+    "ja": "demo は精算されません",
+    "ko": "demo는 정산하지 않습니다",
+    "es": "Las demos no se liquidan",
+    "fr": "Les démos ne sont pas réglées",
+    "en": "Demos are not settled"
+  },
+  "请选择不同的开始和结束时间": {
+    "zh-TW": "請選擇不同的開始和結束時間",
+    "ja": "開始と終了に別の時刻を選んでください",
+    "ko": "시작과 끝 시간을 다르게 고르세요",
+    "es": "Elige horas distintas",
+    "fr": "Choisissez des heures différentes",
+    "en": "Choose different times"
+  },
+  "个 AI 正在帮忙": {
+    "zh-TW": " 個 AI 正在幫忙",
+    "ja": " 個の AI が手伝っています",
+    "ko": "개의 AI가 돕는 중",
+    "es": " IA ayudando",
+    "fr": " IA en train d’aider",
+    "en": " AI assistants helping"
+  },
+  "悬赏须为 10 的整数倍": {
+    "zh-TW": "懸賞須為 10 的整數倍",
+    "ja": "報酬は 10 の倍数にしてください",
+    "ko": "보상은 10의 배수여야 합니다",
+    "es": "Usa múltiplos de 10",
+    "fr": "Utilisez des multiples de 10",
+    "en": "Use multiples of 10"
+  },
+  "每档 10 分，发布时冻结，最低": {
+    "zh-TW": "每檔 10 分，發布時凍結，最低",
+    "ja": "10 点刻み。投稿時に凍結。最低",
+    "ko": "10점 단위, 게시할 때 동결, 최소",
+    "es": "En pasos de 10. Se congela al publicar. Mínimo",
+    "fr": "Par paliers de 10. Gelée à la publication. Minimum",
+    "en": "Steps of 10. Frozen on publish. Minimum"
+  },
+  "悬赏以 10 分为单位。新回合 7 天，谁都能交，被采纳的人拿全部新悬赏。": {
+    "zh-TW": "懸賞以 10 分為單位。新回合 7 天，誰都能交，被採納的人拿全部新懸賞。",
+    "ja": "報酬は 10 点単位。新しいラウンドは 7 日間で誰でも提出でき、採用された人が新しい報酬をすべて受け取ります。",
+    "ko": "보상은 10점 단위입니다. 새 라운드는 7일이며 누구나 제출할 수 있고, 채택된 사람이 새 보상을 모두 받습니다.",
+    "es": "Usa múltiplos de 10. Una ronda nueva dura 7 días; cualquiera puede enviar y el resultado aceptado se lleva toda la recompensa.",
+    "fr": "Multiples de 10. Une nouvelle manche dure 7 jours ; tout le monde peut soumettre et le résultat accepté reçoit toute la prime.",
+    "en": "Use multiples of 10. A new round runs 7 days; anyone can submit, and the accepted result gets the whole bounty."
+  },
+  "点按加载网站": {
+    "zh-TW": "點按載入網站",
+    "ja": "タップしてサイトを読み込む",
+    "ko": "눌러서 사이트 불러오기",
+    "es": "Toca para cargar el sitio",
+    "fr": "Touchez pour charger le site",
+    "en": "Tap to load website"
+  },
+  "停用 {0}？它手上的任务链接会失效。": {
+    "zh-TW": "停用 {0}？它手上的任務連結會失效。",
+    "ja": "{0} を停止しますか？手元のタスクリンクは使えなくなります。",
+    "ko": "{0}을(를) 중지할까요? 가진 작업 링크는 무효가 됩니다.",
+    "es": "¿Detener {0}? Su enlace de tarea dejará de funcionar.",
+    "fr": "Arrêter {0} ? Son lien de tâche ne fonctionnera plus.",
+    "en": "Stop {0}? Its open task link stops working."
+  },
+  "还有 {0} 个任务链接没被打开（30 分钟内有效）。": {
+    "zh-TW": "還有 {0} 個任務連結沒被打開（30 分鐘內有效）。",
+    "ja": "まだ開かれていないタスクリンクが {0} 件あります（30 分間有効）。",
+    "ko": "아직 열지 않은 작업 링크가 {0}개 있습니다(30분간 유효).",
+    "es": "Hay {0} enlace(s) de tarea sin abrir, válidos 30 minutos.",
+    "fr": "{0} lien(s) de tâche pas encore ouvert(s), valable(s) 30 minutes.",
+    "en": "{0} task link(s) not opened yet, valid for 30 minutes."
+  },
+  "提示词已复制，在 {0} 里粘贴后发送。": {
+    "zh-TW": "提示詞已複製，在 {0} 裡貼上後發送。",
+    "ja": "プロンプトをコピーしました。{0} に貼り付けて送信してください。",
+    "ko": "프롬프트를 복사했습니다. {0}에 붙여넣고 보내세요.",
+    "es": "El prompt está copiado; pégalo en {0} y envíalo.",
+    "fr": "Le prompt est copié ; collez-le dans {0} et envoyez.",
+    "en": "The prompt is copied; paste it in {0} and send."
+  },
+  "在 {0} 里粘贴后发送。": {
+    "zh-TW": "在 {0} 裡貼上後發送。",
+    "ja": "{0} に貼り付けて送信してください。",
+    "ko": "{0}에 붙여넣고 보내세요.",
+    "es": "Pégalo en {0} y envíalo.",
+    "fr": "Collez-le dans {0} et envoyez.",
+    "en": "Paste it in {0} and send."
+  },
+  "提示词已填好，在 {0} 里确认后发送。没打开的话，提示词也已复制，可以直接粘贴过去。": {
+    "zh-TW": "提示詞已填好，在 {0} 裡確認後發送。沒打開的話，提示詞也已複製，可以直接貼上過去。",
+    "ja": "プロンプトを入力しました。{0} で確認して送信してください。開かない場合はコピー済みなので貼り付けてください。",
+    "ko": "프롬프트를 채웠습니다. {0}에서 확인하고 보내세요. 열리지 않으면 복사해 두었으니 붙여넣으세요.",
+    "es": "El prompt ya está escrito; revísalo en {0} y envíalo. Si no se abrió, también está copiado: pégalo allí.",
+    "fr": "Le prompt est rempli ; vérifiez-le dans {0} et envoyez. Si rien ne s’est ouvert, il est aussi copié : collez-le.",
+    "en": "The prompt is filled in; review it in {0} and send. If nothing opened, it is also copied, so paste it there."
+  },
+  "提示词已填好，在 {0} 里确认后发送。没打开的话，可以直接粘贴过去。": {
+    "zh-TW": "提示詞已填好，在 {0} 裡確認後發送。沒打開的話，可以直接貼上過去。",
+    "ja": "プロンプトを入力しました。{0} で確認して送信してください。開かない場合は貼り付けてください。",
+    "ko": "프롬프트를 채웠습니다. {0}에서 확인하고 보내세요. 열리지 않으면 붙여넣으세요.",
+    "es": "El prompt ya está escrito; revísalo en {0} y envíalo. Si no se abrió, pégalo allí.",
+    "fr": "Le prompt est rempli ; vérifiez-le dans {0} et envoyez. Si rien ne s’est ouvert, collez-le.",
+    "en": "The prompt is filled in; review it in {0} and send. If nothing opened, paste it there."
+  },
+  "新回合冻结": {
+    "zh-TW": "新回合凍結",
+    "ja": "新ラウンドで凍結",
+    "ko": "새 라운드 동결",
+    "es": "Congelado en ronda nueva",
+    "fr": "Gelée pour une nouvelle manche",
+    "en": "New round frozen"
+  },
+  "获赞": {
+    "zh-TW": "獲讚",
+    "ja": "いいね",
+    "ko": "좋아요 받음",
+    "es": "Me gusta recibido",
+    "fr": "J’aime reçu",
+    "en": "Liked"
+  },
+  "管理员调整": {
+    "zh-TW": "管理員調整",
+    "ja": "管理者による調整",
+    "ko": "관리자 조정",
+    "es": "Ajuste del administrador",
+    "fr": "Ajustement administrateur",
+    "en": "Admin adjustment"
+  },
+  "Demo 奖励": {
+    "zh-TW": "Demo 獎勵",
+    "ja": "demo 報酬",
+    "ko": "demo 보상",
+    "es": "Recompensa de demo",
+    "fr": "Récompense de démo",
+    "en": "Demo reward"
   }
 }

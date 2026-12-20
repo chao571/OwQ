@@ -452,26 +452,24 @@ export function AiLauncher() {
             </div>
             <p>
               {c.paste
-                ? t(
-                    (note.copied ? '提示词已复制，' : '') + '在 ' + c.label + ' 里粘贴后发送。',
-                    (note.copied ? 'The prompt is copied; ' : '') +
-                      'paste it in ' +
-                      c.label +
-                      ' and send.',
-                  )
+                ? (note.copied
+                    ? t(
+                        '提示词已复制，在 {0} 里粘贴后发送。',
+                        'The prompt is copied; paste it in {0} and send.',
+                      )
+                    : t('在 {0} 里粘贴后发送。', 'Paste it in {0} and send.')
+                  ).replace('{0}', c.label)
                 : c.link
-                  ? t(
-                      '提示词已填好，在 ' +
-                        c.label +
-                        ' 里确认后发送。没打开的话，' +
-                        (note.copied ? '提示词也已复制，' : '') +
-                        '可以直接粘贴过去。',
-                      'The prompt is filled in; review it in ' +
-                        c.label +
-                        ' and send. If nothing opened, ' +
-                        (note.copied ? 'it is also copied, so ' : '') +
-                        'paste it there.',
-                    )
+                  ? (note.copied
+                      ? t(
+                          '提示词已填好，在 {0} 里确认后发送。没打开的话，提示词也已复制，可以直接粘贴过去。',
+                          'The prompt is filled in; review it in {0} and send. If nothing opened, it is also copied, so paste it there.',
+                        )
+                      : t(
+                          '提示词已填好，在 {0} 里确认后发送。没打开的话，可以直接粘贴过去。',
+                          'The prompt is filled in; review it in {0} and send. If nothing opened, paste it there.',
+                        )
+                    ).replace('{0}', c.label)
                   : t(...c.hint)}
               {note.key === 'claude-code' &&
                 !mobile &&

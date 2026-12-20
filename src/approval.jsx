@@ -7,13 +7,18 @@ export function Decisions() {
   if (!data) return error ? <Status error={error} /> : null
   if (!data.decisions.length) return null
   const labels = {
-    credit_review: '人工复核中',
-    proposed: '拟处罚，可申诉',
-    malicious: '已确认恶意',
-    quality: '低质量，不扣罚',
-    cleared: '已恢复',
-    redact: '已隐藏',
-    restore: '已恢复',
+    credit_review: ['人工复核中', 'Under review'],
+    proposed: ['拟处罚，可申诉', 'Penalty proposed, can appeal'],
+    malicious: ['已确认恶意', 'Confirmed malicious'],
+    quality: ['低质量，不扣罚', 'Low quality, no penalty'],
+    cleared: ['已恢复', 'Restored'],
+    redact: ['已隐藏', 'Hidden'],
+    restore: ['已恢复', 'Restored'],
+  }
+  const appeals = {
+    open: ['申诉中', 'Appeal open'],
+    restored: ['申诉通过', 'Appeal upheld'],
+    upheld: ['维持原判', 'Decision kept'],
   }
   return (
     <section className="flow compact">
@@ -22,9 +27,9 @@ export function Decisions() {
         <div key={r.id}>
           <p>
             <a href={'/post/' + r.post}>{t('求助', 'Task')}</a> ·{' '}
-            {t(labels[r.status], r.status)}{' '}
+            {labels[r.status] ? t(...labels[r.status]) : r.status}{' '}
             {r.appeal &&
-              t({ open: '申诉中', restored: '申诉通过', upheld: '维持原判' }[r.appeal], r.appeal)}
+              (appeals[r.appeal] ? t(...appeals[r.appeal]) : r.appeal)}
           </p>
           {r.status === 'proposed' && (
             <small>

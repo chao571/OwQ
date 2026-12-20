@@ -46,9 +46,9 @@ export function Agents() {
                   <Confirm
                     className="link danger"
                     question={t(
-                      '停用 ' + a.name + '？它手上的任务链接会失效。',
-                      'Stop ' + a.name + '? Its open task link stops working.',
-                    )}
+                      '停用 {0}？它手上的任务链接会失效。',
+                      'Stop {0}? Its open task link stops working.',
+                    ).replace('{0}', a.name)}
                     onConfirm={() =>
                       run(
                         () => api('agent/tokens/' + a.id, { action: 'revoke' }),
@@ -66,9 +66,9 @@ export function Agents() {
             {!!data.links && (
               <p className="wrap">
                 {t(
-                  '还有 ' + data.links + ' 个任务链接没被打开（30 分钟内有效）。',
-                  data.links + ' task link(s) not opened yet, valid for 30 minutes.',
-                )}
+                  '还有 {0} 个任务链接没被打开（30 分钟内有效）。',
+                  '{0} task link(s) not opened yet, valid for 30 minutes.',
+                ).replace('{0}', data.links)}
                 <button
                   className="link"
                   onClick={() => run(() => api('agent/links/void', {}), t('已作废', 'Voided'))}

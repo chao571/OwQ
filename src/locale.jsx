@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react'
 import { Globe, ChevronDown } from 'lucide-react'
-import { languages, systemLanguage } from '../shared/locales.js'
+import { languages, systemLanguage, matchLanguage } from '../shared/locales.js'
 import messages from './messages.json'
 export function translateLabel(lang, zh, en = zh) {
   if (lang === 'zh' || !zh) return zh || en
   if (lang === 'en') return en
   const value = messages[zh.trim()]?.[lang]
   return value ? zh.replace(zh.trim(), () => value) : en
+}
+// Server errors come in Chinese, or as "中文 / English" (either order). Show them in the page's language.
+export function localizeError(message) {
+  const lang = matchLanguage(document.documentElement.lang || 'en') || 'en'
+  const parts = String(message).split(' / ')
+  const cjk = (s) => /[\u4e00-\u9fff]/.test(s)
+  const zh = (parts.length === 2 ? parts.find(cjk) : cjk(message) && message) || ''
+  if (!zh) return message
+  const en = parts.length === 2 ? parts.find((s) => !cjk(s)) : messages[zh.trim()]?.en || message
+  return translateLabel(lang, zh, en)
 }
 export function useLanguage(preferences, route) {
   const key = 'owq-language'
