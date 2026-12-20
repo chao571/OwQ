@@ -745,9 +745,7 @@
 }
 @media (max-width: 500px) {
   .shell .foot .footer-tools {
-    width: 100%;
-    gap: 6px;
-    justify-content: space-evenly;
+    gap: 8px;
   }
   .shell .foot .motion span {
     display: none;
