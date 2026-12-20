@@ -4,7 +4,13 @@ import { check, hash, env } from './common.js'
 import { visible, one, run, exec, all } from './store.js'
 import { fragments } from '../shared/translation.js'
 import { every, platform } from './platform.js'
-export const cloudTranslation = env.GOOGLE_TRANSLATE_ENABLED === '1' && !!env.GOOGLE_TRANSLATE_API_KEY
+const googleOn = env.GOOGLE_TRANSLATE_ENABLED === '1' && !!env.GOOGLE_TRANSLATE_API_KEY
+// Cloudflare Workers AI, used when Google is off or its quota is used up. It has no Traditional
+// Chinese, so that language waits for Google.
+const backupModel = '@cf/meta/m2m100-1.2b'
+const backupCodes = { en: 'en', zh: 'zh', ja: 'ja', ko: 'ko', es: 'es', fr: 'fr' }
+const backup = () => platform?.ai || null
+export const cloudTranslation = googleOn || !!backup()
 async function google({ slots, restore, chinese }, lang) {
   check(slots.length <= 512, 'Too many lines', 413)
   const result = []
@@ -45,6 +51,43 @@ async function google({ slots, restore, chinese }, lang) {
   } catch {
     check(false, 'Formatting changed / 译文格式校验失败', 502)
   }
+}
+
+async function workersAI({ slots, restore, chinese }, lang) {
+  check(slots.length <= 512, 'Too many lines', 413)
+  const target = backupCodes[lang]
+  check(target, 'No backup for ' + lang, 501)
+  const source = chinese ? 'zh' : 'en'
+  const result = []
+  for (let i = 0; i < slots.length; i += 8) {
+    const part = await Promise.all(
+      slots.slice(i, i + 8).map(async (text) => {
+        const out = await backup().run(backupModel, { text, source_lang: source, target_lang: target })
+        check(typeof out?.translated_text === 'string', 'Translation incomplete', 502)
+        return out.translated_text
+      }),
+    )
+    result.push(...part)
+  }
+  try {
+    return restore(result)
+  } catch {
+    check(false, 'Formatting changed / 译文格式校验失败', 502)
+  }
+}
+// Google first; when it is off or out of quota, Workers AI where it covers the language.
+async function translateText(parts, lang) {
+  let refused
+  if (googleOn && Date.now() >= pausedUntil)
+    try {
+      return { text: await google(parts, lang), via: 'google' }
+    } catch (err) {
+      if (!/^Google HTTP (403|429)$/.test(err.message)) throw err
+      pausedUntil = Date.now() + 3600000
+      refused = err
+    }
+  if (backup() && backupCodes[lang]) return { text: await workersAI(parts, lang), via: 'workers-ai' }
+  throw refused || new Error('No translation service')
 }
 
 // Translations are made on demand: a job is one text in one language, queued when someone reads
@@ -96,9 +139,9 @@ async function processJob({ id, target: job, attempts }) {
     const saved = cached(target, lang, digest)
     if (!saved || ![...parts.names].every((name) => saved.translated.includes(name)))
       try {
-        const translated = await google(parts, lang)
+        const { text: translated, via } = await translateText(parts, lang)
         // One line per paid call, so the daily character count can be traced.
-        console.log('Translated', target, lang, parts.slots.join('').length, 'chars')
+        console.log('Translated', via, target, lang, parts.slots.join('').length, 'chars')
         if (source(target, 0) === body)
           run(
             'insert or replace into translations values(?,?,?,?,?)',
@@ -115,13 +158,12 @@ async function processJob({ id, target: job, attempts }) {
           lang,
           /^Google HTTP \d+$/.test(err.message) ? err.message : err.name,
         )
-        if (/^Google HTTP (403|429)$/.test(err.message)) pausedUntil = Date.now() + 3600000
       }
   }
   if (failed && attempts < 5)
     run(
       'update translation_jobs set attempts=attempts+1,due=? where id=?',
-      Math.max(Date.now() + 60000 * 4 ** attempts, pausedUntil),
+      Math.max(Date.now() + 60000 * 4 ** attempts, backup() ? 0 : pausedUntil),
       id,
     )
   else run('delete from translation_jobs where id=?', id)
@@ -129,7 +171,7 @@ async function processJob({ id, target: job, attempts }) {
 let running
 async function drain() {
   for (let i = 0; i < 5; i++) {
-    if (Date.now() < pausedUntil) break
+    if (Date.now() < pausedUntil && !backup()) break
     const job = one('select * from translation_jobs where due<=? order by due,id limit 1', Date.now())
     if (!job) break
     await processJob(job)

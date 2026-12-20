@@ -38,6 +38,10 @@ new_sqlite_classes = ["Site"]
 binding = "BUCKET"
 bucket_name = "owq-files"
 
+# Workers AI: backup translation when Google's daily quota is used up (server/translate.js).
+[ai]
+binding = "AI"
+
 # Lets the Worker tell the Durable Object which deploy is newest (cloudflare/version.js).
 [version_metadata]
 binding = "CF_VERSION_METADATA"

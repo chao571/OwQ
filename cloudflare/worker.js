@@ -24,6 +24,7 @@ export class Site extends DurableObject {
       storage: ctx.storage,
       assets: env.ASSETS,
       bucket: env.BUCKET || null,
+      ai: env.AI || null,
     })
     this.ready = ctx.blockConcurrencyWhile(async () => {
       await import('../server/web.js')
