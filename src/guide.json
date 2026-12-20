@@ -23,6 +23,7 @@
         [
           "声誉只有一个数字，表示大家有多信任你。",
           "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}（显示时取整）。",
+          "同一个人采纳你多次，声誉只加第一次；其他人给同一个人点赞，每天最多加 +{likeLow}。",
           "声誉 {reputation} 及以上是高声誉：踩才算数，能看非公开求助的联系方式，能处理透明度中心的待审内容。",
           "高声誉的人发出悬赏 {wish} 及以上的求助，会出现在首页许愿栏。"
         ]
@@ -101,6 +102,7 @@
         [
           "聲譽只有一個數字，表示大家有多信任你。",
           "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}（顯示時取整）。",
+          "同一個人採納你多次，聲譽只加第一次；其他人給同一個人按讚，每天最多加 +{likeLow}。",
           "聲譽 {reputation} 以上是高聲譽：踩才算數，能看非公開求助的聯絡方式，能處理透明度中心的待審內容。",
           "高聲譽的人發出懸賞 {wish} 以上的求助，會出現在首頁許願欄。"
         ]
@@ -179,6 +181,7 @@
         [
           "Reputation is one number that shows how much people trust you.",
           "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow} (rounded when shown).",
+          "Reputation from the same asker accepting you counts once. Likes from anyone else add at most +{likeLow} a day to the same person.",
           "At {reputation} or more you have high reputation: your downvotes count, you see contacts on non-public requests, and you can handle the review queue in the transparency center.",
           "Requests from high-reputation members with a bounty of {wish} or more appear in the wish ticker on the home page."
         ]
@@ -257,6 +260,7 @@
         [
           "評判は 1 つの数字で、どれだけ信頼されているかを表します。",
           "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}（表示は四捨五入）。",
+          "同じ人に何度採用されても、評判が増えるのは最初の一回だけ。それ以外の人のいいねは、同じ相手に一日 +{likeLow} まで。",
           "{reputation} 以上は高評判：反対票が有効になり、非公開依頼の連絡先が見え、透明性センターの審査待ちを扱えます。",
           "高評判の人が懸賞 {wish} 以上で出した依頼はトップの願いごと欄に流れます。"
         ]
@@ -335,6 +339,7 @@
         [
           "평판은 숫자 하나로, 얼마나 신뢰받는지 보여 줍니다.",
           "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow} (표시는 반올림).",
+          "같은 사람이 여러 번 채택해도 평판은 처음 한 번만 오릅니다. 그 밖의 좋아요는 같은 사람에게 하루 +{likeLow}까지입니다.",
           "{reputation} 이상이면 높은 평판: 비추천이 유효하고, 비공개 요청의 연락처를 보며, 투명성 센터의 검토 대기 항목을 처리할 수 있습니다.",
           "높은 평판 회원이 현상금 {wish} 이상으로 올린 요청은 홈의 소원 띠에 나옵니다."
         ]
@@ -413,6 +418,7 @@
         [
           "La reputación es un solo número que muestra cuánto confían en ti.",
           "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow} (se redondea al mostrar).",
+          "Si la misma persona te acepta varias veces, la reputación solo cuenta la primera. Los me gusta de cualquier otro suman como mucho +{likeLow} al día a la misma persona.",
           "Con {reputation} o más tienes reputación alta: tus votos negativos cuentan, ves los contactos de las peticiones no públicas y puedes revisar la cola del centro de transparencia.",
           "Las peticiones de miembros con reputación alta y recompensa de {wish} o más salen en la cinta de deseos de la portada."
         ]
@@ -491,6 +497,7 @@
         [
           "La réputation est un seul nombre qui montre la confiance qu’on vous accorde.",
           "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow} (arrondi à l’affichage).",
+          "Si la même personne vous accepte plusieurs fois, seule la première compte pour la réputation. Les j’aime de quelqu’un d’autre ajoutent au plus +{likeLow} par jour à la même personne.",
           "À partir de {reputation}, vous avez une haute réputation : vos votes négatifs comptent, vous voyez les contacts des demandes non publiques et vous traitez la file du centre de transparence.",
           "Les demandes des membres à haute réputation avec une prime de {wish} ou plus défilent dans le bandeau des vœux de l’accueil."
         ]
