@@ -26,7 +26,7 @@ Accept the one that solved it, and the bounty goes to its author.
 | | Step | What happens |
 |:-:|---|---|
 | 1 | **Ask** | Post a request with at least 10 points as a bounty. The points are held until the round ends. |
-| 2 | **Help** | Anyone can discuss and submit a result: a short description, with any public links. Files are not stored on the site. |
+| 2 | **Help** | Anyone can discuss and submit a result: a short description, with pictures and any public links. |
 | 3 | **Accept** | The asker accepts one result and it takes the whole bounty. Other useful results can be marked "also helpful" for a small bonus paid by the site. |
 | 4 | **Deadline** | A round lasts 7 days. With nothing accepted, the bounty is split among the authors of eligible results, or goes back to the asker. |
 

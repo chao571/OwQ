@@ -1,5 +1,12 @@
 import { Cushion } from './cushion'
-import React, { useContext, createContext, useEffect, useRef, useState } from 'react'
+import React, {
+  useContext,
+  createContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { MessageCircle, X, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
@@ -10,6 +17,58 @@ let generation = 0
 export function invalidateLists() {
   generation++
   lists.clear()
+}
+// Picture uploads report their progress here, so the page can show how far along they are.
+const uploadWatchers = new Set()
+let uploadState = null
+function setUpload(next) {
+  uploadState = next
+  uploadWatchers.forEach((f) => f())
+}
+export const clearUpload = () => setUpload(null)
+export function useUpload() {
+  return useSyncExternalStore(
+    (f) => {
+      uploadWatchers.add(f)
+      return () => uploadWatchers.delete(f)
+    },
+    () => uploadState,
+    () => null,
+  )
+}
+function sendWithProgress(url, init) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest()
+    x.open(init.method, url)
+    for (const [k, v] of Object.entries(init.headers)) x.setRequestHeader(k, v)
+    x.upload.onprogress = (e) => {
+      if (e.lengthComputable) setUpload({ percent: Math.min(99, Math.round((e.loaded / e.total) * 100)) })
+    }
+    x.upload.onload = () => setUpload({ percent: 100, processing: true })
+    x.onload = () =>
+      resolve({
+        ok: x.status >= 200 && x.status < 300,
+        json: async () => JSON.parse(x.responseText),
+      })
+    const failed = () => {
+      setUpload({ failed: true })
+      reject(Error('图片上传失败，请检查网络后重试 / Upload failed. Check your connection and try again.'))
+    }
+    x.onerror = failed
+    x.ontimeout = failed
+    x.onabort = () => {
+      setUpload(null)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    watchAbort(init.signal, x)
+    setUpload({ percent: 0 })
+    x.send(init.body)
+  })
+}
+function watchAbort(s, x) {
+  if (!s) return
+  if (s.aborted) x.abort()
+  else s.addEventListener('abort', () => x.abort(), { once: true })
 }
 export async function api(path, body, files = [], key, signal, language) {
   const init = { headers: {}, signal }
@@ -27,8 +86,10 @@ export async function api(path, body, files = [], key, signal, language) {
       init.body = JSON.stringify(body)
     }
   }
-  const r = await fetch('/api/' + path, init)
+  const uploading = body !== undefined && files.length > 0
+  const r = uploading ? await sendWithProgress('/api/' + path, init) : await fetch('/api/' + path, init)
   const data = await r.json().catch(() => ({ error: 'Unavailable / 服务暂不可用' }))
+  if (uploading) setUpload(null)
   if (!r.ok) throw Error(data.error || 'Error')
   if (body !== undefined) invalidateLists()
   return data
@@ -381,5 +442,45 @@ export function MessageLink({ user, post, compact = false }) {
     >
       {compact ? <MessageCircle size={16} /> : t('私聊', 'Message')}
     </a>
+  )
+}
+
+// A thin bar with the upload's percentage; on a network failure, a retry button.
+export function UploadProgress({ onRetry }) {
+  const { t } = useApp()
+  const state = useUpload()
+  if (!state) return null
+  if (state.failed)
+    return (
+      <div className="upload-progress" data-failed role="alert">
+        <span>{t('图片上传失败', 'Upload failed')}</span>
+        <button
+          type="button"
+          onClick={() => {
+            clearUpload()
+            onRetry?.()
+          }}
+        >
+          {t('重试', 'Retry')}
+        </button>
+      </div>
+    )
+  return (
+    <div
+      className="upload-progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={state.percent}
+    >
+      <span className="upload-bar">
+        <i style={{ width: state.percent + '%' }} />
+      </span>
+      <span>
+        {state.processing
+          ? t('处理图片中…', 'Processing pictures…')
+          : t('上传图片 ', 'Uploading ') + state.percent + '%'}
+      </span>
+    </div>
   )
 }

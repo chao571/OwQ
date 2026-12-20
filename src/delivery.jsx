@@ -18,7 +18,7 @@ import {
   LockKeyhole,
   MoreHorizontal,
 } from 'lucide-react'
-import { useApp, api, When } from './common'
+import { useApp, api, When, UploadProgress } from './common'
 import { CopyText } from './text'
 export function Pull({ p, e, act }) {
   const { t, run, auth } = useApp()
@@ -219,7 +219,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
         const result = await act(
           kind,
           { body, links: links.filter((l) => l.url?.trim()), ...info },
-          sub ? [] : shots.files,
+          shots.files,
           freshKey(),
         )
         set('')
@@ -242,7 +242,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       onSubmit={submit}
       className="panel note-card"
       id={kind}
-      {...(!sub ? shots.handlers : {})}
+      {...shots.handlers}
     >
       {target && (
         <button type="button" className="link" onClick={() => select(null)}>
@@ -256,7 +256,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
         <Editor
           expandable
           local={!!p.private}
-          {...(!sub ? shots.props : {})}
+          {...shots.props}
           mentions={sub ? undefined : participants(p, home.me?.id)}
           collectLinks={sub}
           onShare={
@@ -341,7 +341,10 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
           </div>
         </div>
       ))}
-      {!sub && shots.list}
+      {shots.list}
+      <UploadProgress
+        onRetry={() => document.querySelector('#' + kind + ' .primary:not(:disabled)')?.click()}
+      />
       {(body.length > 12000 || method.length > 4000) && (
         <small>{t('正文限 12000 字，思路限 4000 字', 'Body limit 12000, method limit 4000')}</small>
       )}

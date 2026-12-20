@@ -53,7 +53,7 @@ import {
   sweep,
   cancelBlocked,
 } from './credits.js'
-import { links, resources, deliverable, deliveryRule } from './resources.js'
+import { links, resources, deliverable } from './resources.js'
 import {
   isAdmin,
   log as adminLog,
@@ -1283,7 +1283,6 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
         check(sub ? !input.replyTo : !input.parent && !input.pr && !input.knowledge?.models)
         if (sub) {
           choosePool(p, input.parent ?? null, u)
-          check(!b.file && !b.files?.length && !req.files?.length, deliveryRule)
           input.links = deliverable(input.links)
         }
         if (a === 'submit') secret = one('select secret from users where id=?', u).secret

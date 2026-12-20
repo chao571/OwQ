@@ -7,7 +7,7 @@ import React, { useState, useRef, useEffect, useEffectEvent } from 'react'
 import { ArrowLeft, ArrowUp, X, Globe, LockKeyhole } from 'lucide-react'
 import { Files, useFiles, attachmentMarkup } from './files'
 import { hasTaskCode } from '../shared/task-privacy.js'
-import { api, useApp, Git, Confirm } from './common'
+import { api, useApp, Git, Confirm, UploadProgress } from './common'
 import { FaceSwitch } from './face'
 import { read, store, freshKey } from './session'
 
@@ -420,6 +420,7 @@ export function Composer({ input, composing, mode }) {
             <div>
               <div className="attachments wrap">
                 <Files files={activeFiles} setFiles={setFiles} onRemove={unplace} />
+                <UploadProgress onRetry={() => publish()} />
                 {draft.attached && !files.length && (
                   <button onClick={() => change({ attached: false })}>
                     {t('附件需重选', 'Reattach files')} ×

@@ -103,10 +103,8 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
     { links: [{ url: 'https://github.com/owq/test' }], body: 'test', file: bad },
     400,
   )
-  // Work is a description with optional links to any public site; no uploads.
-  await b(p + '/submit', { body: 'test', links, file }, 400)
-  await b(p + '/submit', { body: 'test', links: links.slice(0, 2), file }, 400)
-  await submit(b, p, { links })
+  // Work is a description with optional links to any public site, and may carry pictures.
+  await submit(b, p, { links, file })
   const detail = await a(p)
   assert.deepEqual(
     detail.links.map((v) => v.kind),
@@ -119,7 +117,7 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
   }
   assert.equal(
     db.prepare('select count(*) n from files where data is null and objectKey is not null').get().n,
-    1,
+    2,
   )
   assert.equal(db.prepare('select count(*) n from pending_objects').get().n, 0)
 })

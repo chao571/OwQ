@@ -4604,5 +4604,19 @@
     "ko": "더 보기",
     "es": "Más",
     "fr": "Plus"
+  },
+  "图片上传失败": {
+    "zh-TW": "圖片上傳失敗",
+    "ja": "画像のアップロードに失敗しました",
+    "ko": "이미지 업로드 실패",
+    "es": "No se pudo subir la imagen",
+    "fr": "Échec de l’envoi de l’image"
+  },
+  "处理图片中…": {
+    "zh-TW": "處理圖片中…",
+    "ja": "画像を処理中…",
+    "ko": "이미지 처리 중…",
+    "es": "Procesando imágenes…",
+    "fr": "Traitement des images…"
   }
 }

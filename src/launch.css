@@ -677,3 +677,61 @@
 :root[data-theme='dark'] .shell .link-skeleton .skeleton-box {
   background-image: linear-gradient(90deg, #262e42 0%, #313a52 50%, #262e42 100%);
 }
+
+/* Picture upload progress: a thin bar with the percentage, or a retry on failure. */
+.shell .upload-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #56618a;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell .upload-progress .upload-bar {
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #e4e9f7;
+  box-shadow: inset 1px 1px 2px #2c3c7a1f;
+}
+.shell .upload-progress .upload-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #7b83f0, #5b5fd6);
+  transition: width 0.2s ease;
+}
+.shell .upload-progress[data-failed] {
+  color: #a8435e;
+}
+.shell .upload-progress[data-failed] button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow: var(--key);
+  color: #3c4670;
+  font-size: 12px;
+  font-weight: 600;
+}
+:root[data-theme='dark'] .shell .upload-progress {
+  color: #b2bccd;
+}
+:root[data-theme='dark'] .shell .upload-progress .upload-bar {
+  background: #182035;
+}
+:root[data-theme='dark'] .shell .upload-progress[data-failed] {
+  color: #f09ab0;
+}
+:root[data-theme='dark'] .shell .upload-progress[data-failed] button {
+  background: linear-gradient(150deg, #303642, #202530);
+  color: #d5dbea;
+}

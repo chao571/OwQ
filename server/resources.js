@@ -59,8 +59,7 @@ export const links = z
   .max(8)
   .default([])
   .transform((xs) => xs.map(describe))
-// A submission is text plus any public HTTPS links; links are optional. Nothing is uploaded to OwQ.
-export const deliveryRule = '成果不上传文件 / Submissions take no file uploads'
+// A submission is text, optional pictures and any public HTTPS links; links are optional.
 // An AI that sends no links usually wrote them in the text; pick those up.
 export function deliverable(list, body = '') {
   const out = [...list]
