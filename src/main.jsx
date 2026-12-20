@@ -1026,7 +1026,7 @@ function Card({ p, home: onHome }) {
         <State p={p} />
         {(p.example || p.demo > 0 || p.state === 'open') && (
           <span className="end row">
-            {(p.example || p.demo > 0) && <small className="demo-tag">demo</small>}
+            {(p.example || p.demo > 0) && <small className="demo-tag">Demo</small>}
             {!p.example && p.state === 'open' && (
               <small className={'claim-pill' + (p.claims.count ? ' active' : '')}>
                 {p.claims.mine

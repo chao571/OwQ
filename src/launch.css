@@ -1188,20 +1188,21 @@
   display: block;
 }
 
-/* Reactions on the left, the help buttons on the right, on one row even with reactions added. */
+/* Keep the request reactions on their own row above the help actions. */
 .shell .credit-thread .brief > .interactions {
-  flex-wrap: nowrap !important;
+  flex-wrap: wrap !important;
   align-items: center;
 }
 .shell .credit-thread .brief > .interactions > .reactions {
-  flex: 1 1 0;
+  flex: 1 1 100%;
   min-width: 0;
   flex-wrap: wrap;
+  justify-content: flex-start;
 }
 .shell .credit-thread .brief > .interactions > .help-action {
-  flex: none;
+  max-width: 100%;
   margin-inline-start: auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 @media (max-width: 480px) {
   .shell .credit-thread .brief > .interactions > .help-action {

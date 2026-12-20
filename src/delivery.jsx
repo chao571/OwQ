@@ -1102,7 +1102,7 @@ export function Thread({ p, selected, derived }) {
             <Person user={p.owner} />
             {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
             <RoundState p={p} />
-            {(p.example || p.demo > 0) && <small className="demo-tag">demo</small>}
+            {(p.example || p.demo > 0) && <small className="demo-tag">Demo</small>}
             {p.state === 'cancelled' || !p.pools.length ? (
               <State p={p} />
             ) : (
