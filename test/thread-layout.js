@@ -99,20 +99,29 @@ try {
       return animate.call(this, frames, options)
     }
   })
+  // Keep both card footers in the fixture even when every seeded task is open.
+  await page.route('**/api/posts?**', async (route) => {
+    const response = await route.fetch()
+    const list = await response.json()
+    const other = list.items.find((post) => post.id !== 1)
+    if (other) other.restricted = true
+    await route.fulfill({ response, json: list })
+  })
   await page.goto(app.url)
   // The first seeded thread has both submissions and replies. Feed order is activity-based.
   const card = page.locator('.request-card:has(a[href="/post/1"])').first()
   for (const size of [{ width: 390, height: 844 }, desktop]) {
     await page.setViewportSize(size)
-    const count = card.locator('.work-count')
-    await count.waitFor()
-    assert.ok(
-      await count.evaluate(
-        (el) =>
-          Math.abs(el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right) <
-          1,
-      ),
-    )
+    for (const action of [card.locator('.ai-ask'), page.locator('.request-card .work-count').first()]) {
+      await action.waitFor()
+      assert.ok(
+        await action.evaluate(
+          (el) =>
+            Math.abs(el.getBoundingClientRect().right - el.parentElement.getBoundingClientRect().right) <
+            1,
+        ),
+      )
+    }
   }
   await card.evaluate((el) => el.classList.add('tone-3'))
   await card.click()
@@ -218,7 +227,10 @@ try {
   assert.ok((await panel.boundingBox()).height < desktop.height)
   await page.evaluate(() => scrollTo(0, 1300))
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('.discussion-panel').getBoundingClientRect().bottom - innerHeight + 20) < 1,
+    () =>
+      Math.abs(
+        document.querySelector('.discussion-panel').getBoundingClientRect().bottom - innerHeight + 20,
+      ) < 1,
   )
   const replyButton = panel.locator('.primary')
   await replyButton.click()

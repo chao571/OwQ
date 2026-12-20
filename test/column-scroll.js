@@ -48,6 +48,7 @@ try {
       )
     }
     await p.close()
+    console.log(side + ' sticky column checks passed')
   }
 } finally {
   await browser?.close()

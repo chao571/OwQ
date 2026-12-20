@@ -14,7 +14,7 @@
     "start": "node server/web.js",
     "test": "node --test test/*.test.js",
     "e2e": "node test/browser.js",
-    "test:layout": "node test/thread-layout.js",
+    "test:layout": "node test/thread-layout.js && node test/column-scroll.js",
     "pretest": "npm run build",
     "cf:build": "vite build && node server/card.js && node server/skill-zip.js",
     "cf:dev": "npm run cf:build && wrangler dev",
