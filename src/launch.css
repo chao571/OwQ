@@ -930,7 +930,7 @@
   background: #1c2230;
   box-shadow: none;
 }
-.shell .site-drop-own {
+.shell .site-drop .site-drop-panel .site-drop-own {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
@@ -948,21 +948,21 @@
   text-align: start;
   font: inherit;
 }
-.shell .site-drop-own:hover,
-.shell .site-drop-own:focus-visible {
+.shell .site-drop .site-drop-panel .site-drop-own:hover,
+.shell .site-drop .site-drop-panel .site-drop-own:focus-visible {
   border-radius: 14px;
   border-top-color: transparent;
   background: #ffffffa6;
   outline: none;
 }
-.shell .site-drop-own .site-drop-mark {
+.shell .site-drop .site-drop-panel .site-drop-own .site-drop-mark {
   color: #6b63f3;
 }
-:root[data-theme='dark'] .shell .site-drop-own {
+:root[data-theme='dark'] .shell .site-drop .site-drop-panel .site-drop-own {
   border-top-color: #ffffff14;
   color: #d5dbea;
 }
-:root[data-theme='dark'] .shell .site-drop-own:hover {
+:root[data-theme='dark'] .shell .site-drop .site-drop-panel .site-drop-own:hover {
   background: #2e3647;
 }
 .shell .site-drop-head {
@@ -980,7 +980,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.shell .site-drop-back {
+.shell .site-drop .site-drop-panel .site-drop-back {
   display: grid;
   place-items: center;
   width: 30px;
@@ -993,7 +993,7 @@
   background: transparent;
   box-shadow: none;
 }
-.shell .site-drop-back:hover {
+.shell .site-drop .site-drop-panel .site-drop-back:hover {
   background: #eef2fd;
 }
 .shell .site-drop-mark.small {
@@ -1036,7 +1036,7 @@
   color: #2c3660;
   font-size: 14px;
 }
-.shell .site-drop-add {
+.shell .site-drop .site-drop-panel .site-drop-add {
   flex: none;
   height: 36px;
   min-height: 0;
@@ -1049,7 +1049,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.shell .site-drop-add:disabled {
+.shell .site-drop .site-drop-panel .site-drop-add:disabled {
   opacity: 0.45;
 }
 .shell .site-drop-wrong {
