@@ -83,7 +83,16 @@ test('卡片按平台分流，安全还原短链，固定公网地址，七天�
     await card(v, 400)
   await card('https://example.org/huge', 413)
   assert.equal((await card('https://t.cn/three')).title, '示例')
-  assert.equal((await card('https://example.org/slow')).kind, 'web')
+  const slow = 'https://example.org/slow'
+  assert.ok((await card(slow)).meta.unavailable)
+  const before = log().length
+  await card(slow)
+  assert.equal(log().length, before)
+  const cache = new DatabaseSync(join(app.env.DATA_DIR, 'owq.sqlite'))
+  cache.prepare('update link_cards set updated=? where url=?').run(Date.now() - 31 * 60000, slow)
+  cache.close()
+  await card(slow)
+  assert.ok(log().length > before)
   for (const row of log()) {
     assert.equal(row.address, '93.184.216.34')
     assert.equal(row.token, row.card.startsWith('https://api.github.com/'))

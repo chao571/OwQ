@@ -170,14 +170,15 @@ export function cards(app, limit) {
     check(!hasTaskCode(req.query.url), '私密任务链接不能预览')
     const url = describe(z.string().max(2048).parse(req.query.url)).url
     const cached = one(
-      'select data from link_cards where url=? and updated>?',
+      'select data,updated from link_cards where url=? and updated>?',
       url,
       Date.now() - 7 * 86400000,
     )
     if (cached) {
       const hit = JSON.parse(cached.data)
-      if (
-        !hit.meta.unavailable &&
+      if (hit.meta.unavailable) {
+        if (cached.updated > Date.now() - 30 * 60000) return res.json(hit)
+      } else if (
         !(hit.kind === 'video' && !hit.meta.author && !hit.meta.yt) &&
         !(hit.kind === 'repo' && !hit.meta.topics)
       )
@@ -189,7 +190,7 @@ export function cards(app, limit) {
         url,
         resolve(url)
           .then((card) => {
-            if (card.kind !== 'drive' && !card.meta.unavailable)
+            if (card.kind !== 'drive')
               run(
                 'insert or replace into link_cards values(?,?,?,?,?)',
                 url,

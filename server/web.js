@@ -1155,6 +1155,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
  case when redacted=0 then method end method,case when redacted=0 then link end link,case when redacted=0 then links end links,
  case when redacted=0 then pr end pr,case when redacted=0 then knowledge end knowledge,r.at recognized,
  (select sum(delta) from journal j where j.event=e.id and j.reason='helpful') helpful,
+ exists(select 1 from journal j where j.event=e.id and j.reason='demo') demoPaid,
  (select sum(delta) from journal j where j.event=e.id and j.reason='split') split
  from events e left join recognition r on r.event=e.id where e.post=? and not (e.kind='comment' and e.redacted=2)
  and kind in ('submit','comment','join','accept','notice','dispute','post','relay') order by e.id`,
@@ -1468,7 +1469,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             check(
               !one('select 1 from recognition where event=?', e.id) &&
                 !one("select 1 from pools where winner=? and state in ('notice','settled')", e.id) &&
-                !one("select 1 from journal where event=? and reason in ('helpful','split','earned')", e.id) &&
+                !one("select 1 from journal where event=? and reason in ('helpful','split','earned','demo')", e.id) &&
                 !one('select 1 from sources where source=?', e.id),
               '已采纳、已得分或被接力的成果不能删除',
               409,

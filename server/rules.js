@@ -74,6 +74,7 @@ export function creditSchema({ exec, run, one }) {
  unique(user,reason,ref));
  create index if not exists journal_user on journal(user,id);
  create index if not exists journal_daily on journal(user,reason,created);
+ create index if not exists journal_helpful_pool on journal(pool,event,delta) where reason='helpful';
  create index if not exists journal_event_reason on journal(event,reason,delta);
  create index if not exists vouch_given on journal(ref,created) where reason='vouch';
  create trigger if not exists journal_apply after insert on journal begin

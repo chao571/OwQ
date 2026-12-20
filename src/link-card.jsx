@@ -23,8 +23,8 @@ function cachedCard(url) {
   return null
 }
 function keepCard(url, card) {
-  if (card.failed) return
-  const hit = { card, until: Date.now() + CARD_MS }
+  if (card.failed && !card.kind) return
+  const hit = { card, until: Date.now() + (card.failed ? 5 * 60000 : CARD_MS) }
   if (cards.size >= 200) cards.delete(cards.keys().next().value)
   cards.set(url, hit)
   try {
@@ -66,6 +66,22 @@ function scrollbarWidth() {
 // gives way when another loads.
 const running = new Set()
 const MAX_RUNNING = 3
+const mobile = matchMedia('(max-width: 768px), (pointer: coarse)')
+// Select a single visible site before mounting frames. Keep it running while
+// scrolling until it leaves the viewport, unless the reader picks another.
+const visibleSites = new Set()
+let currentSite
+function selectSite(next) {
+  if (currentSite === next) return
+  currentSite?.(false)
+  currentSite = next
+  currentSite?.(true)
+}
+function leaveSite(setOn) {
+  visibleSites.delete(setOn)
+  if (currentSite === setOn) selectSite(visibleSites.values().next().value)
+}
+
 function SiteEmbed({ url, fallback }) {
   const { t } = useApp()
   const box = useRef(null)
@@ -73,12 +89,22 @@ function SiteEmbed({ url, fallback }) {
   const [on, setOn] = useState(false),
     [failed, fail] = useState(() => cachedCard(url)?.meta?.frame === false),
     [big, setBig] = useState(false)
+  const [single, setSingle] = useState(mobile.matches)
+  useEffect(() => {
+    const sync = () => setSingle(mobile.matches)
+    mobile.addEventListener('change', sync)
+    return () => mobile.removeEventListener('change', sync)
+  }, [])
+  function activate() {
+    if (single) selectSite(setOn)
+    else setOn(true)
+  }
   const stopRef = useRef(null)
   if (!stopRef.current) stopRef.current = () => setOn(false)
   const stop = stopRef.current
   // A site that refuses to be framed is known from its headers; show the plain card for it.
   useEffect(() => {
-    if (failed || cachedCard(url)) return
+    if (failed || (single && !on) || cachedCard(url)) return
     const ctrl = new AbortController()
     api('unfurl?url=' + encodeURIComponent(url), undefined, [], undefined, ctrl.signal).then(
       (card) => {
@@ -88,12 +114,27 @@ function SiteEmbed({ url, fallback }) {
       () => {},
     )
     return () => ctrl.abort()
-  }, [url, failed])
+  }, [url, failed, single, single && on])
   // Load when it comes near the screen, unload when it is far away.
   useEffect(() => {
     const el = box.current
     if (!el || failed) return
-    const near = new IntersectionObserver(([e]) => e.isIntersecting && setOn(true), { rootMargin: '300px 0px' })
+    if (single) {
+      const observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          visibleSites.add(setOn)
+          if (!currentSite) selectSite(setOn)
+        } else leaveSite(setOn)
+      })
+      observer.observe(el)
+      return () => {
+        observer.disconnect()
+        leaveSite(setOn)
+      }
+    }
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && setOn(true), {
+      rootMargin: '300px 0px',
+    })
     const far = new IntersectionObserver(([e]) => !e.isIntersecting && setOn(false), {
       rootMargin: '1500px 0px',
     })
@@ -102,8 +143,9 @@ function SiteEmbed({ url, fallback }) {
     return () => {
       near.disconnect()
       far.disconnect()
+      setOn(false)
     }
-  }, [failed])
+  }, [failed, single])
   useEffect(() => {
     if (!on) return
     running.delete(stop)
@@ -162,6 +204,7 @@ function SiteEmbed({ url, fallback }) {
     const el = box.current
     if (document.fullscreenElement) return document.exitFullscreen()
     if (big) return setBig(false)
+    activate()
     if (el.requestFullscreen) el.requestFullscreen().catch(() => setBig(true))
     else setBig(true)
   }
@@ -171,8 +214,13 @@ function SiteEmbed({ url, fallback }) {
       className="site-embed"
       data-big={big || undefined}
       style={{ '--bar': scrollbarWidth() + 'px' }}
-      onClick={() => !on && setOn(true)}
+      onClick={() => !on && activate()}
     >
+      {!on && single && (
+        <button type="button" className="site-start">
+          {t('点按加载网站', 'Tap to load website')}
+        </button>
+      )}
       {on && (
         <iframe
           title={url}
@@ -266,7 +314,9 @@ function Resource({ item, parsed, local, delay, embed = false }) {
       } catch {
         if (active) {
           arrive(true)
-          set({ ...card, failed: true })
+          const failed = { ...card, failed: true }
+          keepCard(url, failed)
+          set(failed)
         }
       } finally {
         clearTimeout(timeout)

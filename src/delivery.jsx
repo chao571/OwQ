@@ -906,6 +906,7 @@ export function Thread({ p, selected, derived }) {
                       !e.recognized &&
                       !e.helpful &&
                       !e.split &&
+                      !e.demoPaid &&
                       b?.winner !== e.id && (
                         <DeleteButton
                           question={t('删除这份成果？', 'Delete this result?')}

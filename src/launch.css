@@ -1415,3 +1415,16 @@ html:has(.site-embed[data-big]) {
     touch-action: manipulation;
   }
 }
+
+.shell .site-embed:has(.site-start) {
+  animation: none;
+  display: grid;
+  place-items: center;
+}
+.shell .site-embed .site-start {
+  background: var(--surface);
+  color: var(--brand);
+  box-shadow: var(--lift);
+  padding: 10px 16px;
+  border-radius: 20px;
+}
