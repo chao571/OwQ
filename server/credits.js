@@ -678,19 +678,34 @@ export function claim(p, user) {
   return { expires }
 }
 
-// Operator-only. A banned account cannot sign in, its sessions and claims end,
-// its votes on unsettled work stop counting, and payouts on hold are voided.
+// Remove reactions, including self-reactions and votes already excluded from scoring.
+// Reverse only the reputation actually awarded, never a settled bounty.
+export function removeBannedReactions(user) {
+  const rows = all(
+    `select v.post,v.event,v.rep,case when v.event=0 then p.owner else e.user end author
+     from votes v join posts p on p.id=v.post
+     left join events e on e.id=v.event and e.post=v.post where v.user=?`,
+    user,
+  )
+  if (!rows.length) return 0
+  for (const { post, event, rep, author } of rows) {
+    if (rep && author) recordLikeChange(post, event, user, author, -rep)
+  }
+  run(
+    `insert into revisions(post,version) select distinct post,1 from votes where user=?
+     on conflict(post) do update set version=version+1`,
+    user,
+  )
+  return run('delete from votes where user=?', user).changes
+}
+
 export function ban(user, on = true) {
   check(one('select 1 from users where id=?', user), 'User not found', 404)
   run('update users set banned=? where id=?', +on, user)
   if (!on) return { user, banned: false }
   run('delete from sessions where user=?', user)
   run('delete from claims where user=?', user)
-  const votes = run(
-    `update votes set valid=0 where user=? and valid=1 and (event=0 or exists(select 1 from events e
- join pools b on b.id=e.pool where e.id=votes.event and b.state in ('open','notice')))`,
-    user,
-  ).changes
+  const votes = removeBannedReactions(user)
   return { user, banned: true, votes, holds: voidHolds(user) }
 }
 // Operator-only. Return every open or pending bounty of a request to its owner,

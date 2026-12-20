@@ -62,13 +62,31 @@ test('ADMIN_NAME 和 ADMIN_PASSWORD 首次启动创建管理员，网页可封�
   const refunded = await admin('admin/posts/' + post.id, { action: 'refund' })
   assert.equal(refunded.refunded, 10)
 
+  const thread = await other('posts', { title: '表情测试', body: '测试封禁清理', bounty: 10 })
+  const path = 'posts/' + thread.id
+  const work = await admin(path + '/submit', {
+    body: '测试成果',
+    links: [{ url: 'https://github.com/example/work' }],
+  })
+  const rep = (await other('home')).me.reputation
+  await user(path + '/vote', { emoji: '❤️' })
+  await user(path + '/vote', { id: work.id, emoji: '👎' })
+  await other(path + '/vote', { emoji: '👍' })
+  assert.ok((await other('home')).me.reputation > rep)
+  assert.equal((await other(path)).votes.up, 2)
+
   // Ban signs Alice out; the admin cannot ban or demote themselves.
   await admin('admin/users/' + u.id, { action: 'ban' })
+  const cleaned = await other(path)
+  assert.deepEqual(cleaned.votes.counts, [{ symbol: '👍', count: 1 }])
+  assert.deepEqual(cleaned.events.find((e) => e.id === work.id).votes.counts, [])
+  assert.equal((await other('home')).me.reputation, rep)
   await user('home').then((h) => assert.equal(h.me, null))
   await admin('admin/users/' + me.id, { action: 'ban' }, 400)
   await admin('admin/users/' + me.id, { action: 'unadmin' }, 400)
   await admin('admin/users/' + u.id, { action: 'unban' })
 
+  assert.equal((await other(path)).votes.up, 1)
   // Promote Bob, who can now open the admin page.
   const bob = (await other('home')).me
   await admin('admin/users/' + bob.id, { action: 'admin' })

@@ -39,6 +39,7 @@ import { resetFromSecret, createDemos, refreshDemos, setDemo, demoList } from '.
 import { rules } from './rules.js'
 import { startBackups } from './backup.js'
 import {
+  removeBannedReactions,
   clearWorkParticipation,
   paused,
   dispute,
@@ -88,6 +89,10 @@ if (
   migrate()
   atomic(() => {
     agentSchema()
+    if (!one("select 1 from meta where key='ban-reactions-v1'")) {
+      for (const { id } of all('select id from users where banned=1')) removeBannedReactions(id)
+      run("insert into meta values('ban-reactions-v1','1')")
+    }
     if (!one("select 1 from meta where key='task-privacy-v1'")) {
       for (const [table, fields] of [
         ['posts', ['title', 'body', 'links', 'link', 'tags']],

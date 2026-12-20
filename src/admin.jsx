@@ -583,7 +583,10 @@ function PersonDetail({ id, back }) {
                     label={t('封禁', 'Ban')}
                     onClick={() =>
                       confirm(
-                        t('封禁后对方立即退出，认领和未结算的票作废。确定？', 'Ban this account now?'),
+                        t(
+                          '封禁后对方立即退出，认领取消，所有表情回应将永久清除。确定？',
+                          'Ban this account, sign it out, cancel claims and permanently remove all its reactions?',
+                        ),
                       ) && user('ban', t('已封禁', 'Banned'))
                     }
                   />
@@ -730,7 +733,12 @@ function Reports({ data, openPerson }) {
                 danger
                 label={t('封禁该用户', 'Ban user')}
                 onClick={() =>
-                  confirm(t('封禁 ' + r.user.name + '？', 'Ban ' + r.user.name + '?')) &&
+                  confirm(
+                    t(
+                      '封禁 ' + r.user.name + ' 并永久清除其所有表情回应？',
+                      'Ban ' + r.user.name + ' and permanently remove all their reactions?',
+                    ),
+                  ) &&
                   run(() => act('user-reports/' + r.id, 'ban'), t('已封禁', 'Banned'))
                 }
               />
