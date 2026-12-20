@@ -30,15 +30,13 @@ import {
   Check,
   LogOut,
   UserRound,
-  UsersRound,
-  Bot,
   CircleHelp,
   Sun,
   Moon,
 } from 'lucide-react'
 import { OwQ } from './face'
 import { Agents } from './agent'
-import { Context, api, useData, useApp, Status, Avatar, Reward, State, Page, Stream, Git } from './common'
+import { Context, api, useData, useApp, Status, Avatar, Reward, ClaimTotal, State, Page, Stream, Git } from './common'
 import { Detail, Account, Profile, Login, Help, Username } from './panels'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/noto-sans-sc/index.css'
@@ -1036,17 +1034,9 @@ function Card({ p, home: onHome }) {
                   minute: '2-digit',
                 })
               : p.claims.count
-                ? homeView ? (
-                    <span className="claim-total" role="img" aria-label={p.claims.count + t(' 人正在帮忙', ' helping')}>
-                      <UsersRound size={15} />{p.claims.count}
-                    </span>
-                  ) : p.claims.count + t(' 人正在帮忙', ' helping')
+                ? <ClaimTotal count={p.claims.count} />
                 : t('未认领', 'Unclaimed')}
-            {!!p.claims.ai && (homeView ? (
-              <span className="claim-total" role="img" aria-label={'AI × ' + p.claims.ai}>
-                <Bot size={16} />{p.claims.ai}
-              </span>
-            ) : ' · AI × ' + p.claims.ai)}
+            {!!p.claims.ai && <ClaimTotal ai count={p.claims.ai} />}
           </small>
         )}
       </div>

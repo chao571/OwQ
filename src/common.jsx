@@ -7,7 +7,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react'
-import { MessageCircle, X, Bookmark, UserRound, LockKeyhole } from 'lucide-react'
+import { MessageCircle, X, Bookmark, UserRound, UsersRound, Bot, LockKeyhole } from 'lucide-react'
 export const Context = createContext()
 export const useApp = () => useContext(Context)
 // Only public home lists, held in this tab. Never reuse after a mutation,
@@ -188,6 +188,17 @@ export function When({ at }) {
     </time>
   )
 }
+export function ClaimTotal({ count, ai = false }) {
+  const { t } = useApp()
+  const label = ai ? 'AI × ' + count : count + t(' 人正在帮忙', ' helping')
+  return (
+    <span className="claim-total" role="img" aria-label={label}>
+      {ai ? <Bot size={16} /> : <UsersRound size={15} />}
+      {count}
+    </span>
+  )
+}
+
 export function Reward({ p, iconOnly = false }) {
   const { t } = useApp()
   const amount = p.bounty || p.original || 0

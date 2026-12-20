@@ -1267,6 +1267,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+  .shell .brief .claim-total,
   .shell .brief .help-total {
     display: flex;
     align-items: center;

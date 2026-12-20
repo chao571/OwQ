@@ -14,14 +14,12 @@ import {
   GitPullRequest,
   RefreshCw,
   Clock3,
-  UsersRound,
-  Bot,
   HandHelping,
   LockKeyhole,
   MoreHorizontal,
   Trash2,
 } from 'lucide-react'
-import { useApp, api, When, UploadProgress, Tip } from './common'
+import { useApp, api, When, ClaimTotal, UploadProgress, Tip } from './common'
 import { CopyText } from './text'
 export function Pull({ p, e, act }) {
   const { t, run, auth } = useApp()
@@ -552,17 +550,9 @@ function HelpAction({ claims, owner, act, post }) {
               )}
             </small>
           ) : count > 0 ? (
-            <small>
-              <span className="help-description">{count + t(' 人正在帮忙', ' helping')}</span>
-              <span className="help-total" aria-hidden="true"><UsersRound size={15} />{count}</span>
-            </small>
+            <small><ClaimTotal count={count} /></small>
           ) : null}
-          {!!claims.ai && (
-            <small>
-              <span className="help-description">AI × {claims.ai}</span>
-              <span className="help-total" aria-hidden="true"><Bot size={16} />{claims.ai}</span>
-            </small>
-          )}
+          {!!claims.ai && <small><ClaimTotal ai count={claims.ai} /></small>}
         </div>
       )}
       {!owner && (
