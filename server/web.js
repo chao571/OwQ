@@ -35,7 +35,7 @@ import { publicPages } from './public.js'
 import { platform, every, hourly, asset } from './platform.js'
 import { seed } from './seed.js'
 import { examples } from './examples.js'
-import { resetFromSecret, createDemos, setDemo, demoList } from './demos.js'
+import { resetFromSecret, createDemos, refreshDemos, setDemo, demoList } from './demos.js'
 import { rules } from './rules.js'
 import {
   paused,
@@ -115,6 +115,7 @@ atomic(bootstrapAdmin)
 atomic(resetFromEnv)
 await resetFromSecret()
 if (env.DEMOS === '1') await createDemos()
+await refreshDemos()
 if (platform) platform.mfaReset = () => atomic(resetFromEnv)
 if (!platform) sweep()
 every(1000, () => {
@@ -165,12 +166,8 @@ app.use(
           "'self'",
           'https://player.bilibili.com',
           'https://www.youtube-nocookie.com',
-          // Live previews of sites people host for free and link in their results.
-          'https://*.edgeone.app',
-          'https://*.vercel.app',
-          'https://*.workers.dev',
-          'https://*.pages.dev',
-          'https://*.github.io',
+          // Sites people deploy and show live after their text, in a sandboxed frame.
+          'https:',
         ],
         'connect-src': ["'self'", 'https://react-tweet.vercel.app'],
         'media-src': ["'self'", 'https://video.twimg.com'],

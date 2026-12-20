@@ -392,6 +392,7 @@ export function Composer({ input, composing, mode }) {
             <Editor
               local={!!(draft.private || draft.privateSource)}
               addImages={add}
+              showcase
               files={files}
               onShare={(raw) => addLink(raw)}
               value={draft.body}

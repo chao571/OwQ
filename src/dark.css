@@ -26,8 +26,8 @@
   --focus-ring: rgba(108, 174, 255, 0.28);
   --selection-bg: rgba(108, 174, 255, 0.26);
   --selection-ink: #f6f9ff;
-  --scroll-thumb: rgba(164, 180, 212, 0.22);
-  --scroll-thumb-hover: rgba(188, 204, 234, 0.42);
+  --scroll-thumb: rgba(170, 156, 245, 0.34);
+  --scroll-thumb-hover: rgba(190, 178, 250, 0.56);
   --tooltip-bg: linear-gradient(160deg, #252c3c, #171c28);
   --tooltip-solid: #1e2534;
   --tooltip-ink: #eff4fc;

@@ -180,9 +180,11 @@ export function LinkCard({ item, local = false, delay = 0, embed = false }) {
   // Sites on free hosts are shown live, edge to edge; the card is only a fallback.
   if (embed && !local && !item.access_code && liveSite(new URL(parsed.url).hostname))
     return <SiteEmbed key={parsed.url} url={parsed.url} fallback={card} />
+  if (embed && !local && !item.access_code)
+    return <Resource delay={delay} key={parsed.url + ':embed'} item={item} parsed={parsed} embed />
   return card
 }
-function Resource({ item, parsed, local, delay }) {
+function Resource({ item, parsed, local, delay, embed = false }) {
   const { t, lang } = useApp()
   const url = parsed.url,
     u = new URL(url),
@@ -286,6 +288,19 @@ function Resource({ item, parsed, local, delay }) {
     ...basic,
     ...result,
   }
+  // A site's home page that lets itself be framed is shown live too, like a free-host site.
+  const homePage = (u.pathname === '/' || !u.pathname) && !u.search && !u.hash
+  if (
+    embed &&
+    kind === 'web' &&
+    !result?.failed &&
+    meta.frame === true &&
+    homePage &&
+    basic.provider === u.hostname.replace(/^www\./, '')
+  )
+    return (
+      <SiteEmbed url={url} fallback={<Resource item={item} parsed={parsed} local={local} delay={0} />} />
+    )
   const code = item.access_code || (kind === 'drive' && parsed.access_code)
   const note = item.note && !/^https?:\/\//i.test(item.note) ? item.note : ''
   const failed = !!(result?.failed || meta.unavailable)

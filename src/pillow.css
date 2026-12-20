@@ -19,8 +19,8 @@
   --focus-ring: #6980e042;
   --selection-bg: rgba(74, 106, 224, 0.19);
   --selection-ink: #162452;
-  --scroll-thumb: rgba(88, 109, 158, 0.28);
-  --scroll-thumb-hover: rgba(70, 92, 148, 0.46);
+  --scroll-thumb: rgba(146, 128, 240, 0.42);
+  --scroll-thumb-hover: rgba(124, 104, 236, 0.66);
   --tooltip-bg: linear-gradient(160deg, #32467a, #21315c);
   --tooltip-solid: #283a69;
   --tooltip-ink: #f7f9ff;
@@ -50,18 +50,20 @@
 }
 html {
   background: var(--paper);
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) transparent;
 }
-html,
-.shell * {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) transparent;
+/* A very thin light-purple scrollbar. Chromium and Safari draw it from the ::-webkit-scrollbar
+   rules below (the standard properties would override those there), Firefox from these. */
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  .shell * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 html::-webkit-scrollbar,
 .shell *::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 6px;
+  height: 6px;
 }
 html::-webkit-scrollbar-button,
 .shell *::-webkit-scrollbar-button {
@@ -79,14 +81,14 @@ html::-webkit-scrollbar-thumb,
 .shell *::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb);
   border-radius: 999px;
-  border: 2.5px solid transparent;
+  border: 1.5px solid transparent;
   background-clip: content-box;
   transition: background-color 0.2s ease;
 }
 html::-webkit-scrollbar-thumb:hover,
 .shell *::-webkit-scrollbar-thumb:hover {
   background-color: var(--scroll-thumb-hover);
-  border: 2px solid transparent;
+  border: 1px solid transparent;
   background-clip: content-box;
 }
 .shell .recent-viewport {

@@ -4730,5 +4730,26 @@
     "ko": "추가",
     "es": "Añadir",
     "fr": "Ajouter"
+  },
+  "自己部署的网站": {
+    "zh-TW": "自己部署的網站",
+    "ja": "自分で公開したサイト",
+    "ko": "직접 배포한 사이트",
+    "es": "Un sitio que publicaste",
+    "fr": "Un site que vous avez publié"
+  },
+  "已经部署好了": {
+    "zh-TW": "已經部署好了",
+    "ja": "もう公開済み",
+    "ko": "이미 배포했어요",
+    "es": "Ya está publicado",
+    "fr": "Déjà publié"
+  },
+  "直接填自己网站的网址": {
+    "zh-TW": "直接填自己網站的網址",
+    "ja": "自分のサイトの URL を入力",
+    "ko": "내 사이트 주소를 바로 입력",
+    "es": "Escribe la dirección de tu sitio",
+    "fr": "Saisissez l’adresse de votre site"
   }
 }

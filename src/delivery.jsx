@@ -471,6 +471,7 @@ function EditBox({
         local={local}
         mentions={mentions}
         {...(existing ? images.props : {})}
+        showcase
         value={body}
         change={setBody}
         limit={limit}
@@ -863,7 +864,7 @@ export function Thread({ p, selected, derived }) {
                   <div className="wrap work-feedback">
                     {!p.example && <Reactions post={p} work={e} />}
                     <ModelTags linked models={e.knowledge?.models} />
-                    {!p.example && (
+                    {!p.example && editing !== e.id && (
                       <Fluid
                         className="link work-reply"
                         onClick={(event) => {
@@ -1014,7 +1015,7 @@ export function Thread({ p, selected, derived }) {
                     )}
                 </>
               )}
-              {!sub && !p.example && (
+              {!sub && !p.example && editing !== e.id && (
                 <Fluid
                   className="link"
                   onClick={(event) => {

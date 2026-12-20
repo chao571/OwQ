@@ -11,7 +11,9 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { start, client } from './helpers.js'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 const draft = { title: '请求协作', body: '修复测试', bounty: 10 }
 const create = async (a, extra = {}) => 'posts/' + (await a('posts', { ...draft, ...extra })).id
 const submit = (a, path, data = {}) =>
@@ -257,6 +259,38 @@ test('demo：开放的 demo 一直在许愿栏，每人交一次成果得 10 分
   db.prepare('update posts set demo=2 where id=?').run(Number(second.split('/')[1]))
   await a(second + '/submit', { body: '关闭后', links: [] }, 409)
   assert.equal((await a('wishes')).items.length, 3)
+})
+test('demo 改写：旧措辞的 demo 换成新标题、新正文和新图片，只改一次', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'owq-demo-'))
+  const options = { ADMIN_NAME: 'root', ADMIN_PASSWORD: 'admin-password-123', DEMOS: '1', DATA_DIR: dir }
+  let app = await start(4731, options)
+  await app.stop()
+  let db = new DatabaseSync(dir + '/owq.sqlite')
+  db.function('fold', { deterministic: true }, (x) => String(x ?? '').toLowerCase())
+  db.prepare("update posts set title='帮这个角色做一个 Live2D 模型', body='旧' where title like '%Live2D%'").run()
+  db.prepare("update posts set title='帮我做一款 3D 塔防小游戏', body='旧' where title like '%角斗士棋%'").run()
+  db.prepare("update files set name='live2d-character.png' where post in (select id from posts where demo>0)").run()
+  db.prepare("delete from meta where key='demos-v2'").run()
+  db.close()
+  app = await start(4731, options)
+  t.after(async () => {
+    await app.stop()
+    rmSync(dir, { recursive: true, force: true })
+  })
+  const a = client(app)
+  const titles = (await a('wishes')).items.map((w) => w.title)
+  assert.ok(titles.includes('给 OwQ 做一个拟人化 Live2D 模型'))
+  assert.ok(titles.includes('给角斗士棋网页游戏创作新模式'))
+  assert.ok(!titles.includes('帮我做一款 3D 塔防小游戏'))
+  db = new DatabaseSync(dir + '/owq.sqlite')
+  const live2d = db.prepare("select id,body from posts where title like '%Live2D%'").get()
+  assert.match(live2d.body, /attachment:owq\.png/)
+  assert.deepEqual(
+    db.prepare('select name from files where post=? and event is null').all(live2d.id).map((f) => f.name),
+    ['owq.png'],
+  )
+  assert.match(db.prepare("select body from posts where title like '%角斗士棋%'").get().body, /blockturf\.online/)
+  db.close()
 })
 test('删除：作者删自己的回复和未得分的成果，求助者在没有成果时删帖并退款', async (t) => {
   const {

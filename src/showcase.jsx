@@ -126,7 +126,23 @@ export function ShowcaseButton({ onAdd }) {
     close()
   }
   const list = hosts(lang?.startsWith('zh'))
-  const chosen = list.find((h) => h.key === host)
+  const own = {
+    key: 'own',
+    name: t('自己部署的网站', 'A site you deployed'),
+    mark: () => <Globe size={20} strokeWidth={1.8} />,
+  }
+  const chosen = host === 'own' ? own : list.find((h) => h.key === host)
+  const claim = (
+    <span className="site-drop-note">
+      <Info size={14} />
+      <span>
+        {t(
+          '上传后记得点 Claim（认领），网站才会长期保存，再把网址贴回来。',
+          'After uploading, click Claim so the site is kept, then paste its address here.',
+        )}
+      </span>
+    </span>
+  )
   return (
     <span className="site-drop" ref={box}>
       <button
@@ -166,9 +182,16 @@ export function ShowcaseButton({ onAdd }) {
                   <chosen.mark />
                 </span>
                 <strong>{chosen.name}</strong>
-                <a className="site-drop-go" href={chosen.url} target="_blank" rel="noopener noreferrer">
-                  <ArrowUpRight size={14} />
-                </a>
+                {chosen.url && (
+                  <a
+                    className="site-drop-go"
+                    href={chosen.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ArrowUpRight size={14} />
+                  </a>
+                )}
               </span>
               <span className="site-drop-field" data-wrong={wrong || undefined}>
                 <input
@@ -199,39 +222,43 @@ export function ShowcaseButton({ onAdd }) {
                   {t('请填写以 https:// 开头的网址', 'Enter an address that starts with https://')}
                 </span>
               )}
+              {chosen.key !== 'own' && claim}
             </>
           ) : (
-            list.map((h) => (
-              <a
-                key={h.key}
-                href={h.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-host={h.key}
-                onClick={() => pick(h.key)}
-              >
+            <>
+              {list.map((h) => (
+                <a
+                  key={h.key}
+                  href={h.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-host={h.key}
+                  onClick={() => pick(h.key)}
+                >
+                  <span className="site-drop-mark">
+                    <h.mark />
+                  </span>
+                  <span className="site-drop-text">
+                    <strong>{h.name}</strong>
+                    <span>{t(...h.note)}</span>
+                  </span>
+                  <span className="site-drop-go">
+                    <ArrowUpRight size={14} />
+                  </span>
+                </a>
+              ))}
+              {claim}
+              <button type="button" className="site-drop-own" onClick={() => pick('own')}>
                 <span className="site-drop-mark">
-                  <h.mark />
+                  <own.mark />
                 </span>
                 <span className="site-drop-text">
-                  <strong>{h.name}</strong>
-                  <span>{t(...h.note)}</span>
+                  <strong>{t('已经部署好了', 'Already deployed')}</strong>
+                  <span>{t('直接填自己网站的网址', 'Enter your own site’s address')}</span>
                 </span>
-                <span className="site-drop-go">
-                  <ArrowUpRight size={14} />
-                </span>
-              </a>
-            ))
+              </button>
+            </>
           )}
-          <span className="site-drop-note">
-            <Info size={14} />
-            <span>
-              {t(
-                '上传后记得点 Claim（认领），网站才会长期保存，再把网址贴回来。',
-                'After uploading, click Claim so the site is kept, then paste its address here.',
-              )}
-            </span>
-          </span>
         </span>
       )}
     </span>

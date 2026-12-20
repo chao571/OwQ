@@ -254,7 +254,6 @@
   min-height: 62px;
   max-height: 22dvh;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding: 6px;
   line-height: 1.65;
   font-size: 16px;

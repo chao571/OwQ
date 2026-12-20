@@ -18,19 +18,48 @@ const list = [
     body: '想要一张能直接导入的 Minecraft 存档或结构文件，里面是一座有特色的建筑，比如城堡、小镇或者空岛基地，风格随你。\n\n交成果时附上存档或文件的下载链接，最好再配几张游戏内截图。',
   },
   {
-    title: '用 NovelAI 或 Midjourney 帮我生成一组图',
-    body: '我的构想：一只戴着飞行员护目镜的橘猫，坐在旧木船的船头，船漂在云海上，傍晚的光，水彩风格。\n\n生成 2 到 4 张，交成果时把图片贴上来，顺便附上你用的提示词。',
+    was: '用 NovelAI 或 Midjourney 帮我生成一组图',
+    title: '用 NovelAI 或 Midjourney 给 OwQ 生成人形角色图',
+    body: '我的构想：把 OwQ 画成一个人形角色，紫色调，好奇又有点呆萌。OwQ 本身当装饰元素就好，比如发饰、衣服上的图案或者手里的小道具，画风随你。\n\n生成 2 到 4 张，交成果时把图片贴上来，顺便附上你用的提示词。',
   },
   {
-    title: '帮这个角色做一个 Live2D 模型',
-    body: '角色图在下面。想要一个能眨眼、张嘴、轻轻摇头的简单 Live2D 模型。\n\n![live2d-character.png](attachment:live2d-character.png)\n\n交成果时附上模型文件的下载链接，再录一小段动起来的效果。',
-    image: 'live2d-character.png',
+    was: '帮这个角色做一个 Live2D 模型',
+    title: '给 OwQ 做一个拟人化 Live2D 模型',
+    body: 'OwQ 的图在下面。想把它拟人化，做成一个简单的 Live2D 模型，能眨眼、张嘴、轻轻摇头，形象随你设计。\n\n![owq.png](attachment:owq.png)\n\n交成果时附上模型文件的下载链接，再录一小段动起来的效果。',
+    image: 'owq.png',
   },
   {
-    title: '帮我做一款 3D 塔防小游戏',
-    body: '一款能在浏览器里玩的 3D 塔防小游戏就好：一条路，几种塔，几波敌人，有输赢。\n\n交成果时附上能直接打开玩的链接，或者 GitHub 仓库。',
+    was: '帮我做一款 3D 塔防小游戏',
+    title: '给角斗士棋网页游戏创作新模式',
+    body: '角斗士棋是一款开源的网页棋类游戏，玩家从棋盘角落出发抢占地盘。想要一个全新的玩法模式，规则、棋盘和棋子都随你设计。\n\n开源仓库：\nhttps://github.com/chao571/Blokus\n\n交成果时附上能直接打开玩的网址，或者你改好的 GitHub 仓库。\n\n网站在线预览：\nhttps://www.blockturf.online',
   },
 ]
+
+async function demoPicture(owner, name) {
+  const data = await asset('demo/' + name, 'bytes').catch(async () =>
+    platform ? Promise.reject(new Error('Missing demo picture')) : (await import('node:fs/promises')).readFile('public/demo/' + name),
+  )
+  return screenshots({ uid: owner, files: [{ originalname: name, buffer: data }] })
+}
+function attach(post, files) {
+  for (const f of files || []) {
+    if (f.key) run('delete from pending_objects where key=?', f.key)
+    run(
+      'insert into files(post,event,name,data,objectKey,thumb,digest,bytes,mime,width,height) values(?,?,?,?,?,?,?,?,?,?,?)',
+      post,
+      null,
+      f.name,
+      f.data,
+      f.key,
+      f.thumb,
+      f.digest,
+      f.bytes,
+      f.mime || null,
+      f.width || null,
+      f.height || null,
+    )
+  }
+}
 
 const adminId = () => one('select id from users where admin=1 order by id limit 1')?.id
 
@@ -40,16 +69,11 @@ export async function createDemos() {
   const owner = adminId()
   if (!owner) return
   const pictures = {}
-  for (const item of list)
-    if (item.image) {
-      const data = await asset('demo/' + item.image, 'bytes').catch(async () =>
-        platform ? Promise.reject(new Error('Missing demo picture')) : (await import('node:fs/promises')).readFile('public/demo/' + item.image),
-      )
-      pictures[item.image] = await screenshots({ uid: owner, files: [{ originalname: item.image, buffer: data }] })
-    }
+  for (const item of list) if (item.image) pictures[item.image] = await demoPicture(owner, item.image)
   atomic(() => {
     if (one("select 1 from meta where key='demos-v1'")) return
     run("insert into meta(key,value) values('demos-v1',?)", String(Date.now()))
+    run("insert or ignore into meta(key,value) values('demos-v2',?)", String(Date.now()))
     let clock = Date.now() - list.length * 60000
     for (const item of list) {
       const created = (clock += 60000)
@@ -65,23 +89,36 @@ export async function createDemos() {
       freeze({ id, owner }, demoReward)
       run("update pools set due=null where post=? and state='open'", id)
       activity(id, owner, 'post', '', '', null, null, created)
-      for (const f of pictures[item.image] || []) {
-        if (f.key) run('delete from pending_objects where key=?', f.key)
-        run(
-          'insert into files(post,event,name,data,objectKey,thumb,digest,bytes,mime,width,height) values(?,?,?,?,?,?,?,?,?,?,?)',
-          id,
-          null,
-          f.name,
-          f.data,
-          f.key,
-          f.thumb,
-          f.digest,
-          f.bytes,
-          f.mime || null,
-          f.width || null,
-          f.height || null,
-        )
+      attach(id, pictures[item.image])
+    }
+  })
+}
+
+// Rewrites the demos posted before their current wording, once: new titles and text, and the
+// new picture in place of the old one. Results and replies on them stay.
+export async function refreshDemos() {
+  if (one("select 1 from meta where key='demos-v2'")) return
+  const owner = adminId()
+  const changed = list.filter((item) => item.was && one('select 1 from posts where demo>0 and title=?', item.was))
+  const pictures = {}
+  if (owner)
+    for (const item of changed) if (item.image) pictures[item.image] = await demoPicture(owner, item.image)
+  atomic(() => {
+    if (one("select 1 from meta where key='demos-v2'")) return
+    run("insert into meta(key,value) values('demos-v2',?)", String(Date.now()))
+    for (const item of changed) {
+      const post = one('select id from posts where demo>0 and title=?', item.was)?.id
+      if (!post) continue
+      run('update posts set title=?, body=? where id=?', item.title, item.body, post)
+      if (item.image) {
+        for (const f of all('select id,objectKey from files where post=? and event is null', post)) {
+          // The old picture's stored copy is swept up by the regular object cleanup.
+          if (f.objectKey) run('insert or replace into pending_objects values(?,0)', f.objectKey)
+          run('delete from files where id=?', f.id)
+        }
+        attach(post, pictures[item.image])
       }
+      run('update revisions set version=version+1 where post=?', post)
     }
   })
 }
