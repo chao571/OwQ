@@ -435,6 +435,7 @@ function Resource({ item, parsed, local, delay, embed = false }) {
     >
       <a href={result?.url || url} target="_blank" rel="noopener noreferrer nofollow ugc">
         <span className="resource-byline">
+          {basic.provider === 'Google Drive' && <PlatformIcon host="drive.google.com" name={basic.provider} />}
           <b>{shownName}</b>
           {repository && meta.repo && !failed && (
             <span>{new URL(result.url).hostname + '/' + meta.repo}</span>
