@@ -779,11 +779,11 @@
 .shell .writing .write-bottom {
   flex-wrap: wrap;
 }
-.shell .showcase {
+.shell .site-drop {
   position: relative;
   display: inline-flex;
 }
-.shell .showcase-panel {
+.shell .site-drop-panel {
   position: absolute;
   z-index: 30;
   bottom: calc(100% + 8px);
@@ -796,7 +796,7 @@
   background: var(--pad, #f7f9ff);
   box-shadow: 0 14px 32px -10px #1d2d5966;
 }
-.shell .showcase-panel a {
+.shell .site-drop-panel a {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -808,10 +808,10 @@
   font-weight: 650;
   text-decoration: none;
 }
-.shell .showcase-panel a:hover {
+.shell .site-drop-panel a:hover {
   background: #e8edfb;
 }
-.shell .showcase-panel small {
+.shell .site-drop-panel small {
   padding: 4px 12px 6px;
   color: #6b7699;
   font-size: 12px;
@@ -819,13 +819,13 @@
   white-space: normal;
   margin: 0 !important;
 }
-:root[data-theme='dark'] .shell .showcase-panel {
+:root[data-theme='dark'] .shell .site-drop-panel {
   background: #232a38;
 }
-:root[data-theme='dark'] .shell .showcase-panel a {
+:root[data-theme='dark'] .shell .site-drop-panel a {
   color: #d5dbea;
 }
-:root[data-theme='dark'] .shell .showcase-panel a:hover {
+:root[data-theme='dark'] .shell .site-drop-panel a:hover {
   background: #2e3647;
 }
 

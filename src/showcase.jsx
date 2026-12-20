@@ -20,7 +20,7 @@ export function ShowcaseButton() {
     return () => document.removeEventListener('pointerdown', close)
   }, [open])
   return (
-    <span className="showcase" ref={box}>
+    <span className="site-drop" ref={box}>
       <button
         type="button"
         aria-expanded={open}
@@ -31,7 +31,7 @@ export function ShowcaseButton() {
         {t('网站在线展示', 'Show a website')}
       </button>
       {open && (
-        <span className="showcase-panel" role="dialog" aria-label={t('网站在线展示', 'Show a website')}>
+        <span className="site-drop-panel" role="dialog" aria-label={t('网站在线展示', 'Show a website')}>
           {hosts(lang?.startsWith('zh')).map((h) => (
             <a key={h.name} href={h.url} target="_blank" rel="noopener noreferrer">
               {h.name}
