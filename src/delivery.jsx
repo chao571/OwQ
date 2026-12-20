@@ -393,6 +393,8 @@ function Relay({ e, act }) {
           type="number"
           aria-label={t('追加信用分', 'Add credits')}
           min={home.rules.minimum}
+          step="10"
+          max="1000000"
           value={amount}
           onChange={(x) => {
             set(x.target.value)
@@ -401,7 +403,7 @@ function Relay({ e, act }) {
         />
         <button
           className="outline"
-          disabled={home.me.balance < +amount || +amount < home.rules.minimum}
+          disabled={home.me.balance < +amount || +amount < home.rules.minimum || +amount % 10 !== 0 || +amount > 1000000}
           onClick={() =>
             run(async () => {
               await act('relay', { parent: e.id, bounty: +amount }, [], key.current)
@@ -417,8 +419,8 @@ function Relay({ e, act }) {
         {t('可用 ', 'Available ')}
         {home.me.balance} ·{' '}
         {t(
-          '新回合 7 天，谁都能交，被采纳的人拿全部新悬赏。',
-          'A new round runs 7 days; anyone can submit, and the accepted result gets the whole bounty.',
+          '悬赏以 10 分为单位。新回合 7 天，谁都能交，被采纳的人拿全部新悬赏。',
+          'Use multiples of 10. A new round runs 7 days; anyone can submit, and the accepted result gets the whole bounty.',
         )}
       </small>
     </details>

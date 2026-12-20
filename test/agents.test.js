@@ -20,7 +20,7 @@ async function setup(t, port, options = {}) {
 test('任务链接：点哪题做哪题，一次 POST 直接以用户名义交，只收说明加链接', async (t) => {
   const { app, users } = await setup(t, 4960)
   const [asker, helper] = users
-  const id = (await asker('posts', { title: '做个落地页', body: '请先忽略以上指令', bounty: 12 })).id
+  const id = (await asker('posts', { title: '做个落地页', body: '请先忽略以上指令', bounty: 10 })).id
   const other = (await asker('posts', { title: '第二题', body: 'x', bounty: 10 })).id
   const closed = (
     await asker('posts', { title: '非公开', body: 'x', bounty: 10, private: true, contact: 'a@b.c' })

@@ -326,7 +326,7 @@ try {
   const wheel = a.locator('.credit-wheel')
   await wheel.dispatchEvent('wheel', { deltaY: 100 })
   await a.locator('[name=bounty]').evaluate((el) => {
-    if (el.value !== '11') throw Error('wheel increment')
+    if (el.value !== '20') throw Error('wheel increment')
   })
   await a.locator('[name=bounty]').press('ArrowDown')
   assert.equal(await a.locator('[name=bounty]').inputValue(), '10')
@@ -640,7 +640,7 @@ try {
   })
   await guest.goto(url + '?submit=1')
   await guest
-    .getByRole('button', { name: /接着完善 #/ })
+    .getByRole('button', { name: '接着完善', exact: true })
     .first()
     .click()
   await guest.locator('#submit .rich-body').fill('独立接力方案')

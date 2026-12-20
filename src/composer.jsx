@@ -248,9 +248,9 @@ export function Composer({ input, composing, mode }) {
     if (hasTaskCode(JSON.stringify(draft)))
       return invalid(t('请移除私密 AI 任务链接', 'Remove the private AI task link'))
     const amount = Number(draft.bounty || home.rules.minimum)
-    if (!Number.isInteger(amount) || amount < home.rules.minimum || amount > 1000000) {
+    if (!Number.isInteger(amount) || amount % 10 !== 0 || amount < home.rules.minimum || amount > 1000000) {
       show('reward')
-      return invalid(t('请填写有效的整数信用分', 'Enter whole credits'))
+      return invalid(t('悬赏须为 10 的整数倍', 'Use multiples of 10'))
     }
     if (home.me && home.me.balance < amount) return invalid(t('信用分不足', 'Insufficient credits'))
     const key = draft.key || freshKey()
@@ -462,7 +462,7 @@ export function Composer({ input, composing, mode }) {
                       <span className="tray-label">{t('悬赏', 'Bounty')}</span>
                       <CreditWheel min={home.rules.minimum} field={field('bounty')} change={change} />
                       <small>
-                        {t('发布时冻结，最低 ', 'Frozen on publish. Minimum ')}
+                        {t('每档 10 分，发布时冻结，最低 ', 'Steps of 10. Frozen on publish. Minimum ')}
                         {home.rules.minimum} · {t('可用 ', 'Available ')}
                         {home.me?.balance ?? home.rules.starter}
                       </small>
@@ -490,6 +490,9 @@ export function Composer({ input, composing, mode }) {
                   )}
                 </div>
               )}
+              {cost % 10 !== 0 && (
+                <small role="alert">{t('悬赏须为 10 的整数倍', 'Use multiples of 10')}</small>
+              )}
               <div className="actions row">
                 <button
                   className="bounty"
@@ -515,7 +518,7 @@ export function Composer({ input, composing, mode }) {
                 </button>
                 <Fluid
                   className="send"
-                  disabled={!!shortage}
+                  disabled={!!shortage || cost % 10 !== 0}
                   aria-label={t('发布需求', 'Publish request')}
                   title={t('发布需求', 'Post request')}
                   onClick={() => publish()}
@@ -577,7 +580,7 @@ function CreditWheel({ min, field, change }) {
   const { t } = useApp()
   const wheel = useRef(null),
     drag = useRef(null)
-  const clamp = (n) => Math.max(min, Math.min(1000000, Math.round(Number(n) || min)))
+  const clamp = (n) => Math.max(min, Math.min(1000000, Math.round((Number(n) || min) / 10) * 10))
   const value = clamp(field.value)
   // Same click as turning the AI menu.
   const heard = useRef(value)
@@ -586,7 +589,7 @@ function CreditWheel({ min, field, change }) {
     heard.current = value
   }, [value])
   const step = useEffectEvent((delta) =>
-    change((d) => ({ bounty: String(clamp(clamp(d.bounty) + delta)) })),
+    change((d) => ({ bounty: String(clamp(clamp(d.bounty) + delta * 10)) })),
   )
   useEffect(() => {
     const el = wheel.current
@@ -624,7 +627,7 @@ function CreditWheel({ min, field, change }) {
         if (!d || !wheel.current.hasPointerCapture(e.pointerId)) return
         const dy = d.y - e.clientY
         if (Math.abs(dy) > 6) d.moved = true
-        if (d.moved) change({ bounty: String(clamp(d.value + Math.round(dy / 32))) })
+        if (d.moved) change({ bounty: String(clamp(d.value + Math.round(dy / 32) * 10)) })
       }}
       onPointerUp={() => {
         const d = drag.current
@@ -638,7 +641,7 @@ function CreditWheel({ min, field, change }) {
       {[-1, 0, 1].map((i) =>
         i ? (
           <span key={i} aria-hidden="true" data-offset={i}>
-            {value + i === clamp(value + i) ? value + i : ''}
+            {value + i * 10 === clamp(value + i * 10) ? value + i * 10 : ''}
           </span>
         ) : (
           <input
@@ -646,6 +649,7 @@ function CreditWheel({ min, field, change }) {
             type="number"
             aria-label={t('悬赏信用分', 'Bounty')}
             min={min}
+            step="10"
             max="1000000"
             {...field}
             placeholder={String(min)}

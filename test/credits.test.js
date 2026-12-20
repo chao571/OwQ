@@ -196,7 +196,7 @@ test('新人送分、发帖冻结，采纳拿全部悬赏、声誉 +5，也有�
     db,
   } = await fixture(t, 4701, { CREDIT_START: '10' }, 3)
   assert.equal(await balance(a), 10)
-  for (const bounty of [0, 9, 10.5]) await a('posts', { ...draft, bounty }, 400)
+  for (const bounty of [0, 9, 10.5, 11, 25]) await a('posts', { ...draft, bounty }, 400)
   const p = await create(a)
   assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [0, 10])
   await a('posts', draft, 409)
@@ -319,29 +319,30 @@ test('删除：作者删自己的回复和未得分的成果，求助者在没�
 })
 test('到期平分给没被高声誉踩过的成果，没有成果就退回；有成果后不能取消', async (t) => {
   const {
-    users: [a, b, c, d, e],
+    users: [a, b, c, d, e, f],
     db,
-  } = await fixture(t, 4702, { ROUND_MS: '1500', CREDIT_START: '30' }, 5)
+  } = await fixture(t, 4702, { ROUND_MS: '1500', CREDIT_START: '30' }, 6)
   high(db, [5])
-  const p = await create(a, { bounty: 11 })
+  const p = await create(a, { bounty: 10 })
   const x = await submit(b, p),
     y = await submit(c, p),
     z = await submit(d, p)
   await a(p + '/cancel', { pool: (await a(p)).pools[0].id }, 409, { 'Idempotency-Key': 'cancel-1' })
+  await submit(f, p)
   await vote(e, p, z.id, '👎')
   await vote(a, p, y.id, '👎')
   const q = await create(a, { bounty: 10 })
   await waitFor(a, p, (v) => v.pools[0].state === 'settled')
   await waitFor(a, q, (v) => v.pools[0].state === 'returned')
   // b is earliest, so it gets the odd point; a low-reputation downvote does not count.
-  assert.deepEqual([await balance(b), await balance(c), await balance(d)], [36, 35, 30])
-  assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [19, 0])
+  assert.deepEqual([await balance(b), await balance(c), await balance(d)], [34, 33, 30])
+  assert.deepEqual([(await me(a)).balance, (await me(a)).frozen], [20, 0])
   assert.equal((await me(b)).reputation, 0)
-  assert.deepEqual(await notices(b), ['split:6'])
+  assert.deepEqual(await notices(b), ['split:4'])
   assert.deepEqual(await notices(d), [])
-  assert.deepEqual((await notices(a)).sort(), ['expired:2', 'returned:10'])
+  assert.deepEqual((await notices(a)).sort(), ['expired:3', 'returned:10'])
   const stats = (await a('transparency')).stats
-  assert.deepEqual([stats.split, stats.returned, stats.bounty], [1, 1, 21])
+  assert.deepEqual([stats.split, stats.returned, stats.bounty], [1, 1, 20])
 })
 test('点赞加声誉：高声誉 +1、普通 +0.2，取消赞收回，自己赞自己不算', async (t) => {
   const {
@@ -431,11 +432,12 @@ test('新回合：只有求助者在成果上开，至少 10 分，上一回合�
   await a(p + '/accept', w)
   await a(p + '/relay', { parent: w.id, bounty: 9 }, 400)
   await c(p + '/relay', { parent: w.id, bounty: 10 }, 403)
-  await a(p + '/relay', { parent: w.id, bounty: 12 })
+  await a(p + '/relay', { parent: w.id, bounty: 12 }, 400)
+  await a(p + '/relay', { parent: w.id, bounty: 20 })
   const next = await submit(c, p, { parent: w.id, body: '接着改' })
   await a(p + '/accept', next)
   // The new helper gets the whole new bounty; the original author gets nothing more.
-  assert.deepEqual([await balance(b), await balance(c)], [50, 52])
+  assert.deepEqual([await balance(b), await balance(c)], [50, 60])
 })
 test('同场先踩后交、求助者踩、多次提交均不改变按作者平分', async (t) => {
   const {

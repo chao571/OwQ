@@ -7,7 +7,7 @@ function setting(name, fallback, min = 0, max = Number.MAX_SAFE_INTEGER) {
 const day = 86400000
 export const rules = Object.freeze({
   starter: setting('CREDIT_START', 10, 0, 1000000),
-  minimum: setting('CREDIT_MIN', 10, 1, 1000000),
+  minimum: Math.ceil(setting('CREDIT_MIN', 10, 1, 1000000) / 10) * 10,
   // Reputation is shown as one number and stored in tenths: a like from an ordinary member is +0.2.
   // REVIEW_REPUTATION is the "high reputation" line, in whole points.
   reputation: setting('REVIEW_REPUTATION', 10, 1),

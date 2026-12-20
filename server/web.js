@@ -1026,7 +1026,7 @@ const repoName = z
   .refine((s) => !s.endsWith('/..') && !s.endsWith('/.'))
   .default('')
 const positive = z.number().int().positive()
-const bounty = positive.min(rules.minimum).max(1000000)
+const bounty = positive.min(rules.minimum).max(1000000).multipleOf(10, '悬赏必须是 10 的整数倍')
 const files = { file: file.optional(), files: z.array(file).max(postImageLimit).optional() }
 const postShape = z.strictObject({
   title: z.string().trim().min(1).max(120),
