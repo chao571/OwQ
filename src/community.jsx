@@ -70,7 +70,6 @@ function WishCard({ wish: e, copy, tone }) {
       as="a"
       effect="card"
       className={'work-card update-card tone-' + tone}
-      title={e.title}
       href={'/post/' + e.id}
       tabIndex={copy ? -1 : undefined}
     >
