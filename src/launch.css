@@ -804,12 +804,12 @@
 .shell .site-drop-panel a:hover {
   background: #e8edfb;
 }
-.shell .site-drop-panel small {
+.shell .site-drop .site-drop-panel small {
   padding: 4px 12px 6px;
   color: #6b7699;
   font-size: 12px;
   line-height: 1.5;
-  white-space: normal;
+  white-space: normal !important;
   margin: 0 !important;
 }
 :root[data-theme='dark'] .shell .site-drop-panel {
