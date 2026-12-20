@@ -31,7 +31,7 @@ export function useThreadLayout(ref, selected, discussion, postId) {
     }
     function clearStack() {
       thread.removeAttribute('data-follow-stack')
-      for (const key of ['--works-size', '--discussion-size', '--stack-gap'])
+      for (const key of ['--upper-size', '--discussion-size', '--stack-gap'])
         thread.style.removeProperty(key)
     }
     function place() {
@@ -86,13 +86,15 @@ export function useThreadLayout(ref, selected, discussion, postId) {
       const slack = Math.abs(delta) - stacked
       // Reserve the full visible column, but never squeeze real content.
       const available = innerHeight - 40
-      if (side === 'right' && replies && left > available && right + stacked <= available) {
+      const upper = side === 'left' ? left : right
+      const long = side === 'left' ? right : left
+      if (side && replies && long > available && upper + stacked <= available) {
         follow(null)
-        const extra = (available - right - stacked) / 2
-        thread.style.setProperty('--works-size', right + extra + 'px')
+        const extra = (available - upper - stacked) / 2
+        thread.style.setProperty('--upper-size', upper + extra + 'px')
         thread.style.setProperty('--discussion-size', stacked - gap + extra + 'px')
         thread.style.setProperty('--stack-gap', gap + 'px')
-        thread.setAttribute('data-follow-stack', '')
+        thread.setAttribute('data-follow-stack', side)
         return
       }
       if (!replies || Math.abs(slack) <= Math.max(480, innerHeight * 0.85)) follow(null)

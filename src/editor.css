@@ -359,7 +359,8 @@
      the two 20px insets without changing the natural-height measurement. */
   .shell
     .request-layout[data-discussion-side='works-left']:not([data-measuring])
-    > .works-panel[data-follow] {
+    > .works-panel[data-follow],
+  .shell .request-layout[data-discussion-side='left']:not([data-measuring]) > .discussion-panel[data-follow] {
     min-height: calc(100dvh - 40px);
   }
   .shell .request-layout[data-discussion-side='works-left'] > .discussion-panel {
@@ -703,23 +704,26 @@
 
 @media (min-width: 1000px) {
   .shell .thread-grid.request-layout[data-follow-stack] {
-    grid-template-rows: var(--works-size) minmax(0, 1fr);
+    grid-template-rows: var(--upper-size) minmax(0, 1fr);
   }
-  .shell .thread-grid.request-layout[data-follow-stack]:not([data-measuring]) > .thread-responses {
+  .shell .thread-grid.request-layout[data-follow-stack]:not([data-measuring]) > .discussion-panel,
+  .shell .thread-grid.request-layout[data-follow-stack="left"]:not([data-measuring]) > .brief,
+  .shell .thread-grid.request-layout[data-follow-stack="right"]:not([data-measuring]) > .works-panel {
     align-self: start;
     position: sticky;
     top: 20px;
-    min-height: var(--works-size);
+    min-height: var(--upper-size);
   }
   /* Reserve room for the second card at the bottom of the sticky track. */
-  .shell .thread-grid.request-layout[data-follow-stack] > .thread-responses:not(.discussion-panel) {
+  .shell .thread-grid.request-layout[data-follow-stack="left"] > .brief,
+  .shell .thread-grid.request-layout[data-follow-stack="right"] > .works-panel {
     grid-row: 1 / 3;
     margin-bottom: calc(var(--discussion-size) + var(--stack-gap));
   }
   .shell
     .thread-grid.request-layout[data-follow-stack]:not([data-measuring])
     > .thread-responses.discussion-panel {
-    top: calc(20px + var(--works-size) + var(--stack-gap));
+    top: calc(20px + var(--upper-size) + var(--stack-gap));
     min-height: var(--discussion-size);
   }
 }

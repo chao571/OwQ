@@ -214,11 +214,11 @@ try {
     await area.locator('.writing-heading button').click()
   }
   await open('works')
-  await page.locator('[data-discussion-side="left"] .discussion-panel[data-follow]').waitFor()
+  await page.locator('[data-discussion-side="left"] .discussion-panel').waitFor()
   assert.ok((await panel.boundingBox()).height < desktop.height)
   await page.evaluate(() => scrollTo(0, 1300))
   await page.waitForFunction(
-    () => Math.abs(document.querySelector('.discussion-panel').getBoundingClientRect().top - 20) < 1,
+    () => Math.abs(document.querySelector('.discussion-panel').getBoundingClientRect().bottom - innerHeight + 20) < 1,
   )
   const replyButton = panel.locator('.primary')
   await replyButton.click()
