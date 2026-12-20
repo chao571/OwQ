@@ -131,6 +131,15 @@
   width: 100%;
   resize: vertical;
 }
+.shell .writing .write-sheet > textarea:has(+ .plain-previews) {
+  min-height: 0;
+  height: 5.8em;
+}
+.shell .plain-previews {
+  display: grid;
+  gap: 10px;
+  padding: 0 var(--gutter) 16px;
+}
 .shell .writing textarea::placeholder {
   color: var(--muted);
   opacity: 0.78;
@@ -462,12 +471,14 @@ html:has([data-expanded-writer]) {
 }
 
 /* Keep native input and rich input on the same baseline while the module loads. */
-.shell .writing .write-sheet textarea:not([hidden]) {
+/* Keep the sheet's focus ring without adding the generic form field inset. */
+.shell .writing .write-sheet > textarea:not([hidden]) {
   resize: none;
-  outline: none;
-  box-shadow: none;
+  outline: none !important;
+  box-shadow: none !important;
   border: 0;
-  background: transparent;
+  border-radius: 0;
+  background: transparent !important;
   field-sizing: fixed;
 }
 .shell .writing .write-sheet textarea[hidden] {

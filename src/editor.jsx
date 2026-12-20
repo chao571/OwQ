@@ -186,6 +186,12 @@ export function Editor({
   const [converting, setConverting] = useState(false)
   const [failed, setFailed] = useState(false)
   const richDraft = useRef(!!value && /!\[|https?:\/\/|&nbsp;|^#{1,6} |\*\*/m.test(value))
+  // Keep standalone links visible as cards even when the editor chunk is slow or unavailable.
+  const plainLinks = !ed && (!richDraft.current || failed) && !converting
+    ? value.trim().split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    : []
+  const previewPlain = plainLinks.length > 0 && plainLinks.length <= 8 &&
+    plainLinks.every((url) => /^https:\/\/\S+$/i.test(url) && readShare(url))
   const [, refresh] = React.useReducer((n) => n + 1, 0)
   const last = useRef(value)
   latest.current = { value, change }
@@ -387,6 +393,13 @@ export function Editor({
             value={value}
             onChange={(e) => change(e.target.value)}
           />
+        )}
+        {previewPlain && (
+          <div className="plain-previews">
+            {plainLinks.map((url, i) => (
+              <LinkCard key={i + ':' + url} item={{ url }} local={local} delay={650} />
+            ))}
+          </div>
         )}
         {!ed && !failed && richDraft.current && (
           <div className="editor-pending" role="status" aria-label={t('正在加载…', 'Loading…')} />

@@ -45,6 +45,12 @@ try {
         ),
   )
   const before = await plain.evaluate(offset)
+  assert.equal(await plain.evaluate((el) => getComputedStyle(el).boxShadow), 'none')
+  await slow.route('**/api/unfurl?*', (route) =>
+    route.fulfill({ json: { provider: '哔哩哔哩', title: '视频预览', kind: 'web' } }),
+  )
+  await plain.fill('https://www.bilibili.com/video/BV1EsUpzNEYx')
+  await slow.locator('.plain-previews').getByText('视频预览').waitFor()
   await plain.fill('先输入正文')
   await plain.evaluate((el) => el.setSelectionRange(1, 1))
   chunk.resolve()
@@ -202,7 +208,7 @@ try {
   assert.ok(await full.evaluate((n) => n.scrollWidth <= n.clientWidth + 1))
   await area.press('End')
   await area.press('Enter')
-  await p.keyboard.insertText('https://example.org/test')
+  await p.keyboard.insertText('https://example.org/fullscreen')
   await full.getByText('预览测试').waitFor()
   if (process.argv.includes('--evidence')) await p.screenshot({ path: '/tmp/fullwriter.png' })
   await p.keyboard.press('Escape')
@@ -228,8 +234,8 @@ try {
   const peer = await browser.newPage({ locale: 'zh-CN', viewport: { width: 375, height: 780 } })
   peer.setDefaultTimeout(8000)
   peer.on('pageerror', (e) => errors.push(e.message))
-  await peer.goto(p.url())
-  await peer.locator('.brief a[href^="/messages/"]').first().click()
+  const author = (await (await p.request.get(app.url + '/api/home')).json()).me
+  await peer.goto(app.url + '/messages/' + author.id)
   const chat = peer.locator('.dm-compose')
   const message = chat.locator('.rich-body')
   await message.fill('第一行')
