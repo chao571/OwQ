@@ -14,6 +14,8 @@ import {
   GitPullRequest,
   RefreshCw,
   Clock3,
+  UsersRound,
+  Bot,
   HandHelping,
   LockKeyhole,
   MoreHorizontal,
@@ -529,6 +531,7 @@ function HelpAction({ claims, owner, act, post }) {
     return () => clearInterval(timer)
   }, [mine])
   const minutes = Math.max(1, Math.ceil((mine - now) / 60000))
+  const clock = Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0')
   const remaining = mine ? t('剩余 ', 'Remaining ') + minutes + t(' 分钟', ' min') : ''
   const hint = t(
     '认领有效期 {0} 小时，其他人仍可提交成果。',
@@ -541,12 +544,25 @@ function HelpAction({ claims, owner, act, post }) {
           {mine ? (
             <small className="claim-time" title={new Date(mine).toLocaleString(t.locale)} aria-label={remaining}>
               <Clock3 size={14} />
-              {claims.ai ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') : remaining}
+              {claims.ai ? clock : (
+                <>
+                  <span className="help-description">{remaining}</span>
+                  <span className="help-total" aria-hidden="true">{clock}</span>
+                </>
+              )}
             </small>
           ) : count > 0 ? (
-            <small>{count + t(' 人正在帮忙', ' helping')}</small>
+            <small>
+              <span className="help-description">{count + t(' 人正在帮忙', ' helping')}</span>
+              <span className="help-total" aria-hidden="true"><UsersRound size={15} />{count}</span>
+            </small>
           ) : null}
-          {!!claims.ai && <small>AI × {claims.ai}</small>}
+          {!!claims.ai && (
+            <small>
+              <span className="help-description">AI × {claims.ai}</span>
+              <span className="help-total" aria-hidden="true"><Bot size={16} />{claims.ai}</span>
+            </small>
+          )}
         </div>
       )}
       {!owner && (

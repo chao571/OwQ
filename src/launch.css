@@ -1216,23 +1216,6 @@
   flex-wrap: wrap;
   justify-content: flex-start;
 }
-@media (max-width: 760px) {
-  .shell .credit-thread .brief > .interactions:has(.help-action:not(:empty)) > .reactions:has(.react-chip + .react-chip) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 132px;
-    gap: 8px 6px;
-    justify-items: center;
-    align-items: center;
-  }
-  .shell .brief .interactions .reactions:has(.react-chip + .react-chip) > .react-chip {
-    padding-inline: 5px;
-    min-width: min(100%, 52px);
-  }
-  .shell .brief .reactions:has(.react-chip + .react-chip):not(:has(.react-chip + .react-chip + .react-chip)) > .react-add {
-    grid-row: span 2;
-  }
-}
 .shell .credit-thread .brief > .interactions > .help-action {
   max-width: 100%;
   margin-inline-start: auto;
@@ -1258,26 +1241,100 @@
     contain: inline-size;
   }
 }
-@container request-actions (max-width: 310px) {
-  .help-status {
-    column-gap: 6px;
-  }
+.help-total {
+  display: none;
 }
-@media (max-width: 480px) {
+/* Phone cards: feedback and participation above a single row of actions. */
+@media (max-width: 760px) {
+  .shell .credit-thread .brief > .interactions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 10px;
+    padding-block: 16px 4px;
+  }
   .shell .credit-thread .brief > .interactions > .help-action {
-    gap: 6px;
+    display: contents;
   }
-  .shell .credit-thread .brief > .interactions > .help-action button {
-    padding-inline: 11px;
+  .shell .brief .interactions .help-status {
+    contain: none;
+    grid-column: 2;
+    gap: 10px;
   }
-}
-@media (max-width: 359px) {
-  .shell .credit-thread .brief > .interactions,
-  .shell .credit-thread .brief > .interactions > .reactions {
-    column-gap: 4px;
+  .shell .brief .help-description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .shell .credit-thread .brief > .interactions :is(.help-action button, .react-chip, .react-add) {
-    padding-inline: 6px;
+  .shell .brief .help-total {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .shell .brief .help-status small + small {
+    padding: 0;
+    background: none;
+  }
+  .shell .brief .help-buttons {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 12px;
+  }
+  .shell .brief .help-buttons button {
+    justify-content: center;
+    min-height: 44px;
+    width: 100%;
+    margin: 0;
+    padding-inline: 8px;
+    border-radius: 16px;
+    font-size: 15px;
+  }
+  .shell .brief .help-buttons button:only-child {
+    grid-column: 1 / -1;
+  }
+  .shell .brief .interactions .reactions {
+    gap: 7px;
+  }
+  .shell .brief .interactions .reactions > button {
+    min-height: 36px;
+    padding-inline: 9px;
+  }
+  .shell .brief .interactions:not(:has(.help-status)) > .reactions {
+    grid-column: 1 / -1;
+  }
+  @container request-actions (min-width: 295px) {
+    .interactions:not(:has(.help-status, .react-chip + .react-chip, .react-chip[data-wide])):has(.help-buttons) {
+      & > .reactions {
+        grid-column: 1;
+      }
+      & .help-buttons {
+        grid-column: 2;
+        grid-template-columns: auto auto;
+        gap: 8px;
+      }
+      & .help-buttons button {
+        padding-inline: 12px;
+      }
+    }
+  }
+  @container request-actions (max-width: 300px) {
+    .shell .brief .interactions .reactions:has(.react-chip + .react-chip + .react-chip) {
+      gap: 4px;
+    }
+    .shell .brief .interactions .reactions:has(.react-chip + .react-chip + .react-chip) > button {
+      padding-inline: 6px;
+      gap: 3px;
+    }
+  }
+  @container request-actions (max-width: 335px) {
+    .reactions:has(.react-chip + .react-chip + .react-chip) ~ .help-action .help-status {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+    }
   }
 }
 .shell footer.wrap:has(> .reactions) {
@@ -1329,9 +1386,6 @@ html:has(.site-embed[data-big]) {
   overflow: hidden;
 }
 @media (max-width: 359px) {
-  .shell .credit-thread .brief > .interactions:has(.react-chip[data-wide]) .help-action button {
-    padding-inline: 4px;
-  }
   .shell .credit-thread .brief > .interactions .react-chip[data-wide] {
     font-size: 13px;
   }

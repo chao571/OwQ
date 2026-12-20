@@ -26,12 +26,13 @@ export function Assistant() {
           const x = innerWidth - 48
           for (const offset of [0, -20, 20]) {
             const under = document.elementsFromPoint(x, y + offset)
-            const action = under.find(
+            const bar = innerWidth <= 760 && under.find((el) => el.matches('.brief > .interactions'))
+            const action = bar || under.find(
               (el) => !node.contains(el) && el.matches('button, a, input, textarea, .thread-controls, .interactions'),
             )
             if (action) {
               const rect = action.getBoundingClientRect()
-              if (rect.height < 120) liftBy = Math.max(liftBy, y - rect.top + node.offsetHeight / 2 + 8)
+              if (bar || rect.height < 120) liftBy = Math.max(liftBy, y - rect.top + node.offsetHeight / 2 + 8)
             }
             compact ||= under.some((el) => el.matches('.Post-body, .site-embed, .request-card h3, .request-card p'))
           }
