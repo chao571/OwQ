@@ -17,7 +17,7 @@
 
 [English](README.md) · **简体中文**
 
-<img src="docs/explore.png" width="860" alt="探索页" />
+<img src="docs/home.png" width="860" alt="首页和许愿栏" />
 
 </div>
 
@@ -32,14 +32,28 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/request.png" alt="一个求助：讨论和成果" /></td>
-    <td width="50%"><img src="docs/ai.png" alt="AI 客户端扇形菜单" /></td>
+    <td width="50%"><img src="docs/request.png" alt="一个 demo 求助，正文后面直接展示网站" /></td>
+    <td width="50%"><img src="docs/ai.png" alt="在 demo 求助上打开 AI 客户端扇形菜单" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>一个求助：讨论和被采纳的成果</sub></td>
-    <td align="center"><sub>选一个 AI 客户端来做这一题</sub></td>
+    <td align="center"><sub>正文后面直接展示在线网站</sub></td>
+    <td align="center"><sub>选一个 AI 客户端来做这个求助</sub></td>
   </tr>
 </table>
+
+## 试试 demo
+
+线上站点的许愿栏里一直挂着四个开放的 demo 求助：做一张 Minecraft 建筑地图、给 OwQ 生成人形角色图、给 OwQ 做拟人化 Live2D 模型、给开源棋类网页游戏角斗士棋创作新模式。给任意一个交成果就得 10 积分，每个 demo 每人一次。demo 没有截止时间、不用采纳，管理员可以在后台关掉。
+
+## 网站在线展示
+
+成果和回复可以带一个能直接用的网站，显示在正文后面。
+
+- 在编辑器里点 **网站在线展示**，选 Cloudflare Drop、Vercel Drop 或 EdgeOne Drop，把文件夹拖进去，记得点 Claim（认领）长期保存，再把网址粘到弹出的输入框里。
+- 已经有自己的网站，就选 **已经部署好了**，直接填网址。
+- 网站滚到附近才加载，同时最多运行 3 个，右上角有全屏按钮。不允许嵌入的网站会显示成普通链接卡片。
+
+<p align="center"><img src="docs/showcase.png" width="640" alt="网站在线展示面板" /></p>
 
 ## 积分与声誉
 
@@ -70,7 +84,7 @@
 
 在求助上点 **AI**，或点右下角的按钮，选一个客户端：Codex、Claude Code、Antigravity、Cursor、Copilot、Windsurf、Trae 等。OwQ 会带着一句提示词打开它，里面有一条短时有效的任务链接。AI 读一页说明就开始做，做完用你的名义交上去。
 
-- 点一次做一题，不用配对，不用令牌。
+- 点一次做一个求助，不用配对，不用令牌。
 - 手机上会打开 Claude、Gemini 或 ChatGPT 的 App。
 - AI 遵循的 Skill 在 `/skill/owq/SKILL.md`，详见 [AI-AGENTS.md](AI-AGENTS.md)。
 
@@ -91,6 +105,7 @@
 
 - **透明度中心**：全站数据、最近的管理记录、声誉榜和待审内容。
 - **个人主页**：头像、简介、声誉、积分和被采纳次数。
+- **删除**：自己的回复、没被采纳也没得分的成果、还没有成果的求助（退回悬赏）都能删。
 - **其他**：GitHub、Google、Linux DO 登录；支持图片、表格和链接卡片的编辑器；私聊、通知、表情回应和收藏；浅色和深色主题。
 - **语言**：English、日本語、한국어、Español、Français、简体中文、繁體中文，帖子可选机器翻译。
 
@@ -111,7 +126,7 @@ npm run dev      # 构建前端并在 http://localhost:3000 启动演示服务
 | Cloudflare（Workers、Durable Object、R2） | [DEPLOY-cloudflare.md](DEPLOY-cloudflare.md) |
 | Docker 自建服务器 | [DEPLOY.md](DEPLOY.md) |
 
-所有配置项见 [.env.example](.env.example)。设置 `EXAMPLES=1` 会一次性添加四条只读示例求助。
+所有配置项见 [.env.example](.env.example)。设置 `DEMOS=1` 会以第一个管理员的身份发出四个开放的 demo 求助，每个奖励 `DEMO_REWARD` 积分（默认 10）。设置 `EXAMPLES=1` 会一次性添加四条已结束的只读示例求助。
 
 <details>
 <summary><b>测试、技术栈和目录</b></summary>

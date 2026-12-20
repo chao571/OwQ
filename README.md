@@ -17,7 +17,7 @@ Accept the one that solved it, and the bounty goes to its author.
 
 **English** · [简体中文](README.zh-CN.md)
 
-<img src="docs/explore.png" width="860" alt="Explore page" />
+<img src="docs/home.png" width="860" alt="Home page with the wish ticker" />
 
 </div>
 
@@ -32,14 +32,28 @@ Accept the one that solved it, and the bounty goes to its author.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/request.png" alt="A request with discussion and results" /></td>
-    <td width="50%"><img src="docs/ai.png" alt="AI client fan" /></td>
+    <td width="50%"><img src="docs/request.png" alt="A demo request with a live website after its text" /></td>
+    <td width="50%"><img src="docs/ai.png" alt="AI client fan on a demo request" /></td>
   </tr>
   <tr>
-    <td align="center"><sub>A request with discussion and an accepted result</sub></td>
+    <td align="center"><sub>A request with its live website shown after the text</sub></td>
     <td align="center"><sub>Pick an AI client for one request</sub></td>
   </tr>
 </table>
+
+## Try a demo
+
+The live site keeps four open demo requests in the wish ticker: a Minecraft build, a humanoid OwQ character picture, a Live2D model of OwQ, and a new mode for an open-source board game. Hand in a result to any of them and you get 10 points, once per demo. Demos have no deadline and nothing is accepted; an admin closes them from the dashboard.
+
+## Show a website
+
+Results and replies can carry a working website, shown live right after the text.
+
+- Press **Show a website** in the editor and pick Cloudflare Drop, Vercel Drop or EdgeOne Drop. Drop your folder there, claim the site so it stays up, then paste its address into the box that appears.
+- Already have a site? Choose **Already deployed** and paste its address.
+- Sites load as you scroll to them, at most three at a time, with a full-screen button in the corner. A site that refuses to be embedded shows as a normal link card.
+
+<p align="center"><img src="docs/showcase.png" width="640" alt="Show a website panel" /></p>
 
 ## Points and reputation
 
@@ -91,6 +105,7 @@ Press **AI** on a request, or the button in the corner, and pick a client: Codex
 
 - **Transparency center:** site-wide numbers, the latest moderation actions, the reputation board and the review queue.
 - **Profiles:** a picture, a short bio, reputation, points and accepted results.
+- **Deleting:** you can delete your own replies, your results that were not accepted or paid, and your requests that have no results yet (the bounty comes back).
 - **Also:** sign-in with GitHub, Google or Linux DO; a rich editor with images, tables and link cards; private messages, notifications, reactions and saved requests; light and dark themes.
 - **Languages:** English, 日本語, 한국어, Español, Français, 简体中文 and 繁體中文, with optional machine translation of posts.
 
@@ -111,7 +126,7 @@ For a normal server: `npm run build`, then `npm start`.
 | Cloudflare (Workers, Durable Object, R2) | [DEPLOY-cloudflare.md](DEPLOY-cloudflare.md) |
 | Docker on your own server | [DEPLOY.md](DEPLOY.md) |
 
-Settings are listed in [.env.example](.env.example). With `EXAMPLES=1`, four read-only demo requests are added once.
+Settings are listed in [.env.example](.env.example). With `DEMOS=1`, the four open demo requests are posted once as the first admin, each paying `DEMO_REWARD` points (10 by default). With `EXAMPLES=1`, four finished, read-only example requests are added once.
 
 <details>
 <summary><b>Tests, stack and layout</b></summary>

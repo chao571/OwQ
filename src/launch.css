@@ -1023,16 +1023,16 @@
     inset 0 0 0 1.5px #e58aa0,
     inset 2px 2px 5px #6f89c330;
 }
-.shell .site-drop-field input {
+.shell .site-drop .site-drop-panel .site-drop-field input {
   flex: 1;
   min-width: 0;
   height: 36px;
   min-height: 0;
   padding: 0 10px;
-  border: 0;
-  outline: none;
-  background: transparent;
-  box-shadow: none;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #2c3660;
   font-size: 14px;
 }
