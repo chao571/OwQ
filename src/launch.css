@@ -764,17 +764,6 @@
 :root[data-theme='dark'] .shell button.delete-action {
   color: #f09ab0;
 }
-.shell .bubble .bubble-delete {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: inherit;
-  font-size: 11px;
-  opacity: 0.6;
-}
-
 /* "Show a website": three free hosts in a small panel above the button. */
 .shell .writing .write-bottom {
   flex-wrap: wrap;
@@ -790,13 +779,17 @@
   left: 0;
   display: grid;
   gap: 4px;
-  width: min(260px, 80vw);
+  box-sizing: border-box;
+  width: min(280px, 80vw);
   padding: 8px;
   border-radius: 16px;
   background: var(--pad, #f7f9ff);
   box-shadow: 0 14px 32px -10px #1d2d5966;
 }
 .shell .site-drop-panel a {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;

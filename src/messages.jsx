@@ -272,15 +272,6 @@ function Chat({ peer }) {
             ))}
             <Links items={m.links} />
             <div className="row">
-              {m.sender === me.id && (
-                <Confirm
-                  className="link bubble-delete"
-                  question={t('删除这条消息？', 'Delete this message?')}
-                  onConfirm={() => act(() => api(path + '/delete', { id: m.id }))}
-                >
-                  {t('删除', 'Delete')}
-                </Confirm>
-              )}
               <small title={new Date(m.created).toLocaleString(lang)}>
                 <time dateTime={new Date(m.created).toISOString()}>
                   {new Intl.DateTimeFormat(lang, {
