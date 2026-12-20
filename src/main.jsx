@@ -1024,25 +1024,20 @@ function Card({ p, home: onHome }) {
       <div className="wrap request-meta">
         <Reward p={p} />
         <State p={p} />
-        {(p.example || p.demo > 0 || p.state === 'open') && (
-          <span className="end row">
-            {(p.example || p.demo > 0) && <small className="demo-tag">Demo</small>}
-            {!p.example && p.state === 'open' && (
-              <small className={'claim-pill' + (p.claims.count ? ' active' : '')}>
-                {p.claims.mine
-                  ? t('我正在帮忙', 'My claim') +
-                    ' · ' +
-                    new Date(p.claims.mine).toLocaleTimeString(t.locale, {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })
-                  : p.claims.count
-                    ? p.claims.count + t(' 人正在帮忙', ' helping')
-                    : t('未认领', 'Unclaimed')}
-                {!!p.claims.ai && ' · AI × ' + p.claims.ai}
-              </small>
-            )}
-          </span>
+        {!p.example && p.state === 'open' && (
+          <small className={'end claim-pill' + (p.claims.count ? ' active' : '')}>
+            {p.claims.mine
+              ? t('我正在帮忙', 'My claim') +
+                ' · ' +
+                new Date(p.claims.mine).toLocaleTimeString(t.locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : p.claims.count
+                ? p.claims.count + t(' 人正在帮忙', ' helping')
+                : t('未认领', 'Unclaimed')}
+            {!!p.claims.ai && ' · AI × ' + p.claims.ai}
+          </small>
         )}
       </div>
       <h3>
