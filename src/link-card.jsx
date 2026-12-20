@@ -125,12 +125,38 @@ function SiteEmbed({ url, fallback }) {
     document.addEventListener('fullscreenchange', sync)
     return () => document.removeEventListener('fullscreenchange', sync)
   }, [])
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!big || document.fullscreenElement) return
+    const el = box.current
+    if (!el) return
+    // Use the top layer on mobile browsers without element fullscreen.
+    // Moving the iframe into a portal would reload the running website.
+    if (el.showPopover) {
+      el.popover = 'manual'
+      el.showPopover()
+    }
     const esc = (e) => e.key === 'Escape' && setBig(false)
     document.addEventListener('keydown', esc)
-    return () => document.removeEventListener('keydown', esc)
-  }, [big])
+    return () => {
+      document.removeEventListener('keydown', esc)
+      if (el.hidePopover && el.matches(':popover-open')) el.hidePopover()
+      el.removeAttribute('popover')
+    }
+  }, [big, failed])
+  // A cross-origin frame cannot report its content width. Give narrow cards
+  // a phone-sized viewport and scale both axes without reloading the site.
+  useEffect(() => {
+    const el = box.current
+    if (!on || !el || failed) return
+    const observer = new ResizeObserver(([{ contentRect: { width } }]) => {
+      if (!width) return
+      const scale = Math.min(1, width / 360)
+      el.style.setProperty('--site-scale', scale)
+      el.style.setProperty('--site-extent', 100 / scale + '%')
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [on, failed])
   if (failed) return fallback
   function toggle() {
     const el = box.current
@@ -156,6 +182,18 @@ function SiteEmbed({ url, fallback }) {
           allow="fullscreen; gamepad; autoplay"
           onLoad={() => clearTimeout(timer.current)}
         />
+      )}
+      {big && (
+        <a
+          className="site-embed-size site-embed-open"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('在新标签页打开网站', 'Open website in a new tab')}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <ArrowUpRight size={18} />
+        </a>
       )}
       <button
         type="button"

@@ -118,6 +118,7 @@ export function Reactions({ post, work }) {
         <button
           key={symbol}
           className="react-chip"
+          data-wide={count >= 10 || undefined}
           type="button"
           disabled={locked || busy || (adopted && negative.includes(symbol) && reaction !== symbol)}
           aria-label={[symbol, count, reaction === symbol ? t('撤回回应', 'Remove reaction') : '']
@@ -127,6 +128,11 @@ export function Reactions({ post, work }) {
           onClick={() => choose(symbol)}
         >
           {symbol} <span>{count}</span>
+          {count >= 1000 && (
+            <span className="short-count" aria-hidden="true">
+              {new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 0 }).format(count)}
+            </span>
+          )}
         </button>
       ))}
     </div>

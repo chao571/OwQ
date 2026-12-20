@@ -1062,7 +1062,7 @@
 /* A site on a free host, shown live and edge to edge after the text. */
 .shell .site-embed {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
   width: 100%;
   aspect-ratio: 16 / 10;
   min-height: 240px;
@@ -1081,9 +1081,11 @@
 .shell .site-embed iframe {
   position: absolute;
   inset: 0 auto 0 0;
-  width: calc(100% + var(--bar, 0px));
+  width: calc(var(--site-extent, 100%) + var(--bar, 0px));
   max-width: none !important;
-  height: 100%;
+  height: var(--site-extent, 100%);
+  transform-origin: top left;
+  transform: scale(var(--site-scale, 1));
   border: 0;
   background: #fff;
 }
@@ -1108,6 +1110,10 @@
   opacity: 0.7;
   transition: opacity 0.18s ease;
 }
+.shell .site-embed .site-embed-open {
+  right: 46px;
+  color: white;
+}
 .shell .site-embed:hover .site-embed-size,
 .shell .site-embed-size:focus-visible {
   opacity: 1;
@@ -1119,6 +1125,8 @@
   inset: 0;
   width: 100vw;
   height: 100dvh;
+  padding: 0;
+  border: 0;
   min-height: 0;
   aspect-ratio: auto;
   margin: 0;
@@ -1258,4 +1266,47 @@
 .shell footer.wrap:has(> .reactions) > :not(.reactions) {
   flex: none;
   margin-inline-start: auto;
+}
+
+.react-chip .short-count {
+  display: none;
+}
+/* Keep narrow-screen adjustments out of regular cards and desktop layouts. */
+@media (max-width: 390px) {
+  .shell .composer .actions .wish-hint .tip-text {
+    left: -48px;
+    max-width: calc(100vw - 110px);
+  }
+}
+@media (max-width: 480px), (min-width: 1000px) and (max-width: 1150px) {
+  .shell .credit-thread .brief > .interactions .react-chip[data-wide] {
+    white-space: nowrap;
+    padding-inline: 2px;
+    gap: 2px;
+  }
+  .shell .brief .react-chip[data-wide] span {
+    font-size: 11px;
+  }
+  .shell .brief .react-chip:has(.short-count) span:first-of-type {
+    display: none;
+  }
+  .shell .brief .react-chip .short-count {
+    display: inline;
+  }
+}
+@media (max-width: 359px) {
+  :lang(en).shell .mast .home-link + nav button[data-fluid] {
+    padding-inline: 5px;
+  }
+}
+html:has(.site-embed[data-big]) {
+  overflow: hidden;
+}
+@media (max-width: 359px) {
+  .shell .credit-thread .brief > .interactions:has(.react-chip[data-wide]) .help-action button {
+    padding-inline: 4px;
+  }
+  .shell .credit-thread .brief > .interactions .react-chip[data-wide] {
+    font-size: 13px;
+  }
 }

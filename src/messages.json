@@ -587,6 +587,13 @@
     "es": "Continuar solicitud privada…",
     "fr": "Reprendre la demande privée…"
   },
+  "在新标签页打开网站": {
+    "zh-TW": "在新分頁開啟網站",
+    "ja": "新しいタブでサイトを開く",
+    "ko": "새 탭에서 웹사이트 열기",
+    "es": "Abrir el sitio en otra pestaña",
+    "fr": "Ouvrir le site dans un nouvel onglet"
+  },
   "写下你需要的帮助…": {
     "zh-TW": "寫下你需要的幫助…",
     "ja": "手伝ってほしいことを書いてください…",

@@ -14,6 +14,11 @@ import { read, store, freshKey } from './session'
 const issueURL = /^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/issues\/\d+\/?(?:[?#].*)?$/i
 import { driveShare, readShare } from '../shared/share.js'
 import { LinkCard } from './link-card'
+const narrow = matchMedia('(max-width: 374px)')
+function watchWidth(update) {
+  narrow.addEventListener('change', update)
+  return () => narrow.removeEventListener('change', update)
+}
 const empty = {
   body: '',
   title: '',
@@ -24,6 +29,7 @@ const empty = {
   links: [],
 }
 export function Composer({ input, composing, mode }) {
+  const compact = React.useSyncExternalStore(watchWidth, () => narrow.matches)
   const { t, home, auth, run, go, notify, busy, resume, consume, menu, open } = useApp()
   useEffect(() => {
     if (navigator.connection?.saveData) return
@@ -352,7 +358,7 @@ export function Composer({ input, composing, mode }) {
             placeholder={
               !composing && draft.private
                 ? t('继续编辑私有需求…', 'Resume private request…')
-                : t('写下你需要的帮助…', 'Describe what you need help with…')
+                : t('写下你需要的帮助…', compact ? 'What do you need?' : 'Describe what you need help with…')
             }
             onFocus={enter}
             onClick={enter}
