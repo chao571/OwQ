@@ -2,10 +2,8 @@ import React, { useState } from 'react'
 import { ImagePreview, imageSize } from './files'
 import { LinkCard } from './link-card'
 import { marked } from 'marked'
-import { cjkEmphasis } from '../shared/cjk-strong.js'
 import { Copy, Check } from 'lucide-react'
 import { useApp } from './common'
-marked.use(cjkEmphasis)
 // Images placed in the text as ![name](attachment:name) are looked up here by file name.
 export const InlineImages = React.createContext({})
 // The server may convert an image (for example to WebP), so files are matched by name without extension.

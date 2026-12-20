@@ -57,14 +57,6 @@ document.addEventListener(
   },
   true,
 )
-// A hint can outlive its hover when the page moves under a still pointer: drop it on the next move.
-document.addEventListener(
-  'pointermove',
-  (event) => {
-    if (event.pointerType === 'mouse' && anchor && !pinned && !anchor.contains(event.target)) hide()
-  },
-  true,
-)
 document.addEventListener(
   'pointerout',
   (event) => {
