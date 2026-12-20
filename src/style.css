@@ -939,3 +939,10 @@ dialog .dialogHead button:focus:not(:focus-visible) {
 .status[data-pending] {
   animation: reveal-status 0s 180ms backwards;
 }
+
+/* Keep narrow desktop columns at their minimum usable width. */
+@media (min-width: 1000px) and (pointer: fine) {
+  :root {
+    font-size: clamp(14px, 1.4vw, 17.5px);
+  }
+}
