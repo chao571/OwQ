@@ -119,11 +119,12 @@ function useTranslation(target, body) {
 export function TranslatedTitle({ post, title }) {
   return useTranslation('title:' + post, title) || title
 }
-export function Translation({ body, target, children }) {
+export function Translation({ body, target, children, preview = false }) {
   const { t } = useApp()
   const text = useTranslation(target, body)
   const [original, toggle] = useState(false)
   useEffect(() => toggle(false), [text, target, body])
+  if (preview) return children(text || body)
   return (
     <>
       {text && (

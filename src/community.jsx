@@ -46,7 +46,7 @@ function WorkCard({ e }) {
         </a>
       </h3>
       <ModelTags models={e.knowledge?.models} />
-      <Translation body={e.body} target={'work:' + e.id}>
+      <Translation preview body={e.body} target={'work:' + e.id}>
         {(body) => <p>{body}</p>}
       </Translation>
       <footer className="row">

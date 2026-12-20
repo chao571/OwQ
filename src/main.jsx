@@ -1049,7 +1049,7 @@ function Card({ p, home: onHome }) {
       {!homeView && p.cover && (
         <img className="cover" loading="lazy" src={'/api/preview/' + p.cover} alt="" />
       )}
-      <Translation body={p.body} target={'post:' + p.id}>
+      <Translation preview body={p.body} target={'post:' + p.id}>
         {(body) => <RequestBody home={homeView} p={{ ...p, body }} />}
       </Translation>
       <footer className="wrap">
