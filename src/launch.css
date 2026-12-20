@@ -5,29 +5,6 @@
     position: absolute;
   }
 }
-.shell .publish-info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 16px;
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 8px 0;
-  color: var(--muted);
-}
-.publish-info strong {
-  color: var(--brand);
-}
-.publish-info a {
-  text-decoration: underline;
-}
-.shell .claim-info {
-  display: block;
-  line-height: 1.5;
-}
-.shell .delivery-rule strong {
-  display: block;
-  color: var(--brand);
-}
 .shell .review-request[open] {
   flex-basis: 100%;
 }
@@ -78,20 +55,13 @@
     padding-block:10px;
   }
   .shell .Composer .actions .wish-hint {display:none}
-  .shell .Composer .publish-info {font-size:12px;margin-block:4px}
   .shell .Composer .writing .rich-body {padding-block:8px}
   .shell .Composer .actions {margin-top:4px}
   .shell .Composer .ComposerBody-header h3 input {padding-block:6px}
 
 }
-.shell .request-card footer .work-count {
-  margin-inline-start: auto;
-  white-space: nowrap;
-}
-.shell .request-card footer .ai-ask {
-  margin-inline-start: 0;
-}
-.shell .award-info {
-  flex-basis: 100%;
-  line-height: 1.5;
+/* Messages, notifications and profiles: no footer, no floating AI button. */
+.shell[data-bare] > .foot,
+.shell[data-bare] .owq-helper {
+  display: none;
 }

@@ -72,18 +72,18 @@ export function transparencyRoutes(app) {
       const marks = publicActions.map(() => '?').join(',')
       const rows = all(
         `select l.id,l.action,l.target,l.created from admin_log l
- where l.action in (${marks}) order by l.id desc limit 21 offset ?`,
+ where l.action in (${marks}) order by l.id desc limit 7`,
         ...publicActions,
-        offset,
       )
-      const log = rows.slice(0, 20).map((l) => {
+      // Only the latest few actions are shown.
+      const log = rows.map((l) => {
         let post = l.target.match(/^(\d+)(?:\/\d+)?$/)?.[1]
         const report = l.target.match(/^report (\d+)$/)?.[1]
         if (report) post = one('select post from reports where id=?', report)?.post
         const shown = post && one('select 1 from posts where id=? and hidden=0', post)
         return { id: l.id, action: l.action, created: l.created, post: shown ? +post : null }
       })
-      return res.json({ tab, canReview, stats, log, more: rows.length > 20 })
+      return res.json({ tab, canReview, stats, log, more: false })
     }
     if (tab === 'board') {
       const rows = all(

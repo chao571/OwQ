@@ -480,28 +480,6 @@ export function Composer({ input, composing, mode }) {
                   )}
                 </div>
               )}
-              {composing && (
-                <div className="publish-info">
-                  <span>
-                    {t('交付需附 GitHub 或网盘链接', 'Delivery requires a GitHub or drive link')}
-                  </span>
-                  {home.me && (
-                    <span>
-                      {t('可用 ', 'Available ')}
-                      {home.me.balance} · {t('已冻结 ', 'Frozen ')}
-                      {home.me.frozen} · {t('本次冻结 ', 'To freeze ')}
-                      {cost}
-                    </span>
-                  )}
-                  {!!shortage && (
-                    <strong role="status">
-                      {t('还差 ', 'Short by ')}
-                      {shortage} ·{' '}
-                      <a href="/explore?tab=active">{t('帮助他人赚积分', 'Earn credits by helping')}</a>
-                    </strong>
-                  )}
-                </div>
-              )}
               <div className="actions row">
                 <button
                   className="bounty"

@@ -328,7 +328,7 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
                 }}
                 required={!j}
                 type={j ? 'text' : 'url'}
-                placeholder={['https://…', t('说明', 'Note'), t('提取码', 'Access code')][j]}
+                placeholder={['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][j]}
                 maxLength={[2048, 160, 80][j]}
                 value={row[field] || ''}
                 onChange={(e) =>
@@ -348,12 +348,6 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
       ))}
       {sub ? (
         <small className="delivery-rule">
-          <strong>
-            {t(
-              '提取码对所有读者公开，请勿填写私人密码。',
-              'All readers can see access codes. Never include private passwords.',
-            )}
-          </strong>{' '}
           {t(
             '成果只收说明 + 文件链接：文件放在 GitHub 公开仓库或网盘，这里不上传文件。',
             'Submit a description plus links: put the files in a public GitHub repository or a cloud drive. No uploads here.',
@@ -826,7 +820,7 @@ export function Thread({ p, selected, derived }) {
                   ) : e.disputed ? (
                     <b>
                       {b?.state === 'open'
-                        ? t('暂不采纳，仍参与到期分配', 'Declined for now, still eligible for the split')
+                        ? t('暂不采纳', 'Declined for now')
                         : t('未采纳', 'Not accepted')}
                     </b>
                   ) : null}
@@ -848,7 +842,6 @@ export function Thread({ p, selected, derived }) {
                         }
                       >
                         {t('采纳', 'Accept')} · {b.amount}
-                        {extras.length > 0 && t(' · 另奖 ', ' · Bonus ') + extras.length * bonus}
                       </Fluid>
                       <label className="helpful-pick">
                         <input
@@ -872,12 +865,6 @@ export function Thread({ p, selected, derived }) {
                           ? t('撤销暂不采纳', 'Undo decline')
                           : t('暂不采纳', 'Decline for now')}
                       </button>
-                      <small className="award-info">
-                        {t(
-                          '主奖作者不另领奖。其他作者每人最多一次，网站另奖合计不超过悬赏。',
-                          'One site bonus per other author, capped in total at the bounty.',
-                        )}
-                      </small>
                       <details className="review-request">
                         <summary>{t('发起争议', 'Request review')}</summary>
                         <form
@@ -887,13 +874,14 @@ export function Thread({ p, selected, derived }) {
                             run(() => act('dispute', { id: e.id, reason }))
                           }}
                         >
-                          <label>
-                            {t(
-                              '管理员复核期间暂停整帖结算。请说明原因（5–300 字）',
-                              'Review pauses settlement for this request. Give a reason (5–300 characters).',
-                            )}
-                            <textarea name="reason" required minLength={5} maxLength={300} />
-                          </label>
+                          <textarea
+                            name="reason"
+                            required
+                            minLength={5}
+                            maxLength={300}
+                            aria-label={t('原因', 'Reason')}
+                            placeholder={t('原因', 'Reason')}
+                          />
                           <button type="submit">{t('提交复核', 'Submit for review')}</button>
                         </form>
                       </details>
@@ -1122,14 +1110,7 @@ export function Thread({ p, selected, derived }) {
                 )}
                 {x.cancellable && (
                   <Confirm
-                    question={
-                      (p.claims.count
-                        ? t('有人正在帮忙，取消将结束认领。', 'Active claims will end. ')
-                        : '') +
-                      t('取消并退回 ', 'Cancel and refund ') +
-                      x.amount +
-                      '?'
-                    }
+                    question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
                     onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
                   >
                     {t('取消并退款', 'Cancel and refund')}
@@ -1152,14 +1133,6 @@ export function Thread({ p, selected, derived }) {
               <HelpAction claims={p.claims} owner={owner} act={act} post={p} />
             )}
           </div>
-          {!owner && !p.example && !p.paused && !!p.bounty && (
-            <small className="claim-info">
-              {t(
-                '认领不独占，成果须附 GitHub 或网盘链接。',
-                'Claims are nonexclusive. Include a GitHub or drive link.',
-              )}
-            </small>
-          )}
         </Fluid>
       )}
       {!showDiscussion && (

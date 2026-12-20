@@ -22,7 +22,7 @@ test('request list cards show plain text and keep linked sites apart', () => {
     '```',
   ].join('\n')
   const { text, links } = listPreview(body, '标题')
-  assert.equal(text, '需要帮忙 背景 看这个 仓库 和 bilibili.com 。 a b 1 2 加粗 任务 code my_var_name')
+  assert.equal(text, '需要帮忙 背景 看这个 仓库 和 。 a b 1 2 加粗 任务 code my_var_name')
   assert.deepEqual(
     links.map((u) => u.hostname),
     ['github.com', 'www.bilibili.com'],

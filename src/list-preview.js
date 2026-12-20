@@ -1,5 +1,6 @@
 import { hasTaskCode } from '../shared/task-privacy.js'
-// Keep a readable host in place of raw links. Do not expose private task codes.
+// Plain text for a request card in the list: Markdown, pictures and addresses are dropped.
+// Linked sites come back separately; private task links are left out.
 export function listPreview(body, title = '') {
   let rest = String(body || '').trim()
   if (
@@ -12,10 +13,7 @@ export function listPreview(body, title = '') {
   const keep = (raw) => {
     try {
       const url = new URL(raw.replace(/[.,!?)]+$/, ''))
-      if (/^https?:$/.test(url.protocol) && !hasTaskCode(raw)) {
-        links.push(url)
-        return url.hostname.replace(/^www\./, '')
-      }
+      if (/^https?:$/.test(url.protocol) && !hasTaskCode(raw)) links.push(url)
     } catch {}
   }
   const text = rest
@@ -23,11 +21,12 @@ export function listPreview(body, title = '') {
     .replace(/```[\s\S]*?(```|$)/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, (_, label, href) => {
-      const host = keep(href)
-      return label && !/^https?:/i.test(label) ? label : host || ' '
+      keep(href)
+      return label && !/^https?:/i.test(label) ? label : ' '
     })
     .replace(/https?:\/\/[^\s<>"，。！？；、（）【】]+/gi, (raw) => {
-      return keep(raw) || ' '
+      keep(raw)
+      return ' '
     })
     .replace(/<[^>]+>/g, ' ')
     .replace(/^\s*\|?\s*:?-{3,}.*$/gm, ' ')

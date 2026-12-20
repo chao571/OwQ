@@ -566,7 +566,6 @@ export function Transparency() {
                 </li>
               ))}
             </ul>
-            {paging(20)}
           </section>
         </div>
       ) : tab === 'board' ? (

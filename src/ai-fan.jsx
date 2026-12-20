@@ -500,8 +500,8 @@ export function AiLauncher() {
             </div>
             <small>
               {t(
-                '请勿公开此链接或提示词。链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。',
-                'Keep the prompt and link private. Open the link within 30 minutes; it covers this one request. The result goes out in your name.',
+                '链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。',
+                'Open the link within 30 minutes; it covers this one request. The result goes out in your name.',
               )}
             </small>
           </div>,

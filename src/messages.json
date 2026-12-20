@@ -4548,5 +4548,12 @@
     "ko": "DM 차단",
     "es": "Bloquear mensajes",
     "fr": "Bloquer les messages"
+  },
+  "原因": {
+    "zh-TW": "原因",
+    "ja": "理由",
+    "ko": "이유",
+    "es": "Motivo",
+    "fr": "Raison"
   }
 }

@@ -409,6 +409,8 @@ function App({ returned }) {
   }, [revision, inboxVersion])
   const notice = () => reloadInbox((n) => n + 1)
   const inMessages = view === 'messages'
+  // Messages, notifications and profiles go without the footer and the floating AI button.
+  const bare = ['messages', 'inbox', 'user'].includes(view)
   const personal = home?.me?.id && !['post', 'work'].includes(view)
   useEffect(() => {
     if (!personal) return
@@ -548,6 +550,7 @@ function App({ returned }) {
         className={busy ? 'shell busy' : 'shell'}
         data-motion={paused ? 'paused' : 'play'}
         data-theme={theme}
+        data-bare={bare || undefined}
       >
         <header className="mast row">
           {scope !== 'home' && (
@@ -1038,13 +1041,14 @@ function Card({ p, home: onHome }) {
       </Translation>
       <footer className="wrap">
         {!p.example && <Reactions post={p} />}
-        {!p.example && p.state === 'open' && !p.restricted && home?.me?.id !== p.owner?.id && (
+        {!p.example && p.state === 'open' && !p.restricted && home?.me?.id !== p.owner?.id ? (
           <AiButton post={p} />
+        ) : (
+          <a className="work-count" href={'/post/' + p.id}>
+            {p.works}
+            {t(' 份成果', p.works === 1 ? ' work' : ' works')}
+          </a>
         )}
-        <a className="work-count" href={'/post/' + p.id}>
-          {p.works}
-          {t(' 份成果', p.works === 1 ? ' work' : ' works')}
-        </a>
       </footer>
     </Fluid>
   )
