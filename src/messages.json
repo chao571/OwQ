@@ -2008,20 +2008,6 @@
     "es": "trabajos",
     "fr": "travaux"
   },
-  "还没有会话。打开一条求助，点「私聊」就能联系作者。": {
-    "zh-TW": "還沒有對話。打開一條求助，點「私聊」就能聯絡作者。",
-    "ja": "会話はありません。依頼の「メッセージ」から連絡できます。",
-    "ko": "대화가 없습니다. 요청에서 쪽지를 눌러 작성자에게 연락하세요.",
-    "es": "Sin conversaciones. Pulsa Mensaje en una solicitud para contactar al autor.",
-    "fr": "Aucune conversation. Cliquez sur Message dans une demande pour joindre l’auteur."
-  },
-  "从需求或个人主页发起私聊。": {
-    "zh-TW": "從需求或個人主頁發起私聊。",
-    "ja": "依頼やプロフィールから会話を始めましょう。",
-    "ko": "요청 또는 프로필에서 대화를 시작하세요.",
-    "es": "Inicia un chat desde una solicitud o perfil.",
-    "fr": "Écrivez depuis une demande ou un profil."
-  },
   "附件": {
     "zh-TW": "附件",
     "ja": "添付",
@@ -4751,5 +4737,19 @@
     "ko": "내 사이트 주소를 바로 입력",
     "es": "Escribe la dirección de tu sitio",
     "fr": "Saisissez l’adresse de votre site"
+  },
+  "还没有会话。打开别人的个人主页，点「私聊」就能联系。": {
+    "zh-TW": "還沒有對話。打開別人的個人主頁，點「私聊」就能聯絡。",
+    "ja": "会話はありません。相手のプロフィールの「メッセージ」から連絡できます。",
+    "ko": "대화가 없습니다. 상대의 프로필에서 쪽지를 눌러 연락하세요.",
+    "es": "Sin conversaciones. Abre un perfil y pulsa Mensaje para escribir.",
+    "fr": "Aucune conversation. Ouvrez un profil et cliquez sur Message pour écrire."
+  },
+  "从个人主页发起私聊。": {
+    "zh-TW": "從個人主頁發起私聊。",
+    "ja": "プロフィールから会話を始めましょう。",
+    "ko": "프로필에서 대화를 시작하세요.",
+    "es": "Inicia un chat desde un perfil.",
+    "fr": "Écrivez depuis un profil."
   }
 }

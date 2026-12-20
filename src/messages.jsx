@@ -69,8 +69,8 @@ export function Messages({ id }) {
           <Cushion name="chat" />
           <p>
             {t(
-              '还没有会话。打开一条求助，点「私聊」就能联系作者。',
-              'Open a request and choose Message to start a chat.',
+              '还没有会话。打开别人的个人主页，点「私聊」就能联系。',
+              'Open someone’s profile and choose Message to start a chat.',
             )}
           </p>
           <Fluid as="a" className="primary" href="/explore">
@@ -87,7 +87,7 @@ export function Messages({ id }) {
         {!data ? (
           <Status error={error} />
         ) : !data.items.length ? (
-          <p>{t('从需求或个人主页发起私聊。', 'Start a chat from a request or profile.')}</p>
+          <p>{t('从个人主页发起私聊。', 'Start a chat from a profile.')}</p>
         ) : (
           data.items.map(({ user, body, unread, created }) => (
             <a

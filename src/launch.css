@@ -19,17 +19,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.shell .credit-thread .brief .Post-header .person {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.shell .credit-thread .brief .Post-header .person b {
-  min-width: 0;
-  max-width: min(46vw, 22ch);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
 @media (max-width: 700px) {
   .shell .Composer .writing .format-bar button {
     width: 44px;
@@ -37,9 +26,6 @@
   }
   .shell .Composer .actions {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
-  }
-  .shell .credit-thread .brief .Post-header .person b {
-    max-width: calc(100vw - 218px);
   }
 }
 @media (max-height: 550px) and (max-width: 700px) {
@@ -1149,5 +1135,79 @@
 @media (prefers-reduced-motion: reduce) {
   .shell .site-embed {
     animation: none;
+  }
+}
+
+/* Headers and name rows stay on one line; a long name ends in an ellipsis. */
+.shell .Post-header {
+  flex-wrap: nowrap !important;
+  min-width: 0;
+}
+.shell .Post-header > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.shell .Post-header > .person,
+.shell .person {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.shell .person b,
+.shell .menuTitle,
+.shell .profile-card h2,
+.shell .thread-head > strong,
+.shell .frame-top > strong,
+.shell .work-card footer > strong,
+.shell .review-meta > a,
+.shell .leaderboard a.row b {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shell .thread-head,
+.shell .frame-top,
+.shell .work-card footer,
+.shell .review-meta,
+.shell .leaderboard li,
+.shell .leaderboard a.row {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.shell .leaderboard a.row,
+.shell .review-meta > a {
+  flex: 1 1 auto;
+}
+.shell .thread-head > :not(strong),
+.shell .work-card footer > :not(strong) {
+  flex-shrink: 0;
+}
+.shell .profile-card h2 {
+  display: block;
+}
+
+/* Reactions on the left, the help buttons on the right, on one row even with reactions added. */
+.shell .credit-thread .brief > .interactions {
+  flex-wrap: nowrap !important;
+  align-items: center;
+}
+.shell .credit-thread .brief > .interactions > .reactions {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.shell .credit-thread .brief > .interactions > .help-action {
+  flex: none;
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
+}
+@media (max-width: 480px) {
+  .shell .credit-thread .brief > .interactions > .help-action {
+    gap: 6px;
+  }
+  .shell .credit-thread .brief > .interactions > .help-action button {
+    padding-inline: 11px;
   }
 }

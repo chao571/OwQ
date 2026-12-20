@@ -767,7 +767,6 @@ export function Thread({ p, selected, derived }) {
               {t('成果', 'Work')} ↗
             </a>
           )}{' '}
-          {!p.example && <MessageLink compact user={e.user} post={p.id} />}
         </div>
         {e.redacted ? (
           <small>{t('内容已折叠', 'Hidden')}</small>
@@ -1104,7 +1103,6 @@ export function Thread({ p, selected, derived }) {
             {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
             <RoundState p={p} />
             {(p.example || p.demo > 0) && <small className="demo-tag">demo</small>}
-            {!p.example && <MessageLink user={p.owner} post={p.id} />}
             {p.state === 'cancelled' || !p.pools.length ? (
               <State p={p} />
             ) : (
