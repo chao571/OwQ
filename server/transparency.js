@@ -89,7 +89,8 @@ export function transparencyRoutes(app) {
       const rows = all(
         `select u.id,u.reputation,(select count(*) from pools b join events e on e.id=b.winner
  where b.state='settled' and e.user=u.id) accepted from users u
- where u.is_example=0 and u.banned=0 and u.reputation>0 order by u.reputation desc,u.id limit 21 offset ?`,
+ where u.is_example=0 and u.banned=0 and u.admin=0 and u.reputation>=? order by u.reputation desc,u.id limit 21 offset ?`,
+        HIGH,
         offset,
       )
       return res.json({

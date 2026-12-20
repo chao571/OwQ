@@ -388,7 +388,7 @@ try {
     })
     window.reactionObserver.observe(el, { childList: true, subtree: true, attributes: true })
   })
-  for (const emoji of ['❤️', '🔥']) {
+  for (const emoji of ['❤️', '👍']) {
     const refreshed = a.waitForResponse(detail)
     await own.locator('.react-add').click()
     const saved = a.waitForResponse((r) => r.url().endsWith('/vote'))
@@ -405,7 +405,7 @@ try {
       window.reactionObserver.disconnect()
       return window.reactionHistory
     }),
-    ['❤️ 1', '🔥 1'],
+    ['❤️ 1', '👍 1'],
   )
   const removed = a.waitForResponse((r) => r.url().endsWith('/vote'))
   await own.locator('.react-chip').click()
@@ -422,21 +422,21 @@ try {
   await openPicker()
 
   const saved = b.waitForResponse((r) => r.url().endsWith('/vote') && r.request().method() === 'POST')
-  await reactions.getByRole('button', { name: '🔥' }).click()
-  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '🔥' }).waitFor()
+  await reactions.getByRole('button', { name: '👍' }).click()
+  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '👍' }).waitFor()
   assert.equal((await saved).status(), 200)
   await b.reload()
-  await reactions.locator('.react-chip').filter({ hasText: '🔥' }).waitFor()
+  await reactions.locator('.react-chip').filter({ hasText: '👍' }).waitFor()
   // Hold the request to observe optimistic feedback, then simulate a network failure.
   const pendingVote = new Promise((resolve) => b.route('**/vote', resolve, { times: 1 }))
   await openPicker()
-  await reactions.getByRole('button', { name: '💔' }).click()
-  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '💔' }).waitFor()
+  await reactions.getByRole('button', { name: '👎' }).click()
+  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '👎' }).waitFor()
   await (await pendingVote).abort()
-  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '🔥' }).waitFor()
+  await reactions.locator('.react-chip[aria-pressed=true]').filter({ hasText: '👍' }).waitFor()
   await openPicker()
-  await reactions.getByRole('button', { name: '💔' }).click()
-  await reactions.locator('.react-chip').filter({ hasText: '💔' }).waitFor()
+  await reactions.getByRole('button', { name: '👎' }).click()
+  await reactions.locator('.react-chip').filter({ hasText: '👎' }).waitFor()
   assert.equal(await reactions.locator('.react-chip').count(), 1)
   assert.doesNotMatch(await reactions.innerText(), /有效|无效|Valid/)
   await reactions.locator('.react-chip').click()

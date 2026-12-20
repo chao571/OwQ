@@ -101,7 +101,7 @@ export function examples() {
       repo('cat-cam-android-notes'),
     )
     like(cat, 'Nori', cam)
-    like(cat, '老周', cam, '🔥')
+    like(cat, '老周', cam, '❤️')
     like(cat, 'Ken', phone)
     review(row(cat), cam, true, [phone])
     say(
@@ -182,7 +182,7 @@ export function examples() {
       '《火候未定义》：菜谱里永远是“少许”“适量”，跟需求文档一模一样。\n\n简介：“两个程序员，用写代码的方式做饭，结果和写代码一样。”',
       repo('podcast-names/blob/main/nori.md'),
     )
-    like(pod, 'Ken', a, '🔥')
+    like(pod, 'Ken', a, '❤️')
     like(pod, '栗子', b)
     say(pod, 'Pixel柚', '两个都太好了，我们俩投了一周还是平票……')
     run("update pools set due=? where post=? and state='open'", Date.now() - 1000, pod)

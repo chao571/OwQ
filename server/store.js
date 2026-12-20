@@ -474,7 +474,8 @@ export function pullSnapshot(value) {
   )
 }
 
-const voteSymbol = "coalesce(emoji,case direction when 1 then '👍' else '👎' end)"
+// Reactions from before the three current kinds show as 👍 or 👎 by their direction.
+const voteSymbol = "case when emoji in ('❤️','👍','👎') then emoji when direction=1 then '👍' else '👎' end"
 export function voteCounts(post, event) {
   return all(
     `select ${voteSymbol} as symbol,count(*) as count from votes where post=? and event=? group by symbol order by count desc,symbol`,

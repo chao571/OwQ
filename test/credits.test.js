@@ -413,8 +413,8 @@ test('两个高声誉踩：没人赞就隐藏，有赞交管理员；确认垃�
   assert.equal((await a('transparency')).stats.spam, 1)
   const board = await a('transparency?tab=board')
   assert.deepEqual(
-    board.people.slice(0, 3).map((x) => x.reputation),
-    [10, 10, 5],
+    board.people.map((x) => x.reputation),
+    [10, 10],
   )
 })
 test('新回合：只有求助者在成果上开，至少 10 分，上一回合结束后才能开', async (t) => {

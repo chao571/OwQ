@@ -1211,3 +1211,16 @@
     padding-inline: 11px;
   }
 }
+.shell footer.wrap:has(> .reactions) {
+  flex-wrap: nowrap !important;
+  align-items: center;
+}
+.shell footer.wrap > .reactions {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.shell footer.wrap:has(> .reactions) > :not(.reactions) {
+  flex: none;
+  margin-inline-start: auto;
+}
