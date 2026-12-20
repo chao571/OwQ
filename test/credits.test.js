@@ -256,6 +256,9 @@ test('demo：开放的 demo 一直在许愿栏，每人交一次成果得 10 分
   const unpaid = await submit(a, first, { body: '再交一份' })
   await a(first + '/delete', { id: unpaid.id })
   assert.equal((await me(a)).balance, start.balance + 10)
+  // A result with no link or picture earns nothing.
+  await submit(b, first, { links: [], body: '只有一句话' })
+  assert.equal((await me(b)).balance, start.balance)
   await submit(b, first)
   assert.equal((await me(b)).balance, start.balance + 10)
   // Closed: no more submissions, and it leaves the ticker.
@@ -365,6 +368,25 @@ test('点赞加声誉：高声誉 +1、普通 +0.2，取消赞收回，自己赞
   assert.equal(tenths(2), 4)
   await vote(b, p, 0, '👍')
   assert.equal(tenths(1), 2)
+  // An ordinary member's likes add at most 0.2 to the same person per day.
+  const q = await create(a)
+  const w2 = await submit(b, q)
+  await vote(d, q, w2.id, '👍')
+  await vote(a, q, w2.id, '❤️')
+  assert.equal(tenths(2), 4)
+  await vote(c, q, w2.id, '👍')
+  assert.equal(tenths(2), 14)
+})
+test('同一个求助者采纳同一个人，只有第一次加声誉', async (t) => {
+  const {
+    users: [a, b, c],
+  } = await fixture(t, 4733, {}, 3)
+  for (const asker of [a, a, c]) {
+    const p = await create(asker)
+    await asker(p + '/accept', await submit(b, p))
+  }
+  const m = await me(b)
+  assert.deepEqual([m.balance, m.reputation], [50, 10])
 })
 test('两个高声誉踩：没人赞就隐藏，有赞交管理员；确认垃圾扣 10 积分和 5 声誉', async (t) => {
   const {

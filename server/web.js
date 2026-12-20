@@ -37,6 +37,7 @@ import { seed } from './seed.js'
 import { examples } from './examples.js'
 import { resetFromSecret, createDemos, refreshDemos, setDemo, demoList } from './demos.js'
 import { rules } from './rules.js'
+import { startBackups } from './backup.js'
 import {
   paused,
   dispute,
@@ -115,6 +116,7 @@ atomic(bootstrapAdmin)
 atomic(resetFromEnv)
 await resetFromSecret()
 if (env.DEMOS === '1') await createDemos()
+await startBackups()
 await refreshDemos()
 if (platform) platform.mfaReset = () => atomic(resetFromEnv)
 if (!platform) sweep()
@@ -1413,9 +1415,9 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           if (sub) {
             run('delete from claims where post=? and user=?', p.id, u)
             joinedCompetition(p.id, u, pool)
-            if (fresh.demo === 1) awardDemo(u, p.id, id)
           }
           attach(req.uid, p.id, id, pics)
+          if (sub && fresh.demo === 1) awardDemo(u, p.id, id)
           if (!sub) notifyHelpers(p.id, 'discussion', u)
           alertParticipants(fresh, id, kind, u, reply?.user)
           return { id }

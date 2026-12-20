@@ -62,6 +62,9 @@ export const demoReward = r.demoReward
 // An open demo pays every author once, whatever happens to the result.
 export function awardDemo(user, post, event) {
   if (one("select 1 from journal where user=? and reason='demo' and ref=?", user, 'demo-' + post)) return 0
+  // Only a result with a link or a picture earns it.
+  const links = JSON.parse(one('select links from events where id=?', event)?.links || '[]')
+  if (!links.length && !one('select 1 from files where event=?', event)) return 0
   entry(user, 'demo', 'demo-' + post, post, { event, delta: r.demoReward })
   return r.demoReward
 }
@@ -180,7 +183,13 @@ function settle(p, b, e, now, helpful = []) {
   )
   const ids = { pool: b.id, event: e.id }
   entry(p.owner, 'release', b.id, p.id, { ...ids, held: -b.amount })
-  entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount, rep: r.accepted })
+  // One asker accepting the same person adds reputation only the first time.
+  const again = one(
+    "select 1 from journal j join posts q on q.id=j.post where j.user=? and j.reason='earned' and j.rep>0 and q.owner=?",
+    e.user,
+    p.owner,
+  )
+  entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount, rep: again ? 0 : r.accepted })
   awardHelpful(p, b, e, helpful)
   run('insert into accepted_copy(event,body,links,at) values(?,?,?,?)', e.id, e.body, e.links, now)
   run('insert into recognition(event,at) values(?,?)', e.id, now)
@@ -454,7 +463,21 @@ export function vote(p, user, event, { direction, emoji }) {
   if (!legacy && ((emoji !== null && previous?.emoji === emoji) || (!previous && emoji === null)))
     return { votes: votesFor(p.id, event, user) }
   // A like gives the author +1 reputation from a high-reputation member, +0.2 from anyone else.
-  const rep = emoji !== null && direction === 1 && !self ? (highVoter ? r.likeHigh : r.likeLow) : 0
+  let rep = emoji !== null && direction === 1 && !self ? (highVoter ? r.likeHigh : r.likeLow) : 0
+  // An ordinary member's likes add at most one like's worth to the same person per day.
+  if (rep && !highVoter) {
+    const given = one(
+      `select coalesce(sum(v.rep),0) n from votes v join posts q on q.id=v.post
+ left join events w on w.id=v.event and v.event>0
+ where v.user=? and v.created>? and coalesce(w.user,q.owner)=? and not (v.post=? and v.event=?)`,
+      user,
+      Date.now() - 86400000,
+      author,
+      p.id,
+      event,
+    ).n
+    rep = Math.max(0, Math.min(rep, r.likeLow - given))
+  }
   const change = rep - (previous?.rep ?? 0)
   if (emoji === null) run('delete from votes where post=? and event=? and user=?', p.id, event, user)
   else

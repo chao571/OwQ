@@ -104,6 +104,7 @@ export function creditSchema({ exec, run, one }) {
   // Reputation a like gave the author, so removing the like takes back the same amount.
   if (!one("select 1 from pragma_table_info('votes') where name='rep'"))
     exec('alter table votes add column rep integer not null default 0')
+  exec('create index if not exists votes_user_created on votes(user,created)')
   // Contact details of a non-public post, shown only to the owner and high-reputation members.
   exec(
     'create table if not exists post_contacts(post integer primary key references posts,contact text not null)',

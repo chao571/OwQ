@@ -262,7 +262,7 @@ export async function resetFromSecret() {
 }
 
 // For tests and self-hosting: a folder that behaves like the parts of an R2 bucket used above.
-async function folderBucket(root) {
+export async function folderBucket(root) {
   const fs = await import('node:fs/promises')
   const path = await import('node:path')
   const file = (key) => path.join(root, ...key.split('/'))
