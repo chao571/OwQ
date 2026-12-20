@@ -46,6 +46,7 @@ import {
   freeze,
   choosePool,
   review,
+  markHelpful,
   claim,
   advance,
   vote,
@@ -1480,7 +1481,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           }
         }
         check(
-          ['accept', 'reject', 'dispute', 'relay', 'remove', 'edit', 'cancel'].includes(a),
+          ['accept', 'reject', 'dispute', 'helpful', 'relay', 'remove', 'edit', 'cancel'].includes(a),
           'Not found',
           404,
         )
@@ -1488,6 +1489,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
         if (a === 'dispute')
           return dispute(fresh, positive.parse(b.id), z.string().trim().min(5).max(300).parse(b.reason))
         if (a === 'cancel') return cancel(fresh, positive.parse(b.pool))
+        if (a === 'helpful') return markHelpful(fresh, positive.parse(b.id))
         if (a === 'relay') {
           const pool = freeze(fresh, bounty.parse(b.bounty), positive.parse(b.parent))
           activity(p.id, u, 'relay', String(b.parent))

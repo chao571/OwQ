@@ -29,10 +29,9 @@ export function Reactions({ post, work }) {
     picker = useRef(),
     trigger = useRef(),
     scrollOrigin = useRef(0)
-  const locked =
-    post.paused ||
-    post.state === 'cancelled' ||
-    (work && post.pools.some((b) => b.state === 'settled' && b.winner === work.id))
+  const locked = post.paused || post.state === 'cancelled'
+  // An adopted result can still be liked, but no longer disagreed with.
+  const adopted = !!work && post.pools.some((b) => b.state === 'settled' && b.winner === work.id)
   function choose(symbol) {
     picker.current?.hidePopover()
     if (locked || busy || !auth()) return
@@ -104,7 +103,7 @@ export function Reactions({ post, work }) {
             {!counts.length && t('回应', 'React')}
           </Fluid>
           <div id={id} className="reaction-picker" ref={picker} popover="auto" onToggle={place}>
-            {[positive, negative].map((row, i) => (
+            {(adopted ? [positive] : [positive, negative]).map((row, i) => (
               <div key={i} role="group" aria-label={i ? t('不赞同', 'Disagree') : t('赞同', 'Agree')}>
                 <span>{i ? t('不赞同', 'Disagree') : t('赞同', 'Agree')}</span>
                 {row.map((symbol) => (
@@ -128,7 +127,7 @@ export function Reactions({ post, work }) {
           key={symbol}
           className="react-chip"
           type="button"
-          disabled={locked || busy}
+          disabled={locked || busy || (adopted && negative.includes(symbol) && reaction !== symbol)}
           aria-label={[symbol, count, reaction === symbol ? t('撤回回应', 'Remove reaction') : '']
             .join(' ')
             .trim()}

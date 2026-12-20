@@ -509,34 +509,6 @@
   width: 100%;
 }
 
-/* Links in a result: one plain line each. */
-.shell .plain-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 6px 0;
-  min-width: 0;
-}
-.shell .plain-link a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-  color: #4b54c9;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.shell .plain-link a svg {
-  flex: none;
-}
-.shell .plain-link a span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 :root[data-theme='dark'] .shell .work-feedback .work-reply,
 :root[data-theme='dark'] .shell .interactions .work-more > summary {
   background: linear-gradient(150deg, #303642, #202530);
@@ -560,9 +532,6 @@
 :root[data-theme='dark'] .shell .work-menu > button:hover,
 :root[data-theme='dark'] .shell .work-menu .review-request > summary:hover {
   background: #2e3647;
-}
-:root[data-theme='dark'] .shell .plain-link a {
-  color: #a9b0ff;
 }
 
 /* "?" marks are always perfect circles, whatever button styles sit around them. */
@@ -626,4 +595,37 @@
 }
 .shell .composer .private-contact .contact-field .tip .tip-text {
   bottom: calc(50% + 20px);
+}
+
+/* After adopting: mark another result as also helpful. */
+.shell .work-decide .helpful-late {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow: var(--key);
+  color: #2f6b4a;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:root[data-theme='dark'] .shell .work-decide .helpful-late {
+  background: linear-gradient(150deg, #303642, #202530);
+  color: #8fd4ac;
+}
+
+/* "Open a new round" reads as a quiet link, with no disclosure triangle. */
+.shell .relay-round > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.shell .relay-round > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The contact and bounty tray belongs to the full writing page only; leaving it hides the tray at once. */
+.landing:not([data-mode='compose']) .composer .composer-tray {
+  display: none;
 }

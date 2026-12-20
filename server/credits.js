@@ -174,12 +174,27 @@ function settle(p, b, e, now, helpful = []) {
   const ids = { pool: b.id, event: e.id }
   entry(p.owner, 'release', b.id, p.id, { ...ids, held: -b.amount })
   entry(e.user, 'earned', b.id, p.id, { ...ids, delta: b.amount, rep: r.accepted })
-  // Extra points for other results the asker found helpful, paid by the site.
+  awardHelpful(p, b, e, helpful)
+  run('insert into accepted_copy(event,body,links,at) values(?,?,?,?)', e.id, e.body, e.links, now)
+  run('insert into recognition(event,at) values(?,?)', e.id, now)
+  if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
+  refresh(p.id)
+  const id = activity(p.id, p.owner, 'accept', String(e.id))
+  alertParticipants(p, id, 'accept', p.owner, e.user)
+}
+// Extra points for other results the asker found helpful, paid by the site: once per author,
+// never the adopted author or the asker, and in all no more than the round's bounty.
+function awardHelpful(p, b, winner, helpful, strict = false) {
+  // winner is the adopted result's event row.
   const extra = Math.min(r.helpfulMax, Math.round((b.amount * r.helpfulPercent) / 100))
-  const rewarded = new Set([e.user])
-  let budget = b.amount
+  const paid = all(
+    "select e.user,j.delta from journal j join events e on e.id=j.event where j.reason='helpful' and j.pool=?",
+    b.id,
+  )
+  const rewarded = new Set([winner.user, ...paid.map((x) => x.user)])
+  let budget = b.amount - paid.reduce((n, x) => n + x.delta, 0)
   for (const id of new Set(helpful)) {
-    if (id === e.id || !extra) continue
+    if (id === winner.id || !extra) continue
     const h = one(
       "select * from events where id=? and post=? and pool=? and kind='submit' and redacted=0",
       id,
@@ -187,19 +202,30 @@ function settle(p, b, e, now, helpful = []) {
       b.id,
     )
     check(h && h.user !== p.owner, '只能勾选这一回合里别人的成果', 409)
-    if (rewarded.has(h.user)) continue
+    if (rewarded.has(h.user)) {
+      check(!strict, '同一位作者每回合只能拿一次', 409)
+      continue
+    }
     check(budget >= extra, '额外奖励总额不能超过本轮悬赏', 409)
     budget -= extra
     rewarded.add(h.user)
     entry(h.user, 'helpful', b.id + '-' + h.id, p.id, { pool: b.id, event: h.id, delta: extra })
     notify(h.user, p.id, h.id, 'helpful', extra)
   }
-  run('insert into accepted_copy(event,body,links,at) values(?,?,?,?)', e.id, e.body, e.links, now)
-  run('insert into recognition(event,at) values(?,?)', e.id, now)
-  if (!b.parent) run('update posts set accepted=? where id=?', e.id, p.id)
+}
+// After adopting, the asker can still mark other results of that round as helpful until its deadline.
+export function markHelpful(p, id) {
+  const e = work(p.id, id)
+  const b = one('select * from pools where id=?', e.pool)
+  check(
+    b?.state === 'settled' && b.winner && (!b.due || Date.now() < b.due),
+    '这一回合已不能再勾选',
+    409,
+  )
+  check(id !== b.winner, '这份成果已经被采纳', 409)
+  awardHelpful(p, b, one('select id,user from events where id=?', b.winner), [id], true)
   refresh(p.id)
-  const id = activity(p.id, p.owner, 'accept', String(e.id))
-  alertParticipants(p, id, 'accept', p.owner, e.user)
+  return { ok: true }
 }
 // Each eligible author receives one share. Independent high-reputation votes count.
 function expire(p, b, now) {

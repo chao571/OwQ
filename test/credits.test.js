@@ -217,6 +217,25 @@ test('新人送分、发帖冻结，采纳拿全部悬赏、声誉 +5，也有�
   assert.equal(db.prepare("select count(*) n from journal where reason='fee'").get().n, 0)
   assert.equal((await a(p)).pools[0].state, 'settled')
 })
+test('采纳后，截止前还能给别人的成果补勾也有帮助，每位作者一次', async (t) => {
+  const {
+    users: [a, b, c, d],
+  } = await fixture(t, 4709, { CREDIT_START: '10' }, 4)
+  const p = await create(a)
+  const first = await submit(b, p),
+    second = await submit(c, p),
+    third = await submit(d, p),
+    again = await submit(b, p, { body: '同一作者再交一次' })
+  await a(p + '/helpful', second, 409)
+  await a(p + '/accept', first)
+  await c(p + '/helpful', second, 403)
+  await a(p + '/helpful', first, 409)
+  await a(p + '/helpful', again, 409)
+  await a(p + '/helpful', second)
+  await a(p + '/helpful', second, 409)
+  await a(p + '/helpful', third)
+  assert.deepEqual([(await me(c)).balance, (await me(d)).balance], [12, 12])
+})
 test('到期平分给没被高声誉踩过的成果，没有成果就退回；有成果后不能取消', async (t) => {
   const {
     users: [a, b, c, d, e],

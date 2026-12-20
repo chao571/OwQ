@@ -17,7 +17,6 @@ import {
   HandHelping,
   LockKeyhole,
   MoreHorizontal,
-  Link2,
 } from 'lucide-react'
 import { useApp, api, When } from './common'
 import { CopyText } from './text'
@@ -370,7 +369,7 @@ function Relay({ e, act }) {
     [amount, set] = useState(home.rules.minimum),
     key = useRef(freshKey())
   return (
-    <details>
+    <details className="relay-round">
       <summary>{t('在这份成果上开新一回合', 'Open a new round on this result')}</summary>
       <div className="wrap">
         <input
@@ -484,42 +483,13 @@ function Body({ p, e, children }) {
   const images = Object.fromEntries(files.map((f) => [imageKey(f.name), f]))
   return <InlineImages.Provider value={images}>{children}</InlineImages.Provider>
 }
-// A result's links: one quiet line each, no preview card.
-function PlainLink({ item }) {
-  const { t } = useApp()
-  let label = item.url
-  try {
-    const u = new URL(item.url)
-    label = u.hostname.replace(/^www\./, '') + (u.pathname === '/' ? '' : decodeURI(u.pathname))
-  } catch {
-    /* Keep the raw address. */
-  }
-  return (
-    <div className="plain-link">
-      <a href={item.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={item.url}>
-        <Link2 size={14} />
-        <span>{item.note || label}</span>
-      </a>
-      {item.access_code && (
-        <CopyText text={item.access_code}>
-          {t('提取码 ', 'Code ')}
-          {item.access_code}
-        </CopyText>
-      )}
-    </div>
-  )
-}
 function Attachments({ p, e, editing }) {
   const placed = attachmentNames((e || p).body)
   return (
     <>
-      {(e || p).links.map((item) =>
-        e ? (
-          <PlainLink key={item.url} item={item} />
-        ) : (
-          <LinkCard key={item.url} item={item} local={!!p.private} />
-        ),
-      )}
+      {(e || p).links.map((item) => (
+        <LinkCard key={item.url} item={item} local={!!p.private} />
+      ))}
       {(e || p).files
         .filter((f) => !editing && (e || !f.event) && !placed.has(imageKey(f.name)))
         .map((f) => (
@@ -739,6 +709,23 @@ export function Thread({ p, selected, derived }) {
         ? Math.min(home.rules.helpfulMax, Math.round((b.amount * home.rules.helpfulPercent) / 100))
         : 0,
       relay = p.pools.find((x) => x.parent === e.id && x.state === 'open')
+    // After adopting, the asker can still mark other results of the round as helpful until its deadline.
+    const adopted = b?.state === 'settled' && b.winner && p.events.find((x) => x.id === b.winner)
+    const marked = p.events.filter((x) => x.pool === e.pool && x.helpful)
+    const lateHelpful =
+      sub &&
+      owner &&
+      !p.example &&
+      !p.paused &&
+      adopted &&
+      adopted.id !== e.id &&
+      bonus > 0 &&
+      (!b.due || Date.now() < b.due) &&
+      !e.helpful &&
+      e.user.id !== adopted.user.id &&
+      e.user.id !== p.owner.id &&
+      !marked.some((x) => x.user.id === e.user.id) &&
+      marked.reduce((n, x) => n + x.helpful, 0) + bonus <= b.amount
     return (
       <Fluid
         as="article"
@@ -795,7 +782,7 @@ export function Thread({ p, selected, derived }) {
               <div className="Post-body">
                 <Body p={p} e={e}>
                   <Translation body={e.body} target={(sub ? 'work:' : 'comment:') + e.id}>
-                    {(body) => <Markdown local={sub ? 'plain' : !!p.private} body={body} />}
+                    {(body) => <Markdown local={!!p.private} body={body} />}
                   </Translation>
                 </Body>
               </div>
@@ -956,6 +943,17 @@ export function Thread({ p, selected, derived }) {
                           </details>
                         </div>
                       </details>
+                    </div>
+                  )}
+                  {lateHelpful && (
+                    <div className="work-decide">
+                      <button
+                        type="button"
+                        className="helpful-late"
+                        onClick={() => run(() => act('helpful', { id: e.id }))}
+                      >
+                        {t('也有帮助', 'Also helpful')} +{bonus}
+                      </button>
                     </div>
                   )}
                   {relay && (
