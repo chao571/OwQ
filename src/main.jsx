@@ -72,7 +72,7 @@ const pageTitles = {
   login: ['登录', 'Sign in'],
 }
 const tabs = [
-  ['', '全部需求', 'All requests'],
+  ['', '全部求助', 'All requests'],
   ['active', '可认领', 'Available'],
   ['answered', '已有成果', 'Answered'],
 ]
@@ -108,7 +108,7 @@ function applyTheme(resolved) {
 }
 applyTheme(resolveTheme(savedThemePref()))
 const isPage = (key) => nav.some(([name]) => name === key)
-const initial = location.pathname.match(/^\/(zh|en)\/(post|work|user)\/(\d+)$/)
+const initial = location.pathname.match(/^\/(zh|en)(?:\/|$)/)
 function currentRoute() {
   const old = location.hash.slice(1)
   if (
@@ -118,7 +118,7 @@ function currentRoute() {
   )
     history.replaceState(null, '', '/' + old)
   return location.pathname
-    .replace(/^\/(en|zh)\//, '/')
+    .replace(/^\/(en|zh)(?:\/|$)/, '/')
     .slice(1)
     .replace(/\/$/, '')
 }
@@ -689,7 +689,7 @@ function App({ returned }) {
                 <h1>{t(...nav.find((n) => n[0] === scope).slice(1))}</h1>
                 <Fluid className="primary end" onClick={() => navigate('home')}>
                   <Plus size={17} />
-                  {t('发布需求', 'Post request')}
+                  {t('发布求助', 'Post request')}
                 </Fluid>
               </div>
               <div className="row browse">
@@ -700,7 +700,7 @@ function App({ returned }) {
                     ref={input}
                     value={q}
                     maxLength={120}
-                    placeholder={t('搜索需求…', 'Search requests…')}
+                    placeholder={t('搜索求助…', 'Search requests…')}
                     onChange={(e) => search(e.target.value)}
                   />
                   {!q && <kbd>/</kbd>}
@@ -927,7 +927,7 @@ function Feed({ scope, q, navigate, onClear }) {
       {sort === 'match' && (
         <p className="muted">
           {t(
-            '根据你最近参与的需求匹配，暂无记录时按时间排序。',
+            '根据你最近参与的求助匹配，暂无记录时按时间排序。',
             'Matches your recent collaborations. Newest first without history.',
           )}
         </p>
@@ -946,18 +946,18 @@ function Feed({ scope, q, navigate, onClear }) {
               <OwQ expression="rest" />
               {filtered ? (
                 <>
-                  {t('没找到符合条件的需求', 'No matches for this search')}
+                  {t('没找到符合条件的求助', 'No matches for this search')}
                   <button className="outline small" onClick={resetFilters}>
                     {t('清除筛选', 'Clear filters')}
                   </button>
                 </>
               ) : scope === 'explore' || scope === 'home' ? (
-                t('发布社区的第一条需求吧', 'Be the first to post a request')
+                t('发布社区的第一条求助吧', 'Be the first to post a request')
               ) : (
                 <>
                   {scope === 'mine'
                     ? t('你还没有参与协作', 'No collaborations yet')
-                    : t('你还没有收藏需求', 'No saved requests yet')}
+                    : t('你还没有收藏求助', 'No saved requests yet')}
                   <button className="outline small" onClick={() => navigate('explore')}>
                     {t('去探索', 'Explore requests')}
                   </button>

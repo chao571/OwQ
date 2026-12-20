@@ -559,7 +559,7 @@ try {
   await b.goto(app.url + '/account')
   await b.getByText('账户设置', { exact: true }).first().waitFor()
   assert.equal(await b.getByText('生成 Token').count(), 0)
-  await b.getByText('积分流水').click()
+  await b.getByText('信用分流水').click()
   await b.locator('details p').filter({ hasText: '被采纳' }).waitFor()
   if (process.argv.includes('--evidence')) {
     await b.evaluate(() => window.scrollTo(0, 0))
@@ -663,7 +663,7 @@ try {
   await a.locator('article .primary').last().click()
   await guest.getByText('已采纳', { exact: true }).nth(1).waitFor()
   await guest.goto(app.url + '/account')
-  await guest.getByText('积分流水').click()
+  await guest.getByText('信用分流水').click()
   await guest.locator('details p').filter({ hasText: '被采纳' }).waitFor()
   const post = async (title) => {
     const r = await b.request.post(app.url + '/api/posts', {

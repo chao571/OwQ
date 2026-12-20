@@ -731,7 +731,7 @@ function Reports({ data, openPerson }) {
             {r.canPenalize && (
               <Button
                 danger
-                label={t('确认是垃圾：扣 10 积分和 5 声誉', 'Spam: -10 points, -5 reputation')}
+                label={t('确认是垃圾：扣 10 信用分和 5 声誉', 'Spam: -10 credits, -5 reputation')}
                 onClick={review(r.id, 'penalize')}
               />
             )}

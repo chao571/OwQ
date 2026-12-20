@@ -22,7 +22,7 @@ export function Resources({ items }) {
 }
 const reasons = {
   legacy: ['历史采纳', 'Earlier acceptance'],
-  starter: ['初始赠分', 'Welcome points'],
+  starter: ['初始赠分', 'Welcome credits'],
   freeze: ['发布冻结', 'Bounty frozen'],
   relay: ['新回合冻结', 'New round frozen'],
   earned: ['被采纳', 'Accepted'],
@@ -56,7 +56,7 @@ export function Ledger({ compact = false }) {
         <>
           <div className="balances">
             {[
-              [t('可用积分', 'Points'), data.balance],
+              [t('可用信用分', 'Credits'), data.balance],
               [t('冻结', 'Frozen'), data.frozen],
               ...(data.pending ? [[t('待到账', 'On hold'), data.pending]] : []),
               [t('声誉', 'Reputation'), data.reputation],
@@ -81,7 +81,7 @@ export function Ledger({ compact = false }) {
       )}
       <details>
         <summary>
-          {t('积分流水', 'Points history')}
+          {t('信用分流水', 'Credit history')}
           {compact && (
             <small>
               {' · ' + t('冻结 ', 'Frozen ') + data.frozen + t('，只有你看得到', ' · only you see this')}

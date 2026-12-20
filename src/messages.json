@@ -78,17 +78,17 @@
   },
   "拟扣交付分及声誉": {
     "zh-TW": "擬扣交付分及聲譽",
-    "ja": "成果のポイントと評価を減算予定",
+    "ja": "成果のクレジットと評価を減算予定",
     "ko": "제출 점수와 평판 차감 예정",
-    "es": "Se descontarán puntos y reputación",
-    "fr": "Retrait de points et de réputation prévu"
+    "es": "Se descontarán créditos y reputación",
+    "fr": "Retrait de crédits et de réputation prévu"
   },
   "拟销毁剩余冻结分并扣分": {
     "zh-TW": "擬銷毀剩餘凍結分並扣分",
     "ja": "凍結残高の消滅と減点を予定",
     "ko": "동결 잔액 소각 및 감점 예정",
-    "es": "Se anulará el saldo retenido y se restarán puntos",
-    "fr": "Annulation du solde bloqué et retrait de points prévus"
+    "es": "Se anulará el saldo retenido y se restarán créditos",
+    "fr": "Annulation du solde bloqué et retrait de crédits prévus"
   },
   "请在此时间前申诉": {
     "zh-TW": "請在此時間前申訴",
@@ -190,10 +190,10 @@
   },
   "信用分": {
     "zh-TW": "信用分",
-    "ja": "ポイント",
-    "ko": "포인트",
-    "es": "puntos",
-    "fr": "points"
+    "ja": "クレジット",
+    "ko": "크레딧",
+    "es": "créditos",
+    "fr": "crédits"
   },
   "· 公示中": {
     "zh-TW": "· 公示中",
@@ -293,8 +293,8 @@
     "es": "eliminó a un miembro",
     "fr": "a retiré un membre"
   },
-  "发布了需求": {
-    "zh-TW": "發佈了需求",
+  "发布了求助": {
+    "zh-TW": "發佈了求助",
     "ja": "依頼を公開しました",
     "ko": "요청을 게시했습니다",
     "es": "publicó una solicitud",
@@ -328,8 +328,8 @@
     "es": "aceptó un trabajo",
     "fr": "a accepté un travail"
   },
-  "取消了需求": {
-    "zh-TW": "取消了需求",
+  "取消了求助": {
+    "zh-TW": "取消了求助",
     "ja": "依頼を取り消しました",
     "ko": "요청을 취소했습니다",
     "es": "canceló la solicitud",
@@ -503,8 +503,8 @@
     "es": "Comprueba el enlace",
     "fr": "Vérifiez le lien"
   },
-  "请填写需求标题": {
-    "zh-TW": "請填寫需求標題",
+  "请填写求助标题": {
+    "zh-TW": "請填寫求助標題",
     "ja": "タイトルを入力してください",
     "ko": "제목을 입력하세요",
     "es": "Escribe un título",
@@ -533,17 +533,17 @@
   },
   "请填写有效的整数信用分": {
     "zh-TW": "請填寫有效的整數信用分",
-    "ja": "ポイントは整数で入力してください",
-    "ko": "포인트는 정수로 입력하세요",
-    "es": "Introduce puntos enteros",
-    "fr": "Indiquez un nombre entier de points"
+    "ja": "クレジットは整数で入力してください",
+    "ko": "크레딧는 정수로 입력하세요",
+    "es": "Introduce créditos enteros",
+    "fr": "Indiquez un nombre entier de crédits"
   },
   "信用分不足": {
     "zh-TW": "信用分不足",
-    "ja": "ポイント不足",
-    "ko": "포인트 부족",
-    "es": "Puntos insuficientes",
-    "fr": "Points insuffisants"
+    "ja": "クレジット不足",
+    "ko": "크레딧 부족",
+    "es": "Créditos insuficientes",
+    "fr": "Crédits insuffisants"
   },
   "返回社区": {
     "zh-TW": "返回社區",
@@ -566,8 +566,8 @@
     "es": "Suelta para añadir imágenes",
     "fr": "Déposez les images ici"
   },
-  "需求描述": {
-    "zh-TW": "需求描述",
+  "求助描述": {
+    "zh-TW": "求助描述",
     "ja": "依頼内容",
     "ko": "요청 설명",
     "es": "Descripción",
@@ -580,8 +580,8 @@
     "es": "Editar",
     "fr": "Modifier"
   },
-  "继续编辑私有需求…": {
-    "zh-TW": "繼續編輯私有需求…",
+  "继续编辑私有求助…": {
+    "zh-TW": "繼續編輯私有求助…",
     "ja": "非公開の依頼を編集…",
     "ko": "비공개 요청 이어 쓰기…",
     "es": "Continuar solicitud privada…",
@@ -601,15 +601,15 @@
     "es": "¿En qué necesitas ayuda?",
     "fr": "De quoi avez-vous besoin ?"
   },
-  "需求标题": {
-    "zh-TW": "需求標題",
+  "求助标题": {
+    "zh-TW": "求助標題",
     "ja": "依頼のタイトル",
     "ko": "요청 제목",
     "es": "Título de la solicitud",
     "fr": "Titre de la demande"
   },
-  "给你的需求起个标题": {
-    "zh-TW": "給你的需求起個標題",
+  "给你的求助起个标题": {
+    "zh-TW": "給你的求助起個標題",
     "ja": "タイトルをつけてください",
     "ko": "요청 제목을 입력하세요",
     "es": "Pon un título a tu solicitud",
@@ -652,8 +652,8 @@
   },
   "悬赏信用分": {
     "zh-TW": "懸賞信用分",
-    "ja": "報酬ポイント",
-    "ko": "보상 포인트",
+    "ja": "報酬クレジット",
+    "ko": "보상 크레딧",
     "es": "Recompensa",
     "fr": "Récompense"
   },
@@ -687,10 +687,10 @@
   },
   "调整信用分": {
     "zh-TW": "調整信用分",
-    "ja": "ポイントを調整",
-    "ko": "포인트 조정",
-    "es": "Ajustar puntos",
-    "fr": "Ajuster les points"
+    "ja": "クレジットを調整",
+    "ko": "크레딧 조정",
+    "es": "Ajustar créditos",
+    "fr": "Ajuster les crédits"
   },
   "私有": {
     "zh-TW": "私有",
@@ -706,8 +706,8 @@
     "es": "Público",
     "fr": "Public"
   },
-  "发布需求": {
-    "zh-TW": "發佈需求",
+  "发布求助": {
+    "zh-TW": "發佈求助",
     "ja": "依頼を公開",
     "ko": "요청 게시",
     "es": "Publicar solicitud",
@@ -757,10 +757,10 @@
   },
   "初始赠分": {
     "zh-TW": "初始贈分",
-    "ja": "初回ポイント",
-    "ko": "가입 포인트",
-    "es": "Puntos iniciales",
-    "fr": "Points initiaux"
+    "ja": "初回クレジット",
+    "ko": "가입 크레딧",
+    "es": "Créditos iniciales",
+    "fr": "Crédits initiaux"
   },
   "发布冻结": {
     "zh-TW": "發佈凍結",
@@ -848,8 +848,8 @@
   },
   "可用信用分": {
     "zh-TW": "可用信用分",
-    "ja": "利用可能ポイント",
-    "ko": "사용 가능 포인트",
+    "ja": "利用可能クレジット",
+    "ko": "사용 가능 크레딧",
     "es": "Saldo disponible",
     "fr": "Solde disponible"
   },
@@ -883,17 +883,17 @@
   },
   "信用分流水": {
     "zh-TW": "信用分流水",
-    "ja": "ポイント履歴",
-    "ko": "포인트 내역",
-    "es": "Historial de puntos",
-    "fr": "Historique des points"
+    "ja": "クレジット履歴",
+    "ko": "크레딧 내역",
+    "es": "Historial de créditos",
+    "fr": "Historique des crédits"
   },
   "初始赠分与冻结": {
     "zh-TW": "初始贈分與凍結",
-    "ja": "初回ポイントと凍結",
-    "ko": "가입 포인트와 동결",
-    "es": "Puntos iniciales y retención",
-    "fr": "Points initiaux et blocage"
+    "ja": "初回クレジットと凍結",
+    "ko": "가입 크레딧와 동결",
+    "es": "Créditos iniciales y retención",
+    "fr": "Crédits initiaux et blocage"
   },
   "采纳公示与结算": {
     "zh-TW": "採納公示與結算",
@@ -918,10 +918,10 @@
   },
   "分。": {
     "zh-TW": "分。",
-    "ja": "ポイント。",
-    "ko": "포인트.",
-    "es": "puntos.",
-    "fr": "points."
+    "ja": "クレジット。",
+    "ko": "크레딧.",
+    "es": "créditos.",
+    "fr": "crédits."
   },
   "评审奖励已关闭。": {
     "zh-TW": "評審獎勵已關閉。",
@@ -946,10 +946,10 @@
   },
   "协作与信用规则": {
     "zh-TW": "協作與信用規則",
-    "ja": "共同作業とポイントの規則",
-    "ko": "협업 및 포인트 규칙",
-    "es": "Normas de colaboración y puntos",
-    "fr": "Règles de collaboration et points"
+    "ja": "共同作業とクレジットの規則",
+    "ko": "협업 및 크레딧 규칙",
+    "es": "Normas de colaboración y créditos",
+    "fr": "Règles de collaboration et crédits"
   },
   "个文件": {
     "zh-TW": "個檔案",
@@ -1100,10 +1100,10 @@
   },
   "分": {
     "zh-TW": "分",
-    "ja": "ポイント",
-    "ko": "포인트",
-    "es": "puntos",
-    "fr": "points"
+    "ja": "クレジット",
+    "ko": "크레딧",
+    "es": "créditos",
+    "fr": "crédits"
   },
   "请选择接力成果": {
     "zh-TW": "請選擇接力成果",
@@ -1135,17 +1135,17 @@
   },
   "接着完善（追加信用分）": {
     "zh-TW": "接著完善（追加信用分）",
-    "ja": "続きを改善（追加ポイント）",
-    "ko": "이어서 개선 (추가 포인트)",
-    "es": "Continuar con más puntos",
-    "fr": "Améliorer avec plus de points"
+    "ja": "続きを改善（追加クレジット）",
+    "ko": "이어서 개선 (추가 크레딧)",
+    "es": "Continuar con más créditos",
+    "fr": "Améliorer avec plus de crédits"
   },
   "追加信用分": {
     "zh-TW": "追加信用分",
-    "ja": "ポイントを追加",
-    "ko": "포인트 추가",
-    "es": "Añadir puntos",
-    "fr": "Ajouter des points"
+    "ja": "クレジットを追加",
+    "ko": "크레딧 추가",
+    "es": "Añadir créditos",
+    "fr": "Ajouter des crédits"
   },
   "确认冻结": {
     "zh-TW": "確認凍結",
@@ -1742,8 +1742,8 @@
     "es": "Favoritos",
     "fr": "Favoris"
   },
-  "全部需求": {
-    "zh-TW": "全部需求",
+  "全部求助": {
+    "zh-TW": "全部求助",
     "ja": "すべての依頼",
     "ko": "전체 요청",
     "es": "Todas",
@@ -1910,8 +1910,8 @@
     "es": "Entrar",
     "fr": "Connexion"
   },
-  "搜索需求…": {
-    "zh-TW": "搜尋需求…",
+  "搜索求助…": {
+    "zh-TW": "搜尋求助…",
     "ja": "依頼を検索…",
     "ko": "요청 검색…",
     "es": "Buscar solicitudes…",
@@ -1966,22 +1966,22 @@
     "es": "Filtrar",
     "fr": "Filtrer"
   },
-  "根据你最近参与的需求匹配，暂无记录时按时间排序。": {
-    "zh-TW": "根據你最近參與的需求匹配，暫無記錄時按時間排序。",
+  "根据你最近参与的求助匹配，暂无记录时按时间排序。": {
+    "zh-TW": "根據你最近參與的求助匹配，暫無記錄時按時間排序。",
     "ja": "最近の参加履歴に基づきます。履歴がなければ新着順です。",
     "ko": "최근 참여 기록을 바탕으로 추천합니다. 기록이 없으면 최신순입니다.",
     "es": "Según tu actividad reciente o por fecha si no hay historial.",
     "fr": "Selon votre activité récente ou par date sans historique."
   },
-  "没找到符合条件的需求": {
-    "zh-TW": "沒找到符合條件的需求",
+  "没找到符合条件的求助": {
+    "zh-TW": "沒找到符合條件的求助",
     "ja": "該当する依頼はありません",
     "ko": "일치하는 요청이 없습니다",
     "es": "Sin solicitudes coincidentes",
     "fr": "Aucune demande correspondante"
   },
-  "发布社区的第一条需求吧": {
-    "zh-TW": "發佈社區的第一條需求吧",
+  "发布社区的第一条求助吧": {
+    "zh-TW": "發佈社區的第一條求助吧",
     "ja": "最初の依頼を投稿しよう",
     "ko": "첫 요청을 올려 보세요",
     "es": "Publica la primera solicitud",
@@ -1994,8 +1994,8 @@
     "es": "Aún no has colaborado",
     "fr": "Aucune participation pour le moment"
   },
-  "你还没有收藏需求": {
-    "zh-TW": "你還沒有收藏需求",
+  "你还没有收藏求助": {
+    "zh-TW": "你還沒有收藏求助",
     "ja": "保存した依頼はありません",
     "ko": "저장된 요청이 없습니다",
     "es": "No tienes favoritos",
@@ -2036,8 +2036,8 @@
     "es": "Elige una conversación",
     "fr": "Choisissez une conversation"
   },
-  "来自需求": {
-    "zh-TW": "來自需求",
+  "来自求助": {
+    "zh-TW": "來自求助",
     "ja": "関連する依頼",
     "ko": "관련 요청",
     "es": "Solicitud de origen",
@@ -2414,8 +2414,8 @@
     "es": "Trabajos aportados",
     "fr": "Contributions"
   },
-  "需求详情": {
-    "zh-TW": "需求詳情",
+  "求助详情": {
+    "zh-TW": "求助詳情",
     "ja": "依頼の詳細",
     "ko": "요청 상세",
     "es": "Detalles de solicitud",
@@ -2724,10 +2724,10 @@
   },
   "历史求助，无冻结信用分": {
     "zh-TW": "歷史求助，無凍結信用分",
-    "ja": "過去の依頼・凍結ポイントなし",
-    "ko": "이전 요청, 동결 포인트 없음",
-    "es": "Solicitud anterior sin puntos retenidos",
-    "fr": "Ancienne demande sans points bloqués"
+    "ja": "過去の依頼・凍結クレジットなし",
+    "ko": "이전 요청, 동결 크레딧 없음",
+    "es": "Solicitud anterior sin créditos retenidos",
+    "fr": "Ancienne demande sans crédits bloqués"
   },
   "使用 {0} 登录": {
     "zh-TW": "使用 {0} 登入",
@@ -3317,13 +3317,6 @@
     "es": "Editar foto y biografía",
     "fr": "Modifier la photo et la bio"
   },
-  "积分": {
-    "zh-TW": "積分",
-    "ja": "ポイント",
-    "ko": "포인트",
-    "es": "Puntos",
-    "fr": "Points"
-  },
   "暂无成果": {
     "zh-TW": "暫無成果",
     "ja": "成果はまだありません",
@@ -3835,12 +3828,12 @@
     "es": "Spam",
     "fr": "Spam"
   },
-  "自动隐藏的内容和有赞又有踩的争议内容。确认是垃圾扣 {0} 积分和 {1} 声誉。": {
-    "zh-TW": "自動隱藏的內容和有讚又有踩的爭議內容。確認是垃圾扣 {0} 積分和 {1} 聲譽。",
-    "ja": "自動的に非表示になった内容と、いいねと反対票の両方がある内容です。スパムと確定すると {0} ポイントと評判 {1} を失います。",
-    "ko": "자동 숨김된 내용과 좋아요와 비추천이 함께 있는 논란 내용입니다. 스팸으로 확정되면 {0}포인트와 평판 {1}을 잃습니다.",
-    "es": "Contenido oculto automáticamente y contenido en disputa con me gusta y votos negativos. El spam confirmado cuesta {0} puntos y {1} de reputación.",
-    "fr": "Contenu masqué automatiquement et contenu contesté (j’aime et votes négatifs). Un spam confirmé coûte {0} points et {1} de réputation."
+  "自动隐藏的内容和有赞又有踩的争议内容。确认是垃圾扣 {0} 信用分和 {1} 声誉。": {
+    "zh-TW": "自動隱藏的內容和有讚又有踩的爭議內容。確認是垃圾扣 {0} 信用分和 {1} 聲譽。",
+    "ja": "自動的に非表示になった内容と、いいねと反対票の両方がある内容です。スパムと確定すると {0} クレジットと評判 {1} を失います。",
+    "ko": "자동 숨김된 내용과 좋아요와 비추천이 함께 있는 논란 내용입니다. 스팸으로 확정되면 {0}크레딧와 평판 {1}을 잃습니다.",
+    "es": "Contenido oculto automáticamente y contenido en disputa con me gusta y votos negativos. El spam confirmado cuesta {0} créditos y {1} de reputación.",
+    "fr": "Contenu masqué automatiquement et contenu contesté (j’aime et votes négatifs). Un spam confirmé coûte {0} crédits et {1} de réputation."
   },
   "有争议": {
     "zh-TW": "有爭議",
@@ -3870,13 +3863,6 @@
     "es": "Confirmar spam",
     "fr": "Confirmer le spam"
   },
-  "可用积分": {
-    "zh-TW": "可用積分",
-    "ja": "使えるポイント",
-    "ko": "사용 가능 포인트",
-    "es": "Puntos disponibles",
-    "fr": "Points disponibles"
-  },
   "高声誉：你的踩算数，你的赞值 +1": {
     "zh-TW": "高聲譽：你的踩算數，你的讚值 +1",
     "ja": "高評判：あなたの反対票は有効で、いいねは +1",
@@ -3897,13 +3883,6 @@
     "ko": "이면 높은 평판",
     "es": "de reputación para tener reputación alta",
     "fr": "de réputation pour être en haute réputation"
-  },
-  "积分流水": {
-    "zh-TW": "積分流水",
-    "ja": "ポイント履歴",
-    "ko": "포인트 내역",
-    "es": "Historial de puntos",
-    "fr": "Historique des points"
   },
   "，只有你看得到": {
     "zh-TW": "，只有你看得到",
@@ -4122,13 +4101,6 @@
     "es": "Borró contenido",
     "fr": "Contenu supprimé"
   },
-  "调整积分": {
-    "zh-TW": "調整積分",
-    "ja": "ポイントを調整",
-    "ko": "포인트 조정",
-    "es": "Ajustó puntos",
-    "fr": "Points ajustés"
-  },
   "判定不是垃圾": {
     "zh-TW": "判定不是垃圾",
     "ja": "スパムではないと判断",
@@ -4192,12 +4164,12 @@
     "es": "Actividad reciente",
     "fr": "Activité récente"
   },
-  "你的成果被勾为「也有帮助」，多拿 {0} 积分": {
-    "zh-TW": "你的成果被勾為「也有幫助」，多拿 {0} 積分",
-    "ja": "あなたの成果が「これも役立った」に選ばれ、{0} ポイント追加",
-    "ko": "내 결과가 \"이것도 도움됨\"으로 표시되어 {0}포인트 추가",
-    "es": "Tu resultado se marcó como «también útil»: +{0} puntos",
-    "fr": "Votre résultat a été marqué « utile aussi » : +{0} points"
+  "你的成果被勾为「也有帮助」，多拿 {0} 信用分": {
+    "zh-TW": "你的成果被勾為「也有幫助」，多拿 {0} 信用分",
+    "ja": "あなたの成果が「これも役立った」に選ばれ、{0} クレジット追加",
+    "ko": "내 결과가 \"이것도 도움됨\"으로 표시되어 {0}크레딧 추가",
+    "es": "Tu resultado se marcó como «también útil»: +{0} créditos",
+    "fr": "Votre résultat a été marqué « utile aussi » : +{0} crédits"
   },
   "你的内容被高声誉成员踩，已自动隐藏，等管理员判断": {
     "zh-TW": "你的內容被高聲譽成員踩，已自動隱藏，等管理員判斷",
@@ -4206,12 +4178,12 @@
     "es": "Tu contenido recibió votos negativos de reputación alta y está oculto hasta que decida un administrador",
     "fr": "Votre contenu a reçu des votes négatifs de haute réputation et reste masqué en attendant un administrateur"
   },
-  "回合到期没人采纳，你分到 {0} 积分": {
-    "zh-TW": "回合到期沒人採納，你分到 {0} 積分",
-    "ja": "ラウンドが採用なしで終わり、{0} ポイントを受け取りました",
-    "ko": "라운드가 채택 없이 끝나 {0}포인트를 받았습니다",
-    "es": "La ronda terminó sin aceptar nada: recibiste {0} puntos",
-    "fr": "Le tour s’est terminé sans acceptation : vous recevez {0} points"
+  "回合到期没人采纳，你分到 {0} 信用分": {
+    "zh-TW": "回合到期沒人採納，你分到 {0} 信用分",
+    "ja": "ラウンドが採用なしで終わり、{0} クレジットを受け取りました",
+    "ko": "라운드가 채택 없이 끝나 {0}크레딧를 받았습니다",
+    "es": "La ronda terminó sin aceptar nada: recibiste {0} créditos",
+    "fr": "Le tour s’est terminé sans acceptation : vous recevez {0} crédits"
   },
   "回合到期没有采纳，悬赏已平分给 {0} 份成果": {
     "zh-TW": "回合到期沒有採納，懸賞已平分給 {0} 份成果",
@@ -4220,12 +4192,12 @@
     "es": "Tu ronda terminó sin aceptar nada: la recompensa se repartió entre {0} resultados",
     "fr": "Votre tour s’est terminé sans acceptation : la prime a été partagée entre {0} résultats"
   },
-  "回合到期没有合格成果，{0} 积分悬赏已退回给你": {
-    "zh-TW": "回合到期沒有合格成果，{0} 積分懸賞已退回給你",
-    "ja": "ラウンドが該当する成果なしで終わり、懸賞 {0} ポイントが戻りました",
-    "ko": "라운드가 해당 결과 없이 끝나 현상금 {0}포인트가 돌아왔습니다",
-    "es": "Tu ronda terminó sin resultados válidos: te devolvimos {0} puntos",
-    "fr": "Votre tour s’est terminé sans résultat valable : {0} points vous reviennent"
+  "回合到期没有合格成果，{0} 信用分悬赏已退回给你": {
+    "zh-TW": "回合到期沒有合格成果，{0} 信用分懸賞已退回給你",
+    "ja": "ラウンドが該当する成果なしで終わり、懸賞 {0} クレジットが戻りました",
+    "ko": "라운드가 해당 결과 없이 끝나 현상금 {0}크레딧가 돌아왔습니다",
+    "es": "Tu ronda terminó sin resultados válidos: te devolvimos {0} créditos",
+    "fr": "Votre tour s’est terminé sans résultat valable : {0} crédits vous reviennent"
   },
   "有新的通知": {
     "zh-TW": "有新的通知",
@@ -4255,8 +4227,8 @@
     "es": "Contacto externo",
     "fr": "Contact externe"
   },
-  "你认领的需求有修改，请重新确认要求": {
-    "zh-TW": "你認領的需求有修改，請重新確認要求",
+  "你认领的求助有修改，请重新确认要求": {
+    "zh-TW": "你認領的求助有修改，請重新確認要求",
     "ja": "引き受けた依頼が変更されました。内容を確認してください",
     "ko": "맡은 요청이 수정됐습니다. 요구 사항을 다시 확인하세요",
     "es": "La solicitud que tomaste cambió. Revisa los requisitos.",
@@ -4269,8 +4241,8 @@
     "es": "La ronda que tomaste terminó",
     "fr": "Le tour que vous avez pris est terminé"
   },
-  "你认领的需求有新讨论": {
-    "zh-TW": "你認領的需求有新討論",
+  "你认领的求助有新讨论": {
+    "zh-TW": "你認領的求助有新討論",
     "ja": "引き受けた依頼に新しい議論があります",
     "ko": "맡은 요청에 새 토론이 있습니다",
     "es": "Hay conversación nueva en la solicitud que tomaste",
@@ -4346,10 +4318,10 @@
     "es": "Faltan",
     "fr": "Il manque"
   },
-  "帮助他人赚积分": {
-    "zh-TW": "幫助他人賺積分",
-    "ja": "手伝ってポイントを稼ぐ",
-    "ko": "다른 사람을 도와 포인트 받기",
+  "帮助他人赚信用分": {
+    "zh-TW": "幫助他人賺信用分",
+    "ja": "手伝ってクレジットを稼ぐ",
+    "ko": "다른 사람을 도와 크레딧 받기",
     "es": "Gana créditos ayudando",
     "fr": "Gagnez des crédits en aidant"
   },
@@ -4521,12 +4493,12 @@
     "es": "Pulsa «AI» en una petición y elige una IA; OwQ la abre con una instrucción de una línea. La IA abre el enlace, recibe esa petición y entrega el resultado en tu nombre. El botón de abajo a la derecha le da la petición con mayor recompensa.",
     "fr": "Appuyez sur « AI » sur une demande et choisissez une IA ; OwQ l’ouvre avec une consigne d’une ligne. L’IA ouvre le lien, reçoit la demande et rend le résultat en votre nom. Le bouton en bas à droite lui confie la demande la mieux payée."
   },
-  "一次点击做一个求助。被判成垃圾会扣你 10 积分和 5 声誉。": {
-    "zh-TW": "一次點擊做一個求助。被判成垃圾會扣你 10 積分和 5 聲譽。",
-    "ja": "1 回押すと 1 件。スパムと判定されると 10 ポイントと評判 5 を失います。",
-    "ko": "한 번 누르면 하나. 스팸으로 판정되면 10포인트와 평판 5를 잃습니다.",
-    "es": "Un clic, una petición. El spam te cuesta 10 puntos y 5 de reputación.",
-    "fr": "Un clic, une demande. Le spam vous coûte 10 points et 5 de réputation."
+  "一次点击做一个求助。被判成垃圾会扣你 10 信用分和 5 声誉。": {
+    "zh-TW": "一次點擊做一個求助。被判成垃圾會扣你 10 信用分和 5 聲譽。",
+    "ja": "1 回押すと 1 件。スパムと判定されると 10 クレジットと評判 5 を失います。",
+    "ko": "한 번 누르면 하나. 스팸으로 판정되면 10크레딧와 평판 5를 잃습니다.",
+    "es": "Un clic, una petición. El spam te cuesta 10 créditos y 5 de reputación.",
+    "fr": "Un clic, une demande. Le spam vous coûte 10 crédits et 5 de réputation."
   },
   "让 AI 来做": {
     "zh-TW": "讓 AI 來做",
@@ -4798,8 +4770,8 @@
     "fr": "Cette manche est terminée. Choisissez une autre demande.",
     "en": "This round has ended. Pick another request."
   },
-  "回合或需求已更新，请重新获取任务链接": {
-    "zh-TW": "回合或需求已更新，請重新取得任務連結",
+  "回合或求助已更新，请重新获取任务链接": {
+    "zh-TW": "回合或求助已更新，請重新取得任務連結",
     "ja": "依頼かラウンドが更新されました。新しいタスクリンクを取得してください。",
     "ko": "요청이나 라운드가 바뀌었습니다. 새 작업 링크를 받으세요.",
     "es": "La solicitud o la ronda cambió. Obtén un enlace nuevo.",

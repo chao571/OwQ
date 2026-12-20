@@ -48,19 +48,19 @@ try {
       post.body = '第一行\n\n' + '&nbsp;\n\n'.repeat(48) + '最后一行\n\n`&nbsp;`'
     }
     if (scenario === 'legacy') {
-      post.body = '短需求'
+      post.body = '短求助'
       reply.body = '![图片](attachment:legacy.png)'
       reply.files = [{ id: 992, name: 'legacy.png', width: null, height: null, preview: 1 }]
       post.events = [reply]
     }
     if (scenario === 'delayed') {
-      post.body = '短需求'
+      post.body = '短求助'
       reply.body = '![图片](attachment:sample.jpg)'
       reply.files = [{ id: 991, name: 'sample.jpg', width: 900, height: 900, preview: 1 }]
       post.events = [reply]
     }
     if (scenario === 'photo') {
-      post.body = '短需求'
+      post.body = '短求助'
       post.events = [reply]
     }
     if (scenario === 'works') {

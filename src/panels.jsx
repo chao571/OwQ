@@ -531,7 +531,7 @@ export function Profile({ id }) {
             <dl className="profile-stats">
               {[
                 ['rep', t('声誉', 'Reputation'), Math.round(d.reputation)],
-                ['points', t('积分', 'Points'), d.points],
+                ['points', t('信用分', 'Credits'), d.points],
                 ['accepted', t('被采纳', 'Accepted'), d.accepted],
               ].map(([key, label, value]) => (
                 <div key={key} data-stat={key}>
@@ -656,7 +656,7 @@ export function Detail({ id, selected, derived }) {
   return (
     <Page
       title={
-        selected ? t('贡献成果', 'Contribution') : t('需求详情', 'Request')
+        selected ? t('贡献成果', 'Contribution') : t('求助详情', 'Request')
       }
       wide
     >

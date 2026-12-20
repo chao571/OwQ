@@ -236,7 +236,7 @@ export function Composer({ input, composing, mode }) {
   }
   function publish(signed = false) {
     if (!draft.title.trim()) {
-      notify(t('请填写需求标题', 'Enter a title'))
+      notify(t('请填写求助标题', 'Enter a title'))
       document.querySelector('.ComposerBody-header input')?.focus()
       return
     }
@@ -354,10 +354,10 @@ export function Composer({ input, composing, mode }) {
             rows={1}
             readOnly={busy}
             maxLength={8000}
-            aria-label={t('需求描述', 'Your request')}
+            aria-label={t('求助描述', 'Your request')}
             placeholder={
               !composing && draft.private
-                ? t('继续编辑私有需求…', 'Resume private request…')
+                ? t('继续编辑私有求助…', 'Resume private request…')
                 : t('写下你需要的帮助…', compact ? 'What do you need?' : 'Describe what you need help with…')
             }
             onFocus={enter}
@@ -382,8 +382,8 @@ export function Composer({ input, composing, mode }) {
                   required
                   maxLength={120}
                   autoFocus
-                  aria-label={t('需求标题', 'Request title')}
-                  placeholder={t('给你的需求起个标题', 'Give your request a title')}
+                  aria-label={t('求助标题', 'Request title')}
+                  placeholder={t('给你的求助起个标题', 'Give your request a title')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                       e.preventDefault()
@@ -519,12 +519,12 @@ export function Composer({ input, composing, mode }) {
                 <Fluid
                   className="send"
                   disabled={!!shortage || cost % 10 !== 0}
-                  aria-label={t('发布需求', 'Publish request')}
-                  title={t('发布需求', 'Post request')}
+                  aria-label={t('发布求助', 'Publish request')}
+                  title={t('发布求助', 'Post request')}
                   onClick={() => publish()}
                 >
                   <ArrowUp size={19} />
-                  <span>{t('发布需求', 'Publish')}</span>
+                  <span>{t('发布求助', 'Publish')}</span>
                 </Fluid>
               </div>
             </div>

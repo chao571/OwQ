@@ -337,22 +337,22 @@ export const eventsText = {
   dispute: ['拒收并进入争议', 'disputed a submission'],
   relay: ['追加了接力悬赏', 'added a relay bounty'],
   remove: ['移除了成员', 'removed a member'],
-  post: ['发布了需求', 'posted a request'],
+  post: ['发布了求助', 'posted a request'],
   join: ['参与了协作', 'joined'],
   submit: ['提交了成果', 'submitted work'],
   comment: ['发表了讨论', 'commented'],
   accept: ['采纳了成果', 'accepted work'],
-  cancel: ['取消了需求', 'cancelled'],
+  cancel: ['取消了求助', 'cancelled'],
   invite: ['邀请了成员', 'invited a member'],
   hold: ['暂停了结算', 'paused settlement'],
 }
 const systemText = {
   changed: [
-    '你认领的需求有修改，请重新确认要求',
+    '你认领的求助有修改，请重新确认要求',
     'Your claimed request has changed. Check the new brief.',
   ],
   closed: ['你认领的回合已结束', 'Your claimed round has closed'],
-  discussion: ['你认领的需求有新讨论', 'New discussion on your claimed request'],
+  discussion: ['你认领的求助有新讨论', 'New discussion on your claimed request'],
   declined: [
     '求助者暂不采纳，仍可参与到期分配',
     'Declined for now. Still eligible for the deadline split.',
@@ -361,21 +361,21 @@ const systemText = {
   reviewing: ['求助者已发起争议，结算暂停', 'The asker requested review. Settlement paused.'],
   reviewed: ['成果争议已复核，请查看处理结果', 'Review complete. Check the outcome.'],
   helpful: [
-    '你的成果被勾为「也有帮助」，多拿 {0} 积分',
-    'Your result was marked "also helpful": +{0} points',
+    '你的成果被勾为「也有帮助」，多拿 {0} 信用分',
+    'Your result was marked "also helpful": +{0} credits',
   ],
   hidden: [
     '你的内容被高声誉成员踩，已自动隐藏，等管理员判断',
     'Your content was downvoted by high-reputation members and hidden until an admin decides',
   ],
-  split: ['回合到期没人采纳，你分到 {0} 积分', 'The round ended with no acceptance: you got {0} points'],
+  split: ['回合到期没人采纳，你分到 {0} 信用分', 'The round ended with no acceptance: you got {0} credits'],
   expired: [
     '回合到期没有采纳，悬赏已平分给 {0} 位作者',
     'Your round ended with no acceptance: the bounty was split among {0} contributors',
   ],
   returned: [
-    '回合到期没有合格成果，{0} 积分悬赏已退回给你',
-    'Your round ended with no eligible results: {0} points came back to you',
+    '回合到期没有合格成果，{0} 信用分悬赏已退回给你',
+    'Your round ended with no eligible results: {0} credits came back to you',
   ],
 }
 export function eventPath(e) {

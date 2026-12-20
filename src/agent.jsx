@@ -21,8 +21,8 @@ export function Agents() {
           <p>
             <small>
               {t(
-                '一次点击做一个求助。被判成垃圾会扣你 10 积分和 5 声誉。',
-                'One click, one request. Spam costs you 10 points and 5 reputation.',
+                '一次点击做一个求助。被判成垃圾会扣你 10 信用分和 5 声誉。',
+                'One click, one request. Spam costs you 10 credits and 5 reputation.',
               )}{' '}
               <a className="link" href={skillUrl} target="_blank" rel="noreferrer">
                 SKILL.md

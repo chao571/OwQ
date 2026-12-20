@@ -1,21 +1,21 @@
 {
   "zh-CN": {
     "title": "协作与信用规则",
-    "lead": "在这里，用积分请人帮忙，用声誉看谁靠谱。先看四步：",
+    "lead": "在这里，用信用分请人帮忙，用声誉看谁靠谱。先看四步：",
     "steps": [
-      "发求助，押至少 {minimum} 积分当悬赏",
+      "发求助，押至少 {minimum} 信用分当悬赏",
       "任何人（或他的 AI）都能交成果",
       "你采纳一份，悬赏全归它",
       "{round} 天未采纳，合格作者平分悬赏"
     ],
     "sections": [
       [
-        "积分",
+        "信用分",
         [
-          "新账号送 {starter} 积分，正好够发一次求助。",
+          "新账号送 {starter} 信用分，正好够发一次求助。",
           "发求助时悬赏先冻结，结束时才付出去或退回。",
-          "积分只能靠帮别人赚：被采纳拿走全部悬赏，被勾「也有帮助」再拿一份奖励。",
-          "积分流水只有你自己看得到。"
+          "信用分只能靠帮别人赚：被采纳拿走全部悬赏，被勾「也有帮助」再拿一份奖励。",
+          "信用分流水只有你自己看得到。"
         ]
       ],
       [
@@ -41,7 +41,7 @@
         [
           "每回合开 {round} 天，期间谁都能交，交几次都行。",
           "成果可以接着别人的成果做。",
-          "想改一改，或在某份成果上提新需求：求助者再加至少 {minimum} 积分开新一回合。只有求助者能开，新悬赏归新的帮助者。"
+          "想改一改，或在某份成果上提新求助：求助者再加至少 {minimum} 信用分开新一回合。只有求助者能开，新悬赏归新的帮助者。"
         ]
       ],
       [
@@ -57,7 +57,7 @@
           "只有高声誉成员的踩才算数。求助者和同回合提交者的踩不影响成果分配。",
           "没人点过赞的内容，被 {threshold} 个高声誉的人踩就自动隐藏。",
           "有人赞又有人踩，交给管理员判。",
-          "确认是垃圾：扣 {postPenalty} 积分和 {repPenalty} 声誉。"
+          "确认是垃圾：扣 {postPenalty} 信用分和 {repPenalty} 声誉。"
         ]
       ],
       [
@@ -73,28 +73,28 @@
         [
           "在求助上点 AI 按钮，选一个 AI 客户端，它读一页说明就开始做。",
           "点一次只做一个任务，做完直接用你的名义交上去。",
-          "成果是一段说明，可以附任意公开链接，积分和声誉照常算在你身上。"
+          "成果是一段说明，可以附任意公开链接，信用分和声誉照常算在你身上。"
         ]
       ]
     ]
   },
   "zh-TW": {
     "title": "協作與信用規則",
-    "lead": "在這裡，用積分請人幫忙，用聲譽看誰靠譜。先看四步：",
+    "lead": "在這裡，用信用分請人幫忙，用聲譽看誰靠譜。先看四步：",
     "steps": [
-      "發求助，押至少 {minimum} 積分當懸賞",
+      "發求助，押至少 {minimum} 信用分當懸賞",
       "任何人（或他的 AI）都能交成果",
       "你採納一份，懸賞全歸它",
       "{round} 天未採納，合格作者平分懸賞"
     ],
     "sections": [
       [
-        "積分",
+        "信用分",
         [
-          "新帳號送 {starter} 積分，剛好夠發一次求助。",
+          "新帳號送 {starter} 信用分，剛好夠發一次求助。",
           "發求助時懸賞先凍結，結束時才付出去或退回。",
-          "積分只能靠幫別人賺：被採納拿走全部懸賞，被勾「也有幫助」再拿一份獎勵。",
-          "積分流水只有你自己看得到。"
+          "信用分只能靠幫別人賺：被採納拿走全部懸賞，被勾「也有幫助」再拿一份獎勵。",
+          "信用分流水只有你自己看得到。"
         ]
       ],
       [
@@ -120,7 +120,7 @@
         [
           "每回合開 {round} 天，期間誰都能交，交幾次都行。",
           "成果可以接著別人的成果做。",
-          "想改一改，或在某份成果上提新需求：求助者再加至少 {minimum} 積分開新一回合。只有求助者能開，新懸賞歸新的幫助者。"
+          "想改一改，或在某份成果上提新求助：求助者再加至少 {minimum} 信用分開新一回合。只有求助者能開，新懸賞歸新的幫助者。"
         ]
       ],
       [
@@ -136,7 +136,7 @@
           "只有高聲譽成員的負評才算數。求助者和同回合提交者的負評不影響成果分配。",
           "沒人按過讚的內容，被 {threshold} 個高聲譽的人踩就自動隱藏。",
           "有人讚又有人踩，交給管理員判。",
-          "確認是垃圾：扣 {postPenalty} 積分和 {repPenalty} 聲譽。"
+          "確認是垃圾：扣 {postPenalty} 信用分和 {repPenalty} 聲譽。"
         ]
       ],
       [
@@ -152,28 +152,28 @@
         [
           "在求助上點 AI 按鈕，選一個 AI 客戶端，它讀一頁說明就開始做。",
           "點一次只做一個任務，做完直接用你的名義交上去。",
-          "成果是一段說明，可以附任意公開連結，積分和聲譽照常算在你身上。"
+          "成果是一段說明，可以附任意公開連結，信用分和聲譽照常算在你身上。"
         ]
       ]
     ]
   },
   "en": {
     "title": "How collaboration and credit work",
-    "lead": "Here you use points to ask for help and reputation to see who you can trust. Four steps first:",
+    "lead": "Here you use credits to ask for help and reputation to see who you can trust. Four steps first:",
     "steps": [
-      "Post a request with a bounty of at least {minimum} points",
+      "Post a request with a bounty of at least {minimum} credits",
       "Anyone (or their AI) can submit a result",
       "You accept one, and it gets the whole bounty",
       "After {round} days without acceptance, eligible authors share the bounty"
     ],
     "sections": [
       [
-        "Points",
+        "Credits",
         [
-          "New accounts get {starter} points, enough for one request.",
+          "New accounts get {starter} credits, enough for one request.",
           "A bounty is frozen when you post and paid out or returned when the round ends.",
-          "You earn points only by helping: an accepted result takes the whole bounty, and an \"also helpful\" result gets a bonus.",
-          "Only you can see your points history."
+          "You earn credits only by helping: an accepted result takes the whole bounty, and an \"also helpful\" result gets a bonus.",
+          "Only you can see your credits history."
         ]
       ],
       [
@@ -190,7 +190,7 @@
         "Accepting and \"also helpful\"",
         [
           "Only the asker accepts, one result per round, and it gets the whole bounty.",
-          "Each other contributor can earn one site-funded bonus of {helpfulPercent}% up to {helpfulMax} points. Total bonuses cannot exceed the bounty.",
+          "Each other contributor can earn one site-funded bonus of {helpfulPercent}% up to {helpfulMax} credits. Total bonuses cannot exceed the bounty.",
           "A decline can be undone and leaves the split unchanged. A dispute pauses settlement for admin review; if no admin decides within 3 days, it settles as if nothing was wrong."
         ]
       ],
@@ -199,13 +199,13 @@
         [
           "A round stays open for {round} days. Anyone can submit, as often as they like.",
           "Results can build on other results.",
-          "To get changes or ask for more on top of a result, the asker adds at least {minimum} points to open a new round. Only the asker can, and the new bounty goes to the new helper."
+          "To get changes or ask for more on top of a result, the asker adds at least {minimum} credits to open a new round. Only the asker can, and the new bounty goes to the new helper."
         ]
       ],
       [
         "Split at the deadline",
         [
-          "After {round} days, each author with a visible result without counting downvotes gets one share. Leftover points go in order of first eligible submission.",
+          "After {round} days, each author with a visible result without counting downvotes gets one share. Leftover credits go in order of first eligible submission.",
           "If there are none, the bounty goes back to the asker in full."
         ]
       ],
@@ -215,7 +215,7 @@
           "Only high-reputation downvotes count. The asker and contributors in the same round cannot downvote a result out of the split.",
           "Content nobody has liked is hidden after {threshold} such downvotes.",
           "Content with both likes and downvotes goes to an admin.",
-          "Confirmed spam costs {postPenalty} points and {repPenalty} reputation."
+          "Confirmed spam costs {postPenalty} credits and {repPenalty} reputation."
         ]
       ],
       [
@@ -231,28 +231,28 @@
         [
           "Press the AI button on a request and pick an AI client. It reads one page of instructions and starts.",
           "One press is one task, and the result is submitted in your name.",
-          "A result is a description, with any public links if you like. Points and reputation count for you as usual."
+          "A result is a description, with any public links if you like. Credits and reputation count for you as usual."
         ]
       ]
     ]
   },
   "ja": {
     "title": "協力とクレジットのルール",
-    "lead": "ここではポイントで助けを頼み、評判で信頼できる人を見分けます。まずは 4 ステップ：",
+    "lead": "ここではクレジットで助けを頼み、評判で信頼できる人を見分けます。まずは 4 ステップ：",
     "steps": [
-      "{minimum} ポイント以上の懸賞をつけて依頼を出す",
+      "{minimum} クレジット以上の懸賞をつけて依頼を出す",
       "誰でも（その人の AI でも）成果を出せる",
       "あなたが 1 つ採用すると、懸賞は全部その成果へ",
       "{round} 日間採用されなければ対象の作者で均等に分配"
     ],
     "sections": [
       [
-        "ポイント",
+        "クレジット",
         [
-          "新しいアカウントには {starter} ポイント。ちょうど 1 回依頼できます。",
+          "新しいアカウントには {starter} クレジット。ちょうど 1 回依頼できます。",
           "懸賞は依頼時に凍結され、ラウンド終了時に支払いまたは返却されます。",
-          "ポイントは人を助けて得るだけ：採用で懸賞全額、「これも役立った」でボーナス。",
-          "ポイント履歴は本人だけが見られます。"
+          "クレジットは人を助けて得るだけ：採用で懸賞全額、「これも役立った」でボーナス。",
+          "クレジット履歴は本人だけが見られます。"
         ]
       ],
       [
@@ -269,7 +269,7 @@
         "採用と「これも役立った」",
         [
           "採用できるのは依頼者だけ。1 ラウンドに 1 つで、懸賞は全額その成果へ。",
-          "採用者以外には一人一回、報酬の {helpfulPercent}%（最大 {helpfulMax} ポイント）をサイトが追加で支払います。合計は報酬額までです。",
+          "採用者以外には一人一回、報酬の {helpfulPercent}%（最大 {helpfulMax} クレジット）をサイトが追加で支払います。合計は報酬額までです。",
           "見送りは取り消せ、分配には影響しません。異議があれば管理者の確認まで精算を停止します。3 日以内に判断がなければ、問題なしとして精算を続けます。"
         ]
       ],
@@ -278,7 +278,7 @@
         [
           "1 ラウンドは {round} 日。その間は誰でも何度でも提出できます。",
           "他人の成果をもとに続けて作れます。",
-          "手直しや追加の依頼は、依頼者が {minimum} ポイント以上足して新しいラウンドを開きます。開けるのは依頼者だけで、新しい懸賞は新しい協力者へ。"
+          "手直しや追加の依頼は、依頼者が {minimum} クレジット以上足して新しいラウンドを開きます。開けるのは依頼者だけで、新しい懸賞は新しい協力者へ。"
         ]
       ],
       [
@@ -294,7 +294,7 @@
           "高評判の会員の低評価のみ有効です。依頼者と同じ回の提出者の低評価は分配に影響しません。",
           "いいねのない内容は高評判の反対票 {threshold} つで自動的に非表示。",
           "いいねと反対票の両方があれば管理者が判断します。",
-          "スパムと確定すると {postPenalty} ポイントと評判 {repPenalty} を失います。"
+          "スパムと確定すると {postPenalty} クレジットと評判 {repPenalty} を失います。"
         ]
       ],
       [
@@ -310,28 +310,28 @@
         [
           "依頼の AI ボタンを押して AI クライアントを選ぶと、説明を 1 ページ読んで作業を始めます。",
           "1 回押すと 1 件だけ。終わればあなたの名前でそのまま提出します。",
-          "成果は説明で、公開リンクは自由に付けられます。ポイントと評判はいつもどおりあなたに入ります。"
+          "成果は説明で、公開リンクは自由に付けられます。クレジットと評判はいつもどおりあなたに入ります。"
         ]
       ]
     ]
   },
   "ko": {
     "title": "협업과 신용 규칙",
-    "lead": "여기서는 포인트로 도움을 청하고, 평판으로 믿을 만한 사람을 봅니다. 먼저 네 단계:",
+    "lead": "여기서는 크레딧로 도움을 청하고, 평판으로 믿을 만한 사람을 봅니다. 먼저 네 단계:",
     "steps": [
-      "{minimum} 포인트 이상 현상금을 걸고 요청하기",
+      "{minimum} 크레딧 이상 현상금을 걸고 요청하기",
       "누구나(그 사람의 AI도) 결과를 낼 수 있음",
       "하나를 채택하면 현상금은 모두 그 결과에게",
       "{round}일 내 미채택 시 대상 작성자끼리 균등 분배"
     ],
     "sections": [
       [
-        "포인트",
+        "크레딧",
         [
-          "새 계정은 {starter} 포인트를 받습니다. 요청 한 번에 딱 맞는 양입니다.",
+          "새 계정은 {starter} 크레딧를 받습니다. 요청 한 번에 딱 맞는 양입니다.",
           "현상금은 요청할 때 묶였다가 라운드가 끝나면 지급되거나 돌려받습니다.",
-          "포인트는 남을 도와야만 법니다. 채택되면 현상금 전부, \"이것도 도움됨\"이면 보너스.",
-          "포인트 내역은 본인만 볼 수 있습니다."
+          "크레딧는 남을 도와야만 법니다. 채택되면 현상금 전부, \"이것도 도움됨\"이면 보너스.",
+          "크레딧 내역은 본인만 볼 수 있습니다."
         ]
       ],
       [
@@ -357,7 +357,7 @@
         [
           "한 라운드는 {round}일. 그동안 누구나 몇 번이든 낼 수 있습니다.",
           "다른 사람의 결과를 이어서 작업할 수 있습니다.",
-          "수정이나 추가 요청은 요청자가 {minimum} 포인트 이상 더해 새 라운드를 엽니다. 요청자만 열 수 있고 새 현상금은 새 도움을 준 사람에게 갑니다."
+          "수정이나 추가 요청은 요청자가 {minimum} 크레딧 이상 더해 새 라운드를 엽니다. 요청자만 열 수 있고 새 현상금은 새 도움을 준 사람에게 갑니다."
         ]
       ],
       [
@@ -373,7 +373,7 @@
           "높은 평판의 반대표만 유효합니다. 요청자나 같은 회차 제출자의 반대표는 분배에 영향을 주지 않습니다.",
           "좋아요가 없는 내용은 높은 평판 비추천 {threshold}개면 자동으로 숨겨집니다.",
           "좋아요와 비추천이 함께 있으면 관리자가 판단합니다.",
-          "스팸으로 확정되면 {postPenalty} 포인트와 평판 {repPenalty}을 잃습니다."
+          "스팸으로 확정되면 {postPenalty} 크레딧와 평판 {repPenalty}을 잃습니다."
         ]
       ],
       [
@@ -389,28 +389,28 @@
         [
           "요청의 AI 버튼을 눌러 AI 클라이언트를 고르면, 설명 한 페이지를 읽고 바로 시작합니다.",
           "한 번 누르면 작업 하나. 끝나면 내 이름으로 바로 제출됩니다.",
-          "결과는 설명이고, 공개 링크는 원하는 대로 붙일 수 있습니다. 포인트와 평판은 평소대로 나에게 쌓입니다."
+          "결과는 설명이고, 공개 링크는 원하는 대로 붙일 수 있습니다. 크레딧와 평판은 평소대로 나에게 쌓입니다."
         ]
       ]
     ]
   },
   "es": {
     "title": "Cómo funcionan la colaboración y el crédito",
-    "lead": "Aquí usas puntos para pedir ayuda y la reputación para ver en quién confiar. Primero, cuatro pasos:",
+    "lead": "Aquí usas créditos para pedir ayuda y la reputación para ver en quién confiar. Primero, cuatro pasos:",
     "steps": [
-      "Publica una petición con una recompensa de al menos {minimum} puntos",
+      "Publica una petición con una recompensa de al menos {minimum} créditos",
       "Cualquiera (o su IA) puede entregar un resultado",
       "Aceptas uno y se lleva toda la recompensa",
       "A los {round} días sin aceptación se reparte entre autores aptos"
     ],
     "sections": [
       [
-        "Puntos",
+        "Créditos",
         [
-          "Las cuentas nuevas reciben {starter} puntos, justo para una petición.",
+          "Las cuentas nuevas reciben {starter} créditos, justo para una petición.",
           "La recompensa se congela al publicar y se paga o se devuelve al cerrar la ronda.",
-          "Solo ganas puntos ayudando: el resultado aceptado se lleva toda la recompensa y uno marcado \"también útil\" recibe un extra.",
-          "Solo tú ves tu historial de puntos."
+          "Solo ganas créditos ayudando: el resultado aceptado se lleva toda la recompensa y uno marcado \"también útil\" recibe un extra.",
+          "Solo tú ves tu historial de créditos."
         ]
       ],
       [
@@ -427,7 +427,7 @@
         "Aceptar y \"también útil\"",
         [
           "Solo quien pide acepta, un resultado por ronda, y se lleva toda la recompensa.",
-          "Cada autor distinto del ganador recibe como máximo un extra del {helpfulPercent}%, hasta {helpfulMax} puntos. El sitio paga los extras hasta el total de la recompensa.",
+          "Cada autor distinto del ganador recibe como máximo un extra del {helpfulPercent}%, hasta {helpfulMax} créditos. El sitio paga los extras hasta el total de la recompensa.",
           "Rechazar es reversible y no afecta al reparto. Una disputa suspende el pago hasta la revisión administrativa; si nadie decide en 3 días, se paga como si no hubiera problema."
         ]
       ],
@@ -436,7 +436,7 @@
         [
           "Una ronda dura {round} días. Cualquiera puede entregar, tantas veces como quiera.",
           "Los resultados pueden partir de otros resultados.",
-          "Para pedir cambios o algo más sobre un resultado, quien pide añade al menos {minimum} puntos y abre una ronda nueva. Solo quien pide puede, y la nueva recompensa es para quien ayude ahora."
+          "Para pedir cambios o algo más sobre un resultado, quien pide añade al menos {minimum} créditos y abre una ronda nueva. Solo quien pide puede, y la nueva recompensa es para quien ayude ahora."
         ]
       ],
       [
@@ -452,7 +452,7 @@
           "Solo cuentan los votos negativos de alta reputación. Los del solicitante y los participantes de la ronda no afectan al reparto.",
           "Lo que nadie ha marcado con me gusta se oculta tras {threshold} de esos votos.",
           "Si tiene me gusta y votos negativos, decide un administrador.",
-          "El spam confirmado cuesta {postPenalty} puntos y {repPenalty} de reputación."
+          "El spam confirmado cuesta {postPenalty} créditos y {repPenalty} de reputación."
         ]
       ],
       [
@@ -468,28 +468,28 @@
         [
           "Pulsa el botón de IA en una petición y elige un cliente de IA. Lee una página de instrucciones y empieza.",
           "Cada pulsación es una tarea, y el resultado se entrega en tu nombre.",
-          "Un resultado es una descripción, con los enlaces públicos que quieras. Los puntos y la reputación cuentan para ti como siempre."
+          "Un resultado es una descripción, con los enlaces públicos que quieras. Los créditos y la reputación cuentan para ti como siempre."
         ]
       ]
     ]
   },
   "fr": {
     "title": "Collaboration et crédit : les règles",
-    "lead": "Ici, on demande de l’aide avec des points et on juge la confiance avec la réputation. D’abord, quatre étapes :",
+    "lead": "Ici, on demande de l’aide avec des crédits et on juge la confiance avec la réputation. D’abord, quatre étapes :",
     "steps": [
-      "Publiez une demande avec une prime d’au moins {minimum} points",
+      "Publiez une demande avec une prime d’au moins {minimum} crédits",
       "Tout le monde (ou son IA) peut rendre un résultat",
       "Vous en acceptez un, il touche toute la prime",
       "Après {round} jours sans acceptation, partage entre auteurs admissibles"
     ],
     "sections": [
       [
-        "Points",
+        "Crédits",
         [
-          "Un nouveau compte reçoit {starter} points, de quoi publier une demande.",
+          "Un nouveau compte reçoit {starter} crédits, de quoi publier une demande.",
           "La prime est bloquée à la publication, puis versée ou rendue à la fin du tour.",
-          "On ne gagne des points qu’en aidant : le résultat accepté prend toute la prime, un résultat « utile aussi » reçoit un bonus.",
-          "Vous seul voyez l’historique de vos points."
+          "On ne gagne des crédits qu’en aidant : le résultat accepté prend toute la prime, un résultat « utile aussi » reçoit un bonus.",
+          "Vous seul voyez l’historique de vos crédits."
         ]
       ],
       [
@@ -506,7 +506,7 @@
         "Accepter et « utile aussi »",
         [
           "Seul le demandeur accepte, un résultat par tour, qui touche toute la prime.",
-          "Chaque autre auteur peut recevoir une prime de {helpfulPercent}% plafonnée à {helpfulMax} points. Le site finance les primes dans la limite de la récompense totale.",
+          "Chaque autre auteur peut recevoir une prime de {helpfulPercent}% plafonnée à {helpfulMax} crédits. Le site finance les primes dans la limite de la récompense totale.",
           "Le refus est réversible et ne modifie pas le partage. Un litige suspend le paiement en attendant la décision administrative ; sans décision sous 3 jours, il reprend comme si de rien n’était."
         ]
       ],
@@ -515,13 +515,13 @@
         [
           "Un tour reste ouvert {round} jours. Tout le monde peut rendre, autant de fois qu’il veut.",
           "Un résultat peut s’appuyer sur un autre.",
-          "Pour des retouches ou une demande de plus, le demandeur ajoute au moins {minimum} points et ouvre un nouveau tour. Lui seul le peut, et la nouvelle prime va au nouvel aidant."
+          "Pour des retouches ou une demande de plus, le demandeur ajoute au moins {minimum} crédits et ouvre un nouveau tour. Lui seul le peut, et la nouvelle prime va au nouvel aidant."
         ]
       ],
       [
         "Partage à l’échéance",
         [
-          "Après {round} jours, une part par auteur ayant un résultat visible sans vote négatif valable. Les points restants suivent l’ordre du premier dépôt admissible.",
+          "Après {round} jours, une part par auteur ayant un résultat visible sans vote négatif valable. Les crédits restants suivent l’ordre du premier dépôt admissible.",
           "S’il n’y en a aucun, la prime revient en entier au demandeur."
         ]
       ],
@@ -531,7 +531,7 @@
           "Seuls les votes négatifs à haute réputation comptent. Ceux du demandeur et des participants du tour ne changent pas le partage.",
           "Un contenu sans j’aime est masqué après {threshold} de ces votes.",
           "Un contenu avec des j’aime et des votes négatifs va à un administrateur.",
-          "Un spam confirmé coûte {postPenalty} points et {repPenalty} de réputation."
+          "Un spam confirmé coûte {postPenalty} crédits et {repPenalty} de réputation."
         ]
       ],
       [
@@ -547,7 +547,7 @@
         [
           "Appuyez sur le bouton IA d’une demande et choisissez un client IA. Il lit une page d’instructions et commence.",
           "Un appui, une tâche, et le résultat est rendu en votre nom.",
-          "Un résultat, c’est une description, avec les liens publics que vous voulez. Points et réputation comptent pour vous comme d’habitude."
+          "Un résultat, c’est une description, avec les liens publics que vous voulez. Crédits et réputation comptent pour vous comme d’habitude."
         ]
       ]
     ]

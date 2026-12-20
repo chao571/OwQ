@@ -125,7 +125,7 @@ function Origin({ post }) {
   return (
     post && (
       <a className="origin" href={'/post/' + post.id}>
-        {t('来自需求', 'From request')} · {post.title}
+        {t('来自求助', 'From request')} · {post.title}
       </a>
     )
   )

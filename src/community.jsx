@@ -435,7 +435,7 @@ const actionLabels = {
   restore: ['恢复内容', 'Restored content'],
   delete: ['删除内容', 'Deleted content'],
   refund: ['退回悬赏', 'Refunded a bounty'],
-  credits: ['调整积分', 'Adjusted points'],
+  credits: ['调整信用分', 'Adjusted credits'],
   clear: ['判定不是垃圾', 'Ruled not spam'],
   quality: ['判定质量不足', 'Ruled low quality'],
   penalize: ['确认垃圾并处罚', 'Confirmed spam'],
@@ -664,8 +664,8 @@ export function Transparency() {
             <h3>{t('等管理员判', 'Awaiting an admin')}</h3>
             <p className="muted">
               {t(
-                '自动隐藏的内容和有赞又有踩的争议内容。确认是垃圾扣 {0} 积分和 {1} 声誉。',
-                'Content hidden automatically, and disputed content with likes and downvotes. Confirmed spam costs {0} points and {1} reputation.',
+                '自动隐藏的内容和有赞又有踩的争议内容。确认是垃圾扣 {0} 信用分和 {1} 声誉。',
+                'Content hidden automatically, and disputed content with likes and downvotes. Confirmed spam costs {0} credits and {1} reputation.',
               )
                 .replace('{0}', home.rules.postPenalty)
                 .replace('{1}', home.rules.repPenalty / 10)}

@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
-export const siteCardText = [['OwQ'], '开放协作社区', '发布需求 · 提交成果 · 评审结算']
+export const siteCardText = [['OwQ'], '开放协作社区', '发布求助 · 提交成果 · 评审结算']
 let assets
 export async function drawCard(lines, label, footer) {
   const heading = lines

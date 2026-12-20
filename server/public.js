@@ -12,13 +12,27 @@ const origin = (env.PUBLIC_URL || env.ORIGIN || 'http://localhost:' + (env.PORT 
 )
 check(/^https?:\/\//.test(origin) && new URL(origin).origin === origin, 'Set an absolute public origin')
 const works = `select (select id from files where event=e.id and (thumb is not null or (mime='image/webp' or (id>cast((select value from meta where key='images-original-v1') as integer) and mime in ('image/png','image/jpeg','image/gif') and digest is not null)))) preview,(select value from meta where key='art-'||e.id) art,e.id,e.post,e.user,e.body,e.method,e.knowledge,e.stage,e.created,e.parent,p.title,r.at recognized from events e join posts p on p.id=e.post left join recognition r on e.id=r.event where p.hidden=0 and p.private=0 and e.kind='submit' and e.redacted=0`
+// The cached English translation of a title or body, if the site has one for this exact text.
+function english(key, text) {
+  try {
+    return (
+      one(
+        "select translated from translations where target_key=? and lang='en' and text_hash=?",
+        key,
+        hash(text),
+      )?.translated || text
+    )
+  } catch {
+    return text
+  }
+}
 function content(kind, id, en) {
   if (kind === 'post') {
     const p = one('select * from posts where hidden=0 and id=? and private=0', id)
     if (p)
       return {
-        title: p.title,
-        body: p.body,
+        title: en ? english('title:' + id, p.title) : p.title,
+        body: en ? english('post:' + id, p.body) : p.body,
         author: person(p.owner).name,
         at: p.created,
         type: 'DiscussionForumPosting',
@@ -32,8 +46,11 @@ function content(kind, id, en) {
     const e = one(works + ' and e.id=?', id)
     if (e)
       return {
-        title: person(e.user).name + ' · ' + e.title,
-        body: [e.body, ...Object.values(JSON.parse(e.knowledge) || {}).flat()].join('\n'),
+        title: person(e.user).name + ' · ' + (en ? english('title:' + e.post, e.title) : e.title),
+        body: [
+          en ? english('work:' + id, e.body) : e.body,
+          ...Object.values(JSON.parse(e.knowledge) || {}).flat(),
+        ].join('\n'),
         author: person(e.user).name,
         at: e.created,
         type: 'CreativeWork',
@@ -59,7 +76,7 @@ function content(kind, id, en) {
       )
       return {
         title: user.name,
-        body: en ? 'Public work and requests' : '公开成果与需求',
+        body: en ? 'Public work and requests' : '公开成果与求助',
         type: 'ProfilePage',
         links,
       }
@@ -96,33 +113,63 @@ export function plain(text, max = 160) {
 }
 // Public landing pages a search engine may index. Private and personal views stay noindex.
 const site = {
+  en: {
+    title: 'OwQ · Open collaboration with AI',
+    description:
+      'OwQ is an open AI collaboration community: post a request with a credit bounty, people hand in results and vote, and accepting one settles it automatically.',
+  },
   title: 'OwQ · 开放协作社区',
   description:
-    'OwQ 是开放的 AI 协作社区：发布需求并悬赏信用分，大家提交成果、评审投票，采纳后自动结算。',
+    'OwQ 是开放的 AI 协作社区：发布求助并悬赏信用分，大家提交成果、评审投票，采纳后自动结算。',
 }
 const landing = {
   '': { ...site, list: 'posts' },
   explore: {
-    title: '探索协作需求 · OwQ',
-    description: '浏览 OwQ 上公开的协作需求，按最新、悬赏和互动排序，找到可以认领和完成的任务。',
+    en: {
+      title: 'Explore requests · OwQ',
+      description:
+        'Browse public requests on OwQ by newest, bounty or activity, and find ones you can take on and finish.',
+    },
+    title: '探索协作求助 · OwQ',
+    description: '浏览 OwQ 上公开的协作求助，按最新、悬赏和互动排序，找到可以认领和完成的任务。',
     list: 'posts',
   },
   gallery: {
+    en: {
+      title: 'Works · OwQ',
+      description:
+        'Results members handed in for public requests, with the original request and its sources.',
+    },
     title: '成果展厅 · OwQ',
-    description: '社区成员为公开需求提交的成果、作品和解决方案，附原始需求与来源。',
+    description: '社区成员为公开求助提交的成果、作品和解决方案，附原始求助与来源。',
     list: 'works',
   },
   recent: {
+    en: {
+      title: 'Wishes · OwQ',
+      description:
+        'Requests people are offering bounties for, highest first. Pick one up and make it happen.',
+    },
     title: '许愿 · OwQ',
     description: '大家正在悬赏的愿望和想要的工具，按悬赏高低排列，欢迎认领实现。',
     list: 'wishes',
   },
   help: {
+    en: {
+      title: 'Collaboration and credit rules · OwQ',
+      description:
+        "Credits, reputation, accepting, also helpful, rounds, deadline splits, spam penalties and non-public mode: OwQ's rules on one page.",
+    },
     title: '协作与信用规则 · OwQ',
     description:
-      '积分、声誉、采纳、也有帮助、回合、到期平分、垃圾处罚和非公开模式：新人一页看懂 OwQ 的规则。',
+      '信用分、声誉、采纳、也有帮助、回合、到期平分、垃圾处罚和非公开模式：新人一页看懂 OwQ 的规则。',
   },
   transparency: {
+    en: {
+      title: 'Transparency center · OwQ',
+      description:
+        'Site-wide bounty, acceptance and spam numbers, the admin log, the reputation board, and content waiting for high-reputation review.',
+    },
     title: '透明度中心 · OwQ',
     description: '全站悬赏、采纳与垃圾处理数据，管理记录，声誉榜，以及高声誉成员处理的待审内容。',
   },
@@ -233,7 +280,18 @@ export function publicPages(app) {
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
         (page === 1
           ? Object.keys(landing)
-              .map((path) => '<url><loc>' + esc(origin + '/' + path) + '</loc></url>')
+              .flatMap((path) => {
+                const alt = { zh: origin + '/' + path, en: origin + '/en/' + path }
+                const links = Object.entries(alt)
+                  .map(
+                    ([l, href]) =>
+                      '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + esc(href) + '"/>',
+                  )
+                  .join('')
+                return Object.values(alt).map(
+                  (href) => '<url><loc>' + esc(href) + '</loc>' + links + '</url>',
+                )
+              })
               .join('')
           : '') +
         urls
@@ -266,71 +324,83 @@ export function publicPages(app) {
       .set('Cache-Control', 'public,max-age=86400')
       .send(await siteCard)
   })
-  app.get(/^\/(explore|gallery|recent|help|about|transparency)?\/?$/, async (req, res, next) => {
-    const path = req.params[0] || ''
-    const key = aliases[path] ?? path
-    const page = landing[key]
-    if (!page) return next()
-    const url = origin + '/' + key
-    const items =
-      page.list === 'posts'
-        ? all('select id,title from posts where hidden=0 and private=0 order by id desc limit 30').map(
-            (p) => ['post/' + p.id, p.title],
-          )
-        : page.list === 'works'
-          ? all(works + ' order by e.id desc limit 30').map((e) => [
-              'work/' + e.id,
-              e.title + ' · ' + plain(e.body, 60),
-            ])
-          : page.list === 'wishes'
-            ? all(
-                `select p.id,p.title from posts p join pools b on b.post=p.id where p.private=0 and p.hidden=0 and p.state='open' and b.state='open' and b.amount>0 group by p.id order by max(b.amount) desc,p.id desc limit 30`,
-              ).map((p) => ['post/' + p.id, p.title])
-            : []
-    const structured = key
-      ? {
-          '@context': 'https://schema.org',
-          '@type': page.list ? 'CollectionPage' : 'WebPage',
-          name: page.title,
+  app.get(
+    /^\/(?:(zh|en)(?:\/|$))?(explore|gallery|recent|help|about|transparency)?\/?$/,
+    async (req, res, next) => {
+      const lang = req.params[0] || 'zh'
+      const en = lang === 'en'
+      const path = req.params[1] || ''
+      const key = aliases[path] ?? path
+      const entry = landing[key]
+      if (!entry) return next()
+      const page = en ? { ...entry, ...entry.en } : entry
+      // Chinese lives at the plain address; English under /en/.
+      const at = (l) => origin + (l === 'en' ? '/en/' : '/') + key
+      const url = at(lang)
+      const items =
+        page.list === 'posts'
+          ? all('select id,title from posts where hidden=0 and private=0 order by id desc limit 30').map(
+              (p) => ['post/' + p.id, en ? english('title:' + p.id, p.title) : p.title],
+            )
+          : page.list === 'works'
+            ? all(works + ' order by e.id desc limit 30').map((e) => [
+                'work/' + e.id,
+                (en ? english('title:' + e.post, e.title) : e.title) + ' · ' + plain(e.body, 60),
+              ])
+            : page.list === 'wishes'
+              ? all(
+                  `select p.id,p.title from posts p join pools b on b.post=p.id where p.private=0 and p.hidden=0 and p.state='open' and b.state='open' and b.amount>0 group by p.id order by max(b.amount) desc,p.id desc limit 30`,
+                ).map((p) => ['post/' + p.id, en ? english('title:' + p.id, p.title) : p.title])
+              : []
+      const inLanguage = en ? 'en' : 'zh-CN'
+      const structured = key
+        ? {
+            '@context': 'https://schema.org',
+            '@type': page.list ? 'CollectionPage' : 'WebPage',
+            name: page.title,
+            description: page.description,
+            url,
+            inLanguage,
+            isPartOf: { '@type': 'WebSite', name: 'OwQ', url: origin + '/' },
+          }
+        : {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'WebSite',
+                name: 'OwQ',
+                alternateName: en ? 'Open collaboration with AI' : '开放协作社区',
+                url: origin + '/',
+                inLanguage,
+                description: page.description,
+              },
+              {
+                '@type': 'Organization',
+                name: 'OwQ',
+                url: origin + '/',
+                logo: origin + '/symbol.svg',
+              },
+            ],
+          }
+      const meta =
+        head({
+          title: page.title,
           description: page.description,
           url,
-          inLanguage: 'zh-CN',
-          isPartOf: { '@type': 'WebSite', name: 'OwQ', url: origin + '/' },
-        }
-      : {
-          '@context': 'https://schema.org',
-          '@graph': [
-            {
-              '@type': 'WebSite',
-              name: 'OwQ',
-              alternateName: '开放协作社区',
-              url: origin + '/',
-              inLanguage: 'zh-CN',
-              description: page.description,
-            },
-            {
-              '@type': 'Organization',
-              name: 'OwQ',
-              url: origin + '/',
-              logo: origin + '/symbol.svg',
-            },
-          ],
-        }
-    const meta = head({
-      title: page.title,
-      description: page.description,
-      url: key ? url : origin + '/',
-      image: origin + '/og.png',
-      type: 'website',
-      locale: 'zh_CN',
-      structured,
-    })
-    const body = `<div id="root"><noscript><main><h1>${esc(page.title.replace(/ · OwQ$/, ''))}</h1><p>${esc(page.description)}</p>${items.map(([path, text]) => `<p><a href="/zh/${path}">${esc(text)}</a></p>`).join('')}</main></noscript></div>`
-    const html = (await shell())
-      .replace(defaults, () => meta)
-      .replace('<div id="root"></div>', () => body)
-    res.set({ 'Cache-Control': cache, 'Content-Language': 'zh' }).send(html)
-  })
+          image: origin + '/og.png',
+          type: 'website',
+          locale: en ? 'en_US' : 'zh_CN',
+          structured,
+        }) +
+        `<link rel="alternate" hreflang="zh" href="${esc(at('zh'))}"><link rel="alternate" hreflang="en" href="${esc(at('en'))}"><link rel="alternate" hreflang="x-default" href="${esc(at('zh'))}">`
+      const body = `<div id="root"><noscript><main><h1>${esc(page.title.replace(/ · OwQ$/, ''))}</h1><p>${esc(page.description)}</p>${items.map(([path, text]) => `<p><a href="/${lang}/${path}">${esc(text)}</a></p>`).join('')}</main></noscript></div>`
+      const html = (await shell())
+        .replace('lang="zh-CN"', 'lang="' + (en ? 'en' : 'zh-CN') + '"')
+        .replace(defaults, () => meta)
+        .replace('<div id="root"></div>', () => body)
+      res.set({ 'Cache-Control': cache, 'Content-Language': lang }).send(html)
+    },
+  )
   app.get(['/:lang/:kind/:id', '/:kind/:id'], async (req, res, next) => {
     const { lang = 'zh', kind } = req.params
     if (!['en', 'zh'].includes(lang) || !['post', 'work', 'user'].includes(kind)) return next()
@@ -371,7 +441,7 @@ export function publicPages(app) {
       }
       const label = en
         ? { post: 'Request', work: 'Contribution', user: 'Member' }
-        : { post: '协作需求', work: '社区成果', user: '创作者' }
+        : { post: '协作求助', work: '社区成果', user: '创作者' }
       const png = await drawCard(
         lines,
         label[kind] + ' · #' + raw,

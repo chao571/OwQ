@@ -388,7 +388,7 @@ test('同一个求助者采纳同一个人，只有第一次加声誉', async (t
   const m = await me(b)
   assert.deepEqual([m.balance, m.reputation], [50, 10])
 })
-test('两个高声誉踩：没人赞就隐藏，有赞交管理员；确认垃圾扣 10 积分和 5 声誉', async (t) => {
+test('两个高声誉踩：没人赞就隐藏，有赞交管理员；确认垃圾扣 10 信用分和 5 声誉', async (t) => {
   const {
     app,
     users: [a, b, c, d, e],

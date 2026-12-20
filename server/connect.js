@@ -37,7 +37,7 @@ export async function gh(user, path, method = 'GET', auth) {
 }
 export async function project(user, repo, privatePost) {
   const r = await gh(user, '/repos/' + repo)
-  check(!r.private || privatePost, 'Private repo requires a private post / 私有仓库仅限私有需求')
+  check(!r.private || privatePost, 'Private repo requires a private post / 私有仓库仅限私有求助')
   check(r.full_name.toLowerCase() === repo.toLowerCase())
   return {
     id: r.id,
