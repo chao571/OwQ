@@ -506,6 +506,13 @@ test('帖子与成果从八种表情中任选三种，可跟点、换位、撤�
     for (const symbol of ['❤️', '👍', '🔥', '💯', '👎', '😞', '😡', '💔']) {
       assert.equal((await react(a, symbol)).votes.reaction, symbol)
     }
+    await react(a, '💯')
+    for (const actor of [b, c]) {
+      const { votes } = await react(actor, '👍')
+      assert.deepEqual(votes.counts.map((item) => item.symbol), ['💯', '👍'])
+    }
+    await react(c, null)
+    await react(b, null)
     await react(a, '🔥')
     await react(b, '💯')
     await react(c, '❤️', 409)

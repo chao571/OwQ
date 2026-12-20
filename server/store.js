@@ -477,7 +477,7 @@ export function pullSnapshot(value) {
 const voteSymbol = "coalesce(emoji,case direction when 1 then '👍' else '👎' end)"
 export function voteCounts(post, event) {
   return all(
-    `select ${voteSymbol} as symbol,count(*) as count from votes where post=? and event=? group by symbol order by count desc,symbol`,
+    `select ${voteSymbol} as symbol,count(*) as count from votes where post=? and event=? group by symbol order by min(created),min(rowid)`,
     post,
     event,
   )

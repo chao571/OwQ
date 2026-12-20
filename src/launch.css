@@ -1188,16 +1188,20 @@
   display: block;
 }
 
-/* Keep the request reactions on their own row above the help actions. */
+/* Two or more distinct reactions get a separate row below the actions. */
 .shell .credit-thread .brief > .interactions {
   flex-wrap: wrap !important;
   align-items: center;
 }
 .shell .credit-thread .brief > .interactions > .reactions {
-  flex: 1 1 100%;
+  flex: 1 1 0;
   min-width: 0;
   flex-wrap: wrap;
   justify-content: flex-start;
+}
+.shell .credit-thread .brief > .interactions > .reactions:has(.react-chip + .react-chip) {
+  order: 1;
+  flex-basis: 100%;
 }
 .shell .credit-thread .brief > .interactions > .help-action {
   max-width: 100%;
@@ -1210,6 +1214,15 @@
   }
   .shell .credit-thread .brief > .interactions > .help-action button {
     padding-inline: 11px;
+  }
+}
+@media (max-width: 359px) {
+  .shell .credit-thread .brief > .interactions,
+  .shell .credit-thread .brief > .interactions > .reactions {
+    column-gap: 4px;
+  }
+  .shell .credit-thread .brief > .interactions :is(.help-action button, .react-chip, .react-add) {
+    padding-inline: 6px;
   }
 }
 .shell footer.wrap:has(> .reactions) {
