@@ -270,7 +270,7 @@ test('demo 改写：旧措辞的 demo 换成新标题、新正文和新图片，
   db.prepare("update posts set title='帮这个角色做一个 Live2D 模型', body='旧' where title like '%Live2D%'").run()
   db.prepare("update posts set title='帮我做一款 3D 塔防小游戏', body='旧' where title like '%角斗士棋%'").run()
   db.prepare("update files set name='live2d-character.png' where post in (select id from posts where demo>0)").run()
-  db.prepare("delete from meta where key='demos-v2'").run()
+  db.prepare("delete from meta where key='demos-v3'").run()
   db.close()
   app = await start(4731, options)
   t.after(async () => {

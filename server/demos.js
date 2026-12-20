@@ -31,7 +31,7 @@ const list = [
   {
     was: '帮我做一款 3D 塔防小游戏',
     title: '给角斗士棋网页游戏创作新模式',
-    body: '角斗士棋是一款开源的网页棋类游戏，玩家从棋盘角落出发抢占地盘。想要一个全新的玩法模式，规则、棋盘和棋子都随你设计。\n\n开源仓库：\nhttps://github.com/chao571/Blokus\n\n交成果时附上能直接打开玩的网址，或者你改好的 GitHub 仓库。\n\n网站在线预览：\nhttps://www.blockturf.online',
+    body: '角斗士棋是一款开源的网页棋类游戏，玩家从棋盘角落出发抢占地盘。想要一个全新的玩法模式，规则、棋盘和棋子都随你设计。\n\n交成果时附上能直接打开玩的网址，或者你改好的 GitHub 仓库。源码和在线版本在下面。\n\nhttps://github.com/chao571/Blokus\n\nhttps://www.blockturf.online',
   },
 ]
 
@@ -73,7 +73,7 @@ export async function createDemos() {
   atomic(() => {
     if (one("select 1 from meta where key='demos-v1'")) return
     run("insert into meta(key,value) values('demos-v1',?)", String(Date.now()))
-    run("insert or ignore into meta(key,value) values('demos-v2',?)", String(Date.now()))
+    run("insert or ignore into meta(key,value) values('demos-v3',?)", String(Date.now()))
     let clock = Date.now() - list.length * 60000
     for (const item of list) {
       const created = (clock += 60000)
@@ -97,20 +97,32 @@ export async function createDemos() {
 // Rewrites the demos posted before their current wording, once: new titles and text, and the
 // new picture in place of the old one. Results and replies on them stay.
 export async function refreshDemos() {
-  if (one("select 1 from meta where key='demos-v2'")) return
+  if (one("select 1 from meta where key='demos-v3'")) return
   const owner = adminId()
-  const changed = list.filter((item) => item.was && one('select 1 from posts where demo>0 and title=?', item.was))
+  const find = (item) =>
+    item.was &&
+    (one('select id from posts where demo>0 and title=?', item.was) ||
+      one('select id from posts where demo>0 and title=?', item.title))?.id
+  const changed = list.filter(find)
   const pictures = {}
+  const pictured = (item) => {
+    const post = find(item)
+    const names = all('select name from files where post=? and event is null', post).map((f) => f.name)
+    return item.image && !(names.length === 1 && names[0] === item.image)
+  }
   if (owner)
-    for (const item of changed) if (item.image) pictures[item.image] = await demoPicture(owner, item.image)
+    for (const item of changed) if (pictured(item)) pictures[item.image] = await demoPicture(owner, item.image)
   atomic(() => {
-    if (one("select 1 from meta where key='demos-v2'")) return
-    run("insert into meta(key,value) values('demos-v2',?)", String(Date.now()))
+    if (one("select 1 from meta where key='demos-v3'")) return
+    run("insert into meta(key,value) values('demos-v3',?)", String(Date.now()))
     for (const item of changed) {
-      const post = one('select id from posts where demo>0 and title=?', item.was)?.id
+      const post = find(item)
       if (!post) continue
-      run('update posts set title=?, body=? where id=?', item.title, item.body, post)
-      if (item.image) {
+      const old = one('select title,body from posts where id=?', post)
+      if (old.title !== item.title || old.body !== item.body)
+        run('update posts set title=?, body=? where id=?', item.title, item.body, post)
+      const names = all('select name from files where post=? and event is null', post).map((f) => f.name)
+      if (item.image && !(names.length === 1 && names[0] === item.image)) {
         for (const f of all('select id,objectKey from files where post=? and event is null', post)) {
           // The old picture's stored copy is swept up by the regular object cleanup.
           if (f.objectKey) run('insert or replace into pending_objects values(?,0)', f.objectKey)
