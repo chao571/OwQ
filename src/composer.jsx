@@ -472,7 +472,7 @@ export function Composer({ input, composing, mode }) {
                         <small>
                           {t(
                             '正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。',
-                            'Everyone sees the post; only members with {0}+ reputation see the contact, and AI cannot take it.',
+                            'The text and images stay public; only members with {0}+ reputation see the contact, and AI cannot take it.',
                           ).replace('{0}', home.rules.reputation)}
                         </small>
                       </span>
@@ -522,7 +522,7 @@ export function Composer({ input, composing, mode }) {
                   onClick={() => change({ private: !draft.private })}
                 >
                   {draft.private ? <LockKeyhole size={15} /> : <Globe size={15} />}
-                  {draft.private ? t('限制联系', 'Limit contact') : t('公开', 'Public')}
+                  {draft.private ? t('非公开', 'Non-public') : t('公开', 'Public')}
                 </button>
                 <Fluid
                   className="send"

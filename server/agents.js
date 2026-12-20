@@ -510,7 +510,7 @@ export function agentRoutes(app, limit) {
       if (post) {
         const p = visible(post, u)
         check(p && !p.example && p.state === 'open' && p.owner !== u, '这个求助现在不能交给 AI', 409)
-        check(!one('select 1 from post_contacts where post=?', post), '限制联系的求助只能由人来做', 403)
+        check(!one('select 1 from post_contacts where post=?', post), '非公开求助只能由人来做', 403)
       }
       // Keep only the newest few unused codes per owner.
       const old = all(

@@ -259,7 +259,7 @@ test('点赞加声誉：高声誉 +1、普通 +0.2，取消赞收回，自己赞
   assert.equal(tenths(2), 4)
   await vote(c, p, w.id, '👍')
   assert.equal(tenths(2), 14)
-  assert.equal((await me(b)).reputation, 1.4)
+  assert.equal((await me(b)).reputation, 1)
   await vote(c, p, w.id, null)
   assert.equal(tenths(2), 4)
   await vote(b, p, w.id, '👍')

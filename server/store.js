@@ -30,7 +30,7 @@ when coalesce(u.avatar,0)=0 then
 (select a.avatar from oauth_accounts a where a.user_id=u.id and a.avatar like 'https://%'
 order by a.created desc,a.provider limit 1) end as photo`
 export const person = (id) =>
-  one(`select id,name,avatar,login,reputation/10.0 reputation,${photoSQL} from users u where id=?`, id)
+  one(`select id,name,avatar,login,reputation/10 reputation,${photoSQL} from users u where id=?`, id)
 export function linksOf(row) {
   return [...new Set([row.link, ...JSON.parse(row.links || '[]')].filter(Boolean))]
 }
@@ -41,7 +41,7 @@ export function people(ids) {
   if (!unique.length) return map
 
   for (const row of all(
-    `select id,name,avatar,login,reputation/10.0 reputation,${photoSQL} from users u where id in (select value from json_each(?))`,
+    `select id,name,avatar,login,reputation/10 reputation,${photoSQL} from users u where id in (select value from json_each(?))`,
     JSON.stringify(unique),
   ))
     map.set(row.id, row)

@@ -530,7 +530,7 @@ export function Profile({ id }) {
               ))}
             <dl className="profile-stats">
               {[
-                ['rep', t('声誉', 'Reputation'), d.reputation],
+                ['rep', t('声誉', 'Reputation'), Math.round(d.reputation)],
                 ['points', t('积分', 'Points'), d.points],
                 ['accepted', t('被采纳', 'Accepted'), d.accepted],
               ].map(([key, label, value]) => (

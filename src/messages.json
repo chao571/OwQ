@@ -4303,5 +4303,250 @@
     "ko": "글은 모두 볼 수 있고, 연락처는 평판 {0} 이상인 회원만 보며, AI는 맡을 수 없습니다.",
     "es": "Todos ven la petición; solo los miembros con {0}+ de reputación ven el contacto, y una IA no puede hacerla.",
     "fr": "Tout le monde voit la demande ; seuls les membres avec {0}+ de réputation voient le contact, et aucune IA ne peut la prendre."
+  },
+  "请勿公开此链接或提示词。链接 30 分钟内打开有效，只对应这一题。AI 交的成果直接用你的名义发出。": {
+    "zh-TW": "請勿公開此連結或提示詞。連結 30 分鐘內開啟有效，只對應這一題。AI 交的成果直接用你的名義發出。",
+    "ja": "このリンクとプロンプトは公開しないでください。リンクは 30 分以内に開くと有効で、この依頼だけに使えます。AI の成果はあなたの名前で投稿されます。",
+    "ko": "이 링크와 프롬프트는 공개하지 마세요. 링크는 30분 안에 열어야 하며 이 요청에만 쓸 수 있습니다. AI의 결과는 내 이름으로 올라갑니다.",
+    "es": "No compartas el enlace ni el prompt. Ábrelo en 30 minutos; sirve solo para esta solicitud. El resultado se publica a tu nombre.",
+    "fr": "Gardez le lien et le prompt privés. Ouvrez le lien dans les 30 minutes ; il ne vaut que pour cette demande. Le résultat est publié en votre nom."
+  },
+  "你认领的需求有修改，请重新确认要求": {
+    "zh-TW": "你認領的需求有修改，請重新確認要求",
+    "ja": "引き受けた依頼が変更されました。内容を確認してください",
+    "ko": "맡은 요청이 수정됐습니다. 요구 사항을 다시 확인하세요",
+    "es": "La solicitud que tomaste cambió. Revisa los requisitos.",
+    "fr": "La demande que vous avez prise a changé. Relisez les consignes."
+  },
+  "你认领的回合已结束": {
+    "zh-TW": "你認領的回合已結束",
+    "ja": "引き受けた回が終了しました",
+    "ko": "맡은 회차가 끝났습니다",
+    "es": "La ronda que tomaste terminó",
+    "fr": "Le tour que vous avez pris est terminé"
+  },
+  "你认领的需求有新讨论": {
+    "zh-TW": "你認領的需求有新討論",
+    "ja": "引き受けた依頼に新しい議論があります",
+    "ko": "맡은 요청에 새 토론이 있습니다",
+    "es": "Hay conversación nueva en la solicitud que tomaste",
+    "fr": "Nouvelle discussion sur la demande que vous avez prise"
+  },
+  "求助者暂不采纳，仍可参与到期分配": {
+    "zh-TW": "求助者暫不採納，仍可參與到期分配",
+    "ja": "依頼者は今回見送りました。期限時の分配には引き続き参加できます",
+    "ko": "요청자가 보류했습니다. 마감 분배에는 계속 참여합니다",
+    "es": "El solicitante lo rechazó por ahora. Sigues entrando en el reparto final.",
+    "fr": "Refusé pour l’instant. Vous restez dans le partage à l’échéance."
+  },
+  "求助者已撤销暂不采纳": {
+    "zh-TW": "求助者已撤銷暫不採納",
+    "ja": "依頼者が見送りを取り消しました",
+    "ko": "요청자가 보류를 취소했습니다",
+    "es": "El solicitante deshizo el rechazo",
+    "fr": "Le demandeur a annulé son refus"
+  },
+  "求助者已发起争议，结算暂停": {
+    "zh-TW": "求助者已發起爭議，結算暫停",
+    "ja": "依頼者が異議を申し立てました。精算を停止中です",
+    "ko": "요청자가 이의를 제기했습니다. 정산이 멈췄습니다",
+    "es": "El solicitante abrió una disputa. El pago está en pausa.",
+    "fr": "Le demandeur a ouvert un litige. Le paiement est suspendu."
+  },
+  "成果争议已复核，请查看处理结果": {
+    "zh-TW": "成果爭議已複核，請查看處理結果",
+    "ja": "成果への異議の確認が終わりました。結果を確認してください",
+    "ko": "결과 이의 검토가 끝났습니다. 처리 결과를 확인하세요",
+    "es": "La revisión terminó. Consulta el resultado.",
+    "fr": "L’examen est terminé. Consultez la décision."
+  },
+  "回合到期没有采纳，悬赏已平分给 {0} 位作者": {
+    "zh-TW": "回合到期沒有採納，懸賞已平分給 {0} 位作者",
+    "ja": "期限までに採用がなく、報酬を {0} 人の作者で分けました",
+    "ko": "마감까지 채택이 없어 현상금을 작성자 {0}명이 나눴습니다",
+    "es": "La ronda terminó sin aceptación: la recompensa se repartió entre {0} autores",
+    "fr": "Le tour s’est terminé sans acceptation : la prime a été partagée entre {0} auteurs"
+  },
+  "请移除私密 AI 任务链接": {
+    "zh-TW": "請移除私密 AI 任務連結",
+    "ja": "非公開の AI タスクリンクを削除してください",
+    "ko": "비공개 AI 작업 링크를 지워 주세요",
+    "es": "Quita el enlace privado de la tarea de IA",
+    "fr": "Retirez le lien privé de la tâche IA"
+  },
+  "正文和图片仍然公开，联系方式只给声誉 {0} 以上的人看，AI 不能接这一题。": {
+    "zh-TW": "正文和圖片仍然公開，聯絡方式只給聲譽 {0} 以上的人看，AI 不能接這一題。",
+    "ja": "本文と画像は公開のままです。連絡先は評判 {0} 以上の人だけに表示され、AI はこの依頼を引き受けられません。",
+    "ko": "본문과 이미지는 계속 공개됩니다. 연락처는 평판 {0} 이상인 사람만 보며, AI는 이 요청을 맡을 수 없습니다.",
+    "es": "El texto y las imágenes siguen públicos; solo quien tenga reputación {0}+ ve el contacto, y la IA no puede tomarla.",
+    "fr": "Le texte et les images restent publics ; seuls les membres avec {0}+ de réputation voient le contact, et l’IA ne peut pas la prendre."
+  },
+  "交付需附 GitHub 或网盘链接": {
+    "zh-TW": "交付需附 GitHub 或雲端硬碟連結",
+    "ja": "納品には GitHub かクラウドストレージのリンクが必要です",
+    "ko": "결과에는 GitHub나 클라우드 드라이브 링크가 필요합니다",
+    "es": "La entrega necesita un enlace de GitHub o de la nube",
+    "fr": "La livraison doit inclure un lien GitHub ou cloud"
+  },
+  "已冻结": {
+    "zh-TW": "已凍結",
+    "ja": "凍結中",
+    "ko": "동결됨",
+    "es": "Congelado",
+    "fr": "Bloqué"
+  },
+  "本次冻结": {
+    "zh-TW": "本次凍結",
+    "ja": "今回の凍結",
+    "ko": "이번 동결",
+    "es": "A congelar",
+    "fr": "À bloquer"
+  },
+  "还差": {
+    "zh-TW": "還差",
+    "ja": "不足",
+    "ko": "부족",
+    "es": "Faltan",
+    "fr": "Il manque"
+  },
+  "帮助他人赚积分": {
+    "zh-TW": "幫助他人賺積分",
+    "ja": "手伝ってポイントを稼ぐ",
+    "ko": "다른 사람을 도와 포인트 받기",
+    "es": "Gana créditos ayudando",
+    "fr": "Gagnez des crédits en aidant"
+  },
+  "高声誉：独立评审时踩才算数，赞值 +1": {
+    "zh-TW": "高聲譽：獨立評審時踩才算數，讚值 +1",
+    "ja": "高評判：独立した評価のときだけ低評価が有効、いいねは +1",
+    "ko": "높은 평판: 독립 검토일 때만 반대표가 유효, 좋아요는 +1",
+    "es": "Reputación alta: solo cuentan tus votos negativos independientes; tus me gusta dan +1",
+    "fr": "Haute réputation : seuls vos votes négatifs indépendants comptent ; vos j’aime donnent +1"
+  },
+  "提取码对所有读者公开，请勿填写私人密码。": {
+    "zh-TW": "提取碼對所有讀者公開，請勿填寫私人密碼。",
+    "ja": "アクセスコードは全員に見えます。個人のパスワードは入れないでください。",
+    "ko": "접근 코드는 모든 독자에게 보입니다. 개인 비밀번호는 넣지 마세요.",
+    "es": "Todos ven el código de acceso. No pongas contraseñas privadas.",
+    "fr": "Tout le monde voit le code d’accès. N’indiquez jamais de mot de passe privé."
+  },
+  "查看采纳时的原文": {
+    "zh-TW": "查看採納時的原文",
+    "ja": "採用時の原文を見る",
+    "ko": "채택 당시 원문 보기",
+    "es": "Ver la versión aceptada",
+    "fr": "Voir la version acceptée"
+  },
+  "暂不采纳，仍参与到期分配": {
+    "zh-TW": "暫不採納，仍參與到期分配",
+    "ja": "見送り中・期限時の分配には参加",
+    "ko": "보류됨, 마감 분배에는 참여",
+    "es": "Rechazado por ahora, sigue en el reparto",
+    "fr": "Refusé pour l’instant, toujours dans le partage"
+  },
+  "未采纳": {
+    "zh-TW": "未採納",
+    "ja": "未採用",
+    "ko": "미채택",
+    "es": "No aceptado",
+    "fr": "Non accepté"
+  },
+  "· 另奖": {
+    "zh-TW": "· 另獎",
+    "ja": "· 追加報酬",
+    "ko": "· 추가 보상",
+    "es": "· Extra",
+    "fr": "· Bonus"
+  },
+  "撤销暂不采纳": {
+    "zh-TW": "撤銷暫不採納",
+    "ja": "見送りを取り消す",
+    "ko": "보류 취소",
+    "es": "Deshacer rechazo",
+    "fr": "Annuler le refus"
+  },
+  "暂不采纳": {
+    "zh-TW": "暫不採納",
+    "ja": "今回は見送る",
+    "ko": "보류",
+    "es": "Rechazar por ahora",
+    "fr": "Refuser pour l’instant"
+  },
+  "主奖作者不另领奖。其他作者每人最多一次，网站另奖合计不超过悬赏。": {
+    "zh-TW": "主獎作者不另領獎。其他作者每人最多一次，網站另獎合計不超過懸賞。",
+    "ja": "採用者には追加報酬はありません。ほかの作者は一人一回まで、サイトの追加報酬は合計で報酬額までです。",
+    "ko": "채택된 작성자는 추가 보상을 받지 않습니다. 다른 작성자는 한 사람당 한 번, 사이트 추가 보상 합계는 현상금을 넘지 않습니다.",
+    "es": "El autor aceptado no recibe extra. Cada otro autor, uno como máximo; el total no supera la recompensa.",
+    "fr": "L’auteur accepté n’a pas de bonus. Un bonus maximum par autre auteur ; le total ne dépasse pas la prime."
+  },
+  "发起争议": {
+    "zh-TW": "發起爭議",
+    "ja": "異議を申し立てる",
+    "ko": "이의 제기",
+    "es": "Abrir disputa",
+    "fr": "Contester"
+  },
+  "管理员复核期间暂停整帖结算。请说明原因（5–300 字）": {
+    "zh-TW": "管理員複核期間暫停整帖結算。請說明原因（5–300 字）",
+    "ja": "管理者の確認中は、この依頼の精算を停止します。理由を書いてください（5〜300 文字）",
+    "ko": "관리자 검토 중에는 이 요청의 정산이 멈춥니다. 이유를 적어 주세요(5~300자)",
+    "es": "Mientras se revisa, se pausa el pago de esta solicitud. Explica el motivo (5–300 caracteres).",
+    "fr": "Le paiement de cette demande est suspendu pendant l’examen. Indiquez la raison (5 à 300 caractères)."
+  },
+  "提交复核": {
+    "zh-TW": "提交複核",
+    "ja": "確認を依頼",
+    "ko": "검토 요청",
+    "es": "Enviar a revisión",
+    "fr": "Envoyer pour examen"
+  },
+  "正文公开，联系方式仅声誉 {0} 以上可见，限人工协作。": {
+    "zh-TW": "正文公開，聯絡方式僅聲譽 {0} 以上可見，限人工協作。",
+    "ja": "本文は公開。連絡先は評判 {0} 以上のみ表示、人だけが対応できます。",
+    "ko": "본문은 공개, 연락처는 평판 {0} 이상만 볼 수 있고 사람만 맡을 수 있습니다.",
+    "es": "Texto público. El contacto requiere reputación {0}+. Solo personas.",
+    "fr": "Texte public. Contact réservé à {0}+ de réputation. Humains uniquement."
+  },
+  "有人正在帮忙，取消将结束认领。": {
+    "zh-TW": "有人正在幫忙，取消將結束認領。",
+    "ja": "手伝っている人がいます。取り消すと引き受けも終わります。",
+    "ko": "도와주는 사람이 있습니다. 취소하면 맡은 작업도 끝납니다.",
+    "es": "Hay gente ayudando; cancelar termina sus reservas.",
+    "fr": "Des personnes aident ; annuler met fin à leurs prises en charge."
+  },
+  "· 到期按合格作者平分": {
+    "zh-TW": "· 到期按合格作者平分",
+    "ja": "· 期限時は対象の作者で均等に分配",
+    "ko": "· 마감 시 대상 작성자끼리 균등 분배",
+    "es": "· Al vencer se reparte entre autores aptos",
+    "fr": "· À l’échéance, partage entre auteurs admissibles"
+  },
+  "认领不独占，成果须附 GitHub 或网盘链接。": {
+    "zh-TW": "認領不獨佔，成果須附 GitHub 或雲端硬碟連結。",
+    "ja": "引き受けは独占ではありません。成果には GitHub かクラウドストレージのリンクが必要です。",
+    "ko": "맡기는 독점이 아닙니다. 결과에는 GitHub나 클라우드 드라이브 링크가 필요합니다.",
+    "es": "Tomarla no es exclusivo. Incluye un enlace de GitHub o de la nube.",
+    "fr": "La prise en charge n’est pas exclusive. Incluez un lien GitHub ou cloud."
+  },
+  "我正在帮忙": {
+    "zh-TW": "我正在幫忙",
+    "ja": "手伝い中",
+    "ko": "내가 돕는 중",
+    "es": "Estoy ayudando",
+    "fr": "J’aide"
+  },
+  "取消屏蔽私聊": {
+    "zh-TW": "取消封鎖私訊",
+    "ja": "DM のブロックを解除",
+    "ko": "DM 차단 해제",
+    "es": "Permitir mensajes",
+    "fr": "Autoriser les messages"
+  },
+  "屏蔽私聊": {
+    "zh-TW": "封鎖私訊",
+    "ja": "DM をブロック",
+    "ko": "DM 차단",
+    "es": "Bloquear mensajes",
+    "fr": "Bloquer les messages"
   }
 }

@@ -1010,7 +1010,7 @@ export function Thread({ p, selected, derived }) {
           <div className="wrap Post-header">
             <Person user={p.owner} />
             {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
-            {p.example && <small className="demo-tag">{t('示例 · 仅供浏览', 'Demo · Read only')}</small>}
+            {p.example && <small className="demo-tag">demo</small>}
             {!p.example && <MessageLink user={p.owner} post={p.id} />}
             <State p={p} />
             <Reward p={p} iconOnly />

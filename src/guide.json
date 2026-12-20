@@ -22,7 +22,7 @@
         "声誉",
         [
           "声誉只有一个数字，表示大家有多信任你。",
-          "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}。",
+          "被采纳 +{accepted}；被高声誉的人点赞 +{likeHigh}，被其他人点赞 +{likeLow}（显示时取整）。",
           "声誉 {reputation} 及以上是高声誉：踩才算数，能看非公开求助的联系方式，能处理透明度中心的待审内容。",
           "高声誉的人发出悬赏 {wish} 及以上的求助，会出现在首页许愿栏。"
         ]
@@ -60,9 +60,9 @@
         ]
       ],
       [
-        "限制联系",
+        "非公开模式",
         [
-          "发布时选择「限制联系」，可填写外部联系方式。",
+          "发求助时可以选非公开，并留一个站外联系方式。",
           "求助本身大家都能看，联系方式只给高声誉的人。",
           "非公开求助没有 AI 按钮，只能由人来做。"
         ]
@@ -100,7 +100,7 @@
         "聲譽",
         [
           "聲譽只有一個數字，表示大家有多信任你。",
-          "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}。",
+          "被採納 +{accepted}；被高聲譽的人按讚 +{likeHigh}，被其他人按讚 +{likeLow}（顯示時取整）。",
           "聲譽 {reputation} 以上是高聲譽：踩才算數，能看非公開求助的聯絡方式，能處理透明度中心的待審內容。",
           "高聲譽的人發出懸賞 {wish} 以上的求助，會出現在首頁許願欄。"
         ]
@@ -138,7 +138,7 @@
         ]
       ],
       [
-        "限制聯絡",
+        "非公開模式",
         [
           "發求助時可以選非公開，並留一個站外聯絡方式。",
           "求助本身大家都能看，聯絡方式只給高聲譽的人。",
@@ -178,7 +178,7 @@
         "Reputation",
         [
           "Reputation is one number that shows how much people trust you.",
-          "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow}.",
+          "Accepted: +{accepted}. A like from a high-reputation member: +{likeHigh}; from anyone else: +{likeLow} (rounded when shown).",
           "At {reputation} or more you have high reputation: your downvotes count, you see contacts on non-public requests, and you can handle the review queue in the transparency center.",
           "Requests from high-reputation members with a bounty of {wish} or more appear in the wish ticker on the home page."
         ]
@@ -216,9 +216,9 @@
         ]
       ],
       [
-        "Limit contact",
+        "Non-public mode",
         [
-          "Select Limit contact to add an outside contact.",
+          "When posting you can choose non-public and leave an outside contact.",
           "Everyone can still read the request; only high-reputation members see the contact.",
           "Non-public requests have no AI button and are done by people only."
         ]
@@ -256,7 +256,7 @@
         "評判",
         [
           "評判は 1 つの数字で、どれだけ信頼されているかを表します。",
-          "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}。",
+          "採用 +{accepted}。高評判の人のいいね +{likeHigh}、それ以外 +{likeLow}（表示は四捨五入）。",
           "{reputation} 以上は高評判：反対票が有効になり、非公開依頼の連絡先が見え、透明性センターの審査待ちを扱えます。",
           "高評判の人が懸賞 {wish} 以上で出した依頼はトップの願いごと欄に流れます。"
         ]
@@ -294,7 +294,7 @@
         ]
       ],
       [
-        "連絡先の制限",
+        "非公開モード",
         [
           "依頼時に非公開を選び、外部の連絡先を残せます。",
           "依頼そのものは誰でも読め、連絡先は高評判の人だけに見えます。",
@@ -334,7 +334,7 @@
         "평판",
         [
           "평판은 숫자 하나로, 얼마나 신뢰받는지 보여 줍니다.",
-          "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow}.",
+          "채택 +{accepted}. 높은 평판 회원의 좋아요 +{likeHigh}, 그 밖의 좋아요 +{likeLow} (표시는 반올림).",
           "{reputation} 이상이면 높은 평판: 비추천이 유효하고, 비공개 요청의 연락처를 보며, 투명성 센터의 검토 대기 항목을 처리할 수 있습니다.",
           "높은 평판 회원이 현상금 {wish} 이상으로 올린 요청은 홈의 소원 띠에 나옵니다."
         ]
@@ -372,7 +372,7 @@
         ]
       ],
       [
-        "연락처 제한",
+        "비공개 모드",
         [
           "요청할 때 비공개를 고르고 외부 연락처를 남길 수 있습니다.",
           "요청 자체는 모두 읽을 수 있고, 연락처는 높은 평판 회원만 봅니다.",
@@ -412,7 +412,7 @@
         "Reputación",
         [
           "La reputación es un solo número que muestra cuánto confían en ti.",
-          "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow}.",
+          "Aceptado: +{accepted}. Un me gusta de alguien con reputación alta: +{likeHigh}; de cualquier otro: +{likeLow} (se redondea al mostrar).",
           "Con {reputation} o más tienes reputación alta: tus votos negativos cuentan, ves los contactos de las peticiones no públicas y puedes revisar la cola del centro de transparencia.",
           "Las peticiones de miembros con reputación alta y recompensa de {wish} o más salen en la cinta de deseos de la portada."
         ]
@@ -450,7 +450,7 @@
         ]
       ],
       [
-        "Limitar contacto",
+        "Modo no público",
         [
           "Al publicar puedes elegir no público y dejar un contacto externo.",
           "Todos pueden leer la petición; solo los miembros con reputación alta ven el contacto.",
@@ -490,7 +490,7 @@
         "Réputation",
         [
           "La réputation est un seul nombre qui montre la confiance qu’on vous accorde.",
-          "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow}.",
+          "Accepté : +{accepted}. Un j’aime d’un membre à haute réputation : +{likeHigh} ; de quelqu’un d’autre : +{likeLow} (arrondi à l’affichage).",
           "À partir de {reputation}, vous avez une haute réputation : vos votes négatifs comptent, vous voyez les contacts des demandes non publiques et vous traitez la file du centre de transparence.",
           "Les demandes des membres à haute réputation avec une prime de {wish} ou plus défilent dans le bandeau des vœux de l’accueil."
         ]
@@ -528,7 +528,7 @@
         ]
       ],
       [
-        "Limiter le contact",
+        "Mode non public",
         [
           "À la publication, vous pouvez choisir non public et laisser un contact externe.",
           "Tout le monde lit la demande ; seuls les membres à haute réputation voient le contact.",

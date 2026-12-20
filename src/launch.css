@@ -1,28 +1,9 @@
-/* Keep the launcher in flow on narrow screens, away from send and submit. */
+/* Phones and tablets: the AI button floats bottom right, but while someone types, or in a chat,
+   it drops to the bottom of the page so it never sits over send or publish. */
 @media (max-width: 1180px) {
-  .shell > .foot {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding-inline: 8px;
+  .shell:has(.chat, .Composer, .writing:focus-within, .write-page:not([data-empty])) .owq-helper {
+    position: absolute;
   }
-  .shell > .foot .footer-tools {
-    flex: 0 1 auto;
-    width: auto;
-    margin: 0;
-    gap: 10px;
-    padding: 0;
-  }
-  .shell > .foot .owq-helper {
-    position: static;
-    flex: none;
-  }
-}
-.shell:has(.chat) .foot .owq-helper {
-  position: static;
 }
 .shell .publish-info {
   display: flex;
@@ -75,20 +56,6 @@
   .shell .Composer .writing .format-bar button {
     width: 44px;
     min-height: 44px;
-  }
-  .shell .Composer .writing .format-bar:after {
-    content: '↔';
-    position: sticky;
-    right: 0;
-    pointer-events: none;
-    color: var(--brand);
-    background: var(--surface);
-    padding: 4px;
-    border-radius: 10px;
-  }
-  .shell .Composer .writing .format-bar {
-    mask-image: none;
-    padding-inline-end: 0;
   }
   .shell .Composer .actions {
     padding-bottom: max(10px, env(safe-area-inset-bottom));

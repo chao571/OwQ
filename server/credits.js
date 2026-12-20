@@ -36,7 +36,7 @@ export function account(user) {
   )
   return {
     ...a,
-    reputation: a.reputation / 10,
+    reputation: Math.floor(a.reputation / 10),
     pending,
     reviewer: a.reputation >= HIGH,
   }

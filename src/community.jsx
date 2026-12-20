@@ -190,7 +190,6 @@ export function Wishes({ all = false, composing = false }) {
       </div>
     )
   }
-  if (!all && data && !wishes.length) return null
   const empty = data ? (
     <div className="empty">
       <OwQ expression="rest" />
@@ -587,7 +586,7 @@ export function Transparency() {
                   <b>{p.user.name}</b>
                 </a>
                 <span className="end board-numbers">
-                  <strong>{p.reputation}</strong>
+                  <strong>{Math.round(p.reputation)}</strong>
                   <small>{t('被采纳 ', 'Accepted ') + p.accepted}</small>
                 </span>
               </li>

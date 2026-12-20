@@ -752,7 +752,6 @@ function App({ returned }) {
               </a>
             </div>
           </div>
-          <Assistant />
         </footer>
         {prompt && prompt.route === route && !me && (
           <Login
@@ -765,6 +764,7 @@ function App({ returned }) {
           />
         )}
         {me?.needsName && <Username first key={me.id} />}
+        <Assistant />
         {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>
@@ -1008,7 +1008,7 @@ function Card({ p, home: onHome }) {
       <div className="wrap request-meta">
         <Reward p={p} />
         <State p={p} />
-        {p.example && <small className="demo-tag">{t('示例 · 仅供浏览', 'Read-only example')}</small>}
+        {p.example && <small className="demo-tag">demo</small>}
         {!p.example && p.state === 'open' && (
           <small className={'end claim-pill' + (p.claims.count ? ' active' : '')}>
             {p.claims.mine
