@@ -22,6 +22,8 @@ export const rules = Object.freeze({
   helpfulMax: 10,
   // A round stays open this long; then the bounty is split among eligible authors.
   round: setting('ROUND_MS', 7 * day, 1),
+  // Each open demo pays this much to anyone who submits a result to it, once per demo.
+  demoReward: setting('DEMO_REWARD', 10, 1, 1000),
   // The wish ticker shows requests from high-reputation members with at least this bounty.
   wish: setting('WISH_MIN', 20, 1),
   appeal: 3 * day,

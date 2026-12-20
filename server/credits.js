@@ -58,6 +58,13 @@ function repChange(user, rep) {
   const now = one('select reputation from users where id=?', user)?.reputation ?? 0
   return Math.max(rep, -now)
 }
+export const demoReward = r.demoReward
+// An open demo pays every author once, whatever happens to the result.
+export function awardDemo(user, post, event) {
+  if (one("select 1 from journal where user=? and reason='demo' and ref=?", user, 'demo-' + post)) return 0
+  entry(user, 'demo', 'demo-' + post, post, { event, delta: r.demoReward })
+  return r.demoReward
+}
 export function work(post, id) {
   const e = one("select * from events where post=? and id=? and kind='submit' and redacted=0", post, id)
   check(e, '成果不存在或已折叠', 404)

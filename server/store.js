@@ -118,6 +118,7 @@ export function summaries(rows, uid) {
           private: isPrivate,
           restricted: false,
           example: !!row.example,
+          demo: row.demo || 0,
           accepted,
           links: resources(row),
           tags: (tags || '').split(',').filter(Boolean),

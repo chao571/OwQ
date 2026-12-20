@@ -816,6 +816,8 @@ const actions = {
   'dm-hide': ['隐藏私信', 'Hid message'],
   'dm-restore': ['恢复私信', 'Restored message'],
   theme: ['外观设置', 'Appearance'],
+  'demo-open': ['开放 demo', 'Opened demo'],
+  'demo-close': ['关闭 demo', 'Closed demo'],
 }
 function statusLabel(t, status) {
   return (
@@ -1024,12 +1026,43 @@ function ImageLimit({ uid }) {
     </form>
   )
 }
+// Open demos pay every author once and scroll in the wish ticker; closing one stops both.
+function Demos() {
+  const { t, run, busy } = useApp()
+  const [version, bump] = useState(0)
+  const { data, error } = useData('admin/demos', version)
+  if (!data) return <Status error={error} />
+  if (!data.items.length) return null
+  return (
+    <section className="flow compact admin-demos">
+      <h3>Demo</h3>
+      {data.items.map((d) => (
+        <label key={d.id} className="admin-demo">
+          <input
+            type="checkbox"
+            checked={d.open}
+            disabled={busy}
+            onChange={(e) =>
+              run(async () => {
+                await api('admin/demos/' + d.id, { open: e.target.checked })
+                bump((v) => v + 1)
+              })
+            }
+          />
+          <a href={'/post/' + d.id}>{d.title}</a>
+          <small>{d.open ? t('开放中', 'Open') : t('已关闭', 'Closed')}</small>
+        </label>
+      ))}
+    </section>
+  )
+}
 function Settings() {
   const { t, home } = useApp()
   const [again, setAgain] = useState(false)
   return (
     <div className="flow">
       <ImageLimit />
+      <Demos />
       <ThemeSchedule key={JSON.stringify(home.themeSchedule)} />
       <section className="flow compact">
         <h3>{t('两步验证', 'Two-step sign-in')}</h3>

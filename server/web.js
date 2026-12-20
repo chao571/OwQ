@@ -35,6 +35,7 @@ import { publicPages } from './public.js'
 import { platform, every, hourly, asset } from './platform.js'
 import { seed } from './seed.js'
 import { examples } from './examples.js'
+import { resetFromSecret, createDemos, setDemo, demoList } from './demos.js'
 import { rules } from './rules.js'
 import {
   paused,
@@ -47,6 +48,7 @@ import {
   choosePool,
   review,
   markHelpful,
+  awardDemo,
   claim,
   advance,
   vote,
@@ -111,6 +113,8 @@ if (demo && !one('select 1 from users')) seed()
 if (env.EXAMPLES === '1') examples()
 atomic(bootstrapAdmin)
 atomic(resetFromEnv)
+await resetFromSecret()
+if (env.DEMOS === '1') await createDemos()
 if (platform) platform.mfaReset = () => atomic(resetFromEnv)
 if (!platform) sweep()
 every(1000, () => {
@@ -663,9 +667,9 @@ app.get('/api/wishes', (req, res) => {
     `select p.id,p.owner user,p.title,p.created,max(b.amount) bounty
      from posts p join pools b on b.post=p.id
      join users o on o.id=p.owner
-     where p.example=0 and p.private=0 and p.hidden=0 and p.state='open' and not exists(select 1 from post_contacts c where c.post=p.id) and b.state='open' and b.amount>=?
-     and o.reputation>=?
-     group by p.id order by bounty desc,p.created desc,p.id desc limit ? offset ?`,
+     where p.example=0 and p.private=0 and p.hidden=0 and p.state='open' and not exists(select 1 from post_contacts c where c.post=p.id) and b.state='open'
+     and (p.demo=1 or (p.demo=0 and b.amount>=? and o.reputation>=?))
+     group by p.id order by p.demo=1 desc,bounty desc,p.created desc,p.id desc limit ? offset ?`,
     rules.wish,
     rules.reputation * 10,
     rail ? -1 : 11,
@@ -870,7 +874,7 @@ app.get('/api/posts', (req, res) => {
   }
   if (tab === 'active') {
     filters.push(
-      "p.example=0 and p.owner<>? and p.state='open' and exists(select 1 from pools where post=p.id and state='open' and due>?) and not exists(select 1 from reports where post=p.id and status in ('credit_review','proposed'))",
+      "p.example=0 and p.owner<>? and p.state='open' and exists(select 1 from pools where post=p.id and state='open' and (due>? or (due is null and p.demo=1))) and not exists(select 1 from reports where post=p.id and status in ('credit_review','proposed'))",
     )
     args.push(u, Date.now())
   }
@@ -1185,7 +1189,7 @@ app.get('/api/posts/:id', requirePost, (req, res) => {
   }
   const summary = summaries([p], u)[0]
   for (const x of summary.pools)
-    x.cancellable = req.owner && x.state === 'open' && !cancelBlocked(p.id, x.id)
+    x.cancellable = req.owner && !p.demo && x.state === 'open' && !cancelBlocked(p.id, x.id)
   const contact = one('select contact from post_contacts where post=?', p.id)?.contact
   res.json({
     ...summary,
@@ -1345,6 +1349,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
             409,
           )
           const parent = input.parent ?? null
+          if (sub) check(fresh.demo !== 2, '这个 demo 已关闭 / This demo is closed', 409)
           const pool = sub ? choosePool(fresh, parent, u) : null
           const kind = sub ? 'submit' : 'comment'
           const reply =
@@ -1398,6 +1403,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           if (sub) {
             run('delete from claims where post=? and user=?', p.id, u)
             joinedCompetition(p.id, u, pool)
+            if (fresh.demo === 1) awardDemo(u, p.id, id)
           }
           attach(req.uid, p.id, id, pics)
           if (!sub) notifyHelpers(p.id, 'discussion', u)
@@ -1485,6 +1491,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
           404,
         )
         check(owner, '仅求助者可以操作', 403)
+        check(!fresh.demo || a === 'edit', 'Demo 不结算 / Demos are not settled', 409)
         if (a === 'dispute')
           return dispute(fresh, positive.parse(b.id), z.string().trim().min(5).max(300).parse(b.reason))
         if (a === 'cancel') return cancel(fresh, positive.parse(b.pool))
@@ -1603,6 +1610,16 @@ app.post('/api/admin/images', limit(30), adminOnly, (req, res) => {
     adminLog(req.uid, 'images', uid || 'site', { mb })
   })
   res.json(imageQuota(uid))
+})
+app.get('/api/admin/demos', adminOnly, (req, res) => res.json({ items: demoList() }))
+app.post('/api/admin/demos/:id', limit(30), adminOnly, (req, res) => {
+  const id = z.coerce.number().int().positive().parse(req.params.id)
+  const { open } = z.object({ open: z.boolean() }).strict().parse(req.body)
+  atomic(() => {
+    setDemo(id, open)
+    adminLog(req.uid, open ? 'demo-open' : 'demo-close', id)
+  })
+  res.json({ items: demoList() })
 })
 app.post('/api/admin/theme', limit(12), adminOnly, (req, res) => {
   const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)

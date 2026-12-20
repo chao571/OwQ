@@ -234,6 +234,30 @@ test('采纳后，截止前还能给别人的成果补勾也有帮助，每位�
   await a(p + '/helpful', third)
   assert.deepEqual([(await me(c)).balance, (await me(d)).balance], [12, 12])
 })
+test('demo：开放的 demo 一直在许愿栏，每人交一次成果得 10 分，关闭后不再计分', async (t) => {
+  const {
+    users: [a, b],
+    db,
+  } = await fixture(t, 4719, { ADMIN_NAME: 'root', ADMIN_PASSWORD: 'admin-password-123', DEMOS: '1' }, 2)
+  const wishes = (await a('wishes')).items
+  assert.equal(wishes.length, 4)
+  const [first, second] = wishes.map((w) => 'posts/' + w.id)
+  const detail = await a(first)
+  assert.equal(detail.demo, 1)
+  assert.equal(detail.pools[0].due, null)
+  const start = await me(a)
+  await submit(a, first)
+  assert.equal((await me(a)).balance, start.balance + 10)
+  // A second result on the same demo earns nothing more.
+  await submit(a, first, { body: '再交一份' })
+  assert.equal((await me(a)).balance, start.balance + 10)
+  await submit(b, first)
+  assert.equal((await me(b)).balance, start.balance + 10)
+  // Closed: no more submissions, and it leaves the ticker.
+  db.prepare('update posts set demo=2 where id=?').run(Number(second.split('/')[1]))
+  await a(second + '/submit', { body: '关闭后', links: [] }, 409)
+  assert.equal((await a('wishes')).items.length, 3)
+})
 test('到期平分给没被高声誉踩过的成果，没有成果就退回；有成果后不能取消', async (t) => {
   const {
     users: [a, b, c, d, e],

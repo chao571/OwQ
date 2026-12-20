@@ -877,7 +877,7 @@ export function Thread({ p, selected, derived }) {
                       </button>
                     )}
                   </div>
-                  {owner && !p.example && !p.paused && b?.state === 'open' && (
+                  {owner && !p.example && !p.demo && !p.paused && b?.state === 'open' && (
                     <div className="work-decide">
                       <Fluid
                         className="primary small"
@@ -970,6 +970,7 @@ export function Thread({ p, selected, derived }) {
                   )}
                   {owner &&
                     !p.example &&
+                    !p.demo &&
                     !p.paused &&
                     e.user.id !== me &&
                     !p.pools.some((x) => ['notice', 'open'].includes(x.state)) && (
@@ -1074,7 +1075,7 @@ export function Thread({ p, selected, derived }) {
             <Person user={p.owner} />
             {!!p.updated && <small>{t('已修改', 'Edited')}</small>}
             <RoundState p={p} />
-            {p.example && <small className="demo-tag">demo</small>}
+            {(p.example || p.demo > 0) && <small className="demo-tag">demo</small>}
             {!p.example && <MessageLink user={p.owner} post={p.id} />}
             {p.state === 'cancelled' || !p.pools.length ? (
               <State p={p} />

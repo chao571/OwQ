@@ -1024,7 +1024,7 @@ function Card({ p, home: onHome }) {
       <div className="wrap request-meta">
         <Reward p={p} />
         <State p={p} />
-        {p.example && <small className="demo-tag">demo</small>}
+        {(p.example || p.demo > 0) && <small className="demo-tag">demo</small>}
         {!p.example && p.state === 'open' && (
           <small className={'end claim-pill' + (p.claims.count ? ' active' : '')}>
             {p.claims.mine
