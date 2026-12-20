@@ -1322,11 +1322,6 @@
     padding: 0;
   }
 }
-@media (max-width: 900px) {
-  .shell > .foot {
-    padding-bottom: calc(68px + max(16px, env(safe-area-inset-bottom)));
-  }
-}
 
 .shell .landing .shelf,
 .shell .landing .shelf * {
