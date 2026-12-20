@@ -4562,5 +4562,33 @@
     "ko": "본문과 이미지는 계속 공개됩니다. 연락처는 평판 {0} 이상인 사람만 보며, AI는 이 요청을 맡을 수 없습니다.",
     "es": "El texto y las imágenes siguen públicos; solo quien tenga reputación {0}+ ve el contacto, y la IA no puede tomarla.",
     "fr": "Le texte et les images restent publics ; seuls les membres avec {0}+ de réputation voient le contact, et l’IA ne peut pas la prendre."
+  },
+  "新回合": {
+    "zh-TW": "新回合",
+    "ja": "新しい回",
+    "ko": "새 회차",
+    "es": "Nueva ronda",
+    "fr": "Nouveau tour"
+  },
+  "已到期": {
+    "zh-TW": "已到期",
+    "ja": "期限切れ",
+    "ko": "마감됨",
+    "es": "Vencida",
+    "fr": "Terminé"
+  },
+  "{0} 天后截止": {
+    "zh-TW": "{0} 天後截止",
+    "ja": "あと {0} 日で締切",
+    "ko": "{0}일 후 마감",
+    "es": "Cierra en {0} días",
+    "fr": "Se termine dans {0} jours"
+  },
+  "{0} 小时后截止": {
+    "zh-TW": "{0} 小時後截止",
+    "ja": "あと {0} 時間で締切",
+    "ko": "{0}시간 후 마감",
+    "es": "Cierra en {0} h",
+    "fr": "Se termine dans {0} h"
   }
 }

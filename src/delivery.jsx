@@ -566,6 +566,15 @@ function HelpAction({ claims, owner, act, post }) {
   )
 }
 
+// A short, friendly deadline: "7 天后截止", with the exact time in the title.
+function dueIn(due, t) {
+  const left = due - Date.now()
+  if (left <= 0) return t('已到期', 'Ended')
+  const days = Math.floor(left / 86400000)
+  if (days >= 1) return t('{0} 天后截止', 'Ends in {0} days').replace('{0}', days)
+  const hours = Math.max(1, Math.floor(left / 3600000))
+  return t('{0} 小时后截止', 'Ends in {0} h').replace('{0}', hours)
+}
 export function Thread({ p, selected, derived }) {
   const { home, run, t, refresh, paused, prepared } = useApp(),
     me = home.me?.id,
@@ -1087,40 +1096,46 @@ export function Thread({ p, selected, derived }) {
           {p.pools
             .filter((x) => owner || x.state !== 'open')
             .map((x) => (
-              <small key={x.id}>
-                {x.parent
-                  ? t('新回合，接着 #', 'New round on #') + x.parent
-                  : t('第一回合', 'First round')}{' '}
-                · {x.amount} {t('分', 'credits')} ·{' '}
-                {t(
-                  { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
-                  x.state,
-                )}{' '}
-                {x.winner ? p.events.find((w) => w.id === x.winner)?.user?.name ?? '' : ''}
-                {x.state === 'notice' && x.chosen === 'votes' && (
-                  <>
-                    {' · '}
+              <div key={x.id} className="round-line">
+                <span className="round-chips">
+                  <span>{x.parent ? t('新回合', 'New round') : t('第一回合', 'First round')}</span>
+                  <span>
+                    {x.amount} {t('分', 'credits')}
+                  </span>
+                  <span data-state={x.state}>
                     {t(
-                      '社区投票选出，公示期内求助者可举报该成果暂停结算',
-                      'Chosen by community votes. The asker can report it to pause payout during the window.',
+                      { open: '开放', notice: '采纳公示', settled: '已结算', returned: '已退回' }[x.state],
+                      x.state,
                     )}
-                  </>
-                )}
+                    {x.winner && p.events.find((w) => w.id === x.winner)?.user?.name
+                      ? ' · ' + p.events.find((w) => w.id === x.winner).user.name
+                      : ''}
+                  </span>
+                  {x.state === 'open' && x.due && (
+                    <span title={new Date(x.due).toLocaleString(t.locale)}>{dueIn(x.due, t)}</span>
+                  )}
+                  {x.closed && x.state === 'settled' && !x.winner && (
+                    <span>{t('到期平分', 'Split at deadline')}</span>
+                  )}
+                </span>
                 {x.cancellable && (
                   <Confirm
+                    className="round-cancel"
                     question={t('取消并退回 ', 'Cancel and refund ') + x.amount + '?'}
                     onConfirm={() => run(() => act('cancel', { pool: x.id }, [], freshKey()))}
                   >
                     {t('取消并退款', 'Cancel and refund')}
                   </Confirm>
-                )}{' '}
-                {x.state === 'open' && x.due
-                  ? t(' · 截止 ', ' · Ends ') + new Date(x.due).toLocaleString(t.locale)
-                  : ''}
-                {x.closed && x.state === 'settled' && !x.winner
-                  ? t(' · 到期按合格作者平分', ' · Split among eligible authors')
-                  : ''}
-              </small>
+                )}
+                {x.state === 'notice' && x.chosen === 'votes' && (
+                  <small className="round-note">
+                    {t(
+                      '社区投票选出，公示期内求助者可举报该成果暂停结算',
+                      'Chosen by community votes. The asker can report it to pause payout during the window.',
+                    )}
+                  </small>
+                )}
+              </div>
             ))}
           {!p.pools.length && (
             <small>{t('历史求助，无冻结信用分', 'Legacy request without frozen credits')}</small>

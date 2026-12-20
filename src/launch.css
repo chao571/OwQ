@@ -272,3 +272,69 @@
 .shell > .mast {
   z-index: 20;
 }
+
+/* A round's facts on one quiet row of chips; cancel is its own small button. */
+.shell .round-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 4px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.shell .round-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.shell .round-chips > span {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: #edf1fb;
+  box-shadow:
+    inset 1.5px 1.5px 3px #2c3c7a1a,
+    inset -1.5px -1.5px 3px #ffffffd9;
+  color: #56618a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell .round-chips > span[data-state='open'] {
+  color: #2f6b4a;
+}
+.shell .round-line .round-cancel {
+  height: 28px;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow: var(--key);
+  color: #a8435e;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shell .round-line .round-note {
+  flex-basis: 100%;
+  color: #6b7699;
+}
+:root[data-theme='dark'] .shell .round-chips > span {
+  background: #182035;
+  box-shadow: inset 2px 2px 4px #00000059;
+  color: #b2bccd;
+}
+:root[data-theme='dark'] .shell .round-chips > span[data-state='open'] {
+  color: #8fd4ac;
+}
+:root[data-theme='dark'] .shell .round-line .round-cancel {
+  background: linear-gradient(150deg, #303642, #202530);
+  color: #f09ab0;
+}
