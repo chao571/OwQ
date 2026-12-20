@@ -1206,7 +1206,8 @@
   }
 }
 .shell .credit-thread .brief > .interactions {
-  flex-wrap: wrap !important;
+  container: request-actions / inline-size;
+  flex-wrap: nowrap !important;
   align-items: center;
 }
 .shell .credit-thread .brief > .interactions > .reactions {
@@ -1216,7 +1217,7 @@
   justify-content: flex-start;
 }
 @media (max-width: 760px) {
-  .shell .credit-thread .brief > .interactions:has(.help-action button) > .reactions:has(.react-chip + .react-chip) {
+  .shell .credit-thread .brief > .interactions:has(.help-action:not(:empty)) > .reactions:has(.react-chip + .react-chip) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 132px;
@@ -1236,6 +1237,31 @@
   max-width: 100%;
   margin-inline-start: auto;
   flex-wrap: wrap;
+}
+@media (min-width: 761px) {
+  .shell .credit-thread .brief > .interactions > .reactions {
+    flex: 0 0 auto;
+  }
+  .shell .brief .help-buttons,
+  .shell .brief .help-status {
+    flex: none;
+  }
+}
+/* Keep the two actions together. On a narrow card only the status moves. */
+@container request-actions (max-width: 535px) {
+  .help-action:has(.help-buttons) {
+    display: grid;
+    align-items: stretch;
+    row-gap: 8px;
+  }
+  .help-action:has(.help-buttons) .help-status {
+    contain: inline-size;
+  }
+}
+@container request-actions (max-width: 310px) {
+  .help-status {
+    column-gap: 6px;
+  }
 }
 @media (max-width: 480px) {
   .shell .credit-thread .brief > .interactions > .help-action {

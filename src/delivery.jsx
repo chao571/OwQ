@@ -529,37 +529,44 @@ function HelpAction({ claims, owner, act, post }) {
     return () => clearInterval(timer)
   }, [mine])
   const minutes = Math.max(1, Math.ceil((mine - now) / 60000))
+  const remaining = mine ? t('剩余 ', 'Remaining ') + minutes + t(' 分钟', ' min') : ''
   const hint = t(
     '认领有效期 {0} 小时，其他人仍可提交成果。',
     'Claim lasts {0} hours. Others can still contribute.',
   ).replace('{0}', home.rules.claim / 3600000)
   return (
     <div className="help-action">
-      {mine ? (
-        <small className="claim-time" title={new Date(mine).toLocaleString(t.locale)}>
-          <Clock3 size={14} />
-          {t('剩余 ', 'Remaining ') + minutes + t(' 分钟', ' min')}
-        </small>
-      ) : count > 0 ? (
-        <small>{count + t(' 人正在帮忙', ' helping')}</small>
-      ) : null}
-      {!owner && (
-        <button
-          type="button"
-          className={mine ? 'leave-claim' : 'join-claim'}
-          disabled={busy}
-          title={mine ? undefined : hint}
-          onClick={() =>
-            auth() &&
-            run(() => act(mine ? 'release' : 'claim'), mine ? t('已取消认领', 'Claim cancelled') : null)
-          }
-        >
-          {!mine && <HandHelping size={17} />}
-          {mine ? t('取消认领', 'Cancel claim') : t('我来帮忙', 'I can help')}
-        </button>
+      {!!(mine || count || claims.ai) && (
+        <div className="help-status">
+          {mine ? (
+            <small className="claim-time" title={new Date(mine).toLocaleString(t.locale)} aria-label={remaining}>
+              <Clock3 size={14} />
+              {claims.ai ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0') : remaining}
+            </small>
+          ) : count > 0 ? (
+            <small>{count + t(' 人正在帮忙', ' helping')}</small>
+          ) : null}
+          {!!claims.ai && <small>AI × {claims.ai}</small>}
+        </div>
       )}
-      {!!claims.ai && <small>AI × {claims.ai}</small>}
-      {!owner && post && !post.restricted && post.state === 'open' && <AiButton post={post} />}
+      {!owner && (
+        <div className="help-buttons">
+          <button
+            type="button"
+            className={mine ? 'leave-claim' : 'join-claim'}
+            disabled={busy}
+            title={mine ? undefined : hint}
+            onClick={() =>
+              auth() &&
+              run(() => act(mine ? 'release' : 'claim'), mine ? t('已取消认领', 'Claim cancelled') : null)
+            }
+          >
+            {!mine && <HandHelping size={17} />}
+            {mine ? t('取消认领', 'Cancel claim') : t('我来帮忙', 'I can help')}
+          </button>
+          {post && !post.restricted && post.state === 'open' && <AiButton post={post} />}
+        </div>
+      )}
     </div>
   )
 }

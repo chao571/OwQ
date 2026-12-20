@@ -442,16 +442,28 @@
   color: #585071;
   font-size: 13px;
 }
-.help-action small {
-  color: #746c90;
-  white-space: nowrap;
-  font-size: 13px;
+.help-buttons,
+.help-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
 }
-@media (max-width: 480px) {
-  .help-action:has(.claim-time) {
-    width: 100%;
-    justify-content: space-between;
-  }
+.help-status {
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.help-status small {
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+}
+.help-status small + small {
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .shell .landing[data-mode='compose'] .studio {
   padding-top: 0;
