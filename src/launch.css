@@ -373,3 +373,257 @@
 :root[data-theme='dark'] .shell .Post-header .round-state[data-state='open'] {
   color: #8fd4ac;
 }
+
+/* A result: reactions and reply on one quiet line, the asker's choices on one row. */
+.shell .work-feedback {
+  align-items: center;
+}
+.shell .work-feedback .work-reply {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow: var(--key);
+  color: #3c4670;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.shell .work-decide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.shell .work-decide > .primary {
+  flex: none;
+}
+.shell .work-decide .helpful-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #edf1fb;
+  box-shadow:
+    inset 1.5px 1.5px 3px #2c3c7a1a,
+    inset -1.5px -1.5px 3px #ffffffd9;
+  color: #56618a;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.shell .work-decide .helpful-pick input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: #5b5fd6;
+}
+.shell .work-decide .helpful-pick:has(input:checked) {
+  color: #2f6b4a;
+}
+.shell .work-decide .helpful-pick:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.shell .interactions .work-more,
+.shell .interactions .work-more[open] {
+  position: relative;
+  width: auto;
+  margin-left: auto;
+  flex: none;
+}
+.shell .interactions .work-more > summary {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fcfdff, #e7edfc);
+  box-shadow: var(--key);
+  color: #56618a;
+  list-style: none;
+  cursor: pointer;
+}
+.shell .work-more summary::-webkit-details-marker {
+  display: none;
+}
+.shell .work-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(240px, 80vw);
+  padding: 6px;
+  border-radius: 14px;
+  background: #f6f8fe;
+  box-shadow: 0 14px 32px -10px #1d2d5966;
+}
+.shell .work-menu > button,
+.shell .interactions .work-menu .review-request > summary {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: #3c4670;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  list-style: none;
+  cursor: pointer;
+}
+.shell .work-menu > button:hover,
+.shell .work-menu .review-request > summary:hover {
+  background: #e8edfb;
+}
+.shell .interactions .work-menu .review-request,
+.shell .interactions .work-menu .review-request[open] {
+  width: 100%;
+  flex-basis: auto;
+}
+.shell .work-menu .review-request form {
+  padding: 0 6px 6px;
+}
+.shell .work-menu .review-request textarea {
+  min-height: 70px;
+  margin: 4px 0 8px;
+}
+.shell .work-menu .review-request form button {
+  width: 100%;
+}
+
+/* Links in a result: one plain line each. */
+.shell .plain-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px 0;
+  min-width: 0;
+}
+.shell .plain-link a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: #4b54c9;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.shell .plain-link a svg {
+  flex: none;
+}
+.shell .plain-link a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root[data-theme='dark'] .shell .work-feedback .work-reply,
+:root[data-theme='dark'] .shell .interactions .work-more > summary {
+  background: linear-gradient(150deg, #303642, #202530);
+  color: #c4cce0;
+}
+:root[data-theme='dark'] .shell .work-decide .helpful-pick {
+  background: #182035;
+  box-shadow: inset 2px 2px 4px #00000059;
+  color: #b2bccd;
+}
+:root[data-theme='dark'] .shell .work-decide .helpful-pick:has(input:checked) {
+  color: #8fd4ac;
+}
+:root[data-theme='dark'] .shell .work-menu {
+  background: #232a38;
+}
+:root[data-theme='dark'] .shell .work-menu > button,
+:root[data-theme='dark'] .shell .interactions .work-menu .review-request > summary {
+  color: #d5dbea;
+}
+:root[data-theme='dark'] .shell .work-menu > button:hover,
+:root[data-theme='dark'] .shell .work-menu .review-request > summary:hover {
+  background: #2e3647;
+}
+:root[data-theme='dark'] .shell .plain-link a {
+  color: #a9b0ff;
+}
+
+/* "?" marks are always perfect circles, whatever button styles sit around them. */
+.shell .tip button.tip-mark,
+.shell .Composer .actions .tip button.tip-mark:not(.send) {
+  width: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  flex: none;
+  aspect-ratio: 1;
+  font-size: 12px;
+  line-height: 1;
+}
+.shell .Composer .actions .tip button.tip-mark:not(.send) {
+  width: 30px !important;
+  min-width: 30px !important;
+  max-width: 30px !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  font-size: 13px;
+}
+
+/* The outside-contact field: the input sits centred in its tray, the "?" centred inside it. */
+.shell .composer .private-contact,
+.shell .composer .tray-row.private-contact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 10px 0;
+}
+.shell .composer .private-contact .contact-field {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+}
+.shell .composer .private-contact .contact-field input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 44px 0 14px;
+  line-height: 44px;
+}
+.shell .composer .private-contact .contact-field .tip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  transform: none;
+}
+.shell .composer .private-contact .contact-field .tip .tip-text {
+  bottom: calc(50% + 20px);
+}

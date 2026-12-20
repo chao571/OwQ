@@ -16,6 +16,8 @@ import {
   Clock3,
   HandHelping,
   LockKeyhole,
+  MoreHorizontal,
+  Link2,
 } from 'lucide-react'
 import { useApp, api, When } from './common'
 import { CopyText } from './text'
@@ -188,10 +190,9 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
   const { run, auth, t, home, go } = useApp(),
     [text, set] = useState(''),
     [models, setModels] = useState([]),
-    // Work is a description plus links (GitHub or a cloud drive); nothing is uploaded with it.
+    // Work is a description with optional links to any public site; nothing is uploaded with it.
     [links, update] = useState(() => (sub ? [{ url: '' }] : [])),
-    [pr, number] = useState(''),
-    [stage, phase] = useState('solution')
+    [pr, number] = useState('')
 
   const quote = !sub && p.events.find((e) => e.id === target && !e.redacted)
   const separator = /\n\n## (?:做法与思路|Approach)\n/
@@ -214,7 +215,6 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
               method,
               parent: target,
               pr: pr ? +pr : undefined,
-              stage,
             }
           : { replyTo: target }
         const result = await act(
@@ -227,7 +227,6 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
         onSent(result.id)
         update(sub ? [{ url: '' }] : [])
         setModels([])
-        phase('solution')
         number('')
         shots.clear()
         select(null)
@@ -313,7 +312,6 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
 
       {links.map((row, i) => (
         <div key={i}>
-          {row.url && <LinkCard item={row} local={!!p.private} delay={950} />}
           <div className="link-line">
             {['url', 'note', 'access_code'].map((field, j) => (
               <input
@@ -325,9 +323,8 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
                     update(links.map((x, k) => (i === k ? item : x)))
                   }
                 }}
-                required={!j}
                 type={j ? 'text' : 'url'}
-                placeholder={['https://…', t('说明', 'Note'), t('提取码（公开给读者）', 'Code visible to readers')][j]}
+                placeholder={['https://…', t('说明', 'Note'), t('提取码（选填）', 'Code (optional)')][j]}
                 maxLength={[2048, 160, 80][j]}
                 value={row[field] || ''}
                 onChange={(e) =>
@@ -345,30 +342,13 @@ function Compose({ onSent, p, act, sub, target, select, active, selected }) {
           </div>
         </div>
       ))}
-      {sub ? (
-        <small className="delivery-rule">
-          {t(
-            '成果只收说明 + 文件链接：文件放在 GitHub 公开仓库或网盘，这里不上传文件。',
-            'Submit a description plus links: put the files in a public GitHub repository or a cloud drive. No uploads here.',
-          )}
-        </small>
-      ) : (
-        shots.list
-      )}
+      {!sub && shots.list}
       {(body.length > 12000 || method.length > 4000) && (
         <small>{t('正文限 12000 字，思路限 4000 字', 'Body limit 12000, method limit 4000')}</small>
       )}
       <div className="wrap note-tools">
         {sub && (
           <>
-            <select
-              aria-label={t('成果类型', 'Type')}
-              value={stage}
-              onChange={(e) => phase(e.target.value)}
-            >
-              <option value="solution">{t('完整方案', 'Solution')}</option>
-              <option value="step">{t('阶段成果', 'Step')}</option>
-            </select>
             <small className="bounty-note">
               {b ? b.amount + t(' 分', ' credits') : t('这一回合已结束', 'This round has ended')}
               {target ? ' · ' + t('接着 #', 'Builds on #') + target : ''}
@@ -504,13 +484,42 @@ function Body({ p, e, children }) {
   const images = Object.fromEntries(files.map((f) => [imageKey(f.name), f]))
   return <InlineImages.Provider value={images}>{children}</InlineImages.Provider>
 }
+// A result's links: one quiet line each, no preview card.
+function PlainLink({ item }) {
+  const { t } = useApp()
+  let label = item.url
+  try {
+    const u = new URL(item.url)
+    label = u.hostname.replace(/^www\./, '') + (u.pathname === '/' ? '' : decodeURI(u.pathname))
+  } catch {
+    /* Keep the raw address. */
+  }
+  return (
+    <div className="plain-link">
+      <a href={item.url} target="_blank" rel="noopener noreferrer nofollow ugc" title={item.url}>
+        <Link2 size={14} />
+        <span>{item.note || label}</span>
+      </a>
+      {item.access_code && (
+        <CopyText text={item.access_code}>
+          {t('提取码 ', 'Code ')}
+          {item.access_code}
+        </CopyText>
+      )}
+    </div>
+  )
+}
 function Attachments({ p, e, editing }) {
   const placed = attachmentNames((e || p).body)
   return (
     <>
-      {(e || p).links.map((item) => (
-        <LinkCard key={item.url} item={item} local={!!p.private} />
-      ))}
+      {(e || p).links.map((item) =>
+        e ? (
+          <PlainLink key={item.url} item={item} />
+        ) : (
+          <LinkCard key={item.url} item={item} local={!!p.private} />
+        ),
+      )}
       {(e || p).files
         .filter((f) => !editing && (e || !f.event) && !placed.has(imageKey(f.name)))
         .map((f) => (
@@ -786,7 +795,7 @@ export function Thread({ p, selected, derived }) {
               <div className="Post-body">
                 <Body p={p} e={e}>
                   <Translation body={e.body} target={(sub ? 'work:' : 'comment:') + e.id}>
-                    {(body) => <Markdown local={!!p.private} body={body} />}
+                    {(body) => <Markdown local={sub ? 'plain' : !!p.private} body={body} />}
                   </Translation>
                 </Body>
               </div>
@@ -852,9 +861,31 @@ export function Thread({ p, selected, derived }) {
                   <div className="wrap work-feedback">
                     {!p.example && <Reactions post={p} work={e} />}
                     <ModelTags linked models={e.knowledge?.models} />
+                    {!p.example && (
+                      <Fluid
+                        className="link work-reply"
+                        onClick={(event) => {
+                          to(e.id)
+                          focusCard(true, event.currentTarget)
+                        }}
+                      >
+                        {t('回复', 'Reply')}
+                      </Fluid>
+                    )}
+                    {!p.example && !p.paused && e.user.id === me && editing !== e.id && (
+                      <button
+                        type="button"
+                        className="ico edit-action"
+                        title={t('修改', 'Edit')}
+                        aria-label={t('修改', 'Edit')}
+                        onClick={() => edit(e.id)}
+                      >
+                        <Pencil size={16} />
+                      </button>
+                    )}
                   </div>
                   {owner && !p.example && !p.paused && b?.state === 'open' && (
-                    <div className="wrap">
+                    <div className="work-decide">
                       <Fluid
                         className="primary small"
                         onClick={() =>
@@ -883,32 +914,47 @@ export function Thread({ p, selected, derived }) {
                             })
                           }
                         />
-                        {t('也有帮助', 'Also helpful')} +{bonus}
+                        <span>
+                          {t('也有帮助', 'Also helpful')} +{bonus}
+                        </span>
                       </label>
-                      <button className="danger" onClick={() => run(() => act('reject', { id: e.id }))}>
-                        {e.disputed
-                          ? t('撤销暂不采纳', 'Undo decline')
-                          : t('暂不采纳', 'Decline for now')}
-                      </button>
-                      <details className="review-request">
-                        <summary>{t('发起争议', 'Request review')}</summary>
-                        <form
-                          onSubmit={(ev) => {
-                            ev.preventDefault()
-                            const reason = ev.currentTarget.elements.reason.value.trim()
-                            run(() => act('dispute', { id: e.id, reason }))
-                          }}
-                        >
-                          <textarea
-                            name="reason"
-                            required
-                            minLength={5}
-                            maxLength={300}
-                            aria-label={t('原因', 'Reason')}
-                            placeholder={t('原因', 'Reason')}
-                          />
-                          <button type="submit">{t('提交复核', 'Submit for review')}</button>
-                        </form>
+                      <details className="work-more">
+                        <summary title={t('更多', 'More')} aria-label={t('更多', 'More')}>
+                          <MoreHorizontal size={18} />
+                        </summary>
+                        <div className="work-menu">
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.currentTarget.closest('details').open = false
+                              run(() => act('reject', { id: e.id }))
+                            }}
+                          >
+                            {e.disputed
+                              ? t('撤销暂不采纳', 'Undo decline')
+                              : t('暂不采纳', 'Decline for now')}
+                          </button>
+                          <details className="review-request">
+                            <summary>{t('发起争议', 'Request review')}</summary>
+                            <form
+                              onSubmit={(ev) => {
+                                ev.preventDefault()
+                                const reason = ev.currentTarget.elements.reason.value.trim()
+                                run(() => act('dispute', { id: e.id, reason }))
+                              }}
+                            >
+                              <textarea
+                                name="reason"
+                                required
+                                minLength={5}
+                                maxLength={300}
+                                aria-label={t('原因', 'Reason')}
+                                placeholder={t('原因', 'Reason')}
+                              />
+                              <button type="submit">{t('提交复核', 'Submit for review')}</button>
+                            </form>
+                          </details>
+                        </div>
                       </details>
                     </div>
                   )}
@@ -942,7 +988,7 @@ export function Thread({ p, selected, derived }) {
                     )}
                 </>
               )}
-              {!p.example && (
+              {!sub && !p.example && (
                 <Fluid
                   className="link"
                   onClick={(event) => {
@@ -953,7 +999,7 @@ export function Thread({ p, selected, derived }) {
                   {t('回复', 'Reply')}
                 </Fluid>
               )}
-              {!p.example && !p.paused && e.user.id === me && editing !== e.id && (
+              {!sub && !p.example && !p.paused && e.user.id === me && editing !== e.id && (
                 <button
                   type="button"
                   className="ico edit-action"

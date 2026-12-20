@@ -1283,7 +1283,7 @@ app.post('/api/posts/:id/:action', requirePost, async (req, res) => {
         if (sub) {
           choosePool(p, input.parent ?? null, u)
           check(!b.file && !b.files?.length && !req.files?.length, deliveryRule)
-          input.links = deliverable(input.links, input.body, input.pr)
+          input.links = deliverable(input.links)
         }
         if (a === 'submit') secret = one('select secret from users where id=?', u).secret
         if (secret && p.repo && !input.pr) {

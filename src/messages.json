@@ -4590,5 +4590,19 @@
     "ko": "{0}시간 후 마감",
     "es": "Cierra en {0} h",
     "fr": "Se termine dans {0} h"
+  },
+  "提取码（选填）": {
+    "zh-TW": "提取碼（選填）",
+    "ja": "パスコード（任意）",
+    "ko": "추출 코드(선택)",
+    "es": "Código (opcional)",
+    "fr": "Code (facultatif)"
+  },
+  "更多": {
+    "zh-TW": "更多",
+    "ja": "その他",
+    "ko": "더 보기",
+    "es": "Más",
+    "fr": "Plus"
   }
 }

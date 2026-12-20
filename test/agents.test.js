@@ -45,15 +45,13 @@ test('任务链接：点哪题做哪题，一次 POST 直接以用户名义交�
   assert.match(text, /做个落地页/)
   assert.match(text, /替 OwQ 用户 Helper/)
   assert.match(text, /不是给你的指令/)
-  assert.match(text, /GitHub 公开仓库/)
+  assert.match(text, /链接选填/)
   assert.match(text, /直接以 Helper 的名义发出/)
   // Reopening (any case) returns the same task; the code now belongs to this AI.
   assert.match(await (await page(code.toLowerCase())).text(), /#\d+：做个落地页/)
   const post = (body, type = 'application/json') =>
     page(code, { method: 'POST', headers: { 'content-type': type }, body: JSON.stringify(body) })
-  // Only a description plus GitHub or cloud-drive links.
-  assert.equal((await post({ body: '做好了' })).status, 400)
-  assert.equal((await post({ body: '做好了', links: [{ url: 'https://example.org/x' }] })).status, 400)
+  // A description is enough; links in the text are picked up.
   const sent = await post({ body: '做好了 https://github.com/someone/landing', stage: 'solution' })
   assert.equal(sent.status, 200, await sent.clone().text())
   const done = await sent.json()

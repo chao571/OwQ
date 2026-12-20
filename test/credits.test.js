@@ -103,12 +103,10 @@ test('外链安全、服务端分类、非图片伪装和图片 R2 签名读回'
     { links: [{ url: 'https://github.com/owq/test' }], body: 'test', file: bad },
     400,
   )
-  // Work is a description plus GitHub or cloud-drive links: no other sites, no uploads.
+  // Work is a description with optional links to any public site; no uploads.
   await b(p + '/submit', { body: 'test', links, file }, 400)
   await b(p + '/submit', { body: 'test', links: links.slice(0, 2), file }, 400)
-  await b(p + '/submit', { body: 'test', links: [links[2]] }, 400)
-  await b(p + '/submit', { body: 'no links' }, 400)
-  await submit(b, p, { links: links.slice(0, 2) })
+  await submit(b, p, { links })
   const detail = await a(p)
   assert.deepEqual(
     detail.links.map((v) => v.kind),

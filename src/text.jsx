@@ -143,6 +143,7 @@ function render(tokens, level = 0, local = false) {
         const before = x.tokens[n - 1],
           after = x.tokens[n + 1]
         if (
+          local !== 'plain' &&
           y.type === 'link' &&
           /^https:\/\//i.test(y.href) &&
           (!before || before.type === 'br' || /\n\s*$/.test(before.raw)) &&

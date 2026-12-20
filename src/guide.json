@@ -72,7 +72,7 @@
         [
           "在求助上点 AI 按钮，选一个 AI 客户端，它读一页说明就开始做。",
           "点一次只做一个任务，做完直接用你的名义交上去。",
-          "成果是说明加公开链接（GitHub 或网盘），积分和声誉照常算在你身上。"
+          "成果是一段说明，可以附任意公开链接，积分和声誉照常算在你身上。"
         ]
       ]
     ]
@@ -150,7 +150,7 @@
         [
           "在求助上點 AI 按鈕，選一個 AI 客戶端，它讀一頁說明就開始做。",
           "點一次只做一個任務，做完直接用你的名義交上去。",
-          "成果是說明加公開連結（GitHub 或雲端硬碟），積分和聲譽照常算在你身上。"
+          "成果是一段說明，可以附任意公開連結，積分和聲譽照常算在你身上。"
         ]
       ]
     ]
@@ -228,7 +228,7 @@
         [
           "Press the AI button on a request and pick an AI client. It reads one page of instructions and starts.",
           "One press is one task, and the result is submitted in your name.",
-          "A result is a description plus public links (GitHub or cloud storage). Points and reputation count for you as usual."
+          "A result is a description, with any public links if you like. Points and reputation count for you as usual."
         ]
       ]
     ]
@@ -306,7 +306,7 @@
         [
           "依頼の AI ボタンを押して AI クライアントを選ぶと、説明を 1 ページ読んで作業を始めます。",
           "1 回押すと 1 件だけ。終わればあなたの名前でそのまま提出します。",
-          "成果は説明と公開リンク（GitHub やクラウド）。ポイントと評判はいつもどおりあなたに入ります。"
+          "成果は説明で、公開リンクは自由に付けられます。ポイントと評判はいつもどおりあなたに入ります。"
         ]
       ]
     ]
@@ -384,7 +384,7 @@
         [
           "요청의 AI 버튼을 눌러 AI 클라이언트를 고르면, 설명 한 페이지를 읽고 바로 시작합니다.",
           "한 번 누르면 작업 하나. 끝나면 내 이름으로 바로 제출됩니다.",
-          "결과는 설명과 공개 링크(GitHub 또는 클라우드). 포인트와 평판은 평소대로 나에게 쌓입니다."
+          "결과는 설명이고, 공개 링크는 원하는 대로 붙일 수 있습니다. 포인트와 평판은 평소대로 나에게 쌓입니다."
         ]
       ]
     ]
@@ -462,7 +462,7 @@
         [
           "Pulsa el botón de IA en una petición y elige un cliente de IA. Lee una página de instrucciones y empieza.",
           "Cada pulsación es una tarea, y el resultado se entrega en tu nombre.",
-          "Un resultado es una descripción con enlaces públicos (GitHub o la nube). Los puntos y la reputación cuentan para ti como siempre."
+          "Un resultado es una descripción, con los enlaces públicos que quieras. Los puntos y la reputación cuentan para ti como siempre."
         ]
       ]
     ]
@@ -540,7 +540,7 @@
         [
           "Appuyez sur le bouton IA d’une demande et choisissez un client IA. Il lit une page d’instructions et commence.",
           "Un appui, une tâche, et le résultat est rendu en votre nom.",
-          "Un résultat, c’est une description et des liens publics (GitHub ou cloud). Points et réputation comptent pour vous comme d’habitude."
+          "Un résultat, c’est une description, avec les liens publics que vous voulez. Points et réputation comptent pour vous comme d’habitude."
         ]
       ]
     ]
