@@ -13,19 +13,19 @@
     position: absolute;
   }
 }
-@media (max-width: 1180px) {
-  .shell .owq-helper[data-compact] {
+@media (max-width: 760px) {
+  .shell .owq-helper.owq-helper {
     right: 0;
   }
-  .shell .owq-helper[data-compact] .ai-launch[data-fluid] {
+  .shell .owq-helper.owq-helper .ai-launch[data-fluid] {
     width: 30px;
     padding: 0;
     border-radius: 16px 0 0 16px;
   }
-  .shell .owq-helper[data-compact] .ai-launch .ai-icon {
+  .shell .owq-helper.owq-helper .ai-launch .ai-icon {
     width: 28px;
   }
-  .shell .owq-helper[data-compact] .ai-launch > svg {
+  .shell .owq-helper.owq-helper .ai-launch > svg {
     display: none;
   }
 }

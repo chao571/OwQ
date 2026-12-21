@@ -20,10 +20,9 @@ export function Assistant() {
         const overlap = top === undefined || !tools.offsetParent ? 0 : Math.max(0, bottom - top + 8)
         // Probe the original position, never the shifted button, to avoid oscillation.
         let liftBy = 0
-        let compact = false
         if (innerWidth <= 1180 && node.offsetHeight && getComputedStyle(node).position === 'fixed') {
           const y = bottom - overlap - 14 - node.offsetHeight / 2
-          const x = innerWidth - 48
+          const x = innerWidth <= 760 ? innerWidth - node.offsetWidth / 2 : innerWidth - 48
           for (const offset of [0, -20, 20]) {
             const under = document.elementsFromPoint(x, y + offset)
             const bar = innerWidth <= 760 && under.find((el) => el.matches('.brief > .interactions'))
@@ -34,10 +33,8 @@ export function Assistant() {
               const rect = action.getBoundingClientRect()
               if (bar || rect.height < 120) liftBy = Math.max(liftBy, y - rect.top + node.offsetHeight / 2 + 8)
             }
-            compact ||= under.some((el) => el.matches('.Post-body, .site-embed, .request-card h3, .request-card p'))
           }
         }
-        node.toggleAttribute('data-compact', compact)
         node.style.setProperty('--foot', Math.round(overlap + liftBy) + 'px')
         node.style.setProperty('--foot-height', (foot?.offsetHeight || 0) + 'px')
       })
