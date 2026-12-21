@@ -142,6 +142,24 @@ try {
   const background = () => thread.locator('.brief').evaluate((el) => getComputedStyle(el).background)
   const openedBackground = await background()
   const url = page.url()
+  const touch = await browser.newPage({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  })
+  touch.setDefaultTimeout(6000)
+  await touch.goto(url)
+  assert.ok(await touch.evaluate(() => matchMedia('(pointer: coarse)').matches))
+  for (const [selector, allowed] of [
+    ['.brief > h2', true],
+    ['.brief .Post-body .markdown p', true],
+    ['.brief .Post-header button', false],
+  ]) {
+    const target = touch.locator(selector).first()
+    await target.waitFor()
+    assert.equal(await target.evaluate((el) =>
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+    ), allowed, selector)
+  }
+  await touch.close()
   await page.goto(url)
   await thread.waitFor()
   assert.notEqual(openedBackground, await background())

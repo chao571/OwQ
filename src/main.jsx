@@ -546,7 +546,9 @@ function App({ returned }) {
         onContextMenu={(e) => {
           if (
             matchMedia('(pointer: coarse)').matches &&
-            !e.target.closest('input,textarea,[contenteditable]')
+            !e.target.closest('input,textarea,[contenteditable]') &&
+            !(e.target.closest('.brief > h2, .Post-body .markdown') &&
+              !e.target.closest('button, a, img, video'))
           )
             e.preventDefault()
         }}

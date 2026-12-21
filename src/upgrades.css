@@ -840,7 +840,9 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.shell :is(input, textarea, [contenteditable='true']) {
+.shell :is(input, textarea, [contenteditable='true']),
+.shell :is(.brief > h2, .Post-body .markdown),
+.shell :is(.brief > h2, .Post-body .markdown) :not(button, a, img, video, button *, a *) {
   -webkit-touch-callout: default;
 }
 .shell .foot .site-contact .mail-button,
