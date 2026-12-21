@@ -97,12 +97,19 @@ export function ShowcaseButton({ onAdd }) {
   }
   useEffect(() => {
     if (!open) return
-    const away = (e) => !box.current?.contains(e.target) && close()
+    const away = (e) => {
+      if (box.current?.contains(e.target)) return
+      if (panel.current?.hasAttribute('popover')) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+      close()
+    }
     const esc = (e) => e.key === 'Escape' && close()
-    document.addEventListener('pointerdown', away)
+    document.addEventListener('pointerdown', away, true)
     document.addEventListener('keydown', esc)
     return () => {
-      document.removeEventListener('pointerdown', away)
+      document.removeEventListener('pointerdown', away, true)
       document.removeEventListener('keydown', esc)
     }
   }, [open])
@@ -110,6 +117,27 @@ export function ShowcaseButton({ onAdd }) {
   // button when there is no room above.
   useLayoutEffect(() => {
     if (!open || !panel.current || !box.current) return
+    const el = panel.current
+    if (window.matchMedia('(max-width: 760px)').matches && el.showPopover) {
+      // Keep the menu above the animated face and inside the visible area above the keyboard.
+      const viewport = window.visualViewport
+      function position() {
+        const height = viewport?.height ?? window.innerHeight
+        el.style.setProperty('--drop-center', (viewport?.offsetTop ?? 0) + height / 2 + 'px')
+        el.style.setProperty('--drop-height', Math.max(0,height - 32) + 'px')
+      }
+      position()
+      el.setAttribute('popover', 'manual')
+      el.showPopover()
+      viewport?.addEventListener('resize', position)
+      viewport?.addEventListener('scroll', position)
+      return () => {
+        viewport?.removeEventListener('resize', position)
+        viewport?.removeEventListener('scroll', position)
+        el.hidePopover()
+        el.removeAttribute('popover')
+      }
+    }
     const b = box.current.getBoundingClientRect()
     const w = panel.current.offsetWidth
     const h = panel.current.offsetHeight
@@ -148,8 +176,14 @@ export function ShowcaseButton({ onAdd }) {
       <button
         type="button"
         aria-expanded={open}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={(e) => {
+          if (open) return close()
+          // Android draws native selection handles above even top-layer popovers.
+          e.currentTarget.focus({ preventScroll: true })
+          const selection = window.getSelection()
+          if (selection?.anchorNode?.parentElement?.isContentEditable) selection.removeAllRanges()
+          setOpen(true)
+        }}
       >
         <Globe size={17} />
         {t('网站在线展示', 'Show a website')}
@@ -157,6 +191,12 @@ export function ShowcaseButton({ onAdd }) {
       {open && (
         <span
           ref={panel}
+          onClick={(e) => {
+            if (e.target !== e.currentTarget) return
+            const r = e.currentTarget.getBoundingClientRect()
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+              close()
+          }}
           className="site-drop-panel"
           data-below={shift.below || undefined}
           data-step={chosen ? 'address' : undefined}
@@ -178,7 +218,7 @@ export function ShowcaseButton({ onAdd }) {
                 >
                   <ArrowLeft size={15} />
                 </button>
-                <span className="site-drop-mark small">
+                <span className="site-drop-mark compact">
                   <chosen.mark />
                 </span>
                 <strong>{chosen.name}</strong>

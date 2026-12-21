@@ -780,6 +780,24 @@
   transform-origin: 24px 100%;
   animation: site-drop-in 0.22s var(--spring, ease) both;
 }
+.shell .site-drop-panel[popover] {
+  position: fixed;
+  inset: var(--drop-center) auto auto 50%;
+  translate: -50% -50%;
+  margin: 0;
+  width: min(360px, calc(100vw - 32px));
+  max-height: var(--drop-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  grid-auto-rows: max-content;
+  transform-origin: center;
+  color: inherit;
+}
+.shell .site-drop-panel[popover]::backdrop {
+  background: rgb(28 42 85 / 14%);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+}
 .shell .site-drop-panel[data-below] {
   bottom: auto;
   top: calc(100% + 10px);
@@ -982,12 +1000,12 @@
 .shell .site-drop .site-drop-panel .site-drop-back:hover {
   background: #eef2fd;
 }
-.shell .site-drop-mark.small {
+.shell .site-drop-mark.compact {
   width: 32px;
   height: 32px;
   border-radius: 10px;
 }
-.shell .site-drop-mark.small svg {
+.shell .site-drop-mark.compact svg {
   width: 22px;
   height: 22px;
 }
