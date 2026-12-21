@@ -86,14 +86,52 @@ function content(kind, id, en) {
     }
   }
 }
-const publicUsers = `select owner id from posts where private=0 and hidden=0 union select e.user from events e join posts p on p.id=e.post where p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit'`
 const hasPublicActivity = (id) =>
   one('select 1 from posts where owner=? and private=0 and hidden=0 limit 1', id) ||
   one(
     "select 1 from events e join posts p on p.id=e.post where e.user=? and p.private=0 and p.hidden=0 and e.redacted=0 and e.kind='submit' limit 1",
     id,
   )
-const catalog = `select 'post/'||id url,created at from posts where hidden=0 and private=0 union all select 'work/'||e.id,e.created from events e join posts p on p.id=e.post where p.hidden=0 and p.private=0 and e.redacted=0 and e.kind='submit' union all select 'user/'||id,null from (${publicUsers})`
+// Share the same visibility rules across posts, works and their public authors.
+// No reliable modification time is available for profiles or static pages.
+const catalog = `with
+  public_posts as (
+    select id,owner,created,updated from posts where hidden=0 and private=0
+  ),
+  contributions as (
+    select e.id,e.user,e.post,e.kind,max(e.created,coalesce(e.updated,0)) modified
+    from events e join public_posts p on p.id=e.post
+    where e.redacted=0 and e.kind in ('comment','submit')
+  ),
+  latest as (select post,max(modified) edited from contributions group by post),
+  public_works as (
+    select id,user,modified from contributions where kind='submit'
+  ),
+  authors as (select owner id from public_posts union select user from public_works),
+  urls as (
+    select 'post/'||id url,max(created,coalesce(updated,0),coalesce(edited,0)) modified
+    from public_posts left join latest on latest.post=public_posts.id
+    union all select 'work/'||id,modified from public_works
+    union all select 'user/'||id,null from authors
+  )
+  select url,modified,count(*) over() total from urls order by url limit ? offset ?`
+
+const xmlHeader = '<?xml version="1.0" encoding="UTF-8"?>'
+const sitemapNS = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+function sitemapPair(zh, en, modified) {
+  const links = Object.entries({ zh, en, 'x-default': zh }).map(
+    ([lang, href]) => `    <xhtml:link rel="alternate" hreflang="${lang}" href="${esc(href)}"/>`,
+  )
+  return [zh, en].map((href) =>
+    [
+      '  <url>',
+      `    <loc>${esc(href)}</loc>`,
+      ...(modified ? [`    <lastmod>${new Date(modified).toISOString()}</lastmod>`] : []),
+      ...links,
+      '  </url>',
+    ].join('\n'),
+  )
+}
 // Meta descriptions are plain text: drop Markdown, links and extra whitespace, cut at a character.
 export function plain(text, max = 160) {
   const flat = String(text || '')
@@ -261,63 +299,30 @@ export function publicPages(app) {
   )
   app.get('/sitemap.xml', (req, res) => {
     const size = 5000
-    const pages = Math.ceil(one('select count(*) n from (' + catalog + ')').n / size)
+    const page = z.coerce.number().int().min(1).max(50000).default(1).parse(req.query.page)
+    // Keep each language pair together. The window count avoids a second catalog query.
+    const urls = all(catalog, size, (page - 1) * size)
+    check(page === 1 || urls.length, 'Not found', 404)
+    const pages = Math.ceil((urls[0]?.total || 0) / size)
     res.type('xml').set('Cache-Control', cache)
     if (pages > 1 && req.query.page === undefined)
       return res.send(
-        '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-          Array.from(
-            { length: pages },
-            (_, i) =>
-              '<sitemap><loc>' + esc(origin + '/sitemap.xml?page=' + (i + 1)) + '</loc></sitemap>',
-          ).join('') +
+        [
+          xmlHeader,
+          `<sitemapindex xmlns="${sitemapNS}">`,
+          ...Array.from({ length: pages }, (_, i) =>
+            `  <sitemap><loc>${esc(origin)}/sitemap.xml?page=${i + 1}</loc></sitemap>`,
+          ),
           '</sitemapindex>',
+        ].join('\n'),
       )
-    const page = z.coerce.number().int().positive().default(1).parse(req.query.page)
-    check(page <= Math.max(1, pages), 'Not found', 404)
-    const urls = all(catalog + ' order by url limit ? offset ?', size, (page - 1) * size)
-    const langs = ['zh', 'en']
-    const lastmod = (at) =>
-      at ? '<lastmod>' + new Date(at).toISOString().slice(0, 10) + '</lastmod>' : ''
-    res.send(
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' +
-        (page === 1
-          ? Object.keys(landing)
-              .flatMap((path) => {
-                const alt = { zh: origin + '/' + path, en: origin + '/en/' + path }
-                const links = Object.entries(alt)
-                  .map(
-                    ([l, href]) =>
-                      '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + esc(href) + '"/>',
-                  )
-                  .join('')
-                return Object.values(alt).map(
-                  (href) => '<url><loc>' + esc(href) + '</loc>' + links + '</url>',
-                )
-              })
-              .join('')
-          : '') +
-        urls
-          .flatMap((r) =>
-            langs.map((lang) => {
-              const link = (l) => esc(origin + '/' + l + '/' + r.url)
-              return (
-                '<url><loc>' +
-                link(lang) +
-                '</loc>' +
-                lastmod(r.at) +
-                langs
-                  .map(
-                    (l) => '<xhtml:link rel="alternate" hreflang="' + l + '" href="' + link(l) + '"/>',
-                  )
-                  .join('') +
-                '</url>'
-              )
-            }),
-          )
-          .join('') +
-        '</urlset>',
-    )
+    const entries = [xmlHeader, `<urlset xmlns="${sitemapNS}" xmlns:xhtml="http://www.w3.org/1999/xhtml">`]
+    if (page === 1)
+      for (const path of Object.keys(landing))
+        entries.push(...sitemapPair(origin + '/' + path, origin + '/en/' + path))
+    for (const { url, modified } of urls)
+      entries.push(...sitemapPair(origin + '/zh/' + url, origin + '/en/' + url, modified))
+    res.send([...entries, '</urlset>'].join('\n'))
   })
   app.get('/og.png', async (req, res) => {
     // The Cloudflare build has no image library and ships this card as a prebuilt file.
