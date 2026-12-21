@@ -4,7 +4,7 @@ import './assistant.css'
 
 // The bottom-right corner holds the AI client button; it opens the fan stack upwards and downwards.
 // When the footer scrolls into view the button rises above it, so it never covers the footer's buttons.
-export function Assistant() {
+export function Assistant({ home }) {
   const box = useRef(null)
   useEffect(() => {
     let frame
@@ -52,7 +52,7 @@ export function Assistant() {
     }
   }, [])
   return (
-    <aside className="owq-helper" ref={box}>
+    <aside className="owq-helper" data-home={home || undefined} ref={box}>
       <AiLauncher />
     </aside>
   )

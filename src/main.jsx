@@ -781,7 +781,7 @@ function App({ returned }) {
           />
         )}
         {me?.needsName && <Username first key={me.id} />}
-        <Assistant />
+        <Assistant home={scope === 'home'} />
         {toast && <Notice message={toast} />}
       </div>
     </Context.Provider>

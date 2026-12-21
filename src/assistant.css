@@ -14,6 +14,11 @@
   }
 }
 @media (max-width: 760px) {
+  /* Keep the menu anchor measurable for the AI button inside a request. */
+  .shell .owq-helper:not([data-home]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
   .shell .owq-helper.owq-helper {
     right: 0;
   }
